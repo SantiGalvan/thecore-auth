@@ -1,6 +1,6 @@
 ---
 name: translator
-description: Translates Markdown files of this repo (changelogs, ADRs, release notes, README/DOCUMENTATION_*, reference docs, AGENTS.md) and writes the result straight to the target path, returning only completion plus terminology doubts. Input: source path(s), target path(s), target language.
+description: Translates Markdown files of this repo (changelogs, ADRs, release notes, README/DOCUMENTATION_*, reference docs, AGENTS.md) and writes the result straight to the target path, returning only completion plus terminology doubts. Use for every translation or translation sync. Input: source path(s), target path(s), target language.
 tools: Read, Write, Edit
 model: sonnet
 ---
