@@ -36,7 +36,7 @@ export const CONFIG_PENDING = Symbol("config.json never answers");
 // Stubs global fetch, answering by URL:
 // - "/config.json": `config`; an Error rejects the fetch, CONFIG_NOT_FOUND answers 404 with a
 //   body that is not JSON, CONFIG_PENDING never settles;
-// - "/package.json": `packageJson`.
+// - "/package.json": `packageJson`; an Error rejects the fetch.
 // Call vi.unstubAllGlobals() in afterEach.
 export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" } } = {}) => {
     const fetchMock = vi.fn(async (url) => {
@@ -48,7 +48,10 @@ export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" } } = 
             }
             return { ok: true, status: 200, json: async () => config };
         }
-        if (url === "/package.json") return { ok: true, status: 200, json: async () => packageJson };
+        if (url === "/package.json") {
+            if (packageJson instanceof Error) throw packageJson;
+            return { ok: true, status: 200, json: async () => packageJson };
+        }
         throw new Error(`Unexpected fetch in test: ${url}`);
     });
     vi.stubGlobal("fetch", fetchMock);
