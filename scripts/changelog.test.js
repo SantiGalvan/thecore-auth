@@ -19,18 +19,19 @@ let repo;
 const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'pipe' });
 const read = (path) => readFileSync(join(repo, path), 'utf8');
 
-const runScript = (...args) => {
-  const result = spawnSync('node', [SCRIPT, ...args], { cwd: repo, encoding: 'utf8' });
+const runScript = (...args) => runScriptIn(repo, ...args);
+const runScriptIn = (cwd, ...args) => {
+  const result = spawnSync('node', [SCRIPT, ...args], { cwd, encoding: 'utf8' });
   return { status: result.status, output: result.stdout + result.stderr };
 };
 
-const setup = ({ version = '1.2.3', changelog = `${INTRO}\n## 1.2.3\n\n- [old](docs/en/changelog/old.md) — older change\n` } = {}) => {
+const setup = ({ version = '1.2.3', repository = 'https://github.com/acme/demo', changelog = `${INTRO}\n## 1.2.3\n\n- [old](docs/en/changelog/old.md) — older change\n` } = {}) => {
   writeFileSync(
     join(repo, 'package.json'),
     JSON.stringify({
       name: 'demo',
       version,
-      repository: { type: 'git', url: 'https://github.com/acme/demo' },
+      ...(repository && { repository: { type: 'git', url: repository } }),
     }),
   );
   writeFileSync(join(repo, 'CHANGELOG.md'), changelog);
@@ -89,7 +90,7 @@ describe('changelog scaffold script', () => {
 
     expect(read('CHANGELOG.md')).toBe(
       `${INTRO}\n## 1.2.3\n\n- [old](docs/en/changelog/old.md) — older change\n` +
-        `- [chore-add-widget](${EN}) — add a widget\n\n` +
+        `- [chore-add-widget](${EN}) — Add a widget\n\n` +
         '## 1.2.2\n\n- [older](docs/en/changelog/older.md) — oldest change\n',
     );
   });
@@ -105,7 +106,7 @@ describe('changelog scaffold script', () => {
     expect(status).toBe(0);
     expect(read('CHANGELOG.md')).toBe(
       `${INTRO}\n## 1.3.0\n\n` +
-        `- [chore-add-widget](docs/en/changelog/${TODAY}-1.3.0-chore-add-widget.md) — add a widget\n\n` +
+        `- [chore-add-widget](docs/en/changelog/${TODAY}-1.3.0-chore-add-widget.md) — Add a widget\n\n` +
         '## 1.2.3\n\n- [old](docs/en/changelog/old.md) — older change\n',
     );
   });
@@ -140,7 +141,7 @@ describe('changelog scaffold script', () => {
 
     runScript('Add a widget');
 
-    expect(read('CHANGELOG.md')).toBe(`${INTRO}\n## 1.2.3\n\n- [chore-add-widget](${EN}) — add a widget\n`);
+    expect(read('CHANGELOG.md')).toBe(`${INTRO}\n## 1.2.3\n\n- [chore-add-widget](${EN}) — Add a widget\n`);
   });
 
   it('refuses without a title and prints the usage', () => {
@@ -153,17 +154,58 @@ describe('changelog scaffold script', () => {
     expect(existsSync(join(repo, EN))).toBe(false);
   });
 
-  it('refuses without writing anything when one of the entries already exists', () => {
+  it.each([['English', EN], ['Italian', IT]])('refuses without writing anything when the %s entry already exists', (_, existing) => {
     setup();
-    writeFileSync(join(repo, IT), 'already written\n');
+    writeFileSync(join(repo, existing), 'already written\n');
     const changelogBefore = read('CHANGELOG.md');
 
     const { status, output } = runScript('Add a widget');
 
     expect(status).not.toBe(0);
-    expect(output).toContain(IT);
-    expect(existsSync(join(repo, EN))).toBe(false);
-    expect(read(IT)).toBe('already written\n');
+    expect(output).toContain(existing);
+    for (const path of [EN, IT]) {
+      if (path === existing) expect(read(path)).toBe('already written\n');
+      else expect(existsSync(join(repo, path))).toBe(false);
+    }
     expect(read('CHANGELOG.md')).toBe(changelogBefore);
+  });
+
+  it('keeps replacement patterns like $& in the title literal', () => {
+    setup();
+
+    runScript('Handle $& and $1 in paths');
+
+    expect(read(EN).startsWith('# Handle $& and $1 in paths\n')).toBe(true);
+    expect(read('CHANGELOG.md')).toContain('— Handle $& and $1 in paths\n');
+  });
+
+  it('refuses on a detached HEAD, where there is no branch to name the entry after', () => {
+    setup();
+    git('checkout', '-q', '--detach');
+
+    const { status, output } = runScript('Add a widget');
+
+    expect(status).not.toBe(0);
+    expect(output).toContain('no current branch');
+  });
+
+  it('refuses --issue when package.json has no repository url to link to', () => {
+    setup({ repository: null });
+
+    const { status, output } = runScript('Add a widget', '--issue', '55');
+
+    expect(status).not.toBe(0);
+    expect(output).toContain('repository.url');
+    expect(existsSync(join(repo, EN))).toBe(false);
+  });
+
+  it('writes to the repository root when run from a subfolder', () => {
+    setup();
+
+    const { status } = runScriptIn(join(repo, 'docs'), 'Add a widget');
+
+    expect(status).toBe(0);
+    expect(existsSync(join(repo, EN))).toBe(true);
+    expect(read('CHANGELOG.md')).toContain(`- [chore-add-widget](${EN}) — Add a widget`);
   });
 });

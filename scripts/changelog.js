@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
+import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 // The template lives in the changelog conventions doc, so there is a single source of truth.
@@ -19,7 +20,10 @@ const readTemplate = () => {
 };
 
 const replaceSection = (text, heading, body) =>
-  text.replace(new RegExp(`(## ${heading}\\n)[\\s\\S]*?(?=\\n## |$)`), `$1${body}\n`);
+  text.replace(new RegExp(`(## ${heading}\\n)[\\s\\S]*?(?=\\n## |$)`), (_, head) => `${head}${body}\n`);
+
+// A function replacement keeps `$&`, `$1`… in the title literal.
+const setTitle = (text, title) => text.replace(/^# .*$/m, () => `# ${title}`);
 
 const pad = (n) => String(n).padStart(2, '0');
 const today = () => {
@@ -50,6 +54,7 @@ const trackingBody = (repositoryUrl, issues, odooTasks) => {
   const links = (ids, base) => ids.map((id) => `[#${id}](${base}${id})`).join(', ');
   const lines = [];
   if (issues.length > 0) {
+    if (!repositoryUrl) throw new Error('--issue needs repository.url in package.json to build the link');
     const repo = repositoryUrl.replace(/^git\+/, '').replace(/\.git$/, '');
     lines.push(`- GitHub Issue: ${links(issues, `${repo}/issues/`)}`);
   }
@@ -68,15 +73,21 @@ const main = () => {
   const [title] = positionals;
   if (!title) throw new Error(`missing title\n${USAGE}`);
 
-  const { version, repository } = JSON.parse(readFileSync('package.json', 'utf8'));
-  const branch = execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
-  const entryName = branch.replaceAll('/', '-');
-  const filename = `${today()}-${version}-${entryName}.md`;
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+  // Paths are relative to the repository root, wherever the command is run from.
+  const root = git('rev-parse', '--show-toplevel');
+  const atRoot = (path) => join(root, path);
+
+  const { version, repository } = JSON.parse(readFileSync(atRoot('package.json'), 'utf8'));
+  const branch = git('branch', '--show-current');
+  if (!branch) throw new Error('no current branch (detached HEAD): check out the feature branch first');
+  const branchSlug = branch.replaceAll('/', '-');
+  const filename = `${today()}-${version}-${branchSlug}.md`;
   const enPath = `docs/en/changelog/${filename}`;
   const itPath = `docs/it/changelog/${filename}`;
 
   // Every check runs before the first write, so a refusal leaves the repo untouched.
-  const existing = [enPath, itPath].filter((path) => existsSync(path));
+  const existing = [enPath, itPath].filter((path) => existsSync(atRoot(path)));
   if (existing.length > 0) throw new Error(`entry already exists: ${existing.join(', ')}`);
 
   let skeleton = replaceSection(
@@ -86,18 +97,16 @@ const main = () => {
   );
   const tracking = trackingBody(repository?.url ?? '', values.issue, values.odoo);
   if (tracking) skeleton = replaceSection(skeleton, 'Tracking', tracking);
-  const setTitle = (text, heading) => text.replace(/^# .*$/m, `# ${heading}`);
-  const summary = title.charAt(0).toLowerCase() + title.slice(1);
   const changelog = addIndexLine(
-    readFileSync('CHANGELOG.md', 'utf8'),
+    readFileSync(atRoot('CHANGELOG.md'), 'utf8'),
     version,
-    `- [${entryName}](${enPath}) — ${summary}`,
+    `- [${branchSlug}](${enPath}) — ${title}`,
   );
 
-  writeFileSync(enPath, setTitle(skeleton, title));
+  writeFileSync(atRoot(enPath), setTitle(skeleton, title));
   // The Italian title is left for the translator rather than guessed here.
-  writeFileSync(itPath, setTitle(skeleton, 'TODO'));
-  writeFileSync('CHANGELOG.md', changelog);
+  writeFileSync(atRoot(itPath), setTitle(skeleton, 'TODO'));
+  writeFileSync(atRoot('CHANGELOG.md'), changelog);
   console.log(`Created ${enPath}\nCreated ${itPath}\nIndexed in CHANGELOG.md under ## ${version}`);
 };
 
