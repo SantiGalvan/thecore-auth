@@ -8,7 +8,7 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
     const { customLoginTimeout } = useConfig();
     const { isLoading } = useLoading();
 
-    const [show, setShow] = useState(isLoading);
+    const [, setShow] = useState(isLoading);
     const [fade, setFade] = useState(false);
 
     const baseGradients = [

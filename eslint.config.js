@@ -36,4 +36,11 @@ export default [
       ],
     },
   },
+  {
+    // Build and maintenance scripts run in Node, not in the browser.
+    files: ['deploy-scripts/**/*.js', 'scripts/**/*.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ]

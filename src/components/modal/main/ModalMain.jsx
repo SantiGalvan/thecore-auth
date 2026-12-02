@@ -7,7 +7,7 @@ const ModalMain = ({ type, children, item, overrideStyle }) => {
 
                     {type === 'delete' && !item ?
                         (
-                            <div className="text-red-600 font-semibold">Errore: nessun item selezionato per l'operazione.</div>
+                            <div className="text-red-600 font-semibold">Errore: nessun item selezionato per l&apos;operazione.</div>
                         )
                         :
                         (children)
