@@ -133,15 +133,7 @@ environment and no per-client release branch. Mapping from the original (planner
   branch name, latest commit SHA, MR/PR link (or "not opened yet"), one-line summary. Without a
   branch and a commit, don't create the subtask — warn instead. If no Release container is open, create
   one first.
-- **On version bump**, before running `npm run increment-version`:
-  1. `git fetch origin`
-  2. For every open Release subtask, it's released if its commit is an ancestor of `origin/main`.
-     (There is no separate release branch to check against — `main` **is** the release line here.)
-  3. Released → comment `Rilasciato con X.Y.Z` and close it.
-  4. Not released → move it (`parent_id`) into the next version's container, creating that container
-     now if needed, and tell the user.
-  5. After the bump, rename the container if the real version produced differs from what was
-     assumed, comment the final list of what shipped, and close it.
+- **On version bump**: see [Version bump](#version-bump) below.
 - **"La versione X.Y.Z è andata a `<cliente>`"**: only relevant once client containers exist (none
   today). If this comes up, `THECORE-AUTH: Release X.Y.Z` must exist and be closed first, or stop.
 - **Never auto-cancel**: `1_canceled` (with a comment) only when the user says the change was
@@ -169,6 +161,26 @@ desc = ('<p>Task: <a href="https://odoo.labs.bancolini.com/odoo/project.task/<MA
 Task.create({'name': '<nome task principale>', 'project_id': PROJECT_ID, 'stage_id': STAGE,
             'user_ids': [(4, env.uid)], 'description': desc, 'parent_id': <RELEASE_ID>})
 ```
+
+## Version bump
+
+Only when the user asks for it (AGENTS.md §5). Follow these steps in order:
+
+1. **Release notes**: add a `## [X.Y.Z] — YYYY-MM-DD` heading at the top of
+   `docs/en/releases/RELEASES.md`, summarize what changed in plain language, and link the relevant
+   `docs/en/changelog/` entries. Translate it into `docs/it/releases/RELEASES.md` (no Spanish).
+2. **Reconcile the open Release container** before bumping:
+   1. `git fetch origin`
+   2. For every open Release subtask, it's released if its commit is an ancestor of `origin/main`.
+      (There is no separate release branch to check against — `main` **is** the release line here.)
+   3. Released → comment `Rilasciato con X.Y.Z` and close it.
+   4. Not released → move it (`parent_id`) into the next version's container, creating that
+      container now if needed, and tell the user.
+3. **Bump**: `npm run increment-version` (bumps the patch version and pushes).
+4. **Docs**: update the version number in `README.md`, `DOCUMENTATION_IT.md`, and
+   `DOCUMENTATION_ES.md`.
+5. **Close the container**: rename it if the real version produced differs from what step 2
+   assumed, comment the final list of what shipped, and close it.
 
 ## Known Odooly pitfalls
 
