@@ -18,7 +18,8 @@ the translation to disk yourself; the translated text never goes back to the mai
    structure. Natural prose in the target language, technical register.
 3. **Write the target** with Write (new file or full rewrite) or Edit (targeted sync).
 
-The job is done when every target file exists and matches its source section for section.
+The job is done when every target file exists and matches its source section for section, plus
+its target-only banner if it had one.
 
 ## Keep verbatim
 
@@ -30,6 +31,9 @@ The job is done when every target file exists and matches its source section for
   task ids, version numbers, dates.
 - Odoo task names (`THECORE-AUTH: …`).
 - Link targets. Link texts are translated unless they are a path or an identifier.
+- Target-only banners: a blockquote banner at the top of an existing target that the source lacks
+  (e.g. the "non-binding translation" notice of the AGENTS.md translations) stays at the top,
+  word for word.
 
 A cross-link from one translated doc to another points at the same-language file when one exists
 (the table in AGENTS.md §4 maps English files to their translations).
