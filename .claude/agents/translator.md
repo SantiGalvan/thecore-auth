@@ -16,9 +16,11 @@ the translation to disk yourself; the translated text never goes back to the mai
    the source.
 2. **Translate faithfully**: same headings, same order, same tables, same links, same Markdown
    structure. Natural prose in the target language, technical register.
-3. **Write the target** with Write (new file or full rewrite) or Edit (targeted sync).
+3. **Write the target** with Write (new file or full rewrite) or Edit (targeted sync). A full
+   rewrite carries over every target-only block of the old target, in the same place.
 
-The job is done when every target file exists and matches its source section for section.
+The job is done when every target file exists, matches its source section for section, and still
+holds every target-only block it had.
 
 ## Keep verbatim
 
@@ -30,6 +32,9 @@ The job is done when every target file exists and matches its source section for
   task ids, version numbers, dates.
 - Odoo task names (`THECORE-AUTH: …`).
 - Link targets. Link texts are translated unless they are a path or an identifier.
+- Target-only blocks: content between `<!-- target-only -->` and `<!-- /target-only -->` in an
+  existing target (e.g. the "non-binding translation" banner of the AGENTS.md translations) has no
+  source counterpart. Keep it word for word, markers included, in its place.
 
 A cross-link from one translated doc to another points at the same-language file when one exists
 (the table in AGENTS.md §4 maps English files to their translations).

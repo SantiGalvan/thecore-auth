@@ -1,8 +1,10 @@
 # AGENTS.md — Guía para el Agente de IA
 
+<!-- target-only -->
 > ⚠️ **Traducción no vinculante.** Puede ir por detrás de la versión inglesa, que siempre
 > prevalece: se vuelve a sincronizar en cada version bump. Si hay diferencias, sigue
 > [AGENTS.md](../../AGENTS.md).
+<!-- /target-only -->
 
 > **Este archivo es ley.** Cada agente que opera en este repositorio lo lee antes de cualquier acción
 > y lo sigue **sin excepciones**. No existen "casos especiales" que justifiquen desviaciones.
