@@ -11,7 +11,7 @@ const HOOK = fileURLToPath(new URL('./pre-commit', import.meta.url));
 // Fake credentials are assembled at runtime so this file never contains a literal that the hook
 // itself (or any other scanner) would flag.
 const GITHUB_TOKEN = 'ghp' + '_' + 'R7kQ2mZx9VbLp4TnW8sYc3HdJf6GaE1uK0iO';
-const FAKE_PASSWORD = 'Tr0ub4dor' + '&3horse';
+const FAKE_PASSWORD = 'Tr0ub4dor' + '&3horse'; // secret-check: allow
 
 let repo;
 
@@ -25,6 +25,12 @@ const stage = (file, content) => {
 const runHook = () => {
   const result = spawnSync('bash', [HOOK], { cwd: repo, encoding: 'utf8' });
   return { status: result.status, output: result.stdout + result.stderr };
+};
+
+// An accepted commit exits 0 and prints nothing.
+const expectAccepted = ({ status, output }) => {
+  expect(output).toBe('');
+  expect(status).toBe(0);
 };
 
 beforeEach(() => {
@@ -101,19 +107,13 @@ describe('pre-commit secret hook', () => {
       ].join('\n') + '\n',
     );
 
-    const { status, output } = runHook();
-
-    expect(output).toBe('');
-    expect(status).toBe(0);
+    expectAccepted(runHook());
   });
 
   it('accepts a line carrying the secret-check: allow marker', () => {
     stage('fixture.js', `const sample = '${GITHUB_TOKEN}'; // secret-check: allow\n`);
 
-    const { status, output } = runHook();
-
-    expect(output).toBe('');
-    expect(status).toBe(0);
+    expectAccepted(runHook());
   });
 
   it('accepts a commit whose secrets appear only in removed lines', () => {
@@ -121,18 +121,46 @@ describe('pre-commit secret hook', () => {
     git('commit', '-q', '--no-verify', '-m', 'seed');
     stage('config.js', 'const a = 2;\n');
 
-    const { status, output } = runHook();
-
-    expect(output).toBe('');
-    expect(status).toBe(0);
+    expectAccepted(runHook());
   });
 
   it('matches token formats case-sensitively, so ordinary words are accepted', () => {
     stage('README.md', 'Regions: AsiaPacificHeadquarters2026 and Skiing-season-holiday-calendar\n');
 
+    expectAccepted(runHook());
+  });
+
+  it('reports the real path of files with spaces or non-ASCII characters in their name', () => {
+    stage('my notes.txt', `ok\n${GITHUB_TOKEN}\n`);
+    stage('café.txt', `${GITHUB_TOKEN}\n`);
+
     const { status, output } = runHook();
 
-    expect(output).toBe('');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
+    expect(output).toContain('my notes.txt:2 matches GitHub token');
+    expect(output).toContain('café.txt:1 matches GitHub token');
+  });
+
+  it('scans an added line whose content looks like a diff file header', () => {
+    stage('notes.txt', `++ b/x ${GITHUB_TOKEN}\n`);
+
+    const { status, output } = runHook();
+
+    expect(status).not.toBe(0);
+    expect(output).toContain('notes.txt:1 matches GitHub token');
+  });
+
+  it.each([
+    ['client_secret = "Zq8vLp2mRt7x"', 'secret assignment'], // secret-check: allow
+    ['access_token: "Zq8vLp2mRt7x"', 'token assignment'], // secret-check: allow
+    ['DB_PASSWORD="Zq8vLp2mRt7x"', 'password assignment'], // secret-check: allow
+    ['apiKey: "Zq8vLp2mRt7x"', 'api_key assignment'], // secret-check: allow
+  ])('blocks a prefixed or camelCase key: %s', (line, patternName) => {
+    stage('settings.env', `${line}\n`);
+
+    const { status, output } = runHook();
+
+    expect(status).not.toBe(0);
+    expect(output).toContain(`settings.env:1 matches ${patternName}`);
   });
 });
