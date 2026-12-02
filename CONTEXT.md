@@ -1,0 +1,59 @@
+# thecore-auth
+
+An authentication package that host apps install to get login, session handling, and protected routing against a thecore backend.
+
+## Language
+
+### Actors
+
+**Host app**:
+The application that installs `thecore-auth` and configures it through `config.json`.
+_Avoid_: client, consumer, project
+
+**User**:
+The person who authenticates in a host app.
+_Avoid_: account, operator, client
+
+### Authentication
+
+**Autologin**:
+Authentication without credentials, using the backend token shared by the whole installation.
+_Avoid_: automatic access, silent login
+
+**Autologin fallback**:
+The screen shown in place of the login form when autologin fails.
+_Avoid_: autologin error page
+
+**Backend token**:
+The static credential of an installation, used only for autologin.
+_Avoid_: token (unqualified), API key
+
+**Session token**:
+The expiring JWT a user receives after logging in with credentials.
+_Avoid_: token (unqualified), auth token
+
+**Smart login**:
+An experimental login page variant, exported but not mounted in the default routes.
+_Avoid_: new login, login v2
+
+### Session
+
+**Expiring session**:
+A session that ends, with a logout, when its session token expires.
+_Avoid_: normal session, standard session
+
+**Infinite session**:
+A session kept alive by renewing the session token before it expires.
+_Avoid_: persistent session, keep-alive
+
+**Renewal lead time**:
+How long before session token expiry an infinite session renews it (config key `timeDeducted`).
+_Avoid_: time deducted, offset
+
+**Heartbeat**:
+The backend call that confirms the session is valid, returning the current user and a fresh token.
+_Avoid_: ping, refresh call
+
+**Landing page**:
+The first private page a user reaches after login, bound to the user's id (config key `firstPrivatePath`).
+_Avoid_: first private path, home, dashboard
