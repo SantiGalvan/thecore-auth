@@ -86,7 +86,7 @@ const readDockerFiles = () => {
     dockerFiles.forEach(fileName => {
         const filePath = path.join(installationsDir, fileName);
         if (fs.existsSync(filePath)) {
-            const content = fs.readFileSync(filePath, 'utf-8');
+            fs.readFileSync(filePath, 'utf-8');
         } else {
             console.log(`File "${fileName}" non trovato ❌`);
         }
