@@ -243,8 +243,9 @@ A new public symbol in `src/index.js` ships together with its documentation in `
 
 ### Secrets and configuration
 
-Commit only placeholder values; the `.githooks/pre-commit` hook enforces it on every commit — mark a
-confirmed false positive with `secret-check: allow` on that line.
+Commit only placeholder values: never real credentials, API keys, private certificates, `.env`
+values, or `backendToken` values. The `.githooks/pre-commit` hook blocks the common formats on every
+commit; mark a confirmed false positive with `secret-check: allow` on that line.
 
 ---
 

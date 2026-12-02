@@ -246,8 +246,9 @@ Un nuovo simbolo pubblico in `src/index.js` va rilasciato insieme alla sua docum
 
 ### Segreti e configurazione
 
-Fai commit solo di valori segnaposto; l'hook `.githooks/pre-commit` lo impone a ogni commit — segna un
-falso positivo confermato con `secret-check: allow` su quella riga.
+Fai commit solo di valori segnaposto: mai credenziali reali, API key, certificati privati, valori di
+`.env` o valori di `backendToken`. L'hook `.githooks/pre-commit` blocca i formati più comuni a ogni
+commit; segna un falso positivo confermato con `secret-check: allow` su quella riga.
 
 ---
 

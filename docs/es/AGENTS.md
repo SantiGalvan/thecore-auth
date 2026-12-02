@@ -248,8 +248,9 @@ Un nuevo símbolo público en `src/index.js` se entrega junto con su documentaci
 
 ### Secretos y configuración
 
-Haz commit solo de valores de ejemplo; el hook `.githooks/pre-commit` lo impone en cada commit — marca
-un falso positivo confirmado con `secret-check: allow` en esa línea.
+Haz commit solo de valores de ejemplo: nunca credenciales reales, API keys, certificados privados,
+valores de `.env` ni valores de `backendToken`. El hook `.githooks/pre-commit` bloquea los formatos
+más comunes en cada commit; marca un falso positivo confirmado con `secret-check: allow` en esa línea.
 
 ---
 
