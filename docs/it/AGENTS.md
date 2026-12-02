@@ -1,5 +1,9 @@
 # AGENTS.md — Guida per l'Agente AI
 
+> ⚠️ **Traduzione non vincolante.** Può essere in ritardo rispetto alla versione inglese, che fa
+> sempre fede: viene risincronizzata a ogni version bump. In caso di differenze, segui
+> [AGENTS.md](../../AGENTS.md).
+
 > **Questo file è legge.** Ogni agente che opera su questo repository lo legge prima di qualsiasi azione
 > e lo segue **senza eccezioni**. Non esistono "casi speciali" che giustificano deviazioni.
 
@@ -265,14 +269,16 @@ interna è solo EN+IT:
 
 | Primario (inglese) | Italiano | Spagnolo |
 |---|---|---|
-| `AGENTS.md` | `docs/it/AGENTS.md` | `docs/es/AGENTS.md` |
+| `AGENTS.md` | `docs/it/AGENTS.md` *(sincronizzato al version bump)* | `docs/es/AGENTS.md` *(sincronizzato al version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
 | `docs/en/**` (riferimento componenti/hook/context) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(nessuna)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(nessuna)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(nessuna)* |
 
-Ogni riga resta sincronizzata dopo ogni aggiornamento. `docs/agents/*.md` è solo in inglese.
+Ogni riga, tranne `AGENTS.md`, resta sincronizzata dopo ogni aggiornamento. Le traduzioni di
+`AGENTS.md` possono restare indietro (un banner lo segnala; fa fede l'inglese) e vengono
+risincronizzate a ogni version bump (§5). `docs/agents/*.md` è solo in inglese.
 
 **Delega le traduzioni al subagent `translator`**: dagli il/i path sorgente, il/i path di
 destinazione e la lingua di destinazione; scrive i file e restituisce solo il completamento più i
@@ -285,7 +291,7 @@ dubbi terminologici. Riporta i dubbi all'utente.
 La versione vive in `package.json` e si aggiorna **solo quando lo chiede l'utente**. A quel punto,
 **leggi `docs/agents/release-tracking.md` §"Version bump" e seguilo in ordine** (note di rilascio,
 riconciliazione del container Odoo, `npm run increment-version`, numeri di versione nella
-documentazione).
+documentazione, sincronizzazione delle traduzioni di AGENTS.md).
 
 ---
 
@@ -308,6 +314,6 @@ linguaggio di dominio.
 - [ ] GitHub Issue + task/subtask Odoo esistono, nella colonna dello sprint corrente (§2.5, §2.6)
 - [ ] Changelog EN + IT + riga di indice in `CHANGELOG.md` (§2.9)
 - [ ] Documentazione aggiornata: README + IT + ES se cambiano API pubblica/props/hook/config;
-      AGENTS.md EN + IT + ES se cambiano le convenzioni; ADR EN + IT se c'è una decisione
+      AGENTS.md (solo EN) se cambiano le convenzioni; ADR EN + IT se c'è una decisione
       architetturale (§4, §6)
 - [ ] PR draft verso `main` con `Closes #<issue>` (§2.7)

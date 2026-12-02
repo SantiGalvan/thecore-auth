@@ -180,10 +180,14 @@ Only when the user asks for it (AGENTS.md §5). Follow these steps in order:
    3. Released → comment `Rilasciato con X.Y.Z` and close it.
    4. Not released → move it (`parent_id`) into the next version's container, creating that
       container now if needed, and tell the user.
-3. **Bump**: `npm run increment-version` (bumps the patch version and pushes).
-4. **Docs**: update the version number in `README.md`, `DOCUMENTATION_IT.md`, and
+3. **AGENTS.md translations**: run the `translator` subagent twice, `AGENTS.md` →
+   `docs/it/AGENTS.md` (Italian) and `AGENTS.md` → `docs/es/AGENTS.md` (Spanish), telling it to
+   keep the "may lag; English wins" banner at the top of each target. Relay its terminology doubts
+   to the user, then commit both files: the bump needs a clean working tree.
+4. **Bump**: `npm run increment-version` (bumps the patch version and pushes).
+5. **Docs**: update the version number in `README.md`, `DOCUMENTATION_IT.md`, and
    `DOCUMENTATION_ES.md`.
-5. **Close the container**: rename it if the real version produced differs from what step 2
+6. **Close the container**: rename it if the real version produced differs from what step 2
    assumed, comment the final list of what shipped, and close it.
 
 ## Known Odooly pitfalls
