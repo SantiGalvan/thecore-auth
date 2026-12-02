@@ -31,7 +31,22 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: './vitest.setup.js'
+    setupFiles: './vitest.setup.js',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      // Assets, styles, shared test helpers and the tests themselves are not code under test (ADR 0002).
+      exclude: ['src/**/*.svg', 'src/**/*.css', 'src/test/**', 'src/**/*.test.{js,jsx}'],
+      reportsDirectory: './coverage',
+      reporter: ['text', 'html'],
+      thresholds: {
+        autoUpdate: true,
+        lines: 22.22,
+        functions: 17.2,
+        branches: 8.13,
+        statements: 22.3
+      }
+    }
   }
 });
 
