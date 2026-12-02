@@ -1,21 +1,13 @@
 {
-    "permissions": {
-        "allow": [
-            "Bash(git*)",
-            "Read(*)",
-            "Write(*)",
-            "Edit(*)"
-        ]
-    },
-    "extraKnownMarketplaces": {
-        "mattpocock": {
-            "source": {
-                "source": "github",
-                "repo": "mattpocock/skills"
-            }
-        }
-    },
-    "enabledPlugins": {
-        "mattpocock-skills@mattpocock": true
-    }
+  "permissions": {
+    "allow": [
+      "Bash(git*)",
+      "Read(*)",
+      "Write(*)",
+      "Edit(*)"
+    ]
+  },
+  "enabledPlugins": {
+    "skills-for-real-engineers@anthropic-plugin-directory": true
+  }
 }

@@ -18,14 +18,17 @@ Se non hai ancora eseguito il setup iniziale:
 Configura il sistema di tracciamento delle issue, il vocabolario delle label e la struttura della documentazione.
 **Eseguilo una sola volta. Le altre skill lo presuppongono.**
 
-Le skill sono fornite dal plugin Claude Code `mattpocock-skills` (non come file statici in questo
-repo), così restano sincronizzate automaticamente con l'upstream. Il plugin è **dichiarato a livello
-di progetto** in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`): Claude Code
+Le skill sono fornite dal plugin Claude Code di Matt Pocock, installato dalla **directory dei plugin
+di Anthropic** come `skills-for-real-engineers@anthropic-plugin-directory` (non come file statici in
+questo repo), così si aggiornano automaticamente quando la directory recepisce una nuova release
+upstream. Le skill si invocano con il prefisso `mattpocock-skills:` (es. `/mattpocock-skills:tdd`); la
+forma breve (`/tdd`) funziona quando nessun'altra skill ha lo stesso nome. Il plugin è **dichiarato a
+livello di progetto** in `.claude/settings.json` (`enabledPlugins`): Claude Code
 propone di installarlo quando apri il repo e lo segni come attendibile, quindi non serve un
 `claude plugin install` manuale. Il devcontainer tiene `~/.claude` su un volume Docker nominato,
 quindi plugin installati, login e memoria sopravvivono a "Rebuild Container". Se le skill non
 compaiono, esegui `/plugin` nel pannello di Claude Code e verifica che
-`mattpocock-skills@mattpocock` sia installato e abilitato.
+`skills-for-real-engineers` sia installato e abilitato.
 
 ## Skill dell'agente
 
@@ -583,11 +586,14 @@ Prima di ogni `git push`, verifica:
 | `/triage` | Bug/richieste in arrivo dall'esterno |
 | `/implement` | Esecuzione di una singola issue |
 | `/tdd` | Red-green-refactor per ogni implementazione |
-| `/diagnose` | Bug difficile o regressione di performance |
+| `/diagnosing-bugs` | Bug difficile o regressione di performance |
 | `/improve-codebase-architecture` | Manutenzione proattiva del codebase |
-| `/zoom-out` | Perso nel codice? Chiedi il contesto di sistema |
 | `/prototype` | Una domanda che richiede codice usa-e-getta per essere risposta |
 | `/handoff` | Passa il contesto a una nuova sessione |
+| `/mattpocock-skills:code-review` | Revisione di un branch rispetto agli standard del repo e all'issue di origine (serve il prefisso completo: Claude Code ha un `/code-review` integrato) |
+| `/domain-modeling` | Affina i termini di dominio in `CONTEXT.md` o registra un ADR |
+| `/wayfinder` | Pianifica lavoro troppo grande per una sessione come decision ticket |
+| `/writing-for-agents` | Modifica `AGENTS.md` o le skill |
 
 ---
 

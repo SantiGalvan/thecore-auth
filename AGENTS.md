@@ -18,13 +18,16 @@ If you have not run the initial setup yet:
 Configures the issue tracker, the triage label vocabulary, and the domain doc layout.
 **Run it once. The other skills assume it.**
 
-Skills are provided by the `mattpocock-skills` Claude Code plugin (not vendored as loose files in
-this repo), so they stay in sync with upstream automatically. The plugin is **declared at project
-level** in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`): Claude Code
-offers to install it when you open and trust the repo, so no manual `claude plugin install` is
-needed. The devcontainer keeps `~/.claude` on a named Docker volume, so installed plugins, login
-and memory survive "Rebuild Container". If the skills are missing, run `/plugin` in the Claude Code
-panel and check that `mattpocock-skills@mattpocock` is installed and enabled.
+Skills are provided by Matt Pocock's Claude Code plugin, installed from the **Anthropic plugin
+directory** as `skills-for-real-engineers@anthropic-plugin-directory` (not vendored as loose files in
+this repo), so they update automatically whenever the directory picks up a new upstream release.
+Skills are invoked with the `mattpocock-skills:` prefix (e.g. `/mattpocock-skills:tdd`); the short
+form (`/tdd`) works when no other skill shares the name. The plugin is **declared at project level**
+in `.claude/settings.json` (`enabledPlugins`): Claude Code offers to install it when you open and
+trust the repo, so no manual `claude plugin install` is needed. The devcontainer keeps `~/.claude`
+on a named Docker volume, so installed plugins, login and memory survive "Rebuild Container". If the
+skills are missing, run `/plugin` in the Claude Code panel and check that
+`skills-for-real-engineers` is installed and enabled.
 
 ## Agent skills
 
@@ -575,11 +578,14 @@ Before every `git push`, verify:
 | `/triage` | Incoming external bugs/requests |
 | `/implement` | Execution of a single issue |
 | `/tdd` | Red-green-refactor for every implementation |
-| `/diagnose` | Hard bug or performance regression |
+| `/diagnosing-bugs` | Hard bug or performance regression |
 | `/improve-codebase-architecture` | Proactive codebase maintenance |
-| `/zoom-out` | Lost in the code? Ask for system context |
 | `/prototype` | A question that needs throwaway code to be answered |
 | `/handoff` | Hand the context to a new session |
+| `/mattpocock-skills:code-review` | Review a branch against repo standards and the originating issue (full prefix needed: Claude Code has a built-in `/code-review`) |
+| `/domain-modeling` | Sharpen domain terms in `CONTEXT.md` or record an ADR |
+| `/wayfinder` | Plan work too large for one session as decision tickets |
+| `/writing-for-agents` | Edit `AGENTS.md` or skills |
 
 ---
 
