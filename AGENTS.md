@@ -196,10 +196,10 @@ If you need one of these, explain why to the user and wait for written confirmat
 
 ### 2.9 Changelog entry template (MANDATORY — step 4.5)
 
-Before every push: create `docs/en/changelog/YYYY-MM-DD-X.Y.Z-<branch-name>.md`, its Italian
-translation in `docs/it/changelog/`, and the index line in `CHANGELOG.md`. **Read
-`docs/agents/changelog.md` before writing the entry** — it holds the naming rules, the template,
-and the index format.
+Before every push: run `npm run changelog -- "<Title>" --issue N --odoo N` to create the EN + IT
+skeletons in `docs/en/changelog/` and `docs/it/changelog/` and the index line in `CHANGELOG.md`, then
+write the content sections. **Read `docs/agents/changelog.md` before writing the entry** — it holds
+the command, the template, and the naming rules.
 
 ---
 

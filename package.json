@@ -23,7 +23,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "increment-version": "npm version patch && git push",
-    "setup-deploy": "node ./deploy-scripts/setupDeploy.js"
+    "setup-deploy": "node ./deploy-scripts/setupDeploy.js",
+    "changelog": "node ./scripts/changelog.js"
   },
   "peerDependencies": {
     "react": "^19.0.0",

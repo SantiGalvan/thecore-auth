@@ -1,6 +1,20 @@
 # Changelog entries
 
-Every push carries a changelog entry (AGENTS.md §2.9). Three files, all in the same commit:
+Every push carries a changelog entry (AGENTS.md §2.9). Generate it, don't hand-write the
+boilerplate:
+
+```bash
+npm run changelog -- "<Title>" --issue 55 --odoo 6420 --odoo 6423
+```
+
+It creates the three files below (date = today, version from `package.json`, branch from git),
+fills **Branch & Version**, fills **Tracking** from `--issue`/`--odoo` (both repeatable; without
+them the placeholder stays), and indexes the entry with the title as its description. The IT title
+is `TODO` — translate it with the rest. If either entry file already exists, it fails and writes
+nothing. Then write the remaining sections by hand and translate them into the IT file. The
+template it uses is the block under **Template** below, so edit it there.
+
+Three files, all in the same commit:
 
 1. `docs/en/changelog/YYYY-MM-DD-X.Y.Z-<branch-name>.md` — the English entry. `X.Y.Z` is the
    current `package.json` version at push time — always a real version number, never a
@@ -14,6 +28,9 @@ Every push carries a changelog entry (AGENTS.md §2.9). Three files, all in the 
    ```markdown
    - [branch-name](docs/en/changelog/YYYY-MM-DD-X.Y.Z-branch-name.md) — one-line description
    ```
+
+<!-- scripts/changelog.js reads the block below: keep the "## Template" heading and the
+     markdown fence, or `npm run changelog` stops finding it. -->
 
 ## Template
 
