@@ -263,7 +263,7 @@ mai. Non chiedere all'utente quale progetto usare — è fisso.
 - Tracciabilità obbligatoria: ogni modifica al codice ha un subtask; verificalo prima di terminare
   una sessione.
 - Alla chiusura di un task principale: crea anche la coppia di subtask di release tracking sotto il
-  container `THECORE-AUTH: Labs X.Y.Z` aperto — vedi `docs/agents/release-tracking.md`.
+  container `THECORE-AUTH: Release X.Y.Z` aperto — vedi `docs/agents/release-tracking.md`.
 
 ### 2.7 Regole per le PR
 
@@ -519,7 +519,7 @@ dall'utente — l'agente non deve mai fare il bump di versione autonomamente.
    - Riassumi cosa è cambiato in linguaggio semplice
    - Collega alle voci `docs/en/changelog/` rilevanti per i dettagli tecnici
 2. Crea la traduzione italiana in `docs/it/releases/RELEASES.md` (nessuno spagnolo, vedi §4)
-3. Riconcilia il container Odoo `THECORE-AUTH: Labs X.Y.Z` aperto prima di fare il bump — procedura
+3. Riconcilia il container Odoo `THECORE-AUTH: Release X.Y.Z` aperto prima di fare il bump — procedura
    completa in `docs/agents/release-tracking.md` §"On version bump": `git fetch origin`, verifica
    quali commit dei subtask sono già antenati di `origin/main`, chiudi quelli, sposta gli altri in
    un nuovo container per la versione successiva.
@@ -530,7 +530,7 @@ npm run increment-version   # bump patch + git push
 ```
 
 5. Aggiorna il numero di versione in `README.md`, `DOCUMENTATION_IT.md` e `DOCUMENTATION_ES.md`.
-6. Rinomina il container Odoo Labs se la versione reale prodotta differisce da quella assunta allo
+6. Rinomina il container Odoo Release se la versione reale prodotta differisce da quella assunta allo
    step 3, commenta l'elenco finale di cosa è stato rilasciato, e chiudilo
    (`docs/agents/release-tracking.md`).
 

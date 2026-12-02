@@ -263,7 +263,7 @@ hardcodees. No preguntes al usuario qué proyecto usar — es fijo.
 - Trazabilidad obligatoria: cada cambio de código tiene una subtarea; verifícalo antes de terminar
   una sesión.
 - Al cerrar una tarea principal: crea también el par de subtareas de release tracking bajo el
-  contenedor `THECORE-AUTH: Labs X.Y.Z` abierto — ver `docs/agents/release-tracking.md`.
+  contenedor `THECORE-AUTH: Release X.Y.Z` abierto — ver `docs/agents/release-tracking.md`.
 
 ### 2.7 Reglas para las PR
 
@@ -520,7 +520,7 @@ usuario — el agente nunca debe hacer el bump de versión de forma autónoma.
    - Resume qué cambió en lenguaje simple
    - Enlaza a las entradas relevantes de `docs/en/changelog/` para los detalles técnicos
 2. Crea la traducción italiana en `docs/it/releases/RELEASES.md` (sin español, ver §4)
-3. Reconcilia el contenedor de Odoo `THECORE-AUTH: Labs X.Y.Z` abierto antes de hacer el bump —
+3. Reconcilia el contenedor de Odoo `THECORE-AUTH: Release X.Y.Z` abierto antes de hacer el bump —
    procedimiento completo en `docs/agents/release-tracking.md` §"On version bump": `git fetch
    origin`, verifica qué commits de las subtareas ya son ancestros de `origin/main`, ciérralas, y
    mueve el resto a un nuevo contenedor para la siguiente versión.
@@ -531,7 +531,7 @@ npm run increment-version   # bump patch + git push
 ```
 
 5. Actualiza el número de versión en `README.md`, `DOCUMENTATION_IT.md` y `DOCUMENTATION_ES.md`.
-6. Renombra el contenedor de Odoo Labs si la versión real producida difiere de la asumida en el
+6. Renombra el contenedor de Odoo Release si la versión real producida difiere de la asumida en el
    paso 3, comenta la lista final de lo que se lanzó, y ciérralo
    (`docs/agents/release-tracking.md`).
 
