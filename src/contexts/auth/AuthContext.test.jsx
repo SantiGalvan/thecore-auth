@@ -4,35 +4,47 @@ import { AuthProvider, useAuth } from "./AuthContext";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import jwt_decode from "jwt-decode";
 
+// Shared fakes of the collaborators (seam S3), so a test can read what the provider asked of them.
+const fakes = vi.hoisted(() => ({
+    config: {},
+    navigate: vi.fn(),
+    setIsLoading: vi.fn(),
+    showLoadingFor: vi.fn(),
+    setShowAlert: vi.fn(),
+    activeAlert: vi.fn(),
+}));
+
+const BASE_CONFIG = {
+    heartbeatEndpoint: "/heartbeat",
+    firstPrivatePath: "/dashboard/",
+    infiniteSession: false,
+    timeDeducted: 0,
+    authenticatedEndpoint: "/login",
+    autoLogin: false,
+    setCurrentDate: () => "",
+    isDebug: false,
+    backendToken: null,
+    useCustomLoginTimeout: false,
+    stopLoaderOnFinish: true,
+    customLoginTimeout: 0,
+    tokenLog: false,
+    timerInfiniteSession: undefined,
+};
+
 vi.mock("react-router-dom", () => ({
-    useNavigate: () => vi.fn(),
+    useNavigate: () => fakes.navigate,
 }));
 
 vi.mock("../config/ConfigContext.jsx", () => ({
-    useConfig: () => ({
-        heartbeatEndpoint: "/heartbeat",
-        firstPrivatePath: "/dashboard/",
-        infiniteSession: false,
-        timeDeducted: 0,
-        authenticatedEndpoint: "/login",
-        autoLogin: false,
-        setCurrentDate: vi.fn(),
-        isDebug: false,
-        backendToken: null,
-        useCustomLoginTimeout: false,
-        stopLoaderOnFinish: true,
-        customLoginTimeout: 0,
-        tokenLog: false,
-        timerInfiniteSession: undefined,
-    }),
+    useConfig: () => fakes.config,
 }));
 
 vi.mock("../loading/LoadingContext.jsx", () => ({
-    useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
+    useLoading: () => ({ setIsLoading: fakes.setIsLoading, showLoadingFor: fakes.showLoadingFor }),
 }));
 
 vi.mock("../alert/AlertContext.jsx", () => ({
-    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert: vi.fn() }),
+    useAlert: () => ({ setShowAlert: fakes.setShowAlert, activeAlert: fakes.activeAlert }),
 }));
 
 vi.mock("../../api/axiosInstance.js", () => ({
@@ -42,6 +54,67 @@ vi.mock("../../api/axiosInstance.js", () => ({
 vi.mock("jwt-decode", () => ({
     default: vi.fn(),
 }));
+
+const { default: realJwtDecode } = await vi.importActual("jwt-decode");
+
+// Fixed clock, on a whole second so token lifetimes come out exact.
+const NOW = 1_700_000_000_000;
+const NOW_SECONDS = NOW / 1000;
+
+const base64Url = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+// An unsigned JWT: the package only decodes it, it never checks the signature.
+const makeJwt = (payload) => `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url(payload)}.signature`;
+
+// A session token that expires `seconds` after the current (fake) time.
+const sessionTokenExpiringIn = (seconds) => makeJwt({ exp: Math.floor(Date.now() / 1000) + seconds });
+
+const storeSessionToken = (token) => localStorage.setItem("accessToken", JSON.stringify(token));
+const storedSessionToken = () => JSON.parse(localStorage.getItem("accessToken"));
+
+// The axios instance fetchAxiosConfig hands out (seam S2).
+const fakeAxios = ({ post = vi.fn(), get = vi.fn() } = {}) => {
+    const instance = { post, get };
+    fetchAxiosConfig.mockResolvedValue(instance);
+    return instance;
+};
+
+const renderAuth = () => renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+// Lets pending promises settle and runs the timers due by then.
+const advance = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+// A successful login response: a session token valid for `seconds`, and the user.
+const loginResponse = (seconds = 3600, user = { id: 42 }) =>
+    vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(seconds) }, data: user });
+
+// Registers, for the calling describe, the fake clock at NOW and a console silenced for the
+// errors and warnings the provider logs on its failure paths.
+const withFakeClockAndQuietConsole = () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ now: NOW });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+};
+
+const givenConfig = (values) => {
+    fakes.config = { ...BASE_CONFIG, ...values };
+};
+
+beforeEach(() => {
+    localStorage.clear();
+    givenConfig({});
+    Object.values(fakes).forEach((fake) => typeof fake === "function" && fake.mockClear());
+    fetchAxiosConfig.mockReset();
+    jwt_decode.mockReset();
+    jwt_decode.mockImplementation(realJwtDecode);
+});
 
 const defineReadyState = (value) => {
     Object.defineProperty(document, "readyState", { value, configurable: true });
@@ -120,5 +193,414 @@ describe("AuthProvider - window 'load' listener", () => {
 
         expect(result.current.isAuthenticated).toBe(false);
         expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+});
+
+describe("AuthProvider - login with credentials", () => {
+    withFakeClockAndQuietConsole();
+
+    it("logs the user in and sends them to their landing page", async () => {
+        const sessionToken = sessionTokenExpiringIn(3600);
+        const axios = fakeAxios({
+            post: vi.fn().mockResolvedValue({ headers: { token: sessionToken }, data: { id: 42, name: "Mario" } }),
+        });
+        const { result } = renderAuth();
+
+        await act(() => result.current.login(null, { email: "mario@example.test", password: "secret" }));
+
+        expect(axios.post).toHaveBeenCalledWith("/login", { auth: { email: "mario@example.test", password: "secret" } });
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(storedSessionToken()).toBe(sessionToken);
+        expect(JSON.parse(localStorage.getItem("user"))).toEqual({ id: 42, name: "Mario" });
+        expect(fakes.navigate).toHaveBeenCalledWith("/dashboard/42");
+    });
+
+    it("stops the browser from submitting the login form", async () => {
+        fakeAxios({ post: loginResponse() });
+        const { result } = renderAuth();
+        const submitEvent = { preventDefault: vi.fn() };
+
+        await act(() => result.current.login(submitEvent, { email: "mario@example.test", password: "secret" }));
+
+        expect(submitEvent.preventDefault).toHaveBeenCalled();
+    });
+
+    it("hides the current alert and shows the loader until the login ends", async () => {
+        fakeAxios({ post: loginResponse() });
+        const { result } = renderAuth();
+
+        await act(() => result.current.login(null, {}));
+
+        expect(fakes.setShowAlert).toHaveBeenCalledWith(false);
+        expect(fakes.setIsLoading.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it("leaves the loader on after the login when stopLoaderOnFinish is off", async () => {
+        givenConfig({ stopLoaderOnFinish: false });
+        fakeAxios({ post: loginResponse() });
+        const { result } = renderAuth();
+
+        await act(() => result.current.login(null, {}));
+
+        expect(fakes.setIsLoading.mock.calls).toEqual([[true]]);
+    });
+
+    it("shows the loader for the custom login timeout when one is configured", async () => {
+        givenConfig({ useCustomLoginTimeout: true, customLoginTimeout: 2000 });
+        fakeAxios({ post: loginResponse() });
+        const { result } = renderAuth();
+
+        await act(() => result.current.login(null, {}));
+
+        expect(fakes.showLoadingFor).toHaveBeenCalledWith(2000);
+        expect(fakes.setIsLoading).not.toHaveBeenCalled();
+    });
+
+    it("keeps the user logged out and hides the loader when the login fails", async () => {
+        fakeAxios({ post: vi.fn().mockRejectedValue(new Error("Request failed with status code 401")) });
+        const { result } = renderAuth();
+
+        await act(() => result.current.login(null, { email: "mario@example.test", password: "wrong" }));
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(storedSessionToken()).toBeNull();
+        expect(fakes.navigate).not.toHaveBeenCalled();
+        expect(fakes.setIsLoading).toHaveBeenLastCalledWith(false);
+    });
+
+    it("keeps the user logged out when the login response carries no session token", async () => {
+        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: {}, data: { id: 42 } }) });
+        const { result } = renderAuth();
+
+        await act(() => result.current.login(null, {}));
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.navigate).not.toHaveBeenCalled();
+    });
+
+    it("gives the axios instance the alert and a 401 handler that logs the user out", async () => {
+        fakeAxios({ post: loginResponse() });
+        const { result } = renderAuth();
+        await act(() => result.current.login(null, {}));
+
+        const [alert, onUnauthorized] = fetchAxiosConfig.mock.calls[0];
+        expect(alert).toBe(fakes.activeAlert);
+        act(() => onUnauthorized());
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(storedSessionToken()).toBeNull();
+    });
+});
+
+describe("AuthProvider - logout", () => {
+    withFakeClockAndQuietConsole();
+
+    it("ends the session and forgets the session token and the user", async () => {
+        fakeAxios({ post: loginResponse() });
+        const { result } = renderAuth();
+        await act(() => result.current.login(null, {}));
+
+        act(() => result.current.logout());
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(localStorage.getItem("user")).toBeNull();
+    });
+});
+
+describe("useAuth", () => {
+    withFakeClockAndQuietConsole();
+
+    it("throws outside an AuthProvider", () => {
+        expect(() => renderHook(() => useAuth())).toThrow("Non sei dentro al Auth Provider");
+    });
+});
+
+describe("AuthProvider - session token check on page reload", () => {
+    withFakeClockAndQuietConsole();
+
+    it("keeps the user logged in when the stored session token is still valid", () => {
+        const sessionToken = sessionTokenExpiringIn(600);
+        storeSessionToken(sessionToken);
+
+        const { result } = renderAuth();
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(storedSessionToken()).toBe(sessionToken);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("starts logged out when no session token is stored", () => {
+        const { result } = renderAuth();
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["has expired", () => makeJwt({ exp: NOW_SECONDS - 1 })],
+        ["is malformed", () => "not-a-jwt"],
+        ["has no expiry", () => makeJwt({ sub: "42" })],
+    ])("logs the user out with an alert when the stored session token %s", (_, token) => {
+        storeSessionToken(token());
+        localStorage.setItem("user", JSON.stringify({ id: 42 }));
+
+        const { result } = renderAuth();
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(localStorage.getItem("user")).toBeNull();
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+    });
+});
+
+describe("AuthProvider - session token expiry", () => {
+    withFakeClockAndQuietConsole();
+
+    it("tells the host app how long until the session token must be renewed", () => {
+        givenConfig({ timeDeducted: 60_000 });
+        const { result } = renderAuth();
+
+        expect(result.current.getTokenExpiry(sessionTokenExpiringIn(600))).toBe(540_000);
+    });
+
+    it("logs how long the session token is still valid when tokenLog is on", () => {
+        givenConfig({ tokenLog: true });
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+        storeSessionToken(sessionTokenExpiringIn(605));
+
+        renderAuth();
+
+        expect(log).toHaveBeenCalledWith(expect.stringContaining("10 minuti e 5 secondi"));
+    });
+
+    it.each([
+        ["valid", () => sessionTokenExpiringIn(600), true],
+        ["expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), false],
+        ["expiry-less", () => makeJwt({ sub: "42" }), false],
+        ["malformed", () => "not-a-jwt", false],
+        ["missing", () => null, false],
+    ])("tells the host app whether a %s session token is valid", (_, token, valid) => {
+        const { result } = renderAuth();
+
+        expect(result.current.checkTokenValidity(token())).toBe(valid);
+    });
+
+    it("ends an expiring session with an alert when its session token expires", async () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderAuth();
+
+        await advance(599_999);
+        expect(result.current.isAuthenticated).toBe(true);
+
+        await advance(1);
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("ends an expiring session started by a login when its session token expires", async () => {
+        fakeAxios({ post: loginResponse(300) });
+        const { result } = renderAuth();
+        await act(() => result.current.login(null, {}));
+
+        await advance(299_999);
+        expect(result.current.isAuthenticated).toBe(true);
+
+        await advance(1);
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("ignores the renewal lead time in an expiring session", async () => {
+        givenConfig({ timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderAuth();
+
+        await advance(599_999);
+
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+});
+
+describe("AuthProvider - infinite session", () => {
+    withFakeClockAndQuietConsole();
+
+    // One act per renewal lead time period: React re-renders only when an act ends, so a single
+    // long advance would keep firing the interval of the first render.
+    const advanceRenewalPeriods = async (count) => {
+        for (let period = 0; period < count; period++) await advance(540_000);
+    };
+
+    // A heartbeat that answers each call with a new session token valid for another `seconds`.
+    const renewingHeartbeat = (seconds, issuedTokens = []) =>
+        vi.fn().mockImplementation(async () => {
+            const token = makeJwt({ exp: Math.floor(Date.now() / 1000) + seconds, renewal: issuedTokens.length + 1 });
+            issuedTokens.push(token);
+            return { headers: { token }, data: { id: 42 } };
+        });
+
+    it("renews the session token through the heartbeat one renewal lead time before it expires", async () => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const issuedTokens = [];
+        const axios = fakeAxios({ get: renewingHeartbeat(600, issuedTokens) });
+        const { result } = renderAuth();
+
+        await advance(539_999);
+        expect(axios.get).not.toHaveBeenCalled();
+
+        await advance(1);
+        expect(axios.get).toHaveBeenCalledWith("/heartbeat");
+        expect(storedSessionToken()).toBe(issuedTokens[0]);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("keeps the session alive past the first session token's expiry", async () => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const axios = fakeAxios({ get: renewingHeartbeat(600) });
+        const { result } = renderAuth();
+
+        await advanceRenewalPeriods(3);
+
+        expect(axios.get).toHaveBeenCalledTimes(3);
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    // Current behavior, intent unclear: #98
+    it("stops renewing but keeps the user logged in when the heartbeat returns no session token", async () => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ headers: {}, data: { id: 42 } }) });
+        const { result } = renderAuth();
+
+        await advanceRenewalPeriods(3);
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("calls the heartbeat at the fixed interval when timerInfiniteSession is set", async () => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000, timerInfiniteSession: 30_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const axios = fakeAxios({ get: renewingHeartbeat(600) });
+        renderAuth();
+
+        await advance(29_999);
+        expect(axios.get).not.toHaveBeenCalled();
+
+        await advance(1);
+        expect(axios.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("logs the user out and stops the heartbeat when the heartbeat fails", async () => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const axios = fakeAxios({ get: vi.fn().mockRejectedValue(new Error("Network Error")) });
+        const { result } = renderAuth();
+
+        await advance(540_000);
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+
+        await advanceRenewalPeriods(2);
+        expect(axios.get).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("AuthProvider - autologin", () => {
+    withFakeClockAndQuietConsole();
+
+    beforeEach(() => {
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+    });
+
+    it("logs the user in with the backend token and sends them to their landing page", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7, name: "Kiosk" } }) });
+        const { result } = renderAuth();
+
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledWith("/heartbeat", {
+            headers: { Authorization: "Bearer installation-backend-token" },
+        });
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(JSON.parse(localStorage.getItem("user"))).toEqual({ id: 7, name: "Kiosk" });
+        expect(fakes.navigate).toHaveBeenCalledWith("/dashboard/7");
+        expect(result.current.autoLoginError).toBeNull();
+    });
+
+    it.fails("sends one autologin request when the provider mounts (#96)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        renderAuth();
+
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("exposes the error and stops retrying when autologin fails", async () => {
+        const error = new Error("Request failed with status code 401");
+        const axios = fakeAxios({ get: vi.fn().mockRejectedValue(error) });
+        const { result } = renderAuth();
+
+        await advance(60_000);
+
+        expect(result.current.autoLoginError).toBe(error);
+        expect(result.current.isAuthenticated).toBe(false);
+        const attempts = axios.get.mock.calls.length;
+        await advance(60_000);
+        expect(axios.get).toHaveBeenCalledTimes(attempts);
+    });
+
+    it("exposes an error when the autologin response carries no user", async () => {
+        fakeAxios({ get: vi.fn().mockResolvedValue({ data: null }) });
+        const { result } = renderAuth();
+
+        await advance();
+
+        expect(result.current.autoLoginError).toEqual(new Error("Risposta del server non valida."));
+        expect(result.current.isAuthenticated).toBe(false);
+    });
+
+    // Current behavior, intent unclear: #97
+    it("stores the backend token as the session token after autologin", async () => {
+        fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        const { result } = renderAuth();
+
+        await advance();
+
+        expect(storedSessionToken()).toBe("installation-backend-token");
+        // With no argument, getTokenExpiry checks the stored session token: here the backend token.
+        act(() => result.current.getTokenExpiry());
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+    });
+
+    // Current behavior, intent unclear: #99
+    it("keeps a credential login open past its session token expiry when autologin is configured", async () => {
+        fakeAxios({ get: vi.fn().mockRejectedValue(new Error("Network Error")), post: loginResponse(300) });
+        const { result } = renderAuth();
+        await advance();
+
+        await act(() => result.current.login(null, {}));
+        await advance(3_600_000);
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("keeps an autologin session open with no session token expiry", async () => {
+        fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        const { result } = renderAuth();
+        await advance();
+
+        await advance(24 * 60 * 60 * 1000);
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 });
