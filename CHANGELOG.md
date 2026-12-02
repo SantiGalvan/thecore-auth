@@ -22,6 +22,7 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-epic-git-flow](docs/en/changelog/2026-12-02-0.0.218-docs-epic-git-flow.md) — Epic git flow for multi-ticket specs
 - [fix-lint-errors](docs/en/changelog/2026-12-02-0.0.218-fix-lint-errors.md) — Make npm run lint pass on main
 - [epic-existing-code-tests](docs/en/changelog/2026-12-02-0.0.218-epic-existing-code-tests.md) — Open the existing-code test suite epic
+- [test-test-foundation](docs/en/changelog/2026-12-02-0.0.218-test-test-foundation.md) — Test foundation: CI, tooling, coverage gate, testing guide
 
 ## 0.0.217
 
