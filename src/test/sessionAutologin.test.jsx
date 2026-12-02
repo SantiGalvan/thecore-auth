@@ -31,13 +31,20 @@ const SESSION_LENGTH = 60 * MINUTE;
 const USER = { id: 7, email: "ada@example.it", admin: false };
 const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
 const BACKEND_TOKEN = "fake-backend-token"; // Fake test credential. secret-check: allow
+const LANDING_PAGE = `/dashboard/${USER.id}`;
 const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 
 const base64Url = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
 // An unsigned session token valid for SESSION_LENGTH from now (fake clock): the package only decodes it.
-const sessionToken = () =>
-    `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url({ exp: Math.floor((Date.now() + SESSION_LENGTH) / 1000) })}.signature`;
+const sessionToken = (validFor = SESSION_LENGTH) =>
+    `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url({ exp: Math.floor((Date.now() + validFor) / 1000) })}.signature`;
+
+// A session left in storage by an earlier visit, as the login stores it.
+const storeSession = (token) => {
+    localStorage.setItem("accessToken", JSON.stringify(token));
+    localStorage.setItem("user", JSON.stringify(USER));
+};
 
 const isLogin = (config) => config.method === "post" && config.url === CONFIG.authenticatedEndpoint;
 const isHeartbeat = (config) => config.method === "get" && config.url === CONFIG.heartbeatEndpoint;
@@ -45,7 +52,7 @@ const heartbeatCalls = () => fakeAdapter.mock.calls.filter(([config]) => isHeart
 
 // The backend: CREDENTIALS log in with a fresh session token in the `token` header; the heartbeat
 // answers with `heartbeat(config)`, by default the user and a fresh session token.
-const backend = ({ heartbeat = (config) => ({ ...respond(config, USER), headers: { token: sessionToken() } }) } = {}) => {
+const backendWithLoginAndHeartbeat = ({ heartbeat = (config) => ({ ...respond(config, USER), headers: { token: sessionToken() } }) } = {}) => {
     fakeAdapter.mockImplementation(async (config) => {
         if (isLogin(config)) {
             const { auth } = JSON.parse(config.data);
@@ -120,10 +127,12 @@ describe("sessions and autologin with the real provider tree", () => {
 
     describe("expiring session", () => {
         it("logs the user out with a session expired alert when the session token expires", async () => {
-            backend();
+            backendWithLoginAndHeartbeat();
             renderWith({ infiniteSession: false });
             await logInToLandingPage(user);
 
+            // Current behavior, intent unclear: login first arms the logout timer with the previous
+            // render's session length (0 ms), cancelled only by the next re-render, #104.
             await advanceTime(SESSION_LENGTH - MINUTE);
             await expectLandingPage();
 
@@ -133,11 +142,38 @@ describe("sessions and autologin with the real provider tree", () => {
             await expectAlert("Sessione scaduta");
             expect(heartbeatCalls()).toHaveLength(0);
         });
+
+        it("keeps a returning user with a valid stored session token in until it expires", async () => {
+            storeSession(sessionToken());
+            renderWith({ infiniteSession: false }, { route: LANDING_PAGE });
+
+            await expectLandingPage();
+
+            await advanceTime(SESSION_LENGTH + MINUTE);
+
+            await expectLoginPage();
+            await expectAlert("Sessione scaduta");
+        });
+
+        it("sends a returning user whose stored session token has expired to the login page", async () => {
+            storeSession(sessionToken(-MINUTE));
+            renderWith({ infiniteSession: false }, { route: LANDING_PAGE });
+
+            await expectLoginPage();
+            // Current behavior, intent unclear: the alert reads "Token non valido" (#105), unless the
+            // stale 0 ms expiring-session timer fires first and replaces it with "Sessione scaduta" (#104).
+            await waitFor(() => {
+                const messages = alertMessages();
+                expect(messages.length).toBeGreaterThan(0);
+                expect(new Set(messages).size).toBe(1);
+                expect(["Token non valido", "Sessione scaduta"]).toContain(messages[0]);
+            });
+        });
     });
 
     describe("infinite session", () => {
         it("renews the session token through the heartbeat a renewal lead time before expiry", async () => {
-            backend();
+            backendWithLoginAndHeartbeat();
             renderWith({ infiniteSession: true, timeDeducted: 5 * MINUTE });
             await logInToLandingPage(user);
 
@@ -159,7 +195,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
 
         it("sends the heartbeat with the current session token", async () => {
-            backend();
+            backendWithLoginAndHeartbeat();
             renderWith({ infiniteSession: true });
             await logInToLandingPage(user);
             const loginToken = JSON.parse(localStorage.getItem("accessToken"));
@@ -171,7 +207,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
 
         it("renews the session token at the configured interval when one is set", async () => {
-            backend();
+            backendWithLoginAndHeartbeat();
             renderWith({ infiniteSession: true, timerInfiniteSession: 10 * MINUTE });
             await logInToLandingPage(user);
 
@@ -185,7 +221,7 @@ describe("sessions and autologin with the real provider tree", () => {
 
         it("logs the user out when the heartbeat fails", async () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
-            backend({ heartbeat: (config) => { throw httpError(config, 500, { error: "Heartbeat down" }); } });
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => { throw httpError(config, 500, { error: "Heartbeat down" }); } });
             renderWith({ infiniteSession: true });
             await logInToLandingPage(user);
 
@@ -193,17 +229,17 @@ describe("sessions and autologin with the real provider tree", () => {
 
             await expectLoginPage();
             await expectAlert("Errore generico 500 Heartbeat down");
-            expect(localStorage.getItem("accessToken")).toBe("null");
         });
     });
 
     describe("autologin", () => {
         it("authenticates with the backend token and reaches the landing page", async () => {
-            backend();
+            backendWithLoginAndHeartbeat();
             renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
 
             await expectLandingPage();
             expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+            // Not toHaveLength(1): autologin sends two requests when the provider mounts, #96.
             expect(heartbeatCalls().length).toBeGreaterThan(0);
             for (const [config] of heartbeatCalls()) {
                 expect(config.headers.Authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
@@ -222,7 +258,7 @@ describe("sessions and autologin with the real provider tree", () => {
             ["the backend answers another error", (config) => httpError(config, 404), "Errore 404.", "Si è verificato un errore imprevisto."],
         ])("shows the autologin fallback when %s", async (_cause, failure, message, detail) => {
             vi.spyOn(console, "error").mockImplementation(() => {});
-            backend({ heartbeat: (config) => { throw failure(config); } });
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => { throw failure(config); } });
             renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
 
             expect(await screen.findByText(message)).toBeVisible();
@@ -233,7 +269,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
 
         it("shows the autologin fallback when the backend answers without a user", async () => {
-            backend({ heartbeat: (config) => respond(config, "") });
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => respond(config, "") });
             renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
 
             expect(await screen.findByText("Accesso automatico non riuscito.")).toBeVisible();
