@@ -18,6 +18,20 @@ Se non hai ancora eseguito il setup iniziale:
 Configura il sistema di tracciamento delle issue, il vocabolario delle label e la struttura della documentazione.
 **Eseguilo una sola volta. Le altre skill lo presuppongono.**
 
+## Skill dell'agente
+
+### Issue tracker
+
+Le issue vivono in GitHub Issues (github.com/SantiGalvan/thecore-auth), tramite la CLI `gh`. Le PR esterne non sono una superficie di triage. Vedi `docs/agents/issue-tracker.md`.
+
+### Label di triage
+
+Vocabolario di default (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) — distinto dalle label di tipo GitHub in §2.5. Vedi `docs/agents/triage-labels.md`.
+
+### Documentazione di dominio
+
+Single-context: `CONTEXT.md` nella root del repo (creato in modo lazy), ADR in `docs/en/adr/` (primaria) con `docs/it/adr/` come traduzione italiana. Vedi `docs/agents/domain.md`.
+
 ---
 
 ## 1. FLUSSO DI LAVORO — OBBLIGATORIO PER OGNI RICHIESTA DI MODIFICA
