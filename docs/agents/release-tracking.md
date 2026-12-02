@@ -82,6 +82,12 @@ STAGE = current[0]['id']
 - **Lifecycle**: before starting, create the main task + one subtask per issue. During work, close
   each subtask (`state = '1_done'`) as its issue finishes. Once every subtask is closed, close the
   main task and create the release-tracking subtask pair (below).
+- **Epic main tasks** (multi-ticket spec, `docs/agents/epic-flow.md`): the main task's description
+  links the epic PR (add the link when the epic PR is opened). Subtasks close as their tickets merge
+  into the epic; the main task stays open, even with every subtask closed, until the epic PR is
+  merged into `main`. Then close it and create its Release subtask with the epic branch, the merge
+  commit on `main`, and the epic PR link. Triggers: the maintainer says the epic is merged, or the
+  merged-epic check below.
 - **`trivial` changes** (AGENTS.md §1.0): main task only, no mirroring subtask — the GitHub issue
   is tracked by the main task itself. Close it as its issue finishes, then create the
   release-tracking subtask pair (below), same as any main task.
@@ -147,6 +153,10 @@ environment and no per-client release branch. Mapping from the original (planner
   operation of a session, move any open containers and their open subtasks into the current sprint
   column if needed, restore the star and `sequence = 0`, and report it in one line. If the new
   sprint column doesn't exist yet, move nothing and warn. Closed containers stay where they are.
+- **Merged-epic check**: on the same first Odoo operation of a session, for every open main task
+  whose description links an epic PR, run `gh pr view <url> --json state,mergeCommit`. `MERGED` →
+  close the main task and create its Release subtask with `mergeCommit.oid` as the commit, then
+  report it in one line. Any other state → leave it open.
 
 ```python
 VERSION = r'\d+\.\d+\.\d+'
