@@ -18,6 +18,14 @@ Se non hai ancora eseguito il setup iniziale:
 Configura il sistema di tracciamento delle issue, il vocabolario delle label e la struttura della documentazione.
 **Eseguilo una sola volta. Le altre skill lo presuppongono.**
 
+Le skill sono fornite dal plugin Claude Code `mattpocock-skills` (non come file statici in questo
+repo), così restano sincronizzate automaticamente con l'upstream:
+
+```bash
+claude plugin marketplace add mattpocock/skills
+claude plugin install mattpocock-skills@mattpocock
+```
+
 ## Skill dell'agente
 
 ### Issue tracker
@@ -67,8 +75,8 @@ STEP 2 ─ Puoi risolvere tutto in conversazione?
           NO  → /prototype (sessione usa e getta) → /handoff (riporta il risultato) → torna allo STEP 1
 
 STEP 3 ─ È una build multi-sessione? (> 1 issue, > 1 componente, stima > 2h)
-          SÌ  → /to-prd   (PRD come GitHub Issue)
-                /to-issues (split in issue indipendenti, verticalmente sliced)
+          SÌ  → /to-spec    (PRD come GitHub Issue)
+                /to-tickets (split in issue indipendenti, verticalmente sliced)
                 Poi: una NUOVA sessione per issue → /implement con PRD + singola issue
           NO  → /implement nella stessa finestra di contesto
 
@@ -558,7 +566,7 @@ Quando prendi una decisione che impatta l'architettura:
 Prima di ogni `git push`, verifica:
 
 - [ ] Sono su un feature branch (NON su main)?
-- [ ] Ho seguito il flusso `/grill-with-docs` → `/to-prd` → `/implement` → `/tdd`?
+- [ ] Ho seguito il flusso `/grill-with-docs` → `/to-spec` → `/implement` → `/tdd`?
 - [ ] Tutti i commit seguono il formato Conventional Commits in inglese?
 - [ ] Il codice e i commenti sono in inglese?
 - [ ] Nessun segreto o credenziale nel diff?
@@ -581,8 +589,8 @@ Prima di ogni `git push`, verifica:
 | `/setup-matt-pocock-skills` | Prima volta su questo repo |
 | `/grill-with-docs` | **Ogni** nuova idea o funzionalità — STEP 1 obbligatorio |
 | `/grill-me` | Nessun codebase ancora, solo design |
-| `/to-prd` | Trasforma la conversazione in un PRD formale |
-| `/to-issues` | Dividi il PRD in issue indipendenti e verticali |
+| `/to-spec` | Trasforma la conversazione in un PRD formale |
+| `/to-tickets` | Dividi il PRD in issue indipendenti e verticali |
 | `/triage` | Bug/richieste in arrivo dall'esterno |
 | `/implement` | Esecuzione di una singola issue |
 | `/tdd` | Red-green-refactor per ogni implementazione |
