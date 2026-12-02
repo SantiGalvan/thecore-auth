@@ -1421,3 +1421,12 @@ api_key = <la tua API key Odoo>
 Poi esegui **"Dev Containers: Rebuild Container"**. Se il file manca, il container si costruisce
 comunque, ma qualsiasi skill legata a Odoo si fermerà e ti chiederà di crearlo, senza mai chiederti
 di incollare la key.
+
+### Stato di Claude Code
+
+Il devcontainer monta un volume Docker nominato (`thecore-auth-claude-config-<id>`) su
+`/home/node/.claude`, così lo stato utente di Claude Code (plugin e marketplace installati, login,
+memoria) sopravvive a **"Rebuild Container"**. Il plugin `mattpocock-skills` è dichiarato in
+`.claude/settings.json`, quindi Claude Code propone di installarlo la prima volta che apri il repo e
+lo segni come attendibile. Per ripartire da uno stato pulito di Claude Code, elimina quel volume da
+Docker e ricostruisci il container.
