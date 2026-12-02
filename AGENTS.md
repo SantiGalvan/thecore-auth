@@ -7,29 +7,34 @@
 
 ---
 
-## 0. BOOTSTRAP — First time on this repo
+## 0. SKILLS
 
-If you have not run the initial setup yet:
+Skills come from Matt Pocock's plugin `skills-for-real-engineers@anthropic-plugin-directory`,
+declared in `.claude/settings.json` (`enabledPlugins`) and auto-updated from the Anthropic plugin
+directory. The one-time per-repo setup (`/setup-matt-pocock-skills`) is done; its output is below.
+If skills are missing, ask the user to check `/plugin`.
 
-```
-/setup-matt-pocock-skills
-```
+Skills split by **who invokes them**:
 
-Configures the issue tracker, the triage label vocabulary, and the domain doc layout.
-**Run it once. The other skills assume it.**
+- **User-only** (`disable-model-invocation: true`, the agent cannot call them): when a step names
+  one, stop and ask the user to type it — or to confirm the conversation already covered that step.
 
-Skills are provided by Matt Pocock's Claude Code plugin, installed from the **Anthropic plugin
-directory** as `skills-for-real-engineers@anthropic-plugin-directory` (not vendored as loose files in
-this repo), so they update automatically whenever the directory picks up a new upstream release.
-Skills are invoked with the `mattpocock-skills:` prefix (e.g. `/mattpocock-skills:tdd`); the short
-form (`/tdd`) works when no other skill shares the name. The plugin is **declared at project level**
-in `.claude/settings.json` (`enabledPlugins`): Claude Code offers to install it when you open and
-trust the repo, so no manual `claude plugin install` is needed. The devcontainer keeps `~/.claude`
-on a named Docker volume, so installed plugins, login and memory survive "Rebuild Container". If the
-skills are missing, run `/plugin` in the Claude Code panel and check that
-`skills-for-real-engineers` is installed and enabled.
+  | Skill | When |
+  |-------|------|
+  | `/grill-with-docs` | Step 1 of every change: interview, updates `CONTEXT.md` + ADRs |
+  | `/grill-me` | Design-only grilling, no codebase |
+  | `/to-spec` → `/to-tickets` | Multi-session build: PRD issue, then vertical-slice issues |
+  | `/implement` | Execute one issue, fresh session |
+  | `/handoff` | Move context to a new session |
+  | `/triage` | Incoming external bug/request |
+  | `/improve-codebase-architecture` | Spare-time deepening pass |
+  | `/wayfinder` | Plan work too large for one session |
+  | `/ask-matt` | Unsure which skill fits |
 
-## Agent skills
+- **Agent-invocable** (Skill tool, `mattpocock-skills:` prefix): `tdd` (every implementation),
+  `diagnosing-bugs`, `prototype`, `research`, `domain-modeling`, `codebase-design`, `code-review`
+  (always with the prefix: a built-in `/code-review` exists), `resolving-merge-conflicts`, `wizard`,
+  `grilling`, `writing-for-agents` (before editing this file or a skill).
 
 ### Issue tracker
 
@@ -47,80 +52,55 @@ Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr
 
 ## 1. ENGINEERING WORKFLOW — MANDATORY FOR EVERY CHANGE REQUEST
 
-> ⚠️ **STOP.** Every time you receive a request to add, modify, or remove **anything**,
-> **you must follow this sequence in its entirety.** There is no shortcut. There is no "obvious case."
+> ⚠️ **STOP.** Every request to add, modify, or remove **anything** follows this whole sequence.
+> There is no shortcut and no "obvious case."
 
 ### 1.0 Classify the request first
 
-Before doing anything else, classify the request into one of these types:
-
-| Type | Scope | Full workflow |
-|------|-------|---------------|
-| `code` | `src/`, dependencies, tests | ✅ Yes — Steps 1–5 |
-| `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | ✅ Yes — Steps 1–5 |
-| `docs` | `AGENTS.md`, `.claude/skills/`, `.claude/settings.json` hooks | ✅ Yes — Steps 1–5 |
+| Type | Scope | Workflow |
+|------|-------|----------|
+| `code` | `src/`, dependencies, tests | Steps 1–5 |
+| `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Steps 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks | Steps 1–5 |
 | `readme` | `README.md`, `CHANGELOG.md`, `DOCUMENTATION_IT.md`/`DOCUMENTATION_ES.md` | Step 1 light + translation update |
 
-**Why `config` and `docs` require the full workflow:**
-- `public/config.json` changes affect the dev/test runtime behavior of the demo app.
-- `AGENTS.md` changes affect every future AI session on this repo — a wrong rule propagates everywhere.
-- Skills and hooks change what the AI does automatically — same risk level as code.
+`config` and `docs` get the full workflow because they change runtime behavior or what every future
+AI session does — same risk as code.
 
 ### 1.1 Main flow: idea → ship
 
 ```
-STEP 1 ─ /grill-with-docs
-          In-depth interview about the idea. Update CONTEXT.md and the ADRs inline.
-          Do not proceed to step 2 until every open question is resolved.
+STEP 1 ─ /grill-with-docs (user-only)
+          Interview until every open question is resolved; update CONTEXT.md and ADRs inline.
 
-STEP 2 ─ Can you settle everything in conversation?
-          YES → go to STEP 3
-          NO  → /prototype (throwaway session) → /handoff (bring the result back) → return to STEP 1
+STEP 2 ─ Can everything be settled in conversation?
+          NO → /prototype (throwaway) → /handoff → back to STEP 1
 
-STEP 3 ─ Is this a multi-session build? (> 1 issue, > 1 component, estimate > 2h)
-          YES → /to-spec    (PRD as a GitHub Issue)
-                /to-tickets (split into independent, vertically sliced issues)
-                Then: a NEW session per issue → /implement with PRD + single issue
+STEP 3 ─ Multi-session build? (> 1 issue, > 1 component, estimate > 2h)
+          YES → /to-spec → /to-tickets, then a NEW session per issue running /implement
           NO  → /implement in the same context window
 
-STEP 4 ─ Git workflow (see §2)
-          Feature branch → atomic commits → PR toward main → stop, no autonomous merge
+STEP 4 ─ Git workflow (§2): issue + Odoo task, feature branch, atomic commits, draft PR, stop.
 
-STEP 4.5 ─ Changelog (see §2.9) — MANDATORY before every push
-            1. Create docs/en/changelog/YYYY-MM-DD-X.Y.Z-branch-name.md using the template in §2.9
-            2. Update CHANGELOG.md master index with a link + one-line summary
-            3. Create the Italian translation in docs/it/changelog/
-            Do not push before this step is complete.
+STEP 4.5 ─ Changelog (§2.9) — done before every push.
 
-STEP 5 ─ /tdd
-          Every implementation follows red-green-refactor.
-          Do not close an issue without a corresponding passing test.
+STEP 5 ─ /tdd — red-green-refactor; an issue closes only with a passing test.
 ```
 
 ### 1.2 On-ramp: incoming bugs and requests
 
-```
-Bug report / feature request received externally?
-→ /triage before anything else
-→ Only issues marked agent-ready enter the main flow at STEP 1
-```
+External bug reports and feature requests go through `/triage` first; only issues marked
+`ready-for-agent` enter the main flow at STEP 1.
 
 ### 1.3 Codebase maintenance
 
-```
-Have a spare moment between tasks? Run:
-→ /improve-codebase-architecture
-   Reads CONTEXT.md and docs/en/adr/ and identifies deepening opportunities.
-   Each opportunity becomes an idea → re-enters the main flow at STEP 1.
-```
+Between tasks: `/improve-codebase-architecture`. Each opportunity it finds re-enters at STEP 1.
 
 ### 1.4 Context hygiene rules
 
-- Keep STEPS 1–3 in **a single context window** without compacting.
+- Keep STEPS 1–3 in **one context window** without compacting.
 - Every `/implement` starts from a **fresh** context, with PRD + issue as its only input.
-- If the context approaches the smart zone (~120k tokens), run `/handoff` and open
-  a new session before it degrades.
-- Do not compact mid-phase: `/handoff` to fork, `/compact` only between completed phases.
+- Near ~120k tokens, `/handoff` to a new session. `/compact` only between completed phases.
 
 ---
 
@@ -128,67 +108,20 @@ Have a spare moment between tasks? Run:
 
 ### 2.1 Rule zero
 
-> **NEVER work directly on `main`.** Before touching any file, create a feature branch.
-
-The default working branch is `main`. **Every single change — no matter how small — must be done
-on a dedicated feature branch**, then merged into `main` via a pull request.
-
-```bash
-# Verify current branch
-git branch --show-current
-
-# If on main: ALWAYS create a branch before making any change
-git checkout -b feature/<description>
-```
-
-**There is no exception.** A one-line fix still requires its own branch and PR.
+Every change, however small, lives on a **feature branch** cut from `main` and reaches `main` only
+through a draft PR (§2.7). Check `git branch --show-current` before touching any file.
 
 ### 2.2 Branch naming
 
-```
-<type>/<short-description-kebab-case>
-
-allowed types:
-  feature/   → new functionality
-  fix/        → bugfix
-  chore/      → infrastructure updates, dependencies, config
-  refactor/   → refactoring with no behavior change
-  docs/       → documentation only
-  test/       → adding or fixing tests
-  hotfix/     → urgent fix on production (exceptional, requires human approval)
-
-examples:
-  feature/smart-login-card-variants
-  fix/autologin-fallback-redirect
-  chore/vite-config-upgrade
-  refactor/auth-context-cleanup
-  docs/readme-spanish-translation
-```
+`<type>/<short-description-kebab-case>`, type one of `feature/`, `fix/`, `chore/`, `refactor/`,
+`docs/`, `test/`, `hotfix/` (urgent production fix, needs human approval).
+Example: `fix/autologin-fallback-redirect`.
 
 ### 2.3 Workflow step-by-step
 
-```bash
-# 1. Verify you are NOT on main — create a branch if needed
-git branch --show-current
-git checkout -b feature/<description>   # branch from current main
-
-# 2. Work in atomic commits (one commit = one logical change)
-git add -p                              # always add -p, never git add .
-git commit -m "<type>(<scope>): <description>"   # Conventional Commits
-
-# 3. Keep the branch up to date
-git fetch origin main
-git rebase origin/main
-
-# 4. When the task is complete: push + open a PR
-git push -u origin feature/<your-branch>
-
-# GitHub CLI:
-gh pr create \
-  --base main \
-  --title "<type>(<scope>): <description>" \
-  --draft
-```
+1. Stage with `git add -p` (never `git add .`); one commit = one logical change.
+2. Before pushing: `git fetch origin main && git rebase origin/main`.
+3. `git push -u origin <branch>`, then `gh pr create --base main --draft`.
 
 ### 2.4 Conventional Commits — mandatory format
 
@@ -197,144 +130,60 @@ gh pr create \
 
 types: feat | fix | chore | refactor | docs | test | ci | perf | revert
 scope: module or area (e.g. auth, config, modal, login, hooks, deps)
-
-examples:
-  feat(auth): add configurable session timeout
-  fix(login): resolve double-submit on rapid keypress
-  chore(deps): bump react-router-dom from 7.1.3 to 7.2.0
-  refactor(config): simplify context initialization
-  docs(readme): add Spanish documentation link
-
-BREAKING CHANGE: add as footer or with ! after the type
-  feat(auth)!: remove legacy session token storage
+breaking: feat(auth)!: … or a BREAKING CHANGE: footer
 ```
 
 ### 2.5 GitHub Issues — issue and task tracking (MANDATORY)
 
-This project uses **GitHub Issues** as the issue tracker, alongside Odoo Project (see §2.6) — both
-are mandatory, not alternatives.
-Repository: [https://github.com/SantiGalvan/thecore-auth](https://github.com/SantiGalvan/thecore-auth)
+Every change has a GitHub Issue (see `docs/agents/issue-tracker.md` for `gh` usage), **and** an
+Odoo subtask (§2.6) — both, never one instead of the other.
 
-**Every implementation must have a corresponding GitHub Issue.**
-
-**Labels** — use the appropriate type:
-- `bug` → defect or broken behavior
-- `enhancement` → new feature or improvement
-- `documentation` → docs-only change
-- `refactor` → code restructuring with no behavior change
-- `chore` → maintenance, dependencies, infrastructure
-
-**Lifecycle:**
-1. Before starting: verify or create the corresponding GitHub Issue.
-2. During work: reference the issue in commit messages where relevant (`#123`).
-3. When done: close the issue via the PR description (`Closes #123`).
-
-**Mandatory traceability rule:**
-Every change to the codebase — no matter how small — must have a corresponding GitHub Issue
-**and** a corresponding Odoo subtask (§2.6). Before ending a session, verify that all changes are
-tracked in both systems. Create any missing issue/subtask immediately.
-
-**GitHub CLI:**
-```bash
-# Create an issue
-gh issue create --title "Description" --label "enhancement"
-
-# List open issues
-gh issue list
-
-# View an issue
-gh issue view 123
-```
+- **Type label**: `bug`, `enhancement`, `documentation`, `refactor`, or `chore`.
+- **Lifecycle**: verify or create the issue before starting; reference it in commits (`#123`);
+  close it from the PR description (`Closes #123`).
+- **Traceability**: before ending a session, check every change is tracked in both systems and
+  create whatever is missing.
 
 ### 2.6 Odoo Project — sprint tracking (MANDATORY)
 
-Every GitHub Issue above also gets a matching Odoo task, via the Odooly CLI inside the devcontainer,
-so the team's sprint board reflects work happening in this repo. Odoo tasks are **in addition to**
-GitHub Issues, not a replacement. Full conventions (task naming, hierarchy, column rules, release
-containers, Odooly pitfalls): `docs/agents/release-tracking.md`. Devcontainer/credentials setup:
-`README.md` "Dev container".
+Every GitHub Issue also gets an Odoo task in project **"Sviluppo Sprint"** (fixed — resolve its id
+by name each session, never ask the user), via the Odooly CLI. **Before the first Odoo operation of
+a session, read `docs/agents/release-tracking.md`** — it holds task naming, hierarchy, column rules,
+release containers, and Odooly pitfalls. Core rules:
 
-**Project: always "Sviluppo Sprint"** — resolve its id by name every session, never hardcode it.
-Do not ask the user which project to use — it is fixed.
-
-**Summary** (see `docs/agents/release-tracking.md` for the full detail):
-- Task prefix for this repo: `THECORE-AUTH: `. Only touch tasks with this prefix.
-- Main task per implementation + one subtask per GitHub Issue (recursively mirroring any
-  `/to-spec` + `/to-tickets` breakdown), always in Italian, always assigned to the authenticated
-  Odooly user, always in the current sprint column (never Backlog).
-- Mandatory traceability: every code change gets a subtask; verify this before ending a session.
-- On closing a main task: also create the release-tracking subtask pair under the open
-  `THECORE-AUTH: Release X.Y.Z` container — see `docs/agents/release-tracking.md`.
+- Prefix `THECORE-AUTH: `; touch only tasks with this prefix.
+- Main task per implementation + one subtask per GitHub Issue, in Italian, assigned to the
+  authenticated Odooly user, in the current sprint column (never Backlog).
+- On closing a main task, also create its subtask under the open `THECORE-AUTH: Release X.Y.Z`
+  container.
+- `~/.odooly/odooly.ini` holds credentials: use it only as the `-c` argument, never print, request,
+  or copy its contents.
 
 ### 2.7 PR rules
 
-- PR always toward `main`, **never push directly to main**.
-- Always open as a **draft** — human review is mandatory before merge.
-- Do not merge autonomously. **Ever.**
-- Link the PR to the corresponding issue: `Closes #<issue-number>` in the PR description.
-- After opening the PR, return the URL to the user and stop.
+- PR toward `main`, opened as a **draft**, with `Closes #<issue>` and links to the Odoo
+  task/subtasks in the description.
+- After opening it, return the URL to the user and stop. Merging is always a human decision.
 
-### 2.8 FORBIDDEN git commands (without explicit human approval)
+### 2.8 FORBIDDEN commands (without explicit human approval)
 
 ```bash
-# NEVER run autonomously:
 git push --force
 git push --force-with-lease
 git reset --hard
 git clean -fd
 git push origin main
+npm publish
 ```
 
-If you need one of these, **explain the reason to the user and wait for written confirmation**.
+If you need one of these, explain why to the user and wait for written confirmation.
 
 ### 2.9 Changelog entry template (MANDATORY — step 4.5)
 
-Every push must be accompanied by a file in `docs/en/changelog/` following this naming convention:
-
-```
-docs/en/changelog/YYYY-MM-DD-X.Y.Z-<branch-name>.md
-```
-
-Where `X.Y.Z` is the version currently in `package.json` at the time of the push — always use the
-real version number, never a placeholder like `unreleased`.
-
-A corresponding Italian translation must be created in `docs/it/changelog/` with the same
-filename. **No Spanish translation** — changelogs are internal technical notes, not the library's
-public-facing documentation (unlike `README.md`/`DOCUMENTATION_ES.md`, see §4).
-
-**Template:**
-
-```markdown
-# <Descriptive title of the change>
-
-## Context
-Why this work was done — bug report, user request, or decision reached in a grilling session.
-
-## Tracking
-Link to the GitHub Issue(s) and the main Odoo task/subtasks.
-
-## Branch & Version
-- **Branch:** `<branch-name>`
-- **Version:** `X.Y.Z` (or `unreleased`)
-
-## Files Changed
-| File | Change |
-|------|--------|
-| `path/to/file.jsx` | One-line description of what changed in this file |
-
-## Technical Changes
-Key snippets of the final code with a comment explaining the why, not the what.
-
-## Motivation
-The reasoning behind the chosen solution — why this approach and not another.
-```
-
-After creating the entry, add one line to the `CHANGELOG.md` master index under the correct
-version heading:
-
-```markdown
-- [branch-name](docs/en/changelog/YYYY-MM-DD-X.Y.Z-branch-name.md) — one-line description
-```
+Before every push: create `docs/en/changelog/YYYY-MM-DD-X.Y.Z-<branch-name>.md`, its Italian
+translation in `docs/it/changelog/`, and the index line in `CHANGELOG.md`. **Read
+`docs/agents/changelog.md` before writing the entry** — it holds the naming rules, the template,
+and the index format.
 
 ---
 
@@ -351,112 +200,39 @@ version heading:
 - **Calendar/holidays**: `date-holidays`
 - **SVG assets**: `vite-plugin-svgr` (import `.svg` files as React components)
 - **Lint**: ESLint 9
+- **Tests**: Vitest + React Testing Library
 
 ## Project structure
 
-```
-src/
-  api/              # Axios instance factory (fetchAxiosConfig)
-  assets/           # SVG and image assets
-  components/       # Reusable UI components
-    alert/          # Alert notification banner
-    form/           # LoginForm
-    inputs/         # Input, InputLabel, FileDropzone, SwitchRadio
-    inputs/date/    # InputDate, InputStartEndDate
-    inputs/select/  # SingleSelect, MultiSelect
-    loading/        # Loading, LoadingComponent
-    modal/          # Modal, ModalHeader, ModalMain, ModalFooter
-    MyTask/         # Loader, LogoLoader
-    SPOT RFID/      # InputGroup, CardInputTag, CardInputRange,
-                    # ConfigFileReader, ConfigFileReaderAllBrowser, SpotRfidHeader
-  contexts/         # React context providers
-    auth/           # AuthProvider, useAuth
-    config/         # ConfigProvider, useConfig
-    alert/          # AlertProvider, useAlert
-    loading/        # LoadingProvider, useLoading
-    login/          # LoginFormProvider, useLoginForm
-    modal/          # ModalProvider, useModal
-    route/          # RouteProvider, useRoutesInjection
-  css/              # Global CSS (index.css, loader.css)
-  hooks/            # Custom React hooks
-    auth/           # useAuthStorage
-    calendar/       # useCalendar
-    device/         # useDevice
-    environment/    # useEnvironmentInfo
-    form/           # useForm
-    indexedDB/      # useIndexedDB
-    orientation/    # useOrientation
-    safe-area/      # useSafeArea
-    storage/        # useStorage
-    title/          # UsePageTitle
-    toast/          # useToast
-    ui/             # useClickOutside
-    viewport/       # useViewportHeight
-    visibility/     # useUserActivity (internal, not exported)
-  layouts/          # DefaultLayout
-  middlewares/      # Route guards
-    auth/           # AuthPage
-    admin/          # AuthAdmin
-  pages/            # Page components
-    login/          # Login, SmartLogin, DefaultAutoLoginFallback
-    user/           # Dashboard
-    error/          # ErrorPage
-  routes/           # PackageRoutes
-  utils/            # Utility functions
-    date/           # dateUtils (toDatetimeLocalValue, setTime, subtractDays, …)
-  index.js          # Package entry point — ALL public exports declared here
-dist/               # Built package files (do not edit manually)
-docs/
-  en/                 # English reference documentation
-    components/       # Component reference files
-    contexts/         # Context pair reference files
-    hooks/            # Hook reference files
-    layouts/          # DefaultLayout
-    middlewares/      # AuthPage, AuthAdmin
-    routing/          # PackageRoutes
-    pages/            # Login, SmartLogin, Dashboard, ErrorPage
-    utils/            # dateUtils, fetchAxiosConfig
-    css/              # css-variables.md
-    modal.md          # Full modal system guide (useModal API)
-    adr/              # Architecture Decision Records (English, primary)
-    changelog/        # One file per shipped change (English, primary — see §2.9)
-    releases/         # RELEASES.md — human-readable release notes (English, primary — see §5)
-  it/                 # Italian translations (mirrors en/ structure, including adr/, changelog/, releases/)
-  es/                 # Spanish translations (mirrors en/ component/hook/context docs only —
-                      # no adr/, changelog/, or releases/, see §4)
-deploy-scripts/     # Deployment utilities and Docker templates
-public/
-  config.json       # Dev/test runtime configuration (not shipped in npm package)
-```
+Look up the layout with `ls`; the conventions it does not reveal:
+
+- `src/index.js` is the package entry point — **every** public export is declared there.
+- `src/contexts/<name>/` holds a provider + `use<Name>` hook pair.
+- `src/hooks/visibility/useUserActivity` is internal — not exported.
+- `src/components/SPOT RFID/` has a space in its name — quote the path.
+- `dist/` is build output — never edit it by hand. `package-lock.json` changes only through npm.
+- `public/config.json` is dev/test runtime config for the demo app — not shipped in the npm package.
+- `docs/en/` is the primary reference (components, contexts, hooks, pages, utils, `adr/`,
+  `changelog/`, `releases/`); `docs/it/` mirrors all of it; `docs/es/` mirrors only the reference
+  docs (§4).
 
 ### React conventions
 
-```javascript
-// ONE COMPONENT PER FILE — mandatory.
-// Filename matches component name (ModalHeader.jsx → export default ModalHeader).
-// Never define multiple components in the same file.
-// Components: functional + hooks only, no class components.
-// Naming: PascalCase for components, camelCase for hooks (useXxx).
-
-// Tests: Vitest + React Testing Library
-// Test user behavior, not internal implementation.
-// Every non-trivial component with props → mandatory test.
-```
+- **One component per file**, filename = component name (`ModalHeader.jsx` → `export default ModalHeader`).
+- Functional components + hooks only. PascalCase components, camelCase `useXxx` hooks.
+- Tests exercise user behavior, not internals. Every non-trivial component with props has a test.
 
 ### Package exports rule
 
-All public symbols must be declared in `src/index.js`. Do not export new symbols without
-simultaneously documenting them in `README.md`, `DOCUMENTATION_IT.md`, and `DOCUMENTATION_ES.md`.
+A new public symbol in `src/index.js` ships together with its documentation in `README.md`,
+`DOCUMENTATION_IT.md`, and `DOCUMENTATION_ES.md`.
 
 ### Secrets and configuration
 
-```bash
-# FORBIDDEN to commit:
-# - .env with real values
-# - credentials, API keys, private certificates
-# - backendToken with real values (auto-login tokens)
+Commit only placeholder values: never `.env` with real values, credentials, API keys, private
+certificates, or real `backendToken` (auto-login) values. Before every commit:
 
-# Verify before every commit:
+```bash
 git diff --cached | grep -iE "(password|secret|key|token|api_key|private)" && echo "⚠️ POSSIBLE SECRET DETECTED"
 ```
 
@@ -464,26 +240,11 @@ git diff --cached | grep -iE "(password|secret|key|token|api_key|private)" && ec
 
 ## 4. LANGUAGE RULES (MANDATORY)
 
-> ⚠️ **Non-negotiable rule, cutting across the whole project.**
+**English** for code (identifiers, files, folders), code comments, commit messages, and PRs.
+Exceptions: end-user UI strings required in a specific language, and Odoo task names/descriptions/
+comments (always Italian, §2.6).
 
-**Must ALWAYS be in English:**
-
-- **Code** — names of variables, functions, methods, classes, hooks, constants, source files and folders.
-- **Code comments** — every inline or block comment.
-- **Commit messages** — already required by §2.4 (Conventional Commits in English).
-- **PR** — title, description, technical labels.
-
-**The only allowed exceptions:**
-
-- **End-user-facing strings (UI)** that must appear in a specific language for a product requirement.
-- **Odoo task/subtask names, descriptions, and comments** (§2.6) — always Italian, an internal
-  team-tracking convention unrelated to the repo's own code/docs language.
-
-**Markdown translation rule — scope differs by document type:**
-
-The library's **public-facing** documentation is trilingual (EN primary, IT/ES translations) since
-external consumers read it. **Internal** engineering-process documentation (changelogs, ADRs) is
-only EN+IT, since it has no audience outside the Bancolini team maintaining this repo.
+**Markdown translations** — public-facing docs are trilingual; internal process docs are EN+IT only:
 
 | Primary (English) | Italian | Spanish |
 |---|---|---|
@@ -494,120 +255,34 @@ only EN+IT, since it has no audience outside the Bancolini team maintaining this
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(none)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(none)* |
 
-All versions in a row must remain in sync after every update.
-
-```javascript
-// ✅ CORRECT
-function formatDatetimeLabel(entry) { /* ... */ }
-
-// ❌ WRONG
-function formattaEtichettaData(voce) { /* ... */ }
-```
+Every row stays in sync after each update. `docs/agents/*.md` is English-only.
 
 ---
 
 ## 5. VERSIONING
 
-The version lives in `package.json`. Each version bump is a deliberate decision made by the
-user — the agent must never bump the version autonomously.
-
-**When the user asks to bump the version, follow this sequence in order:**
-
-1. Write the release summary in `docs/en/releases/RELEASES.md` (human-readable, top of file):
-   - Add a `## [X.Y.Z] — YYYY-MM-DD` heading
-   - Summarize what changed in plain language
-   - Link to the relevant `docs/en/changelog/` entries for technical details
-2. Create the Italian translation in `docs/it/releases/RELEASES.md` (no Spanish, see §4)
-3. Reconcile the open `THECORE-AUTH: Release X.Y.Z` Odoo container before bumping — full procedure in
-   `docs/agents/release-tracking.md` §"On version bump": `git fetch origin`, check which subtasks'
-   commits are already an ancestor of `origin/main`, close those, move the rest into a newly created
-   next-version container.
-4. Run the version bump command:
-
-```bash
-npm run increment-version   # bump patch + git push
-```
-
-5. Update the version number in `README.md`, `DOCUMENTATION_IT.md`, and `DOCUMENTATION_ES.md`.
-6. Rename the Odoo Release container if the real version produced differs from what step 3 assumed,
-   comment the final list of what shipped on it, and close it (`docs/agents/release-tracking.md`).
+The version lives in `package.json` and is bumped **only when the user asks**. On that request,
+**read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (release notes,
+Odoo container reconciliation, `npm run increment-version`, doc version numbers).
 
 ---
 
 ## 6. ARCHITECTURE DECISION RECORDS
 
-Architectural decisions live in `docs/en/adr/`, translated to `docs/it/adr/` (no Spanish, see §4).
-Format: `docs/en/adr/NNNN-<kebab-title>.md` (Lightweight ADR, Michael Nygard).
-
-When you make a decision that impacts the architecture:
-1. Create or update the corresponding ADR (English) and its Italian translation.
-2. Commit both in the same PR as the change that motivated the decision.
-3. Update `CONTEXT.md` if the decision introduces new domain language.
+Architectural decisions live in `docs/en/adr/NNNN-<kebab-title>.md` (Lightweight ADR, Michael
+Nygard), with the Italian translation in `docs/it/adr/`. Commit both in the same PR as the change
+that motivated the decision, and update `CONTEXT.md` if the decision introduces new domain language.
 
 ---
 
 ## 7. PRE-PUSH CHECKLIST
 
-Before every `git push`, verify:
-
-- [ ] Am I on a feature branch (NOT on main)?
-- [ ] Did I follow the flow `/grill-with-docs` → `/to-spec` → `/implement` → `/tdd`?
-- [ ] Do all commits follow the Conventional Commits format in English?
-- [ ] Are code and code comments in English?
-- [ ] No secrets or credentials in the diff?
-- [ ] Does the corresponding GitHub Issue exist and is referenced in the PR?
-- [ ] Does the corresponding Odoo task/subtask exist, in the current sprint column of "Sviluppo Sprint"?
-- [ ] Did I create the changelog entry in `docs/en/changelog/` and its Italian translation? (step 4.5)
-- [ ] Did I update the `CHANGELOG.md` master index with a link + one-line summary?
-- [ ] Is the PR targeted at `main`?
-- [ ] Is the PR opened as a draft?
-- [ ] Are the relevant documentation languages updated? (EN+IT+ES for public docs, EN+IT for changelog/ADR/releases, see §4)
-
----
-
-## 8. QUICK SKILL REFERENCE
-
-| Skill | When to use it |
-|-------|----------------|
-| `/ask-matt` | Don't know which skill to use → start here |
-| `/setup-matt-pocock-skills` | First time on this repo |
-| `/grill-with-docs` | **Every** new idea or feature — mandatory STEP 1 |
-| `/grill-me` | No codebase yet, design only |
-| `/to-spec` | Turn the conversation into a formal PRD |
-| `/to-tickets` | Split the PRD into independent, vertical issues |
-| `/triage` | Incoming external bugs/requests |
-| `/implement` | Execution of a single issue |
-| `/tdd` | Red-green-refactor for every implementation |
-| `/diagnosing-bugs` | Hard bug or performance regression |
-| `/improve-codebase-architecture` | Proactive codebase maintenance |
-| `/prototype` | A question that needs throwaway code to be answered |
-| `/handoff` | Hand the context to a new session |
-| `/mattpocock-skills:code-review` | Review a branch against repo standards and the originating issue (full prefix needed: Claude Code has a built-in `/code-review`) |
-| `/domain-modeling` | Sharpen domain terms in `CONTEXT.md` or record an ADR |
-| `/wayfinder` | Plan work too large for one session as decision tickets |
-| `/writing-for-agents` | Edit `AGENTS.md` or skills |
-
----
-
-## 9. FILES TO UPDATE AFTER CODE CHANGES
-
-After every significant change, update:
-1. `README.md` + `DOCUMENTATION_IT.md` + `DOCUMENTATION_ES.md` — if public API, props, hooks, or config changes
-2. `AGENTS.md` + `docs/it/AGENTS.md` + `docs/es/AGENTS.md` — if architecture or conventions change
-3. `docs/en/changelog/YYYY-MM-DD-X.Y.Z-branch.md` + `docs/it/changelog/` — always (§2.9)
-4. `CHANGELOG.md` — always, with a link to the new changelog entry
-5. `docs/en/adr/` + `docs/it/adr/` — only when the change carries an architectural decision (§6)
-6. `docs/en/releases/RELEASES.md` + `docs/it/releases/RELEASES.md` — only on version bumps (§5)
-
----
-
-## 10. WHAT NOT TO DO
-
-- Do not edit `package-lock.json` manually
-- Do not add new public exports to `src/index.js` without updating all three documentation files
-- Do not commit credentials, API keys, or real backend tokens
-- Do not push directly to `main`
-- Do not merge PRs autonomously
-- Do not publish to npm (`npm publish`) without explicit human approval
-- Do not create Odoo tasks in any project other than "Sviluppo Sprint" for this repo
-- Never print, request, or write the contents of `~/.odooly/odooly.ini` anywhere in the container or the repo
+- [ ] On a feature branch, rebased on `origin/main` (§2.1, §2.3)
+- [ ] Workflow followed: grilling → spec/implement → `/tdd`, tests passing (§1)
+- [ ] Conventional Commits; code, comments, commits in English (§2.4, §4)
+- [ ] Secret check run, no credentials in the diff (§3)
+- [ ] GitHub Issue + Odoo task/subtask exist, in the current sprint column (§2.5, §2.6)
+- [ ] Changelog EN + IT + `CHANGELOG.md` index line (§2.9)
+- [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md EN + IT +
+      ES if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)
+- [ ] Draft PR toward `main` with `Closes #<issue>` (§2.7)
