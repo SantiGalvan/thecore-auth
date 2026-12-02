@@ -27,6 +27,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-config-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-config-context-unit.md) — ConfigContext unit tests
 - [test-auth-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-auth-context-unit.md) — AuthContext unit tests
 - [test-login-logout-route-integration](docs/en/changelog/2026-12-02-0.0.218-test-login-logout-route-integration.md) — Login, logout and route access integration tests
+- [test-double-alert-bug-record](docs/en/changelog/2026-12-02-0.0.218-test-double-alert-bug-record.md) — Record the double alert as a bug
 
 ## 0.0.217
 
