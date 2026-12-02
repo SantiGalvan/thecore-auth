@@ -62,7 +62,7 @@ Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr
 |------|-------|----------|
 | `code` | `src/`, major dependency bumps, tests | Steps 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Steps 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
 | `trivial` | No observable behavior change: typos, docs wording, comments, formatting, patch/minor dependency bumps | Steps 4 and 4.5 only |
 
 `config` and `docs` get the full workflow because they change runtime behavior or what every future
@@ -158,10 +158,12 @@ Odoo task (§2.6) — both, never one instead of the other.
 
 ### 2.6 Odoo Project — sprint tracking (MANDATORY)
 
-Every GitHub Issue also gets an Odoo task in project **"Sviluppo Sprint"** (fixed — resolve its id
-by name each session, never ask the user), via the Odooly CLI. **Before the first Odoo operation of
-a session, read `docs/agents/release-tracking.md`** — it holds task naming, hierarchy, column rules,
-release containers, and Odooly pitfalls. Core rules:
+Every GitHub Issue also gets an Odoo task in project **"Sviluppo Sprint"**. **Delegate every Odoo
+operation to the `odoo-tracker` subagent**: give it a high-level action ("create main task for issue
+#N titled X", "close task #N and create the release subtask with branch/commit/PR") and put the ids
+and links it returns in commits, changelog, and PR. The subagent reads the conventions in
+`docs/agents/release-tracking.md` itself; open that file only to change them. Core rules, so you
+know what to ask for:
 
 - Prefix `THECORE-AUTH: `; touch only tasks with this prefix.
 - Main task per implementation + one subtask per GitHub Issue, in Italian, assigned to the
@@ -259,14 +261,20 @@ comments (always Italian, §2.6).
 
 | Primary (English) | Italian | Spanish |
 |---|---|---|
-| `AGENTS.md` | `docs/it/AGENTS.md` | `docs/es/AGENTS.md` |
+| `AGENTS.md` | `docs/it/AGENTS.md` *(synced at version bump)* | `docs/es/AGENTS.md` *(synced at version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
 | `docs/en/**` (component/hook/context reference) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(none)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(none)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(none)* |
 
-Every row stays in sync after each update. `docs/agents/*.md` is English-only.
+Every row except `AGENTS.md` stays in sync after each update. The `AGENTS.md` translations may lag
+(a banner says so; English wins) and are re-synced at version bump (§5). `docs/agents/*.md` is
+English-only.
+
+**Delegate translations to the `translator` subagent**: give it source path(s), target path(s), and
+target language; it writes the files and returns only completion plus terminology doubts. Relay the
+doubts to the user.
 
 ---
 
@@ -274,7 +282,8 @@ Every row stays in sync after each update. `docs/agents/*.md` is English-only.
 
 The version lives in `package.json` and is bumped **only when the user asks**. On that request,
 **read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (release notes,
-Odoo container reconciliation, `npm run increment-version`, doc version numbers).
+Odoo container reconciliation, `npm run increment-version`, doc version numbers, AGENTS.md
+translation sync).
 
 ---
 
@@ -295,6 +304,6 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
 - [ ] No credentials in the diff; secret hook passed without `--no-verify` (§3)
 - [ ] GitHub Issue + Odoo task/subtask exist, in the current sprint column (§2.5, §2.6)
 - [ ] Changelog EN + IT + `CHANGELOG.md` index line (§2.9)
-- [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md EN + IT +
-      ES if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)
+- [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md (EN only)
+      if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)
 - [ ] Draft PR toward `main` with `Closes #<issue>` (§2.7)

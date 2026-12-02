@@ -15,6 +15,9 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-agents-md-token-diet](docs/en/changelog/2026-12-02-0.0.218-docs-agents-md-token-diet.md) — halve AGENTS.md (25 KB → 12.5 KB) by moving on-demand reference behind pointers, removing duplicated rules, and marking user-only skills
 - [docs-trivial-request-class](docs/en/changelog/2026-12-02-0.0.218-docs-trivial-request-class.md) — add a `trivial` request class (replacing the README-only class) that skips grilling and spec but keeps issue, changelog, Odoo main task, and draft PR
 - [chore-secret-precommit-hook](docs/en/changelog/2026-12-02-0.0.218-chore-secret-precommit-hook.md) — block secrets with a versioned `.githooks/pre-commit` hook (activated by the devcontainer), replacing the grep instruction in AGENTS.md §3
+- [feature-odoo-translator-subagents](docs/en/changelog/2026-12-02-0.0.218-feature-odoo-translator-subagents.md) — add `odoo-tracker` and `translator` project subagents (Sonnet) so Odoo writes and translations run outside the main agent's context
+- [docs-non-binding-agents-translations](docs/en/changelog/2026-12-02-0.0.218-docs-non-binding-agents-translations.md) — make the IT/ES AGENTS.md translations non-binding ("may lag; English wins" banner) and re-sync them with the `translator` subagent at version bump
+- [docs-translator-keep-target-banner](docs/en/changelog/2026-12-02-0.0.218-docs-translator-keep-target-banner.md) — teach the `translator` subagent to keep a target-only banner (such as the non-binding notice of the IT/ES AGENTS.md) on every sync, not only at version bump
 - [chore-changelog-scaffold-script](docs/en/changelog/2026-12-02-0.0.218-chore-changelog-scaffold-script.md) — add `npm run changelog`, which generates the EN + IT changelog skeletons and the `CHANGELOG.md` index line so the agent only writes the reasoning sections
 
 ## 0.0.217

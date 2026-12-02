@@ -1,5 +1,11 @@
 # AGENTS.md — Guida per l'Agente AI
 
+<!-- target-only -->
+> ⚠️ **Traduzione non vincolante.** Può essere in ritardo rispetto alla versione inglese, che fa
+> sempre fede: viene risincronizzata a ogni version bump. In caso di differenze, segui
+> [AGENTS.md](../../AGENTS.md).
+<!-- /target-only -->
+
 > **Questo file è legge.** Ogni agente che opera su questo repository lo legge prima di qualsiasi azione
 > e lo segue **senza eccezioni**. Non esistono "casi speciali" che giustificano deviazioni.
 
@@ -64,7 +70,7 @@ Single-context: `CONTEXT.md` nella root del repo (creato in modo lazy), ADR in `
 |------|--------|----------|
 | `code` | `src/`, bump major delle dipendenze, test | Step 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Step 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hook in `.claude/settings.json`; modifiche sostanziali a `README.md`/`DOCUMENTATION_*` | Step 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/agents/`, hook in `.claude/settings.json`; modifiche sostanziali a `README.md`/`DOCUMENTATION_*` | Step 1–5 |
 | `trivial` | Nessun cambiamento di comportamento osservabile: refusi, formulazione dei docs, commenti, formattazione, bump patch/minor delle dipendenze | Solo Step 4 e 4.5 |
 
 `config` e `docs` seguono il workflow completo perché cambiano il comportamento a runtime o ciò che
@@ -161,10 +167,12 @@ task Odoo (§2.6) — entrambi, mai uno al posto dell'altro.
 
 ### 2.6 Odoo Project — tracciamento sprint (OBBLIGATORIO)
 
-Ogni GitHub Issue ha anche un task Odoo nel progetto **"Sviluppo Sprint"** (fisso — risolvi l'id per
-nome a ogni sessione, non chiederlo all'utente), tramite la CLI Odooly. **Prima della prima
-operazione Odoo di una sessione, leggi `docs/agents/release-tracking.md`** — contiene naming dei
-task, gerarchia, regole sulle colonne, container di release e insidie di Odooly. Regole base:
+Ogni GitHub Issue ha anche un task Odoo nel progetto **"Sviluppo Sprint"**. **Delega ogni
+operazione Odoo al subagent `odoo-tracker`**: dagli un'azione di alto livello ("create main task for
+issue #N titled X", "close task #N and create the release subtask with branch/commit/PR") e usa gli id
+e i link che restituisce in commit, changelog e PR. Il subagent legge da sé le convenzioni in
+`docs/agents/release-tracking.md`; apri quel file solo per modificarle. Regole base, per sapere cosa
+chiedergli:
 
 - Prefisso `THECORE-AUTH: `; tocca solo i task con questo prefisso.
 - Task principale per implementazione + un subtask per GitHub Issue, in italiano, assegnati
@@ -263,14 +271,20 @@ interna è solo EN+IT:
 
 | Primario (inglese) | Italiano | Spagnolo |
 |---|---|---|
-| `AGENTS.md` | `docs/it/AGENTS.md` | `docs/es/AGENTS.md` |
+| `AGENTS.md` | `docs/it/AGENTS.md` *(sincronizzato al version bump)* | `docs/es/AGENTS.md` *(sincronizzato al version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
 | `docs/en/**` (riferimento componenti/hook/context) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(nessuna)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(nessuna)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(nessuna)* |
 
-Ogni riga resta sincronizzata dopo ogni aggiornamento. `docs/agents/*.md` è solo in inglese.
+Ogni riga, tranne `AGENTS.md`, resta sincronizzata dopo ogni aggiornamento. Le traduzioni di
+`AGENTS.md` possono restare indietro (un banner lo segnala; fa fede l'inglese) e vengono
+risincronizzate a ogni version bump (§5). `docs/agents/*.md` è solo in inglese.
+
+**Delega le traduzioni al subagent `translator`**: dagli il/i path sorgente, il/i path di
+destinazione e la lingua di destinazione; scrive i file e restituisce solo il completamento più i
+dubbi terminologici. Riporta i dubbi all'utente.
 
 ---
 
@@ -279,7 +293,7 @@ Ogni riga resta sincronizzata dopo ogni aggiornamento. `docs/agents/*.md` è sol
 La versione vive in `package.json` e si aggiorna **solo quando lo chiede l'utente**. A quel punto,
 **leggi `docs/agents/release-tracking.md` §"Version bump" e seguilo in ordine** (note di rilascio,
 riconciliazione del container Odoo, `npm run increment-version`, numeri di versione nella
-documentazione).
+documentazione, sincronizzazione delle traduzioni di AGENTS.md).
 
 ---
 
@@ -302,6 +316,6 @@ linguaggio di dominio.
 - [ ] GitHub Issue + task/subtask Odoo esistono, nella colonna dello sprint corrente (§2.5, §2.6)
 - [ ] Changelog EN + IT + riga di indice in `CHANGELOG.md` (§2.9)
 - [ ] Documentazione aggiornata: README + IT + ES se cambiano API pubblica/props/hook/config;
-      AGENTS.md EN + IT + ES se cambiano le convenzioni; ADR EN + IT se c'è una decisione
+      AGENTS.md (solo EN) se cambiano le convenzioni; ADR EN + IT se c'è una decisione
       architetturale (§4, §6)
 - [ ] PR draft verso `main` con `Closes #<issue>` (§2.7)
