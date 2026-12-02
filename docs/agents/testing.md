@@ -28,7 +28,7 @@ Pick the seam by the kind of test; mock at that seam and nowhere else.
 
 | Seam | Used by | What is replaced |
 |------|---------|------------------|
-| **S1, network** | Integration tests; `src/api/axiosInstance.js`'s own tests | Global `fetch` (loads `config.json` and `package.json`, outside axios) is stubbed. `axios` is mocked so the real library and its real interceptors run against a fake adapter. |
+| **S1, network** | Integration tests; `src/api/axiosInstance.js`'s own tests | Global `fetch` is stubbed (see **Isolation traps**). `axios` is mocked so the real library and its real interceptors run against a fake adapter. |
 | **S2, axios-instance module** | Unit tests of contexts, pages, hooks that call the backend | `vi.mock(".../api/axiosInstance.js", () => ({ fetchAxiosConfig: vi.fn() }))`, as in `src/contexts/auth/AuthContext.test.jsx`. |
 | **S3, context hooks** | Unit tests of components, and of contexts with collaborators | Collaborator contexts are mocked through their hooks (`vi.mock(".../config/ConfigContext.jsx", () => ({ useConfig: () => ({...}) }))`). |
 | **S4, browser APIs** | Any test touching time or the browser | `vi.useFakeTimers()` for session token expiry and heartbeat timing; `import "fake-indexeddb/auto"` for IndexedDB; jsdom `localStorage`/`sessionStorage` (clear them in `beforeEach`); `matchMedia`, `navigator`, `window.location` stubbed with `vi.stubGlobal` or `Object.defineProperty(..., { configurable: true })`. |
@@ -84,7 +84,8 @@ created when a fix starts.
 
 ## `src/` stays unchanged
 
-The only allowed edit to `src/` is a coverage exclusion: `/* v8 ignore next */` above a single
+Tests and `src/test/` helpers are the only new files in `src/`; the only allowed edit to existing
+`src/` code is a coverage exclusion: `/* v8 ignore next */` above a single
 statement, or `/* v8 ignore start */` … `/* v8 ignore stop */` around a block, preceded by a comment
 explaining why the code cannot run under jsdom:
 

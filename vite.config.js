@@ -35,6 +35,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**'],
+      // Assets, styles, shared test helpers and the tests themselves are not code under test (ADR 0002).
       exclude: ['src/**/*.svg', 'src/**/*.css', 'src/test/**', 'src/**/*.test.{js,jsx}'],
       reportsDirectory: './coverage',
       reporter: ['text', 'html'],
