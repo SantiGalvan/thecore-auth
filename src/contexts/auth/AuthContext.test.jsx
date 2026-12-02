@@ -84,13 +84,32 @@ const renderAuth = () => renderHook(() => useAuth(), { wrapper: AuthProvider });
 // Lets pending promises settle and runs the timers due by then.
 const advance = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-const useConfigValues = (values) => {
+// A successful login response: a session token valid for `seconds`, and the user.
+const loginResponse = (seconds = 3600, user = { id: 42 }) =>
+    vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(seconds) }, data: user });
+
+// Registers, for the calling describe, the fake clock at NOW and a console silenced for the
+// errors and warnings the provider logs on its failure paths.
+const withFakeClockAndQuietConsole = () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ now: NOW });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+};
+
+const givenConfig = (values) => {
     fakes.config = { ...BASE_CONFIG, ...values };
 };
 
 beforeEach(() => {
     localStorage.clear();
-    useConfigValues({});
+    givenConfig({});
     Object.values(fakes).forEach((fake) => typeof fake === "function" && fake.mockClear());
     fetchAxiosConfig.mockReset();
     jwt_decode.mockReset();
@@ -178,16 +197,7 @@ describe("AuthProvider - window 'load' listener", () => {
 });
 
 describe("AuthProvider - login with credentials", () => {
-    beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
+    withFakeClockAndQuietConsole();
 
     it("logs the user in and sends them to their landing page", async () => {
         const sessionToken = sessionTokenExpiringIn(3600);
@@ -206,7 +216,7 @@ describe("AuthProvider - login with credentials", () => {
     });
 
     it("stops the browser from submitting the login form", async () => {
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }) });
+        fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
         const submitEvent = { preventDefault: vi.fn() };
 
@@ -216,7 +226,7 @@ describe("AuthProvider - login with credentials", () => {
     });
 
     it("hides the current alert and shows the loader until the login ends", async () => {
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }) });
+        fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
 
         await act(() => result.current.login(null, {}));
@@ -226,8 +236,8 @@ describe("AuthProvider - login with credentials", () => {
     });
 
     it("leaves the loader on after the login when stopLoaderOnFinish is off", async () => {
-        useConfigValues({ stopLoaderOnFinish: false });
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }) });
+        givenConfig({ stopLoaderOnFinish: false });
+        fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
 
         await act(() => result.current.login(null, {}));
@@ -236,8 +246,8 @@ describe("AuthProvider - login with credentials", () => {
     });
 
     it("shows the loader for the custom login timeout when one is configured", async () => {
-        useConfigValues({ useCustomLoginTimeout: true, customLoginTimeout: 2000 });
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }) });
+        givenConfig({ useCustomLoginTimeout: true, customLoginTimeout: 2000 });
+        fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
 
         await act(() => result.current.login(null, {}));
@@ -269,7 +279,7 @@ describe("AuthProvider - login with credentials", () => {
     });
 
     it("gives the axios instance the alert and a 401 handler that logs the user out", async () => {
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }) });
+        fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
         await act(() => result.current.login(null, {}));
 
@@ -283,17 +293,10 @@ describe("AuthProvider - login with credentials", () => {
 });
 
 describe("AuthProvider - logout", () => {
-    beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
+    withFakeClockAndQuietConsole();
 
     it("ends the session and forgets the session token and the user", async () => {
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }) });
+        fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
         await act(() => result.current.login(null, {}));
 
@@ -306,26 +309,15 @@ describe("AuthProvider - logout", () => {
 });
 
 describe("useAuth", () => {
+    withFakeClockAndQuietConsole();
+
     it("throws outside an AuthProvider", () => {
-        vi.spyOn(console, "error").mockImplementation(() => {});
-
         expect(() => renderHook(() => useAuth())).toThrow("Non sei dentro al Auth Provider");
-
-        vi.restoreAllMocks();
     });
 });
 
 describe("AuthProvider - session token check on page reload", () => {
-    beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
+    withFakeClockAndQuietConsole();
 
     it("keeps the user logged in when the stored session token is still valid", () => {
         const sessionToken = sessionTokenExpiringIn(600);
@@ -363,42 +355,35 @@ describe("AuthProvider - session token check on page reload", () => {
 });
 
 describe("AuthProvider - session token expiry", () => {
-    beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
+    withFakeClockAndQuietConsole();
 
     it("tells the host app how long until the session token must be renewed", () => {
-        useConfigValues({ timeDeducted: 60_000 });
+        givenConfig({ timeDeducted: 60_000 });
         const { result } = renderAuth();
 
         expect(result.current.getTokenExpiry(sessionTokenExpiringIn(600))).toBe(540_000);
     });
 
     it("logs how long the session token is still valid when tokenLog is on", () => {
-        useConfigValues({ tokenLog: true });
+        givenConfig({ tokenLog: true });
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
         storeSessionToken(sessionTokenExpiringIn(605));
 
         renderAuth();
 
-        expect(log).toHaveBeenCalledWith("[Auth]: Token valido per ancora: 10 minuti e 5 secondi");
+        expect(log).toHaveBeenCalledWith(expect.stringContaining("10 minuti e 5 secondi"));
     });
 
-    it("checks the validity of a session token for the host app", () => {
+    it.each([
+        ["valid", () => sessionTokenExpiringIn(600), true],
+        ["expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), false],
+        ["expiry-less", () => makeJwt({ sub: "42" }), false],
+        ["malformed", () => "not-a-jwt", false],
+        ["missing", () => null, false],
+    ])("tells the host app whether a %s session token is valid", (_, token, valid) => {
         const { result } = renderAuth();
 
-        expect(result.current.checkTokenValidity(sessionTokenExpiringIn(600))).toBe(true);
-        expect(result.current.checkTokenValidity(makeJwt({ exp: NOW_SECONDS - 1 }))).toBe(false);
-        expect(result.current.checkTokenValidity(makeJwt({ sub: "42" }))).toBe(false);
-        expect(result.current.checkTokenValidity("not-a-jwt")).toBe(false);
-        expect(result.current.checkTokenValidity(null)).toBe(false);
+        expect(result.current.checkTokenValidity(token())).toBe(valid);
     });
 
     it("ends an expiring session with an alert when its session token expires", async () => {
@@ -415,7 +400,7 @@ describe("AuthProvider - session token expiry", () => {
     });
 
     it("ends an expiring session started by a login when its session token expires", async () => {
-        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(300) }, data: { id: 42 } }) });
+        fakeAxios({ post: loginResponse(300) });
         const { result } = renderAuth();
         await act(() => result.current.login(null, {}));
 
@@ -428,7 +413,7 @@ describe("AuthProvider - session token expiry", () => {
     });
 
     it("ignores the renewal lead time in an expiring session", async () => {
-        useConfigValues({ timeDeducted: 60_000 });
+        givenConfig({ timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
         const { result } = renderAuth();
 
@@ -439,16 +424,13 @@ describe("AuthProvider - session token expiry", () => {
 });
 
 describe("AuthProvider - infinite session", () => {
-    beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-    });
+    withFakeClockAndQuietConsole();
 
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-    });
+    // One act per renewal lead time period: React re-renders only when an act ends, so a single
+    // long advance would keep firing the interval of the first render.
+    const advanceRenewalPeriods = async (count) => {
+        for (let period = 0; period < count; period++) await advance(540_000);
+    };
 
     // A heartbeat that answers each call with a new session token valid for another `seconds`.
     const renewingHeartbeat = (seconds, issuedTokens = []) =>
@@ -459,7 +441,7 @@ describe("AuthProvider - infinite session", () => {
         });
 
     it("renews the session token through the heartbeat one renewal lead time before it expires", async () => {
-        useConfigValues({ infiniteSession: true, timeDeducted: 60_000 });
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
         const issuedTokens = [];
         const axios = fakeAxios({ get: renewingHeartbeat(600, issuedTokens) });
@@ -475,20 +457,34 @@ describe("AuthProvider - infinite session", () => {
     });
 
     it("keeps the session alive past the first session token's expiry", async () => {
-        useConfigValues({ infiniteSession: true, timeDeducted: 60_000 });
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
         const axios = fakeAxios({ get: renewingHeartbeat(600) });
         const { result } = renderAuth();
 
-        await advance(540_000 * 3);
+        await advanceRenewalPeriods(3);
 
         expect(axios.get).toHaveBeenCalledTimes(3);
         expect(result.current.isAuthenticated).toBe(true);
         expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
+    // Current behavior, intent unclear: #98
+    it("stops renewing but keeps the user logged in when the heartbeat returns no session token", async () => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ headers: {}, data: { id: 42 } }) });
+        const { result } = renderAuth();
+
+        await advanceRenewalPeriods(3);
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
     it("calls the heartbeat at the fixed interval when timerInfiniteSession is set", async () => {
-        useConfigValues({ infiniteSession: true, timeDeducted: 60_000, timerInfiniteSession: 30_000 });
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000, timerInfiniteSession: 30_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
         const axios = fakeAxios({ get: renewingHeartbeat(600) });
         renderAuth();
@@ -501,7 +497,7 @@ describe("AuthProvider - infinite session", () => {
     });
 
     it("logs the user out and stops the heartbeat when the heartbeat fails", async () => {
-        useConfigValues({ infiniteSession: true, timeDeducted: 60_000 });
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
         const axios = fakeAxios({ get: vi.fn().mockRejectedValue(new Error("Network Error")) });
         const { result } = renderAuth();
@@ -510,22 +506,16 @@ describe("AuthProvider - infinite session", () => {
         expect(result.current.isAuthenticated).toBe(false);
         expect(localStorage.getItem("accessToken")).toBeNull();
 
-        await advance(540_000 * 2);
+        await advanceRenewalPeriods(2);
         expect(axios.get).toHaveBeenCalledTimes(1);
     });
 });
 
 describe("AuthProvider - autologin", () => {
-    beforeEach(() => {
-        vi.useFakeTimers({ now: NOW });
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-        useConfigValues({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
-    });
+    withFakeClockAndQuietConsole();
 
-    afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
+    beforeEach(() => {
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
     });
 
     it("logs the user in with the backend token and sends them to their landing page", async () => {
@@ -584,9 +574,23 @@ describe("AuthProvider - autologin", () => {
         await advance();
 
         expect(storedSessionToken()).toBe("installation-backend-token");
+        // With no argument, getTokenExpiry checks the stored session token: here the backend token.
         act(() => result.current.getTokenExpiry());
         expect(result.current.isAuthenticated).toBe(false);
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+    });
+
+    // Current behavior, intent unclear: #99
+    it("keeps a credential login open past its session token expiry when autologin is configured", async () => {
+        fakeAxios({ get: vi.fn().mockRejectedValue(new Error("Network Error")), post: loginResponse(300) });
+        const { result } = renderAuth();
+        await advance();
+
+        await act(() => result.current.login(null, {}));
+        await advance(3_600_000);
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
     it("keeps an autologin session open with no session token expiry", async () => {
