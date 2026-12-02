@@ -12,6 +12,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-devcontainer-claude-plugin-persistence](docs/en/changelog/2026-12-02-0.0.218-chore-devcontainer-claude-plugin-persistence.md) — declare the `mattpocock-skills` plugin in project settings and persist `~/.claude` on a devcontainer volume so plugins survive rebuilds
 - [docs-release-container-naming](docs/en/changelog/2026-12-02-0.0.218-docs-release-container-naming.md) — rename the Odoo release container convention from `Labs X.Y.Z` to `Release X.Y.Z`, since this npm library never ships to Labs
 - [docs-skills-plugin-directory-rename](docs/en/changelog/2026-12-02-0.0.218-docs-skills-plugin-directory-rename.md) — switch to the Anthropic-directory build of Matt Pocock's skills plugin and fix renamed/removed skill names in AGENTS.md
+- [docs-agents-md-token-diet](docs/en/changelog/2026-12-02-0.0.218-docs-agents-md-token-diet.md) — halve AGENTS.md (25 KB → 12.5 KB) by moving on-demand reference behind pointers, removing duplicated rules, and marking user-only skills
 
 ## 0.0.217
 
