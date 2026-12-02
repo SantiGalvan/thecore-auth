@@ -62,7 +62,7 @@ Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr
 |------|-------|----------|
 | `code` | `src/`, major dependency bumps, tests | Steps 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Steps 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks | Steps 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
 | `trivial` | No observable behavior change: typos, docs wording, comments, formatting, patch/minor dependency bumps | Steps 4 and 4.5 only |
 
 `config` and `docs` get the full workflow because they change runtime behavior or what every future
@@ -70,8 +70,8 @@ AI session does — same risk as code.
 
 **`trivial`** — the agent proposes it; the maintainer confirms it before any work starts.
 
-- **Excluded, whatever the size**: logic in `src/`, `public/config.json`, `AGENTS.md`, skills.
-  Substantial README changes (new sections, newly documented API) are `docs`.
+- **Excluded, whatever the size**: logic in `src/`, `public/config.json`, every path in the `docs`
+  row. Substantial README changes (new sections, newly documented API) are `docs`.
 - **Verification**: no new test, but `npm test` and `npm run lint` pass before push.
 - **Escalation**: if the change crosses the boundary mid-work, stop and give the maintainer
   "Run `/grill-with-docs`" ready to paste; work continues on the same branch and issue.

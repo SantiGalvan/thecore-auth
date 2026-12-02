@@ -64,7 +64,7 @@ Single-context: `CONTEXT.md` nella root del repo (creato in modo lazy), ADR in `
 |------|--------|----------|
 | `code` | `src/`, bump major delle dipendenze, test | Step 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Step 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hook in `.claude/settings.json` | Step 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hook in `.claude/settings.json`; modifiche sostanziali a `README.md`/`DOCUMENTATION_*` | Step 1–5 |
 | `trivial` | Nessun cambiamento di comportamento osservabile: refusi, formulazione dei docs, commenti, formattazione, bump patch/minor delle dipendenze | Solo Step 4 e 4.5 |
 
 `config` e `docs` seguono il workflow completo perché cambiano il comportamento a runtime o ciò che
@@ -72,8 +72,8 @@ farà ogni futura sessione AI — stesso rischio del codice.
 
 **`trivial`** — l'agente lo propone; il maintainer lo conferma prima di iniziare qualsiasi lavoro.
 
-- **Esclusi, qualunque sia la dimensione**: logica in `src/`, `public/config.json`, `AGENTS.md`,
-  skill. Le modifiche sostanziali al README (nuove sezioni, API documentata per la prima volta)
+- **Esclusi, qualunque sia la dimensione**: logica in `src/`, `public/config.json`, ogni percorso
+  della riga `docs`. Le modifiche sostanziali al README (nuove sezioni, API documentata per la prima volta)
   sono `docs`.
 - **Verifica**: nessun nuovo test, ma `npm test` e `npm run lint` passano prima del push.
 - **Escalation**: se la modifica supera il confine durante il lavoro, fermati e dai al maintainer
