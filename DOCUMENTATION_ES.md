@@ -1433,3 +1433,11 @@ instalados, login, memoria) sobrevive a **"Rebuild Container"**. El plugin de sk
 declarado en `.claude/settings.json`, así que Claude Code ofrece instalarlo la primera vez que abres
 el repo y lo marcas como confiable. Para empezar desde un estado limpio de Claude Code, elimina ese
 volumen de Docker y reconstruye el contenedor.
+
+### Hook pre-commit de escaneo de secretos
+
+`.githooks/pre-commit` escanea las líneas añadidas de cada commit en busca de formatos de token
+conocidos y de valores `password`/`secret`/`token`/`api_key`/`backendToken` escritos en claro, y
+bloquea el commit indicando archivo, línea y nombre del patrón. El devcontainer lo activa al
+crearse; en cualquier otro clon ejecuta una vez `git config core.hooksPath .githooks`. Para un falso
+positivo confirmado, añade `secret-check: allow` al final de esa línea.

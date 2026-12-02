@@ -1431,3 +1431,11 @@ memoria) sopravvive a **"Rebuild Container"**. Il plugin delle skill di Matt Poc
 `.claude/settings.json`, quindi Claude Code propone di installarlo la prima volta che apri il repo e
 lo segni come attendibile. Per ripartire da uno stato pulito di Claude Code, elimina quel volume da
 Docker e ricostruisci il container.
+
+### Hook pre-commit di scansione dei segreti
+
+`.githooks/pre-commit` scansiona le righe aggiunte di ogni commit alla ricerca di formati di token
+noti e di valori `password`/`secret`/`token`/`api_key`/`backendToken` scritti in chiaro, e blocca il
+commit indicando file, riga e nome del pattern. Il devcontainer lo attiva alla creazione; in
+qualsiasi altro clone esegui una volta `git config core.hooksPath .githooks`. Per un falso positivo
+confermato, aggiungi `secret-check: allow` in fondo a quella riga.

@@ -1444,3 +1444,11 @@ The devcontainer mounts a named Docker volume (`thecore-auth-claude-config-<id>`
 memory) survives **"Rebuild Container"**. Matt Pocock's skills plugin (`skills-for-real-engineers`,
 from the Anthropic plugin directory) is declared in `.claude/settings.json`, so Claude Code offers to install it the first time you open and trust the
 repo. To start from a clean Claude Code state, delete that volume from Docker and rebuild.
+
+### Secret-scanning pre-commit hook
+
+`.githooks/pre-commit` scans the added lines of every commit for known token formats and hard-coded
+`password`/`secret`/`token`/`api_key`/`backendToken` values, and blocks the commit with the file,
+line, and pattern name. The devcontainer activates it on create; in any other clone run
+`git config core.hooksPath .githooks` once. For a confirmed false positive, append
+`secret-check: allow` to that line.
