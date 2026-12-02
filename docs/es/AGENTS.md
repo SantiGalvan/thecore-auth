@@ -270,14 +270,16 @@ interna es solo EN+IT:
 
 | Primario (inglés) | Italiano | Español |
 |---|---|---|
-| `AGENTS.md` | `docs/it/AGENTS.md` | `docs/es/AGENTS.md` |
+| `AGENTS.md` | `docs/it/AGENTS.md` *(sincronizado en el version bump)* | `docs/es/AGENTS.md` *(sincronizado en el version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
 | `docs/en/**` (referencia de componentes/hooks/contexts) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(ninguna)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(ninguna)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(ninguna)* |
 
-Cada fila se mantiene sincronizada tras cada actualización. `docs/agents/*.md` está solo en inglés.
+Cada fila, excepto `AGENTS.md`, se mantiene sincronizada tras cada actualización. Las traducciones de
+`AGENTS.md` pueden ir por detrás (lo indica un banner; prevalece el inglés) y se vuelven a sincronizar
+en el version bump (§5). `docs/agents/*.md` está solo en inglés.
 
 **Delega las traducciones al subagente `translator`**: dale la(s) ruta(s) de origen, la(s) ruta(s) de
 destino y el idioma de destino; escribe los archivos y devuelve solo la finalización más las dudas
@@ -290,7 +292,7 @@ terminológicas. Transmite las dudas al usuario.
 La versión vive en `package.json` y se incrementa **solo cuando el usuario lo pide**. En ese
 momento, **lee `docs/agents/release-tracking.md` §"Version bump" y síguelo en orden** (notas de
 release, conciliación del contenedor Odoo, `npm run increment-version`, números de versión en la
-documentación).
+documentación, sincronización de las traducciones de AGENTS.md).
 
 ---
 
@@ -313,6 +315,6 @@ lenguaje de dominio.
 - [ ] GitHub Issue + tarea/subtarea Odoo existen, en la columna del sprint actual (§2.5, §2.6)
 - [ ] Changelog EN + IT + línea de índice en `CHANGELOG.md` (§2.9)
 - [ ] Documentación actualizada: README + IT + ES si cambian API pública/props/hooks/config;
-      AGENTS.md EN + IT + ES si cambian las convenciones; ADR EN + IT si hay una decisión
+      AGENTS.md (solo EN) si cambian las convenciones; ADR EN + IT si hay una decisión
       arquitectónica (§4, §6)
 - [ ] PR draft hacia `main` con `Closes #<issue>` (§2.7)
