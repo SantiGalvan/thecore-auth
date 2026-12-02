@@ -29,16 +29,21 @@ export const httpError = (config, status, data = {}) =>
         response: { status, data, headers: {}, config },
     });
 
+// Special `config` values for stubFetch.
+export const CONFIG_NOT_FOUND = Symbol("config.json answers 404 with a non-JSON body");
+export const CONFIG_PENDING = Symbol("config.json never answers");
+
 // Stubs global fetch, answering by URL:
-// - "/config.json": `config`, or a failure when `config` is an Error (rejected fetch)
-//   or the string "unreadable" (the body is not JSON);
+// - "/config.json": `config`; an Error rejects the fetch, CONFIG_NOT_FOUND answers 404 with a
+//   body that is not JSON, CONFIG_PENDING never settles;
 // - "/package.json": `packageJson`.
 // Call vi.unstubAllGlobals() in afterEach.
 export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" } } = {}) => {
     const fetchMock = vi.fn(async (url) => {
         if (url === "/config.json") {
             if (config instanceof Error) throw config;
-            if (config === "unreadable") {
+            if (config === CONFIG_PENDING) return new Promise(() => {});
+            if (config === CONFIG_NOT_FOUND) {
                 return { ok: false, status: 404, json: async () => { throw new SyntaxError("Unexpected token '<'"); } };
             }
             return { ok: true, status: 200, json: async () => config };

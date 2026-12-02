@@ -53,12 +53,12 @@ fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, 4
 ```
 
 - `stubFetch({ config, packageJson })` answers `/config.json` with `config` and `/package.json`
-  with `packageJson`; `config` set to an `Error` rejects the fetch, `"unreadable"` returns a body
-  that is not JSON. Any other URL throws.
+  with `packageJson`. Special `config` values: an `Error` rejects the fetch, `CONFIG_NOT_FOUND`
+  answers 404 with a body that is not JSON, `CONFIG_PENDING` never settles. Any other URL throws.
 - `httpError(config, status, data)` builds the rejection the response interceptor reads
   (`error.response.status`, `error.response.data`).
-- `fakeAdapter` lives on `globalThis`, so it is the same mock after `vi.resetModules()`; reset it
-  (`fakeAdapter.mockReset()`) in `beforeEach`.
+- `fakeAdapter` lives on `globalThis`, so it is the same mock after `vi.resetModules()`; a test
+  file that configures it resets it (`fakeAdapter.mockReset()`) in `beforeEach`.
 
 ### Provider tree: `src/test/renderAppTree.jsx`
 
@@ -76,7 +76,7 @@ Two pieces of state outlive a single test; reset both or tests leak into each ot
 
 - **Fetch-based config loading.** `ConfigProvider` and `fetchAxiosConfig` each call
   `fetch('/config.json')`; `ConfigProvider` also fetches `/package.json` unless the config has
-  `isDevelopment: true`. Stub per test with `vi.stubGlobal("fetch", vi.fn(...))`, answer by URL
+  `isDevelopment: true`. Stub per test with `stubFetch` (**S1 helpers**), which answers by URL
   (`config.json` vs `package.json`), and call `vi.unstubAllGlobals()` in `afterEach`. The
   `fetchedRef` guard is per mount: a fresh `render` fetches again. `ConfigProvider` writes
   `sessionKey` to `sessionStorage` when `hasSessionKey` is set; clear it in `beforeEach`.

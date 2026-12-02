@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fakeAdapter as adapter, httpError, respond, stubFetch } from "../test/network.js";
+import { fakeAdapter, httpError, respond, stubFetch } from "../test/network.js";
 
-// Seam S1: the real axios library and its real interceptors run against a fake adapter.
+// Seam S1: the real axios library and its real interceptors run against a fake fakeAdapter.
 vi.mock("axios", async (importOriginal) =>
     (await import("../test/network.js")).mockAxiosModule(importOriginal));
 
@@ -17,7 +17,7 @@ const CONFIG = {
 const stubConfigFetch = (config = CONFIG) => stubFetch({ config });
 
 const failWith = (status, data = {}) =>
-    adapter.mockImplementationOnce(async (config) => { throw httpError(config, status, data); });
+    fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, status, data); });
 
 // The instance is cached at module level: re-import a fresh module for every test.
 const loadFetchAxiosConfig = async () => {
@@ -28,8 +28,8 @@ const loadFetchAxiosConfig = async () => {
 describe("fetchAxiosConfig", () => {
     beforeEach(() => {
         localStorage.clear();
-        adapter.mockReset();
-        adapter.mockImplementation(async (config) => respond(config));
+        fakeAdapter.mockReset();
+        fakeAdapter.mockImplementation(async (config) => respond(config));
     });
 
     afterEach(() => {
@@ -45,7 +45,7 @@ describe("fetchAxiosConfig", () => {
         await instance.get("users/");
 
         expect(fetch).toHaveBeenCalledWith("/config.json");
-        const sent = adapter.mock.calls[0][0];
+        const sent = fakeAdapter.mock.calls[0][0];
         expect(sent.baseURL).toBe(CONFIG.baseUri);
         expect(sent.url).toBe("users/");
     });
@@ -58,7 +58,7 @@ describe("fetchAxiosConfig", () => {
         const instance = await fetchAxiosConfig();
         await instance.get("users/");
 
-        expect(adapter.mock.calls[0][0].headers.Authorization).toBe("Bearer session-token");
+        expect(fakeAdapter.mock.calls[0][0].headers.Authorization).toBe("Bearer session-token");
     });
 
     it("sends no Authorization header when there is no session token", async () => {
@@ -68,7 +68,7 @@ describe("fetchAxiosConfig", () => {
         const instance = await fetchAxiosConfig();
         await instance.get("users/");
 
-        expect(adapter.mock.calls[0][0].headers.Authorization).toBeUndefined();
+        expect(fakeAdapter.mock.calls[0][0].headers.Authorization).toBeUndefined();
     });
 
     it("keeps an explicit Authorization header when there is no session token", async () => {
@@ -78,7 +78,7 @@ describe("fetchAxiosConfig", () => {
         const instance = await fetchAxiosConfig();
         await instance.post("authenticate", {}, { headers: { Authorization: "Bearer backend-token" } });
 
-        expect(adapter.mock.calls[0][0].headers.Authorization).toBe("Bearer backend-token");
+        expect(fakeAdapter.mock.calls[0][0].headers.Authorization).toBe("Bearer backend-token");
     });
 
     it("replaces an explicit Authorization header with the stored session token", async () => {
@@ -89,7 +89,7 @@ describe("fetchAxiosConfig", () => {
         const instance = await fetchAxiosConfig();
         await instance.post("authenticate", {}, { headers: { Authorization: "Bearer backend-token" } });
 
-        expect(adapter.mock.calls[0][0].headers.Authorization).toBe("Bearer session-token");
+        expect(fakeAdapter.mock.calls[0][0].headers.Authorization).toBe("Bearer session-token");
     });
 
     it("on 401 clears the session token, alerts the unauthorized message and calls onUnauthorized", async () => {
@@ -147,7 +147,7 @@ describe("fetchAxiosConfig", () => {
 
         await expect(instance.get("users/")).rejects.toMatchObject({ response: { status: 503 } });
 
-        expect(alert).toHaveBeenCalledWith("danger", expect.stringMatching(/^Generic error 503\s*$/));
+        expect(alert).toHaveBeenCalledWith("danger", "Generic error 503 ");
     });
 
     it("on an error response without a status alerts the default message alone", async () => {
@@ -159,7 +159,7 @@ describe("fetchAxiosConfig", () => {
 
         await expect(instance.get("users/")).rejects.toHaveProperty("response");
 
-        expect(alert).toHaveBeenCalledWith("danger", expect.stringMatching(/^Generic error\s*$/));
+        expect(alert).toHaveBeenCalledWith("danger", "Generic error  ");
     });
 
     it.fails("on any other status with a null body still alerts and rejects the original error (#88)", async () => {
@@ -181,7 +181,7 @@ describe("fetchAxiosConfig", () => {
         const alert = vi.fn();
         const fetchAxiosConfig = await loadFetchAxiosConfig();
         const instance = await fetchAxiosConfig(alert);
-        adapter.mockRejectedValueOnce(new Error("Network Error"));
+        fakeAdapter.mockRejectedValueOnce(new Error("Network Error"));
 
         await expect(instance.get("users/")).rejects.toThrow("Network Error");
 
@@ -210,6 +210,21 @@ describe("fetchAxiosConfig", () => {
 
         expect(second).toBe(first);
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the callbacks of the first call: later callbacks are ignored", async () => {
+        stubConfigFetch();
+        const firstAlert = vi.fn();
+        const laterAlert = vi.fn();
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        await fetchAxiosConfig(firstAlert);
+        const instance = await fetchAxiosConfig(laterAlert);
+        failWith(404);
+
+        await expect(instance.get("users/1")).rejects.toMatchObject({ response: { status: 404 } });
+
+        expect(firstAlert).toHaveBeenCalledWith("danger", "Not found message");
+        expect(laterAlert).not.toHaveBeenCalled();
     });
 
     it("returns undefined and logs the error when config.json cannot be read", async () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
-import { stubFetch } from "./network.js";
+import { CONFIG_NOT_FOUND, CONFIG_PENDING, stubFetch } from "./network.js";
 import { renderAppTree } from "./renderAppTree.jsx";
 
 vi.mock("axios", async (importOriginal) =>
@@ -19,7 +19,7 @@ describe("host app with a failed config.json load", () => {
     });
 
     it("shows the configuration error page when config.json is missing", async () => {
-        stubFetch({ config: "unreadable" });
+        stubFetch({ config: CONFIG_NOT_FOUND });
 
         renderAppTree();
 
@@ -38,7 +38,7 @@ describe("host app with a failed config.json load", () => {
     });
 
     it("keeps the configuration error page hidden while config.json is loading", () => {
-        vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+        stubFetch({ config: CONFIG_PENDING });
 
         renderAppTree();
 
