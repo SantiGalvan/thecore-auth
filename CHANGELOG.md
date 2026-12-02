@@ -14,6 +14,7 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-skills-plugin-directory-rename](docs/en/changelog/2026-12-02-0.0.218-docs-skills-plugin-directory-rename.md) — switch to the Anthropic-directory build of Matt Pocock's skills plugin and fix renamed/removed skill names in AGENTS.md
 - [docs-agents-md-token-diet](docs/en/changelog/2026-12-02-0.0.218-docs-agents-md-token-diet.md) — halve AGENTS.md (25 KB → 12.5 KB) by moving on-demand reference behind pointers, removing duplicated rules, and marking user-only skills
 - [docs-trivial-request-class](docs/en/changelog/2026-12-02-0.0.218-docs-trivial-request-class.md) — add a `trivial` request class (replacing the README-only class) that skips grilling and spec but keeps issue, changelog, Odoo main task, and draft PR
+- [chore-secret-precommit-hook](docs/en/changelog/2026-12-02-0.0.218-chore-secret-precommit-hook.md) — block secrets with a versioned `.githooks/pre-commit` hook (activated by the devcontainer), replacing the grep instruction in AGENTS.md §3
 
 ## 0.0.217
 
