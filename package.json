@@ -22,6 +22,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "increment-version": "npm version patch && git push",
     "setup-deploy": "node ./deploy-scripts/setupDeploy.js",
     "changelog": "node ./scripts/changelog.js"

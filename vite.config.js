@@ -31,7 +31,21 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: './vitest.setup.js'
+    setupFiles: './vitest.setup.js',
+    coverage: {
+      provider: 'v8',
+      include: ['src/**'],
+      exclude: ['src/**/*.svg', 'src/**/*.css', 'src/test/**', 'src/**/*.test.{js,jsx}'],
+      reportsDirectory: './coverage',
+      reporter: ['text', 'html'],
+      thresholds: {
+        autoUpdate: true,
+        lines: 0,
+        functions: 0,
+        branches: 0,
+        statements: 0
+      }
+    }
   }
 });
 
