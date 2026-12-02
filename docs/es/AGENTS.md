@@ -65,7 +65,7 @@ Single-context: `CONTEXT.md` en la raíz del repo (creado de forma lazy), ADR en
 |------|---------|----------|
 | `code` | `src/`, bumps major de dependencias, tests | Pasos 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Pasos 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hooks en `.claude/settings.json`; cambios sustanciales a `README.md`/`DOCUMENTATION_*` | Pasos 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/agents/`, hooks en `.claude/settings.json`; cambios sustanciales a `README.md`/`DOCUMENTATION_*` | Pasos 1–5 |
 | `trivial` | Ningún cambio de comportamiento observable: erratas, redacción de docs, comentarios, formato, bumps patch/minor de dependencias | Solo Pasos 4 y 4.5 |
 
 `config` y `docs` siguen el workflow completo porque cambian el comportamiento en runtime o lo que
@@ -165,10 +165,9 @@ una tarea Odoo (§2.6) — ambas, nunca una en lugar de la otra.
 Cada GitHub Issue tiene también una tarea Odoo en el proyecto **"Sviluppo Sprint"**. **Delega cada
 operación Odoo al subagente `odoo-tracker`**: dale una acción de alto nivel ("create main task for
 issue #N titled X", "close task #N and create the release subtask with branch/commit/PR") y usa los
-ids y enlaces que devuelve en commits, changelog y PR. Lee `docs/agents/release-tracking.md` (las
-convenciones: naming, jerarquía, columnas, contenedores de release, problemas conocidos de Odooly) en
-cada ejecución; lee ese archivo tú mismo solo para cambiar las convenciones. Reglas básicas, para
-saber qué pedirle:
+ids y enlaces que devuelve en commits, changelog y PR. El subagente lee por sí mismo las
+convenciones en `docs/agents/release-tracking.md`; abre ese archivo solo para cambiarlas. Reglas
+básicas, para saber qué pedirle:
 
 - Prefijo `THECORE-AUTH: `; toca solo las tareas con este prefijo.
 - Tarea principal por implementación + una subtarea por GitHub Issue, en italiano, asignadas al

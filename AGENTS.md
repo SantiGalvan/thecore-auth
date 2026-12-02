@@ -62,7 +62,7 @@ Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr
 |------|-------|----------|
 | `code` | `src/`, major dependency bumps, tests | Steps 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Steps 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
 | `trivial` | No observable behavior change: typos, docs wording, comments, formatting, patch/minor dependency bumps | Steps 4 and 4.5 only |
 
 `config` and `docs` get the full workflow because they change runtime behavior or what every future
@@ -161,9 +161,9 @@ Odoo task (§2.6) — both, never one instead of the other.
 Every GitHub Issue also gets an Odoo task in project **"Sviluppo Sprint"**. **Delegate every Odoo
 operation to the `odoo-tracker` subagent**: give it a high-level action ("create main task for issue
 #N titled X", "close task #N and create the release subtask with branch/commit/PR") and put the ids
-and links it returns in commits, changelog, and PR. It reads `docs/agents/release-tracking.md` (the
-conventions: naming, hierarchy, columns, release containers, Odooly pitfalls) on every run; read
-that file yourself only to change the conventions. Core rules, so you know what to ask for:
+and links it returns in commits, changelog, and PR. The subagent reads the conventions in
+`docs/agents/release-tracking.md` itself; open that file only to change them. Core rules, so you
+know what to ask for:
 
 - Prefix `THECORE-AUTH: `; touch only tasks with this prefix.
 - Main task per implementation + one subtask per GitHub Issue, in Italian, assigned to the

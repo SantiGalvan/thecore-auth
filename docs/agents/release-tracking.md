@@ -27,7 +27,8 @@ PY
 
 ## Resolving the project and current sprint
 
-Never hardcode the project id or a sprint column id — look both up every session.
+Never hardcode the project id or a sprint column id, and never ask the user for them — look both up
+every session.
 
 ```python
 env['project.project'].search_read([('name', 'ilike', 'Sviluppo Sprint')], ['name'])
