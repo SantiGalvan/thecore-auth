@@ -16,7 +16,7 @@ const readTemplate = () => {
   const doc = readFileSync(TEMPLATE_DOC, 'utf8');
   const match = doc.match(/## Template\s+```markdown\n([\s\S]*?)\n```/);
   if (!match) throw new Error(`no template block found in ${TEMPLATE_DOC.pathname}`);
-  return match[1];
+  return `${match[1]}\n`;
 };
 
 const replaceSection = (text, heading, body) =>

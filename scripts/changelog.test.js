@@ -66,6 +66,7 @@ describe('changelog scaffold script', () => {
     expect(status).toBe(0);
     const en = read(EN);
     expect(en.startsWith('# Add a widget\n')).toBe(true);
+    expect(en.endsWith('\n')).toBe(true);
     expect(en).toContain('## Branch & Version\n- **Branch:** `chore/add-widget`\n- **Version:** `1.2.3`\n');
   });
 
@@ -76,6 +77,7 @@ describe('changelog scaffold script', () => {
 
     const italian = read(IT);
     expect(italian.startsWith('# TODO\n')).toBe(true);
+    expect(italian.endsWith('\n')).toBe(true);
     expect(italian).toContain('## Branch & Version\n- **Branch:** `chore/add-widget`\n- **Version:** `1.2.3`\n');
   });
 
