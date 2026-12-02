@@ -18,6 +18,14 @@ If you have not run the initial setup yet:
 Configures the issue tracker, the triage label vocabulary, and the domain doc layout.
 **Run it once. The other skills assume it.**
 
+Skills are provided by the `mattpocock-skills` Claude Code plugin (not vendored as loose files in
+this repo), so they stay in sync with upstream automatically:
+
+```bash
+claude plugin marketplace add mattpocock/skills
+claude plugin install mattpocock-skills@mattpocock
+```
+
 ## Agent skills
 
 ### Issue tracker
@@ -67,8 +75,8 @@ STEP 2 ─ Can you settle everything in conversation?
           NO  → /prototype (throwaway session) → /handoff (bring the result back) → return to STEP 1
 
 STEP 3 ─ Is this a multi-session build? (> 1 issue, > 1 component, estimate > 2h)
-          YES → /to-prd   (PRD as a GitHub Issue)
-                /to-issues (split into independent, vertically sliced issues)
+          YES → /to-spec    (PRD as a GitHub Issue)
+                /to-tickets (split into independent, vertically sliced issues)
                 Then: a NEW session per issue → /implement with PRD + single issue
           NO  → /implement in the same context window
 
@@ -553,7 +561,7 @@ When you make a decision that impacts the architecture:
 Before every `git push`, verify:
 
 - [ ] Am I on a feature branch (NOT on main)?
-- [ ] Did I follow the flow `/grill-with-docs` → `/to-prd` → `/implement` → `/tdd`?
+- [ ] Did I follow the flow `/grill-with-docs` → `/to-spec` → `/implement` → `/tdd`?
 - [ ] Do all commits follow the Conventional Commits format in English?
 - [ ] Are code and code comments in English?
 - [ ] No secrets or credentials in the diff?
@@ -575,8 +583,8 @@ Before every `git push`, verify:
 | `/setup-matt-pocock-skills` | First time on this repo |
 | `/grill-with-docs` | **Every** new idea or feature — mandatory STEP 1 |
 | `/grill-me` | No codebase yet, design only |
-| `/to-prd` | Turn the conversation into a formal PRD |
-| `/to-issues` | Split the PRD into independent, vertical issues |
+| `/to-spec` | Turn the conversation into a formal PRD |
+| `/to-tickets` | Split the PRD into independent, vertical issues |
 | `/triage` | Incoming external bugs/requests |
 | `/implement` | Execution of a single issue |
 | `/tdd` | Red-green-refactor for every implementation |
