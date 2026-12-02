@@ -154,8 +154,6 @@ describe("login, logout and route access with the real provider tree", () => {
 
         await expectLoginPage();
         await expectAlert("Hai effettuato il logout");
-        // Current behavior, intent unclear: DefaultLayout renders every alert twice, #101.
-        expect(alertMessages()).toEqual(["Hai effettuato il logout", "Hai effettuato il logout"]);
 
         await user.click(screen.getByRole("link", { name: `Go to ${LANDING_PAGE}` }));
 
@@ -167,6 +165,18 @@ describe("login, logout and route access with the real provider tree", () => {
         renderAppTree({ route: LANDING_PAGE });
 
         await expectLoginPage();
+    });
+
+    it.fails("shows a single alert to the user who logs out (#101)", async () => {
+        const user = userEvent.setup();
+        backendAuthenticates();
+        renderAppTree();
+        await logInToLandingPage(user);
+
+        await user.click(screen.getByRole("button", { name: "Logout" }));
+
+        await expectAlert("Hai effettuato il logout");
+        expect(alertMessages()).toEqual(["Hai effettuato il logout"]);
     });
 
     it("sends a user who is not authenticated from a private route to the login page", async () => {
