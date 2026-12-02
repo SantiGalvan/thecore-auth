@@ -81,8 +81,11 @@ STAGE = current[0]['id']
 - **Lifecycle**: before starting, create the main task + one subtask per issue. During work, close
   each subtask (`state = '1_done'`) as its issue finishes. Once every subtask is closed, close the
   main task and create the release-tracking subtask pair (below).
-- **Mandatory traceability**: every code change, however small, gets a subtask. Before ending a
-  session, check every changed file and create any missing subtask.
+- **`trivial` changes** (AGENTS.md §1.0): main task only, no mirroring subtask — the GitHub issue
+  is tracked by the main task itself. Close it as its issue finishes, then create the
+  release-tracking subtask pair (below), same as any main task.
+- **Mandatory traceability**: every non-`trivial` code change, however small, gets a subtask.
+  Before ending a session, check every changed file and create any missing task or subtask.
 - Only touch tasks whose name starts with `THECORE-AUTH: ` — never other prefixes sharing this
   project.
 - Link the main Odoo task and its subtasks in the PR/MR description.

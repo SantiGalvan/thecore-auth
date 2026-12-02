@@ -54,20 +54,30 @@ Single-context: `CONTEXT.md` nella root del repo (creato in modo lazy), ADR in `
 
 ## 1. FLUSSO DI LAVORO — OBBLIGATORIO PER OGNI RICHIESTA DI MODIFICA
 
-> ⚠️ **STOP.** Ogni richiesta di aggiungere, modificare o rimuovere **qualsiasi cosa** segue tutta
-> questa sequenza. Non esistono scorciatoie né "casi ovvi."
+> ⚠️ **STOP.** Ogni richiesta di aggiungere, modificare o rimuovere **qualsiasi cosa** segue il
+> workflow della sua classe (§1.0). L'unico percorso leggero è `trivial`, e solo dopo la conferma
+> del maintainer.
 
 ### 1.0 Classifica la richiesta prima di tutto
 
 | Tipo | Ambito | Workflow |
 |------|--------|----------|
-| `code` | `src/`, dipendenze, test | Step 1–5 |
+| `code` | `src/`, bump major delle dipendenze, test | Step 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Step 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hook in `.claude/settings.json` | Step 1–5 |
-| `readme` | `README.md`, `CHANGELOG.md`, `DOCUMENTATION_IT.md`/`DOCUMENTATION_ES.md` | Step 1 leggero + aggiornamento traduzioni |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hook in `.claude/settings.json`; modifiche sostanziali a `README.md`/`DOCUMENTATION_*` | Step 1–5 |
+| `trivial` | Nessun cambiamento di comportamento osservabile: refusi, formulazione dei docs, commenti, formattazione, bump patch/minor delle dipendenze | Solo Step 4 e 4.5 |
 
 `config` e `docs` seguono il workflow completo perché cambiano il comportamento a runtime o ciò che
 farà ogni futura sessione AI — stesso rischio del codice.
+
+**`trivial`** — l'agente lo propone; il maintainer lo conferma prima di iniziare qualsiasi lavoro.
+
+- **Esclusi, qualunque sia la dimensione**: logica in `src/`, `public/config.json`, ogni percorso
+  della riga `docs`. Le modifiche sostanziali al README (nuove sezioni, API documentata per la prima volta)
+  sono `docs`.
+- **Verifica**: nessun nuovo test, ma `npm test` e `npm run lint` passano prima del push.
+- **Escalation**: se la modifica supera il confine durante il lavoro, fermati e dai al maintainer
+  "Esegui `/grill-with-docs`" pronto da incollare; il lavoro continua sullo stesso branch e issue.
 
 ### 1.1 Flusso principale: idea → rilascio
 
@@ -88,6 +98,9 @@ STEP 4.5 ─ Changelog (§2.9) — fatto prima di ogni push.
 
 STEP 5 ─ /tdd — red-green-refactor; una issue si chiude solo con un test che passa.
 ```
+
+`trivial` salta gli STEP 1–3 e 5 e mantiene lo STEP 4 (issue, task principale Odoo, branch, PR
+draft) e lo STEP 4.5 (changelog).
 
 ### 1.2 On-ramp: bug e richieste in entrata
 
@@ -138,7 +151,7 @@ breaking: feat(auth)!: … oppure un footer BREAKING CHANGE:
 ### 2.5 GitHub Issues — tracciamento di issue e task (OBBLIGATORIO)
 
 Ogni modifica ha una GitHub Issue (vedi `docs/agents/issue-tracker.md` per l'uso di `gh`), **e** un
-subtask Odoo (§2.6) — entrambi, mai uno al posto dell'altro.
+task Odoo (§2.6) — entrambi, mai uno al posto dell'altro.
 
 - **Label di tipo**: `bug`, `enhancement`, `documentation`, `refactor` o `chore`.
 - **Ciclo di vita**: verifica o crea la issue prima di iniziare; referenziala nei commit (`#123`);
@@ -155,7 +168,8 @@ task, gerarchia, regole sulle colonne, container di release e insidie di Odooly.
 
 - Prefisso `THECORE-AUTH: `; tocca solo i task con questo prefisso.
 - Task principale per implementazione + un subtask per GitHub Issue, in italiano, assegnati
-  all'utente Odooly autenticato, nella colonna dello sprint corrente (mai Backlog).
+  all'utente Odooly autenticato, nella colonna dello sprint corrente (mai Backlog). Una modifica
+  `trivial` ha solo il task principale.
 - Alla chiusura di un task principale, crea anche il suo subtask nel container aperto
   `THECORE-AUTH: Release X.Y.Z`.
 - `~/.odooly/odooly.ini` contiene le credenziali: usalo solo come argomento `-c`, non stamparne,
@@ -283,7 +297,8 @@ linguaggio di dominio.
 ## 7. CHECKLIST PRE-PUSH
 
 - [ ] Su un feature branch, ribasato su `origin/main` (§2.1, §2.3)
-- [ ] Workflow seguito: grilling → spec/implement → `/tdd`, test che passano (§1)
+- [ ] Workflow seguito: grilling → spec/implement → `/tdd`, test che passano; per `trivial`,
+      conferma del maintainer + `npm test` e `npm run lint` verdi (§1)
 - [ ] Conventional Commits; codice, commenti e commit in inglese (§2.4, §4)
 - [ ] Controllo segreti eseguito, nessuna credenziale nel diff (§3)
 - [ ] GitHub Issue + task/subtask Odoo esistono, nella colonna dello sprint corrente (§2.5, §2.6)
