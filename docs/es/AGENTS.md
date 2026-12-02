@@ -162,11 +162,13 @@ una tarea Odoo (§2.6) — ambas, nunca una en lugar de la otra.
 
 ### 2.6 Odoo Project — seguimiento de sprints (OBLIGATORIO)
 
-Cada GitHub Issue tiene también una tarea Odoo en el proyecto **"Sviluppo Sprint"** (fijo — resuelve
-su id por nombre en cada sesión, no lo preguntes al usuario), mediante la CLI Odooly. **Antes de la
-primera operación Odoo de una sesión, lee `docs/agents/release-tracking.md`** — contiene el naming de
-tareas, la jerarquía, las reglas de columnas, los contenedores de release y los problemas conocidos
-de Odooly. Reglas básicas:
+Cada GitHub Issue tiene también una tarea Odoo en el proyecto **"Sviluppo Sprint"**. **Delega cada
+operación Odoo al subagente `odoo-tracker`**: dale una acción de alto nivel ("create main task for
+issue #N titled X", "close task #N and create the release subtask with branch/commit/PR") y usa los
+ids y enlaces que devuelve en commits, changelog y PR. Lee `docs/agents/release-tracking.md` (las
+convenciones: naming, jerarquía, columnas, contenedores de release, problemas conocidos de Odooly) en
+cada ejecución; lee ese archivo tú mismo solo para cambiar las convenciones. Reglas básicas, para
+saber qué pedirle:
 
 - Prefijo `THECORE-AUTH: `; toca solo las tareas con este prefijo.
 - Tarea principal por implementación + una subtarea por GitHub Issue, en italiano, asignadas al
@@ -273,6 +275,10 @@ interna es solo EN+IT:
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(ninguna)* |
 
 Cada fila se mantiene sincronizada tras cada actualización. `docs/agents/*.md` está solo en inglés.
+
+**Delega las traducciones al subagente `translator`**: dale la(s) ruta(s) de origen, la(s) ruta(s) de
+destino y el idioma de destino; escribe los archivos y devuelve solo la finalización más las dudas
+terminológicas. Transmite las dudas al usuario.
 
 ---
 
