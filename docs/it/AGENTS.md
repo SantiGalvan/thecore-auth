@@ -64,7 +64,7 @@ Single-context: `CONTEXT.md` nella root del repo (creato in modo lazy), ADR in `
 |------|--------|----------|
 | `code` | `src/`, bump major delle dipendenze, test | Step 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Step 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hook in `.claude/settings.json`; modifiche sostanziali a `README.md`/`DOCUMENTATION_*` | Step 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/agents/`, hook in `.claude/settings.json`; modifiche sostanziali a `README.md`/`DOCUMENTATION_*` | Step 1–5 |
 | `trivial` | Nessun cambiamento di comportamento osservabile: refusi, formulazione dei docs, commenti, formattazione, bump patch/minor delle dipendenze | Solo Step 4 e 4.5 |
 
 `config` e `docs` seguono il workflow completo perché cambiano il comportamento a runtime o ciò che
@@ -161,10 +161,12 @@ task Odoo (§2.6) — entrambi, mai uno al posto dell'altro.
 
 ### 2.6 Odoo Project — tracciamento sprint (OBBLIGATORIO)
 
-Ogni GitHub Issue ha anche un task Odoo nel progetto **"Sviluppo Sprint"** (fisso — risolvi l'id per
-nome a ogni sessione, non chiederlo all'utente), tramite la CLI Odooly. **Prima della prima
-operazione Odoo di una sessione, leggi `docs/agents/release-tracking.md`** — contiene naming dei
-task, gerarchia, regole sulle colonne, container di release e insidie di Odooly. Regole base:
+Ogni GitHub Issue ha anche un task Odoo nel progetto **"Sviluppo Sprint"**. **Delega ogni
+operazione Odoo al subagent `odoo-tracker`**: dagli un'azione di alto livello ("create main task for
+issue #N titled X", "close task #N and create the release subtask with branch/commit/PR") e usa gli id
+e i link che restituisce in commit, changelog e PR. Il subagent legge da sé le convenzioni in
+`docs/agents/release-tracking.md`; apri quel file solo per modificarle. Regole base, per sapere cosa
+chiedergli:
 
 - Prefisso `THECORE-AUTH: `; tocca solo i task con questo prefisso.
 - Task principale per implementazione + un subtask per GitHub Issue, in italiano, assegnati
@@ -271,6 +273,10 @@ interna è solo EN+IT:
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(nessuna)* |
 
 Ogni riga resta sincronizzata dopo ogni aggiornamento. `docs/agents/*.md` è solo in inglese.
+
+**Delega le traduzioni al subagent `translator`**: dagli il/i path sorgente, il/i path di
+destinazione e la lingua di destinazione; scrive i file e restituisce solo il completamento più i
+dubbi terminologici. Riporta i dubbi all'utente.
 
 ---
 

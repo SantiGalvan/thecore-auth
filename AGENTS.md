@@ -62,7 +62,7 @@ Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr
 |------|-------|----------|
 | `code` | `src/`, major dependency bumps, tests | Steps 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Steps 1–5 |
-| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
+| `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/agents/`, `.claude/settings.json` hooks; substantial `README.md`/`DOCUMENTATION_*` changes | Steps 1–5 |
 | `trivial` | No observable behavior change: typos, docs wording, comments, formatting, patch/minor dependency bumps | Steps 4 and 4.5 only |
 
 `config` and `docs` get the full workflow because they change runtime behavior or what every future
@@ -158,10 +158,12 @@ Odoo task (§2.6) — both, never one instead of the other.
 
 ### 2.6 Odoo Project — sprint tracking (MANDATORY)
 
-Every GitHub Issue also gets an Odoo task in project **"Sviluppo Sprint"** (fixed — resolve its id
-by name each session, never ask the user), via the Odooly CLI. **Before the first Odoo operation of
-a session, read `docs/agents/release-tracking.md`** — it holds task naming, hierarchy, column rules,
-release containers, and Odooly pitfalls. Core rules:
+Every GitHub Issue also gets an Odoo task in project **"Sviluppo Sprint"**. **Delegate every Odoo
+operation to the `odoo-tracker` subagent**: give it a high-level action ("create main task for issue
+#N titled X", "close task #N and create the release subtask with branch/commit/PR") and put the ids
+and links it returns in commits, changelog, and PR. The subagent reads the conventions in
+`docs/agents/release-tracking.md` itself; open that file only to change them. Core rules, so you
+know what to ask for:
 
 - Prefix `THECORE-AUTH: `; touch only tasks with this prefix.
 - Main task per implementation + one subtask per GitHub Issue, in Italian, assigned to the
@@ -267,6 +269,10 @@ comments (always Italian, §2.6).
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(none)* |
 
 Every row stays in sync after each update. `docs/agents/*.md` is English-only.
+
+**Delegate translations to the `translator` subagent**: give it source path(s), target path(s), and
+target language; it writes the files and returns only completion plus terminology doubts. Relay the
+doubts to the user.
 
 ---
 
