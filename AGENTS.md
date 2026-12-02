@@ -261,7 +261,7 @@ Do not ask the user which project to use — it is fixed.
   Odooly user, always in the current sprint column (never Backlog).
 - Mandatory traceability: every code change gets a subtask; verify this before ending a session.
 - On closing a main task: also create the release-tracking subtask pair under the open
-  `THECORE-AUTH: Labs X.Y.Z` container — see `docs/agents/release-tracking.md`.
+  `THECORE-AUTH: Release X.Y.Z` container — see `docs/agents/release-tracking.md`.
 
 ### 2.7 PR rules
 
@@ -515,7 +515,7 @@ user — the agent must never bump the version autonomously.
    - Summarize what changed in plain language
    - Link to the relevant `docs/en/changelog/` entries for technical details
 2. Create the Italian translation in `docs/it/releases/RELEASES.md` (no Spanish, see §4)
-3. Reconcile the open `THECORE-AUTH: Labs X.Y.Z` Odoo container before bumping — full procedure in
+3. Reconcile the open `THECORE-AUTH: Release X.Y.Z` Odoo container before bumping — full procedure in
    `docs/agents/release-tracking.md` §"On version bump": `git fetch origin`, check which subtasks'
    commits are already an ancestor of `origin/main`, close those, move the rest into a newly created
    next-version container.
@@ -526,7 +526,7 @@ npm run increment-version   # bump patch + git push
 ```
 
 5. Update the version number in `README.md`, `DOCUMENTATION_IT.md`, and `DOCUMENTATION_ES.md`.
-6. Rename the Odoo Labs container if the real version produced differs from what step 3 assumed,
+6. Rename the Odoo Release container if the real version produced differs from what step 3 assumed,
    comment the final list of what shipped on it, and close it (`docs/agents/release-tracking.md`).
 
 ---

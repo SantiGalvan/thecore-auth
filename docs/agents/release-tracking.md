@@ -97,7 +97,7 @@ sub = Task.create({'name': f'{PREFIX}Sotto-task', 'parent_id': main.id, 'project
 Task.browse(sub.id).write({'state': '1_done'})   # or '1_canceled'
 
 # Plain-text comment (HTML body gets escaped by message_post)
-msg_id = Task.browse(main.id).message_post(body='Rilasciato su Labs con X.Y.Z',
+msg_id = Task.browse(main.id).message_post(body='Rilasciato con X.Y.Z',
                                            message_type='comment', subtype_xmlid='mail.mt_comment')
 # HTML comment: post, then overwrite the returned message's body
 env['mail.message'].browse(msg_id).write({'body': '<p>Elenco: <code>…</code></p>'})
@@ -117,29 +117,33 @@ environment and no per-client release branch. Mapping from the original (planner
 | "Labs" deployed environment | an **npm-published version** of `thecore-auth` |
 | Per-client release branch | **none** — `npm run increment-version` pushes the version bump commit directly to `main` (AGENTS.md §5) |
 | "Merged to Labs" check | the subtask's commit is an **ancestor of `origin/main`** |
-| Client containers (e.g. IMAS) | **not used for now** — no consuming app has asked for one. If one is needed later, model it the same way as the Labs container below, under a container named `THECORE-AUTH: <client> – prossimo rilascio` |
+| `Labs X.Y.Z` container | `THECORE-AUTH: Release X.Y.Z` container |
+| Client containers (e.g. IMAS) | **not used for now** — no consuming app has asked for one. If one is needed later, model it the same way as the Release container below, under a container named `THECORE-AUTH: <client> – prossimo rilascio` |
 
-- **Container** (top-level task, recognized only by exact name): `THECORE-AUTH: Labs X.Y.Z` where
+- **Container** (top-level task, recognized only by exact name): `THECORE-AUTH: Release X.Y.Z` where
   `X.Y.Z` is the current `package.json` patch version + 1 (the next version `increment-version`
-  will produce). At most one open Labs container at a time. A task containing only the word "Labs"
-  is not a container — match the full `THECORE-AUTH: Labs <semver>` pattern.
-- **On closing a main task**: create one subtask with the same name under the open Labs container.
+  will produce). At most one open Release container at a time. A task containing only the word
+  "Release" is not a container — match the full `THECORE-AUTH: Release <semver>` pattern. The name
+  deliberately avoids "Labs": nothing in this repo is deployed to a Labs environment, it ships as an
+  npm version. Containers named `THECORE-AUTH: Labs X.Y.Z` are a legacy name — rename any open one to
+  `Release` instead of creating a duplicate.
+- **On closing a main task**: create one subtask with the same name under the open Release container.
   (No client containers exist yet, so there is no client-side twin or `depend_on_ids` to set up —
   revisit this once a client container is introduced.) HTML description: link to the main task,
   branch name, latest commit SHA, MR/PR link (or "not opened yet"), one-line summary. Without a
-  branch and a commit, don't create the subtask — warn instead. If no Labs container is open, create
+  branch and a commit, don't create the subtask — warn instead. If no Release container is open, create
   one first.
 - **On version bump**, before running `npm run increment-version`:
   1. `git fetch origin`
-  2. For every open Labs subtask, it's released if its commit is an ancestor of `origin/main`.
+  2. For every open Release subtask, it's released if its commit is an ancestor of `origin/main`.
      (There is no separate release branch to check against — `main` **is** the release line here.)
-  3. Released → comment `Rilasciato su Labs con X.Y.Z` and close it.
+  3. Released → comment `Rilasciato con X.Y.Z` and close it.
   4. Not released → move it (`parent_id`) into the next version's container, creating that container
      now if needed, and tell the user.
   5. After the bump, rename the container if the real version produced differs from what was
      assumed, comment the final list of what shipped, and close it.
 - **"La versione X.Y.Z è andata a `<cliente>`"**: only relevant once client containers exist (none
-  today). If this comes up, `THECORE-AUTH: Labs X.Y.Z` must exist and be closed first, or stop.
+  today). If this comes up, `THECORE-AUTH: Release X.Y.Z` must exist and be closed first, or stop.
 - **Never auto-cancel**: `1_canceled` (with a comment) only when the user says the change was
   abandoned.
 - **Columns**: no new columns. Containers live in the current sprint column, pinned to the top
@@ -152,18 +156,18 @@ environment and no per-client release branch. Mapping from the original (planner
 VERSION = r'\d+\.\d+\.\d+'
 top = Task.search_read([('project_id', '=', PROJECT_ID), ('is_closed', '=', False),
                         ('parent_id', '=', False), ('name', '=like', f'{PREFIX}%')], ['name', 'stage_id'])
-labs = [t for t in top if re.fullmatch(re.escape(PREFIX) + r'Labs ' + VERSION, t['name'])]
+releases = [t for t in top if re.fullmatch(re.escape(PREFIX) + r'Release ' + VERSION, t['name'])]
 
 # Container
-c = Task.create({'name': f'{PREFIX}Labs X.Y.Z', 'project_id': PROJECT_ID, 'stage_id': STAGE,
+c = Task.create({'name': f'{PREFIX}Release X.Y.Z', 'project_id': PROJECT_ID, 'stage_id': STAGE,
                  'user_ids': [(4, env.uid)], 'priority': '1', 'sequence': 0,
-                 'description': '<p>Implementazioni che usciranno su Labs con la X.Y.Z.</p>'})[0]
+                 'description': '<p>Implementazioni che usciranno con la release X.Y.Z.</p>'})[0]
 
 # Subtask on closing a main task
 desc = ('<p>Task: <a href="https://odoo.labs.bancolini.com/odoo/project.task/<MAIN_ID>">#<MAIN_ID></a><br/>'
         'Branch: <code><branch></code><br/>Commit: <code><sha></code><br/>MR: <url></p><p><riepilogo></p>')
 Task.create({'name': '<nome task principale>', 'project_id': PROJECT_ID, 'stage_id': STAGE,
-            'user_ids': [(4, env.uid)], 'description': desc, 'parent_id': <LABS_ID>})
+            'user_ids': [(4, env.uid)], 'description': desc, 'parent_id': <RELEASE_ID>})
 ```
 
 ## Known Odooly pitfalls
