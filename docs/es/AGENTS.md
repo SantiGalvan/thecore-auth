@@ -18,6 +18,20 @@ Si aún no has ejecutado la configuración inicial:
 Configura el rastreador de issues, el vocabulario de etiquetas y el diseño de la documentación.
 **Ejecútalo una sola vez. Las demás skills lo presuponen.**
 
+## Skills del agente
+
+### Rastreador de issues
+
+Las issues viven en GitHub Issues (github.com/SantiGalvan/thecore-auth), vía la CLI `gh`. Las PR externas no son una superficie de triage. Ver `docs/agents/issue-tracker.md`.
+
+### Etiquetas de triage
+
+Vocabulario por defecto (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) — distinto de las etiquetas de tipo de GitHub en §2.5. Ver `docs/agents/triage-labels.md`.
+
+### Documentación de dominio
+
+Single-context: `CONTEXT.md` en la raíz del repo (creado de forma perezosa), ADR en `docs/en/adr/` (principal) con `docs/it/adr/` como traducción italiana. Ver `docs/agents/domain.md`.
+
 ---
 
 ## 1. FLUJO DE TRABAJO DE INGENIERÍA — OBLIGATORIO PARA CADA SOLICITUD DE CAMBIO

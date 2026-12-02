@@ -18,6 +18,20 @@ If you have not run the initial setup yet:
 Configures the issue tracker, the triage label vocabulary, and the domain doc layout.
 **Run it once. The other skills assume it.**
 
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues (github.com/SantiGalvan/thecore-auth), via the `gh` CLI. External PRs are not a triage surface. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) — distinct from the GitHub issue-type labels in §2.5. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr/` (primary) with `docs/it/adr/` as the Italian translation. See `docs/agents/domain.md`.
+
 ---
 
 ## 1. ENGINEERING WORKFLOW — MANDATORY FOR EVERY CHANGE REQUEST
