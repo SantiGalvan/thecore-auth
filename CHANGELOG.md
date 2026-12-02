@@ -25,6 +25,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-test-foundation](docs/en/changelog/2026-12-02-0.0.218-test-test-foundation.md) — Test foundation: CI, tooling, coverage gate, testing guide
 - [test-network-seam-axios-config-error](docs/en/changelog/2026-12-02-0.0.218-test-network-seam-axios-config-error.md) — Network seam, axios instance tests, failed config.json load
 - [test-config-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-config-context-unit.md) — ConfigContext unit tests
+- [test-auth-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-auth-context-unit.md) — AuthContext unit tests
 
 ## 0.0.217
 
