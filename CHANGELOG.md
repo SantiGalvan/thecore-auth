@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.218
 
 - [setup-matt-pocock-skills-scaffold](docs/en/changelog/2026-12-02-0.0.218-setup-matt-pocock-skills-scaffold.md) — scaffold the per-repo config the matt-pocock engineering skills assume: GitHub issue tracker, default triage label vocabulary, and single-context domain docs
+- [chore-migrate-mattpocock-skills-to-plugin](docs/en/changelog/2026-12-02-0.0.218-chore-migrate-mattpocock-skills-to-plugin.md) — replace vendored Matt Pocock skill files with the official auto-updating `mattpocock-skills` Claude Code plugin
 
 ## 0.0.217
 
