@@ -21,6 +21,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-changelog-scaffold-script](docs/en/changelog/2026-12-02-0.0.218-chore-changelog-scaffold-script.md) — add `npm run changelog`, which generates the EN + IT changelog skeletons and the `CHANGELOG.md` index line so the agent only writes the reasoning sections
 - [docs-epic-git-flow](docs/en/changelog/2026-12-02-0.0.218-docs-epic-git-flow.md) — Epic git flow for multi-ticket specs
 - [fix-lint-errors](docs/en/changelog/2026-12-02-0.0.218-fix-lint-errors.md) — Make npm run lint pass on main
+- [epic-existing-code-tests](docs/en/changelog/2026-12-02-0.0.218-epic-existing-code-tests.md) — Open the existing-code test suite epic
 
 ## 0.0.217
 
