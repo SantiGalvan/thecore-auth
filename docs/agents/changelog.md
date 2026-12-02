@@ -29,6 +29,9 @@ Three files, all in the same commit:
    - [branch-name](docs/en/changelog/YYYY-MM-DD-X.Y.Z-branch-name.md) — one-line description
    ```
 
+<!-- scripts/changelog.js reads the block below: keep the "## Template" heading and the
+     markdown fence, or `npm run changelog` stops finding it. -->
+
 ## Template
 
 ```markdown
