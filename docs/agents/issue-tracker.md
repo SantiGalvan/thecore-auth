@@ -4,8 +4,9 @@ Issues and PRDs for this repo live as GitHub issues at
 [github.com/SantiGalvan/thecore-auth](https://github.com/SantiGalvan/thecore-auth). Use the `gh`
 CLI for all operations.
 
-This is in addition to the Asana sprint-tracking workflow in AGENTS.md §2.6 — both GitHub Issues
-and Asana tasks are mandatory for every implementation.
+This is in addition to the Odoo Project sprint-tracking workflow in AGENTS.md §2.6 — both GitHub
+Issues and Odoo tasks are mandatory for every implementation. See `docs/agents/release-tracking.md`
+for the Odoo conventions (task naming, hierarchy, release containers).
 
 ## Conventions
 
