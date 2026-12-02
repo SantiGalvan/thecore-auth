@@ -189,6 +189,7 @@ git push --force-with-lease
 git reset --hard
 git clean -fd
 git push origin main
+git commit --no-verify
 npm publish
 ```
 
@@ -245,12 +246,8 @@ Un nuovo simbolo pubblico in `src/index.js` va rilasciato insieme alla sua docum
 
 ### Segreti e configurazione
 
-Fai commit solo di valori segnaposto: mai `.env` con valori reali, credenziali, API key, certificati
-privati o valori reali di `backendToken` (auto-login). Prima di ogni commit:
-
-```bash
-git diff --cached | grep -iE "(password|secret|key|token|api_key|private)" && echo "⚠️ POSSIBLE SECRET DETECTED"
-```
+Fai commit solo di valori segnaposto; l'hook `.githooks/pre-commit` lo impone a ogni commit — segna un
+falso positivo confermato con `secret-check: allow` su quella riga.
 
 ---
 
@@ -300,7 +297,7 @@ linguaggio di dominio.
 - [ ] Workflow seguito: grilling → spec/implement → `/tdd`, test che passano; per `trivial`,
       conferma del maintainer + `npm test` e `npm run lint` verdi (§1)
 - [ ] Conventional Commits; codice, commenti e commit in inglese (§2.4, §4)
-- [ ] Controllo segreti eseguito, nessuna credenziale nel diff (§3)
+- [ ] Nessuna credenziale nel diff; hook dei segreti superato senza `--no-verify` (§3)
 - [ ] GitHub Issue + task/subtask Odoo esistono, nella colonna dello sprint corrente (§2.5, §2.6)
 - [ ] Changelog EN + IT + riga di indice in `CHANGELOG.md` (§2.9)
 - [ ] Documentazione aggiornata: README + IT + ES se cambiano API pubblica/props/hook/config;

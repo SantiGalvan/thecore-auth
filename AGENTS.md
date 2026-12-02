@@ -186,6 +186,7 @@ git push --force-with-lease
 git reset --hard
 git clean -fd
 git push origin main
+git commit --no-verify
 npm publish
 ```
 
@@ -242,12 +243,8 @@ A new public symbol in `src/index.js` ships together with its documentation in `
 
 ### Secrets and configuration
 
-Commit only placeholder values: never `.env` with real values, credentials, API keys, private
-certificates, or real `backendToken` (auto-login) values. Before every commit:
-
-```bash
-git diff --cached | grep -iE "(password|secret|key|token|api_key|private)" && echo "⚠️ POSSIBLE SECRET DETECTED"
-```
+Commit only placeholder values; the `.githooks/pre-commit` hook enforces it on every commit — mark a
+confirmed false positive with `secret-check: allow` on that line.
 
 ---
 
@@ -294,7 +291,7 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
 - [ ] Workflow followed: grilling → spec/implement → `/tdd`, tests passing; for `trivial`,
       maintainer confirmation + `npm test` and `npm run lint` green (§1)
 - [ ] Conventional Commits; code, comments, commits in English (§2.4, §4)
-- [ ] Secret check run, no credentials in the diff (§3)
+- [ ] No credentials in the diff; secret hook passed without `--no-verify` (§3)
 - [ ] GitHub Issue + Odoo task/subtask exist, in the current sprint column (§2.5, §2.6)
 - [ ] Changelog EN + IT + `CHANGELOG.md` index line (§2.9)
 - [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md EN + IT +
