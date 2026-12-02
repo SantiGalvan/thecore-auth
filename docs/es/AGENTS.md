@@ -55,20 +55,30 @@ Single-context: `CONTEXT.md` en la raíz del repo (creado de forma lazy), ADR en
 
 ## 1. FLUJO DE TRABAJO — OBLIGATORIO PARA CADA SOLICITUD DE CAMBIO
 
-> ⚠️ **STOP.** Cada solicitud de añadir, modificar o eliminar **cualquier cosa** sigue esta secuencia
-> completa. No hay atajos ni "casos obvios."
+> ⚠️ **STOP.** Cada solicitud de añadir, modificar o eliminar **cualquier cosa** sigue el workflow
+> de su clase (§1.0). El único camino ligero es `trivial`, y solo tras la confirmación del
+> maintainer.
 
 ### 1.0 Clasifica la solicitud primero
 
 | Tipo | Alcance | Workflow |
 |------|---------|----------|
-| `code` | `src/`, dependencias, tests | Pasos 1–5 |
+| `code` | `src/`, bumps major de dependencias, tests | Pasos 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Pasos 1–5 |
 | `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, hooks en `.claude/settings.json` | Pasos 1–5 |
-| `readme` | `README.md`, `CHANGELOG.md`, `DOCUMENTATION_IT.md`/`DOCUMENTATION_ES.md` | Paso 1 ligero + actualización de traducciones |
+| `trivial` | Ningún cambio de comportamiento observable: erratas, redacción de docs, comentarios, formato, bumps patch/minor de dependencias | Solo Pasos 4 y 4.5 |
 
 `config` y `docs` siguen el workflow completo porque cambian el comportamiento en runtime o lo que
 hará cada futura sesión de IA — mismo riesgo que el código.
+
+**`trivial`** — el agente lo propone; el maintainer lo confirma antes de empezar cualquier trabajo.
+
+- **Excluidos, sea cual sea el tamaño**: lógica en `src/`, `public/config.json`, `AGENTS.md`,
+  skills. Los cambios sustanciales al README (secciones nuevas, API documentada por primera vez)
+  son `docs`.
+- **Verificación**: ningún test nuevo, pero `npm test` y `npm run lint` pasan antes del push.
+- **Escalado**: si el cambio cruza el límite durante el trabajo, detente y da al maintainer
+  "Ejecuta `/grill-with-docs`" listo para pegar; el trabajo continúa en el mismo branch e issue.
 
 ### 1.1 Flujo principal: idea → entrega
 
@@ -89,6 +99,9 @@ PASO 4.5 ─ Changelog (§2.9) — hecho antes de cada push.
 
 PASO 5 ─ /tdd — red-green-refactor; una issue se cierra solo con un test que pasa.
 ```
+
+`trivial` omite los PASOS 1–3 y 5 y mantiene el PASO 4 (issue, tarea principal Odoo, branch, PR
+draft) y el PASO 4.5 (changelog).
 
 ### 1.2 On-ramp: bugs y solicitudes entrantes
 
@@ -139,7 +152,7 @@ breaking: feat(auth)!: … o un footer BREAKING CHANGE:
 ### 2.5 GitHub Issues — seguimiento de issues y tareas (OBLIGATORIO)
 
 Cada cambio tiene una GitHub Issue (ver `docs/agents/issue-tracker.md` para el uso de `gh`), **y**
-una subtarea Odoo (§2.6) — ambas, nunca una en lugar de la otra.
+una tarea Odoo (§2.6) — ambas, nunca una en lugar de la otra.
 
 - **Label de tipo**: `bug`, `enhancement`, `documentation`, `refactor` o `chore`.
 - **Ciclo de vida**: verifica o crea la issue antes de empezar; referénciala en los commits (`#123`);
@@ -157,7 +170,8 @@ de Odooly. Reglas básicas:
 
 - Prefijo `THECORE-AUTH: `; toca solo las tareas con este prefijo.
 - Tarea principal por implementación + una subtarea por GitHub Issue, en italiano, asignadas al
-  usuario Odooly autenticado, en la columna del sprint actual (nunca Backlog).
+  usuario Odooly autenticado, en la columna del sprint actual (nunca Backlog). Un cambio `trivial`
+  tiene solo la tarea principal.
 - Al cerrar una tarea principal, crea también su subtarea en el contenedor abierto
   `THECORE-AUTH: Release X.Y.Z`.
 - `~/.odooly/odooly.ini` contiene las credenciales: úsalo solo como argumento `-c`, nunca imprimas,
@@ -285,7 +299,8 @@ lenguaje de dominio.
 ## 7. CHECKLIST PRE-PUSH
 
 - [ ] En un feature branch, rebasado sobre `origin/main` (§2.1, §2.3)
-- [ ] Workflow seguido: grilling → spec/implement → `/tdd`, tests pasando (§1)
+- [ ] Workflow seguido: grilling → spec/implement → `/tdd`, tests pasando; para `trivial`,
+      confirmación del maintainer + `npm test` y `npm run lint` en verde (§1)
 - [ ] Conventional Commits; código, comentarios y commits en inglés (§2.4, §4)
 - [ ] Control de secretos ejecutado, sin credenciales en el diff (§3)
 - [ ] GitHub Issue + tarea/subtarea Odoo existen, en la columna del sprint actual (§2.5, §2.6)

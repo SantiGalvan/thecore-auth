@@ -53,20 +53,28 @@ Single-context: `CONTEXT.md` at repo root (created lazily), ADRs in `docs/en/adr
 
 ## 1. ENGINEERING WORKFLOW — MANDATORY FOR EVERY CHANGE REQUEST
 
-> ⚠️ **STOP.** Every request to add, modify, or remove **anything** follows this whole sequence.
-> There is no shortcut and no "obvious case."
+> ⚠️ **STOP.** Every request to add, modify, or remove **anything** follows the workflow of its
+> class (§1.0). The only lighter path is `trivial`, and only once the maintainer confirms it.
 
 ### 1.0 Classify the request first
 
 | Type | Scope | Workflow |
 |------|-------|----------|
-| `code` | `src/`, dependencies, tests | Steps 1–5 |
+| `code` | `src/`, major dependency bumps, tests | Steps 1–5 |
 | `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | Steps 1–5 |
 | `docs` | `AGENTS.md`, `docs/agents/`, `.claude/skills/`, `.claude/settings.json` hooks | Steps 1–5 |
-| `readme` | `README.md`, `CHANGELOG.md`, `DOCUMENTATION_IT.md`/`DOCUMENTATION_ES.md` | Step 1 light + translation update |
+| `trivial` | No observable behavior change: typos, docs wording, comments, formatting, patch/minor dependency bumps | Steps 4 and 4.5 only |
 
 `config` and `docs` get the full workflow because they change runtime behavior or what every future
 AI session does — same risk as code.
+
+**`trivial`** — the agent proposes it; the maintainer confirms it before any work starts.
+
+- **Excluded, whatever the size**: logic in `src/`, `public/config.json`, `AGENTS.md`, skills.
+  Substantial README changes (new sections, newly documented API) are `docs`.
+- **Verification**: no new test, but `npm test` and `npm run lint` pass before push.
+- **Escalation**: if the change crosses the boundary mid-work, stop and give the maintainer
+  "Run `/grill-with-docs`" ready to paste; work continues on the same branch and issue.
 
 ### 1.1 Main flow: idea → ship
 
@@ -87,6 +95,9 @@ STEP 4.5 ─ Changelog (§2.9) — done before every push.
 
 STEP 5 ─ /tdd — red-green-refactor; an issue closes only with a passing test.
 ```
+
+`trivial` skips STEPS 1–3 and 5 and keeps STEP 4 (issue, Odoo main task, branch, draft PR) and
+STEP 4.5 (changelog).
 
 ### 1.2 On-ramp: incoming bugs and requests
 
@@ -137,7 +148,7 @@ breaking: feat(auth)!: … or a BREAKING CHANGE: footer
 ### 2.5 GitHub Issues — issue and task tracking (MANDATORY)
 
 Every change has a GitHub Issue (see `docs/agents/issue-tracker.md` for `gh` usage), **and** an
-Odoo subtask (§2.6) — both, never one instead of the other.
+Odoo task (§2.6) — both, never one instead of the other.
 
 - **Type label**: `bug`, `enhancement`, `documentation`, `refactor`, or `chore`.
 - **Lifecycle**: verify or create the issue before starting; reference it in commits (`#123`);
@@ -154,7 +165,8 @@ release containers, and Odooly pitfalls. Core rules:
 
 - Prefix `THECORE-AUTH: `; touch only tasks with this prefix.
 - Main task per implementation + one subtask per GitHub Issue, in Italian, assigned to the
-  authenticated Odooly user, in the current sprint column (never Backlog).
+  authenticated Odooly user, in the current sprint column (never Backlog). A `trivial` change gets
+  the main task only.
 - On closing a main task, also create its subtask under the open `THECORE-AUTH: Release X.Y.Z`
   container.
 - `~/.odooly/odooly.ini` holds credentials: use it only as the `-c` argument, never print, request,
@@ -279,7 +291,8 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
 ## 7. PRE-PUSH CHECKLIST
 
 - [ ] On a feature branch, rebased on `origin/main` (§2.1, §2.3)
-- [ ] Workflow followed: grilling → spec/implement → `/tdd`, tests passing (§1)
+- [ ] Workflow followed: grilling → spec/implement → `/tdd`, tests passing; for `trivial`,
+      maintainer confirmation + `npm test` and `npm run lint` green (§1)
 - [ ] Conventional Commits; code, comments, commits in English (§2.4, §4)
 - [ ] Secret check run, no credentials in the diff (§3)
 - [ ] GitHub Issue + Odoo task/subtask exist, in the current sprint column (§2.5, §2.6)
