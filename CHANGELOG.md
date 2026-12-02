@@ -26,6 +26,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-network-seam-axios-config-error](docs/en/changelog/2026-12-02-0.0.218-test-network-seam-axios-config-error.md) — Network seam, axios instance tests, failed config.json load
 - [test-config-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-config-context-unit.md) — ConfigContext unit tests
 - [test-auth-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-auth-context-unit.md) — AuthContext unit tests
+- [test-login-logout-route-integration](docs/en/changelog/2026-12-02-0.0.218-test-login-logout-route-integration.md) — Login, logout and route access integration tests
 
 ## 0.0.217
 
