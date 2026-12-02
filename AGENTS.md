@@ -54,7 +54,7 @@ Before doing anything else, classify the request into one of these types:
 | Type | Scope | Full workflow |
 |------|-------|---------------|
 | `code` | `src/`, dependencies, tests | ✅ Yes — Steps 1–5 |
-| `config` | `public/config.json`, `vite.config.js` | ✅ Yes — Steps 1–5 |
+| `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | ✅ Yes — Steps 1–5 |
 | `docs` | `AGENTS.md`, `.claude/skills/`, `.claude/settings.json` hooks | ✅ Yes — Steps 1–5 |
 | `readme` | `README.md`, `CHANGELOG.md`, `DOCUMENTATION_IT.md`/`DOCUMENTATION_ES.md` | Step 1 light + translation update |
 
@@ -208,8 +208,8 @@ BREAKING CHANGE: add as footer or with ! after the type
 
 ### 2.5 GitHub Issues — issue and task tracking (MANDATORY)
 
-This project uses **GitHub Issues** as the issue tracker, alongside Asana (see §2.6) — both are
-mandatory, not alternatives.
+This project uses **GitHub Issues** as the issue tracker, alongside Odoo Project (see §2.6) — both
+are mandatory, not alternatives.
 Repository: [https://github.com/SantiGalvan/thecore-auth](https://github.com/SantiGalvan/thecore-auth)
 
 **Every implementation must have a corresponding GitHub Issue.**
@@ -228,7 +228,7 @@ Repository: [https://github.com/SantiGalvan/thecore-auth](https://github.com/San
 
 **Mandatory traceability rule:**
 Every change to the codebase — no matter how small — must have a corresponding GitHub Issue
-**and** a corresponding Asana subtask (§2.6). Before ending a session, verify that all changes are
+**and** a corresponding Odoo subtask (§2.6). Before ending a session, verify that all changes are
 tracked in both systems. Create any missing issue/subtask immediately.
 
 **GitHub CLI:**
@@ -243,40 +243,25 @@ gh issue list
 gh issue view 123
 ```
 
-### 2.6 Asana — sprint tracking (MANDATORY)
+### 2.6 Odoo Project — sprint tracking (MANDATORY)
 
-Every GitHub Issue above also gets a matching Asana task, so the team's sprint board reflects work
-happening in this repo. Asana tasks are **in addition to** GitHub Issues, not a replacement.
+Every GitHub Issue above also gets a matching Odoo task, via the Odooly CLI inside the devcontainer,
+so the team's sprint board reflects work happening in this repo. Odoo tasks are **in addition to**
+GitHub Issues, not a replacement. Full conventions (task naming, hierarchy, column rules, release
+containers, Odooly pitfalls): `docs/agents/release-tracking.md`. Devcontainer/credentials setup:
+`README.md` "Dev container".
 
-**Project: always "Sviluppo Sprint" — never "MyTask"** (that project belongs to the Bancolini
-planner app, a different codebase). Do not ask the user which project to use — it is fixed.
+**Project: always "Sviluppo Sprint"** — resolve its id by name every session, never hardcode it.
+Do not ask the user which project to use — it is fixed.
 
-**Resolving the project and current sprint (no hardcoded GIDs — look them up every time):**
-1. Call the workspace-listing tool to find the `bancolini.com` workspace GID.
-2. Call `asana_get_projects_for_workspace` on that workspace and find the project named
-   **"Sviluppo Sprint"** by name — never assume its GID is stable across sessions.
-3. Call `asana_get_project_sections` on that project's GID.
-4. Find the section named `Sprint DD Mmm–DD Mmm YYYY` whose date range includes today.
-   **Always use the current sprint.** Never use Backlog unless no active sprint section exists.
-
-**Structure for every implementation:**
-- **Main task** → one task per implementation, named in Italian as a plain description with no
-  Conventional Commits prefix (e.g. `Aggiunta traduzione spagnola alla documentazione`, not
-  `docs(readme): add spanish translation`).
-- **Subtasks** → one subtask per GitHub Issue in this implementation, referencing the issue number
-  (e.g. `Tradurre AGENTS.md in spagnolo (#42)`).
-
-**Rules for every task and subtask created:**
-- **Language**: task names and descriptions always in **Italian** (this is an internal
-  Bancolini-team tracking tool — independent from the [English-only rule](#4-language-rules-mandatory)
-  that governs the repo's own code and docs).
-- **Assignee**: always `"me"`.
-- **Section**: always the current sprint section (see above).
-
-**Lifecycle:**
-1. Before starting: create the main task + one subtask per GitHub Issue.
-2. During work: mark each subtask complete when its GitHub Issue is closed.
-3. When all subtasks are complete: mark the main task complete.
+**Summary** (see `docs/agents/release-tracking.md` for the full detail):
+- Task prefix for this repo: `THECORE-AUTH: `. Only touch tasks with this prefix.
+- Main task per implementation + one subtask per GitHub Issue (recursively mirroring any
+  `/to-spec` + `/to-tickets` breakdown), always in Italian, always assigned to the authenticated
+  Odooly user, always in the current sprint column (never Backlog).
+- Mandatory traceability: every code change gets a subtask; verify this before ending a session.
+- On closing a main task: also create the release-tracking subtask pair under the open
+  `THECORE-AUTH: Labs X.Y.Z` container — see `docs/agents/release-tracking.md`.
 
 ### 2.7 PR rules
 
@@ -323,7 +308,7 @@ public-facing documentation (unlike `README.md`/`DOCUMENTATION_ES.md`, see §4).
 Why this work was done — bug report, user request, or decision reached in a grilling session.
 
 ## Tracking
-Link to the GitHub Issue(s) and the main Asana task/subtasks.
+Link to the GitHub Issue(s) and the main Odoo task/subtasks.
 
 ## Branch & Version
 - **Branch:** `<branch-name>`
@@ -488,8 +473,8 @@ git diff --cached | grep -iE "(password|secret|key|token|api_key|private)" && ec
 **The only allowed exceptions:**
 
 - **End-user-facing strings (UI)** that must appear in a specific language for a product requirement.
-- **Asana task/subtask names and descriptions** (§2.6) — always Italian, an internal team-tracking
-  convention unrelated to the repo's own code/docs language.
+- **Odoo task/subtask names, descriptions, and comments** (§2.6) — always Italian, an internal
+  team-tracking convention unrelated to the repo's own code/docs language.
 
 **Markdown translation rule — scope differs by document type:**
 
@@ -530,10 +515,10 @@ user — the agent must never bump the version autonomously.
    - Summarize what changed in plain language
    - Link to the relevant `docs/en/changelog/` entries for technical details
 2. Create the Italian translation in `docs/it/releases/RELEASES.md` (no Spanish, see §4)
-3. Create a standalone Asana task `Release X.Y.Z` (§2.6) in the current sprint section:
-   - Assignee: `"me"`
-   - Description: the content written in step 1, **written in Italian**
-   - **Immediately mark it as completed** — the release is already live at this point
+3. Reconcile the open `THECORE-AUTH: Labs X.Y.Z` Odoo container before bumping — full procedure in
+   `docs/agents/release-tracking.md` §"On version bump": `git fetch origin`, check which subtasks'
+   commits are already an ancestor of `origin/main`, close those, move the rest into a newly created
+   next-version container.
 4. Run the version bump command:
 
 ```bash
@@ -541,6 +526,8 @@ npm run increment-version   # bump patch + git push
 ```
 
 5. Update the version number in `README.md`, `DOCUMENTATION_IT.md`, and `DOCUMENTATION_ES.md`.
+6. Rename the Odoo Labs container if the real version produced differs from what step 3 assumed,
+   comment the final list of what shipped on it, and close it (`docs/agents/release-tracking.md`).
 
 ---
 
@@ -566,7 +553,7 @@ Before every `git push`, verify:
 - [ ] Are code and code comments in English?
 - [ ] No secrets or credentials in the diff?
 - [ ] Does the corresponding GitHub Issue exist and is referenced in the PR?
-- [ ] Does the corresponding Asana task/subtask exist, in the current sprint of "Sviluppo Sprint"?
+- [ ] Does the corresponding Odoo task/subtask exist, in the current sprint column of "Sviluppo Sprint"?
 - [ ] Did I create the changelog entry in `docs/en/changelog/` and its Italian translation? (step 4.5)
 - [ ] Did I update the `CHANGELOG.md` master index with a link + one-line summary?
 - [ ] Is the PR targeted at `main`?
@@ -616,4 +603,5 @@ After every significant change, update:
 - Do not push directly to `main`
 - Do not merge PRs autonomously
 - Do not publish to npm (`npm publish`) without explicit human approval
-- Do not create Asana tasks in any project other than "Sviluppo Sprint" for this repo
+- Do not create Odoo tasks in any project other than "Sviluppo Sprint" for this repo
+- Never print, request, or write the contents of `~/.odooly/odooly.ini` anywhere in the container or the repo

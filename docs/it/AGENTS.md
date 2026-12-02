@@ -54,7 +54,7 @@ Prima di fare qualsiasi cosa, classifica la richiesta in uno di questi tipi:
 | Tipo | Scope | Flusso completo |
 |------|-------|-----------------|
 | `code` | `src/`, dipendenze, test | ✅ Sì — Step 1–5 |
-| `config` | `public/config.json`, `vite.config.js` | ✅ Sì — Step 1–5 |
+| `config` | `public/config.json`, `vite.config.js`, `.devcontainer/devcontainer.json` | ✅ Sì — Step 1–5 |
 | `docs` | `AGENTS.md`, `.claude/skills/`, `.claude/settings.json` hook | ✅ Sì — Step 1–5 |
 | `readme` | `README.md`, `CHANGELOG.md`, `DOCUMENTATION_IT.md`/`DOCUMENTATION_ES.md` | Step 1 leggero + aggiornamento traduzioni |
 
@@ -208,8 +208,8 @@ BREAKING CHANGE: aggiungi come footer o con ! dopo il tipo
 
 ### 2.5 GitHub Issues — tracciamento di issue e task (OBBLIGATORIO)
 
-Questo progetto usa **GitHub Issues** come sistema di tracciamento, insieme ad Asana (vedi §2.6) —
-sono entrambi obbligatori, non alternative.
+Questo progetto usa **GitHub Issues** come sistema di tracciamento, insieme a Odoo Project (vedi
+§2.6) — sono entrambi obbligatori, non alternative.
 Repository: [https://github.com/SantiGalvan/thecore-auth](https://github.com/SantiGalvan/thecore-auth)
 
 **Ogni implementazione deve avere una corrispondente GitHub Issue.**
@@ -228,7 +228,7 @@ Repository: [https://github.com/SantiGalvan/thecore-auth](https://github.com/San
 
 **Regola di tracciabilità obbligatoria:**
 Ogni modifica al codebase — per quanto piccola — deve avere una GitHub Issue corrispondente **e**
-un subtask Asana corrispondente (§2.6). Prima di terminare una sessione, verifica che tutte le
+un subtask Odoo corrispondente (§2.6). Prima di terminare una sessione, verifica che tutte le
 modifiche siano tracciate in entrambi i sistemi. Crea eventuali issue/subtask mancanti immediatamente.
 
 **GitHub CLI:**
@@ -243,42 +243,27 @@ gh issue list
 gh issue view 123
 ```
 
-### 2.6 Asana — tracciamento sprint (OBBLIGATORIO)
+### 2.6 Odoo Project — tracciamento sprint (OBBLIGATORIO)
 
-Ogni GitHub Issue sopra ottiene anche un task Asana corrispondente, così la sprint board del team
-riflette il lavoro fatto su questo repo. I task Asana sono **in aggiunta a** GitHub Issues, non un
-sostituto.
+Ogni GitHub Issue sopra ottiene anche un task Odoo corrispondente, tramite la CLI Odooly dentro il
+devcontainer, così la sprint board del team riflette il lavoro fatto su questo repo. I task Odoo
+sono **in aggiunta a** GitHub Issues, non un sostituto. Convenzioni complete (naming dei task,
+gerarchia, regole di colonna, container di release, insidie di Odooly): `docs/agents/release-tracking.md`.
+Setup devcontainer/credenziali: `README.md` sezione "Dev container".
 
-**Progetto: sempre "Sviluppo Sprint" — mai "MyTask"** (quel progetto appartiene all'app planner di
-Bancolini, un codebase diverso). Non chiedere all'utente quale progetto usare — è fisso.
+**Progetto: sempre "Sviluppo Sprint"** — risolvi il suo id per nome ogni sessione, non hardcodarlo
+mai. Non chiedere all'utente quale progetto usare — è fisso.
 
-**Come risolvere progetto e sprint corrente (nessun GID hardcoded — cercali ogni volta):**
-1. Chiama lo strumento di elenco workspace per trovare il GID del workspace `bancolini.com`.
-2. Chiama `asana_get_projects_for_workspace` su quel workspace e trova il progetto chiamato
-   **"Sviluppo Sprint"** per nome — non assumere mai che il suo GID sia stabile tra sessioni.
-3. Chiama `asana_get_project_sections` sul GID di quel progetto.
-4. Trova la sezione chiamata `Sprint DD Mmm–DD Mmm YYYY` il cui intervallo di date include oggi.
-   **Usa sempre lo sprint corrente.** Non usare mai il Backlog a meno che non esista nessuna
-   sezione sprint attiva.
-
-**Struttura per ogni implementazione:**
-- **Task principale** → un task per implementazione, nominato in italiano come descrizione semplice
-  senza prefisso Conventional Commits (es. `Aggiunta traduzione spagnola alla documentazione`, non
-  `docs(readme): add spanish translation`).
-- **Subtask** → un subtask per ogni GitHub Issue di questa implementazione, che referenzia il numero
-  della issue (es. `Tradurre AGENTS.md in spagnolo (#42)`).
-
-**Regole per ogni task e subtask creato:**
-- **Lingua**: nomi e descrizioni dei task sempre in **italiano** (è uno strumento interno di
-  tracciamento del team Bancolini — indipendente dalla [regola inglese](#4-regole-di-lingua-obbligatorio)
-  che governa il codice e la documentazione del repo).
-- **Assegnatario**: sempre `"me"`.
-- **Sezione**: sempre la sezione dello sprint corrente (vedi sopra).
-
-**Ciclo di vita:**
-1. Prima di iniziare: crea il task principale + un subtask per ogni GitHub Issue.
-2. Durante il lavoro: marca ogni subtask come completo quando la sua GitHub Issue viene chiusa.
-3. Quando tutti i subtask sono completi: marca il task principale come completo.
+**Riepilogo** (vedi `docs/agents/release-tracking.md` per il dettaglio completo):
+- Prefisso dei task per questo repo: `THECORE-AUTH: `. Tocca solo i task con questo prefisso.
+- Task principale per implementazione + un subtask per ogni GitHub Issue (rispecchiando
+  ricorsivamente l'eventuale scomposizione di `/to-spec` + `/to-tickets`), sempre in italiano,
+  sempre assegnato all'utente Odooly autenticato, sempre nella colonna dello sprint corrente (mai
+  Backlog).
+- Tracciabilità obbligatoria: ogni modifica al codice ha un subtask; verificalo prima di terminare
+  una sessione.
+- Alla chiusura di un task principale: crea anche la coppia di subtask di release tracking sotto il
+  container `THECORE-AUTH: Labs X.Y.Z` aperto — vedi `docs/agents/release-tracking.md`.
 
 ### 2.7 Regole per le PR
 
@@ -327,7 +312,7 @@ Perché è stato fatto questo lavoro — bug report, richiesta utente, o decisio
 sessione di grilling.
 
 ## Tracciamento
-Link alla/e GitHub Issue e al task/subtask Asana principale.
+Link alla/e GitHub Issue e al task/subtask Odoo principale.
 
 ## Branch & Versione
 - **Branch:** `<branch-name>`
@@ -492,7 +477,7 @@ git diff --cached | grep -iE "(password|secret|key|token|api_key|private)" && ec
 **Uniche eccezioni consentite:**
 
 - **Stringhe visibili all'utente finale (UI)** che devono apparire in una lingua specifica per un requisito di prodotto.
-- **Nomi e descrizioni di task/subtask Asana** (§2.6) — sempre in italiano, una convenzione interna
+- **Nomi, descrizioni e commenti di task/subtask Odoo** (§2.6) — sempre in italiano, una convenzione interna
   del team indipendente dalla lingua di codice/documentazione del repo.
 
 **Regola di traduzione Markdown — l'ambito varia per tipo di documento:**
@@ -534,10 +519,10 @@ dall'utente — l'agente non deve mai fare il bump di versione autonomamente.
    - Riassumi cosa è cambiato in linguaggio semplice
    - Collega alle voci `docs/en/changelog/` rilevanti per i dettagli tecnici
 2. Crea la traduzione italiana in `docs/it/releases/RELEASES.md` (nessuno spagnolo, vedi §4)
-3. Crea un task Asana standalone `Release X.Y.Z` (§2.6) nella sezione dello sprint corrente:
-   - Assegnatario: `"me"`
-   - Descrizione: il contenuto scritto allo step 1, **scritto in italiano**
-   - **Marcalo subito come completato** — il rilascio è già live a questo punto
+3. Riconcilia il container Odoo `THECORE-AUTH: Labs X.Y.Z` aperto prima di fare il bump — procedura
+   completa in `docs/agents/release-tracking.md` §"On version bump": `git fetch origin`, verifica
+   quali commit dei subtask sono già antenati di `origin/main`, chiudi quelli, sposta gli altri in
+   un nuovo container per la versione successiva.
 4. Esegui il comando di bump di versione:
 
 ```bash
@@ -545,6 +530,9 @@ npm run increment-version   # bump patch + git push
 ```
 
 5. Aggiorna il numero di versione in `README.md`, `DOCUMENTATION_IT.md` e `DOCUMENTATION_ES.md`.
+6. Rinomina il container Odoo Labs se la versione reale prodotta differisce da quella assunta allo
+   step 3, commenta l'elenco finale di cosa è stato rilasciato, e chiudilo
+   (`docs/agents/release-tracking.md`).
 
 ---
 
@@ -571,7 +559,7 @@ Prima di ogni `git push`, verifica:
 - [ ] Il codice e i commenti sono in inglese?
 - [ ] Nessun segreto o credenziale nel diff?
 - [ ] Esiste la GitHub Issue corrispondente ed è referenziata nella PR?
-- [ ] Esiste il task/subtask Asana corrispondente, nello sprint corrente di "Sviluppo Sprint"?
+- [ ] Esiste il task/subtask Odoo corrispondente, nella colonna sprint corrente di "Sviluppo Sprint"?
 - [ ] Ho creato l'entry di changelog in `docs/en/changelog/` e la sua traduzione italiana? (step 4.5)
 - [ ] Ho aggiornato l'indice master `CHANGELOG.md` con un link + una riga di riepilogo?
 - [ ] La PR è verso `main`?
@@ -622,4 +610,5 @@ Dopo ogni modifica significativa, aggiorna:
 - Non fare push direttamente su `main`
 - Non fare merge di PR autonomamente
 - Non pubblicare su npm (`npm publish`) senza esplicita approvazione umana
-- Non creare task Asana in nessun progetto diverso da "Sviluppo Sprint" per questo repo
+- Non creare task Odoo in nessun progetto diverso da "Sviluppo Sprint" per questo repo
+- Non stampare, richiedere o scrivere mai il contenuto di `~/.odooly/odooly.ini` nel container o nel repo
