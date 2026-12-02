@@ -131,8 +131,8 @@ describe("sessions and autologin with the real provider tree", () => {
             renderWith({ infiniteSession: false });
             await logInToLandingPage(user);
 
-            // Current behavior, intent unclear: login first arms the logout timer with the previous
-            // render's session length (0 ms), cancelled only by the next re-render, #104.
+            // Bug #104 (recorded by it.fails in AuthContext.test.jsx): login first arms the logout timer
+            // with the previous render's session length (0 ms), cancelled only by the next re-render.
             await advanceTime(SESSION_LENGTH - MINUTE);
             await expectLandingPage();
 
@@ -160,8 +160,10 @@ describe("sessions and autologin with the real provider tree", () => {
             renderWith({ infiniteSession: false }, { route: LANDING_PAGE });
 
             await expectLoginPage();
-            // Current behavior, intent unclear: the alert reads "Token non valido" (#105), unless the
-            // stale 0 ms expiring-session timer fires first and replaces it with "Sessione scaduta" (#104).
+            // Bugs #105 and #104, recorded by it.fails in AuthContext.test.jsx, where the clock is fixed:
+            // the alert reads "Token non valido" (#105), unless the stale 0 ms expiring-session timer fires
+            // first and replaces it with "Sessione scaduta" (#104). Both outcomes are accepted here, so the
+            // suite stays deterministic; once both are fixed, expect only "Sessione scaduta".
             await waitFor(() => {
                 const messages = alertMessages();
                 expect(messages.length).toBeGreaterThan(0);
