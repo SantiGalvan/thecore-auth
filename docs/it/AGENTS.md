@@ -5,6 +5,10 @@
 
 > **English version:** [../../AGENTS.md](../../AGENTS.md) | **Versión española:** [../es/AGENTS.md](../es/AGENTS.md)
 
+> ⚠️ **Traduzione non vincolante.** Può essere in ritardo rispetto alla versione inglese, che fa
+> sempre fede: viene risincronizzata a ogni version bump. In caso di differenze, segui
+> [AGENTS.md](../../AGENTS.md).
+
 ---
 
 ## 0. SKILL
