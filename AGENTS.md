@@ -261,14 +261,16 @@ comments (always Italian, §2.6).
 
 | Primary (English) | Italian | Spanish |
 |---|---|---|
-| `AGENTS.md` | `docs/it/AGENTS.md` | `docs/es/AGENTS.md` |
+| `AGENTS.md` | `docs/it/AGENTS.md` *(synced at version bump)* | `docs/es/AGENTS.md` *(synced at version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
 | `docs/en/**` (component/hook/context reference) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(none)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(none)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(none)* |
 
-Every row stays in sync after each update. `docs/agents/*.md` is English-only.
+Every row except `AGENTS.md` stays in sync after each update. The `AGENTS.md` translations may lag
+(a banner says so; English wins) and are re-synced at version bump (§5). `docs/agents/*.md` is
+English-only.
 
 **Delegate translations to the `translator` subagent**: give it source path(s), target path(s), and
 target language; it writes the files and returns only completion plus terminology doubts. Relay the
@@ -280,7 +282,8 @@ doubts to the user.
 
 The version lives in `package.json` and is bumped **only when the user asks**. On that request,
 **read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (release notes,
-Odoo container reconciliation, `npm run increment-version`, doc version numbers).
+Odoo container reconciliation, `npm run increment-version`, doc version numbers, AGENTS.md
+translation sync).
 
 ---
 
@@ -301,6 +304,6 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
 - [ ] No credentials in the diff; secret hook passed without `--no-verify` (§3)
 - [ ] GitHub Issue + Odoo task/subtask exist, in the current sprint column (§2.5, §2.6)
 - [ ] Changelog EN + IT + `CHANGELOG.md` index line (§2.9)
-- [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md EN + IT +
-      ES if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)
+- [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md (EN only)
+      if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)
 - [ ] Draft PR toward `main` with `Closes #<issue>` (§2.7)

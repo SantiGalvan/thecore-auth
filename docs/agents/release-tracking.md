@@ -183,7 +183,11 @@ Only when the user asks for it (AGENTS.md §5). Follow these steps in order:
 3. **Bump**: `npm run increment-version` (bumps the patch version and pushes).
 4. **Docs**: update the version number in `README.md`, `DOCUMENTATION_IT.md`, and
    `DOCUMENTATION_ES.md`.
-5. **Close the container**: rename it if the real version produced differs from what step 2
+5. **AGENTS.md translations**: run the `translator` subagent twice, `AGENTS.md` →
+   `docs/it/AGENTS.md` (Italian) and `AGENTS.md` → `docs/es/AGENTS.md` (Spanish), telling it to
+   keep the "may lag; English wins" banner at the top of each target. Relay its terminology doubts
+   to the user.
+6. **Close the container**: rename it if the real version produced differs from what step 2
    assumed, comment the final list of what shipped, and close it.
 
 ## Known Odooly pitfalls
