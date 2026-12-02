@@ -434,10 +434,14 @@ describe("AuthProvider - session token expiry", () => {
     });
 
     // A clear bug, recorded per ADR 0002 and left unfixed: the expiring-session timer is first armed
-    // with the previous render's session length (none: 0 ms), and only the next re-render cancels it.
-    // React and act arm their own 0 ms timers (seam S4), so only timers with a delay are compared.
+    // with the previous render's session length (none yet: an undefined delay, which fires as 0 ms),
+    // and only the next re-render cancels it. React and act arm their own timers too (seam S4), with
+    // native bound callbacks: those are left out, so a session timer of 0 ms still fails the check.
+    const isNativeCallback = (callback) => /\[native code\]/.test(String(callback));
     const expectOnlySessionTimersOf = (setTimeoutSpy, lifetime) => {
-        const delays = setTimeoutSpy.mock.calls.map(([, delay]) => delay).filter((delay) => delay !== 0);
+        const delays = setTimeoutSpy.mock.calls
+            .filter(([callback]) => !isNativeCallback(callback))
+            .map(([, delay]) => delay);
         expect(delays.length).toBeGreaterThan(0);
         expect(new Set(delays)).toEqual(new Set([lifetime]));
     };
