@@ -1,0 +1,173 @@
+# Odoo Project: sprint task & release tracking
+
+This repo tracks sprint work and releases in **Odoo Project**, project **"Sviluppo Sprint"**, via
+the [Odooly](https://pypi.org/project/odooly/) CLI running inside the devcontainer. Odoo tasks are
+**in addition to** GitHub Issues (`docs/agents/issue-tracker.md`), not a replacement — every
+implementation needs both.
+
+Odoo replaced Asana for this project (see `AGENTS.md` git history before this change if you need
+the old workflow). Tracking starts from the date this doc was introduced — there is no backfill of
+past issues or releases.
+
+## Prerequisites
+
+`~/.odooly/odooly.ini` must exist on the host and be mounted read-only into the devcontainer (see
+README.md "Dev container"). **Never** print this file's contents, never ask the user to paste the
+API key, never write it anywhere in the container or the repo. If the file is missing: stop and
+tell the user to create it on the host and run "Dev Containers: Rebuild Container" — do not attempt
+to work around it.
+
+Run snippets with:
+
+```
+odooly -c ~/.odooly/odooly.ini --env labs <<'PY'
+print(env.user.name)
+PY
+```
+
+## Resolving the project and current sprint
+
+Never hardcode the project id or a sprint column id — look both up every session.
+
+```python
+env['project.project'].search_read([('name', 'ilike', 'Sviluppo Sprint')], ['name'])
+```
+
+Read its stages (`project.task.type` with `project_ids` containing the project id) and confirm the
+sprint columns follow `Sprint DD Mmm-DD Mmm YYYY` or `Sprint DD-DD Mmm YYYY` (3-letter Italian
+months: Gen, Feb, Mar, Apr, Mag, Giu, Lug, Ago, Set, Ott, Nov, Dic). If the format differs, stop and
+report it rather than guessing — `sprint_range()` below will need adjusting.
+
+Also check whether the project contains tasks from other apps (different name prefixes) and report
+that too — relevant because every write below is scoped to `THECORE-AUTH: ` tasks only.
+
+```python
+import re, datetime
+PROJECT_ID = <looked up above>
+PREFIX = 'THECORE-AUTH: '
+Task = env['project.task']
+
+MONTHS = {'Gen':1,'Feb':2,'Mar':3,'Apr':4,'Mag':5,'Giu':6,'Lug':7,'Ago':8,'Set':9,'Ott':10,'Nov':11,'Dic':12}
+def sprint_range(name):
+    m = re.match(r'Sprint\s+(\d+)\s*(\w{3})?\s*(\d{4})?\s*-\s*(\d+)\s*(\w{3})\s*(\d{4})', name)
+    if not m: return None
+    d1, m1, y1, d2, m2, y2 = m.groups()
+    end = datetime.date(int(y2), MONTHS[m2], int(d2))
+    start = datetime.date(int(y1 or y2), MONTHS[m1 or m2], int(d1))
+    if start > end: start = start.replace(year=start.year - 1)
+    return start, end
+
+today = datetime.date.today()
+stages = env['project.task.type'].search_read([('project_ids', 'in', [PROJECT_ID])], ['name'])
+current = [s for s in stages if s['name'].startswith('Sprint ')
+           and (r := sprint_range(s['name'])) and r[0] <= today <= r[1]]
+# empty list: stop and warn, never fall back to Backlog
+STAGE = current[0]['id']
+```
+
+## Issue tracking (sprint tasks)
+
+- **Main task**: one per implementation, Italian name `THECORE-AUTH: <descrizione semplice>`, no
+  Conventional Commits prefix (`THECORE-AUTH: Aggiunta esportazione CSV`, not
+  `feat(export): add CSV`).
+- **Subtasks**: mirror the full hierarchy produced by `/to-spec` and `/to-tickets`, recursively, no
+  depth limit (`parent_id` = the parent subtask's id). Same `THECORE-AUTH: ` prefix.
+- **Language**: names, descriptions, and comments always in Italian (internal team-tracking tool,
+  independent of the English-only rule in AGENTS.md §4).
+- **Assignee**: always the authenticated Odooly user — `user_ids: [(4, env.uid)]`.
+- **Column**: always the current sprint's column (the one whose range contains today; ignore any
+  `Impediments …` columns). Never `Backlog`. If no sprint column covers today: stop and warn.
+- **No duplicates**: search for a task with the same name before creating one.
+- **Lifecycle**: before starting, create the main task + one subtask per issue. During work, close
+  each subtask (`state = '1_done'`) as its issue finishes. Once every subtask is closed, close the
+  main task and create the release-tracking subtask pair (below).
+- **Mandatory traceability**: every code change, however small, gets a subtask. Before ending a
+  session, check every changed file and create any missing subtask.
+- Only touch tasks whose name starts with `THECORE-AUTH: ` — never other prefixes sharing this
+  project.
+- Link the main Odoo task and its subtasks in the PR/MR description.
+
+```python
+# create() returns a list: take [0]
+main = Task.create({'name': f'{PREFIX}Descrizione', 'project_id': PROJECT_ID, 'stage_id': STAGE,
+                    'user_ids': [(4, env.uid)], 'description': '<p>Descrizione in italiano.</p>'})[0]
+# parent_id must be an int, never a list
+sub = Task.create({'name': f'{PREFIX}Sotto-task', 'parent_id': main.id, 'project_id': PROJECT_ID,
+                   'stage_id': STAGE, 'user_ids': [(4, env.uid)]})[0]
+Task.browse(sub.id).write({'state': '1_done'})   # or '1_canceled'
+
+# Plain-text comment (HTML body gets escaped by message_post)
+msg_id = Task.browse(main.id).message_post(body='Rilasciato su Labs con X.Y.Z',
+                                           message_type='comment', subtype_xmlid='mail.mt_comment')
+# HTML comment: post, then overwrite the returned message's body
+env['mail.message'].browse(msg_id).write({'body': '<p>Elenco: <code>…</code></p>'})
+
+# Open tasks for this repo
+Task.search_read([('project_id', '=', PROJECT_ID), ('name', '=like', f'{PREFIX}%'),
+                  ('is_closed', '=', False)], ['name', 'stage_id', 'parent_id'])
+```
+
+## Release tracking
+
+This repo is an **npm library**, not a deployed app — there is no separate "Labs" deployment
+environment and no per-client release branch. Mapping from the original (planner app) model:
+
+| Planner app concept | This repo |
+|---|---|
+| "Labs" deployed environment | an **npm-published version** of `thecore-auth` |
+| Per-client release branch | **none** — `npm run increment-version` pushes the version bump commit directly to `main` (AGENTS.md §5) |
+| "Merged to Labs" check | the subtask's commit is an **ancestor of `origin/main`** |
+| Client containers (e.g. IMAS) | **not used for now** — no consuming app has asked for one. If one is needed later, model it the same way as the Labs container below, under a container named `THECORE-AUTH: <client> – prossimo rilascio` |
+
+- **Container** (top-level task, recognized only by exact name): `THECORE-AUTH: Labs X.Y.Z` where
+  `X.Y.Z` is the current `package.json` patch version + 1 (the next version `increment-version`
+  will produce). At most one open Labs container at a time. A task containing only the word "Labs"
+  is not a container — match the full `THECORE-AUTH: Labs <semver>` pattern.
+- **On closing a main task**: create one subtask with the same name under the open Labs container.
+  (No client containers exist yet, so there is no client-side twin or `depend_on_ids` to set up —
+  revisit this once a client container is introduced.) HTML description: link to the main task,
+  branch name, latest commit SHA, MR/PR link (or "not opened yet"), one-line summary. Without a
+  branch and a commit, don't create the subtask — warn instead. If no Labs container is open, create
+  one first.
+- **On version bump**, before running `npm run increment-version`:
+  1. `git fetch origin`
+  2. For every open Labs subtask, it's released if its commit is an ancestor of `origin/main`.
+     (There is no separate release branch to check against — `main` **is** the release line here.)
+  3. Released → comment `Rilasciato su Labs con X.Y.Z` and close it.
+  4. Not released → move it (`parent_id`) into the next version's container, creating that container
+     now if needed, and tell the user.
+  5. After the bump, rename the container if the real version produced differs from what was
+     assumed, comment the final list of what shipped, and close it.
+- **"La versione X.Y.Z è andata a `<cliente>`"**: only relevant once client containers exist (none
+  today). If this comes up, `THECORE-AUTH: Labs X.Y.Z` must exist and be closed first, or stop.
+- **Never auto-cancel**: `1_canceled` (with a comment) only when the user says the change was
+  abandoned.
+- **Columns**: no new columns. Containers live in the current sprint column, pinned to the top
+  (`priority = '1'`, `sequence = 0`); their subtasks share that column, unstarred. On the first Odoo
+  operation of a session, move any open containers and their open subtasks into the current sprint
+  column if needed, restore the star and `sequence = 0`, and report it in one line. If the new
+  sprint column doesn't exist yet, move nothing and warn. Closed containers stay where they are.
+
+```python
+VERSION = r'\d+\.\d+\.\d+'
+top = Task.search_read([('project_id', '=', PROJECT_ID), ('is_closed', '=', False),
+                        ('parent_id', '=', False), ('name', '=like', f'{PREFIX}%')], ['name', 'stage_id'])
+labs = [t for t in top if re.fullmatch(re.escape(PREFIX) + r'Labs ' + VERSION, t['name'])]
+
+# Container
+c = Task.create({'name': f'{PREFIX}Labs X.Y.Z', 'project_id': PROJECT_ID, 'stage_id': STAGE,
+                 'user_ids': [(4, env.uid)], 'priority': '1', 'sequence': 0,
+                 'description': '<p>Implementazioni che usciranno su Labs con la X.Y.Z.</p>'})[0]
+
+# Subtask on closing a main task
+desc = ('<p>Task: <a href="https://odoo.labs.bancolini.com/odoo/project.task/<MAIN_ID>">#<MAIN_ID></a><br/>'
+        'Branch: <code><branch></code><br/>Commit: <code><sha></code><br/>MR: <url></p><p><riepilogo></p>')
+Task.create({'name': '<nome task principale>', 'project_id': PROJECT_ID, 'stage_id': STAGE,
+            'user_ids': [(4, env.uid)], 'description': desc, 'parent_id': <LABS_ID>})
+```
+
+## Known Odooly pitfalls
+
+- `create()` returns a list — take `[0]`; `parent_id` must be an int, never a list.
+- `message_post` escapes HTML — post plain text, or write `body` on the returned `mail.message`.
+- Task URL: `https://odoo.labs.bancolini.com/odoo/project.task/<id>`.
