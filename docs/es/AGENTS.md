@@ -17,8 +17,9 @@ ya está hecha; su resultado está abajo. Si faltan skills, pide al usuario que 
 Las skills se dividen según **quién las invoca**:
 
 - **Solo usuario** (`disable-model-invocation: true`, el agente no puede llamarlas): cuando un paso
-  nombra una, detente y pide al usuario que la escriba — o que confirme que la conversación ya cubrió
-  ese paso.
+  nombra una, detente y da al usuario el comando exacto para pegar, con el argumento ya completado
+  (ej. "Ejecuta `/implement #50`"). Continúa con ese paso solo después de que el usuario lo haya
+  ejecutado.
 
   | Skill | Cuándo |
   |-------|--------|

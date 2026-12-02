@@ -17,8 +17,8 @@ risultato è qui sotto. Se le skill mancano, chiedi all'utente di controllare `/
 Le skill si dividono in base a **chi le invoca**:
 
 - **Solo utente** (`disable-model-invocation: true`, l'agente non può chiamarle): quando uno step ne
-  nomina una, fermati e chiedi all'utente di digitarla — oppure di confermare che la conversazione
-  ha già coperto quello step.
+  nomina una, fermati e dai all'utente il comando esatto da incollare, con l'argomento già compilato
+  (es. "Lancia `/implement #50`"). Prosegui con quello step solo dopo che l'utente l'ha lanciato.
 
   | Skill | Quando |
   |-------|--------|

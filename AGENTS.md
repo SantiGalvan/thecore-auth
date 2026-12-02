@@ -17,7 +17,8 @@ If skills are missing, ask the user to check `/plugin`.
 Skills split by **who invokes them**:
 
 - **User-only** (`disable-model-invocation: true`, the agent cannot call them): when a step names
-  one, stop and ask the user to type it — or to confirm the conversation already covered that step.
+  one, stop and give the user the exact command to paste, argument filled in (e.g. "Run
+  `/implement #50`"). Continue that step only after the user has run it.
 
   | Skill | When |
   |-------|------|
