@@ -40,7 +40,8 @@
 	],
 	// Use 'postCreateCommand' to run commands after the container is created.
 	// The chown on ~/.claude is needed because Docker creates a fresh named volume owned by root.
-	"postCreateCommand": "sudo chown -R node:node /workspaces/ /home/node/.claude && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7"
+	// core.hooksPath activates the versioned hooks in .githooks/ (secret-scanning pre-commit).
+	"postCreateCommand": "sudo chown -R node:node /workspaces/ /home/node/.claude && git config core.hooksPath .githooks && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7"
 	// Configure tool-specific properties.
 	// "customizations": {},
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
