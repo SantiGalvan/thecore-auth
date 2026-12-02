@@ -1428,7 +1428,8 @@ sin pedirte nunca que pegues la key.
 
 El devcontainer monta un volumen Docker con nombre (`thecore-auth-claude-config-<id>`) en
 `/home/node/.claude`, de modo que el estado de usuario de Claude Code (plugins y marketplaces
-instalados, login, memoria) sobrevive a **"Rebuild Container"**. El plugin `mattpocock-skills` está
+instalados, login, memoria) sobrevive a **"Rebuild Container"**. El plugin de skills de Matt Pocock
+(`skills-for-real-engineers`, del directorio de plugins de Anthropic) está
 declarado en `.claude/settings.json`, así que Claude Code ofrece instalarlo la primera vez que abres
 el repo y lo marcas como confiable. Para empezar desde un estado limpio de Claude Code, elimina ese
 volumen de Docker y reconstruye el contenedor.
