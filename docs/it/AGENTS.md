@@ -197,10 +197,10 @@ Se te ne serve uno, spiega il motivo all'utente e attendi una conferma scritta.
 
 ### 2.9 Template entry di changelog (OBBLIGATORIO — step 4.5)
 
-Prima di ogni push: crea `docs/en/changelog/YYYY-MM-DD-X.Y.Z-<branch-name>.md`, la sua traduzione
-italiana in `docs/it/changelog/` e la riga di indice in `CHANGELOG.md`. **Leggi
-`docs/agents/changelog.md` prima di scrivere la entry** — contiene le regole di naming, il template
-e il formato dell'indice.
+Prima di ogni push: esegui `npm run changelog -- "<Title>" --issue N --odoo N` per creare gli
+scheletri EN + IT in `docs/en/changelog/` e `docs/it/changelog/` e la riga di indice in
+`CHANGELOG.md`, poi scrivi le sezioni di contenuto. **Leggi `docs/agents/changelog.md` prima di
+scrivere la entry** — contiene il comando, il template e le regole di naming.
 
 ---
 

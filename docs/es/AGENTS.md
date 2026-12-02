@@ -199,10 +199,10 @@ Si necesitas uno de ellos, explica el motivo al usuario y espera una confirmaci�
 
 ### 2.9 Plantilla de entrada de changelog (OBLIGATORIO — paso 4.5)
 
-Antes de cada push: crea `docs/en/changelog/YYYY-MM-DD-X.Y.Z-<branch-name>.md`, su traducción
-italiana en `docs/it/changelog/` y la línea de índice en `CHANGELOG.md`. **Lee
-`docs/agents/changelog.md` antes de escribir la entrada** — contiene las reglas de naming, la
-plantilla y el formato del índice.
+Antes de cada push: ejecuta `npm run changelog -- "<Title>" --issue N --odoo N` para crear los
+esqueletos EN + IT en `docs/en/changelog/` y `docs/it/changelog/` y la línea de índice en
+`CHANGELOG.md`, y luego escribe las secciones de contenido. **Lee `docs/agents/changelog.md` antes
+de escribir la entrada** — contiene el comando, la plantilla y las reglas de naming.
 
 ---
 
