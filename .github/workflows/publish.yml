@@ -27,6 +27,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Runs the test suite: a failing test stops the build and the publish
+      - name: Run tests
+        run: npm test
+
       # Esegue la build del pacchetto
       - name: Build the package
         run: npm run build # Assicurati che esista lo script "build" nel package.json
