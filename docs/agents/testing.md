@@ -36,20 +36,39 @@ Pick the seam by the kind of test; mock at that seam and nowhere else.
 Prior art: `src/contexts/auth/AuthContext.test.jsx` (S2 + S3, `renderHook`) and
 `src/hooks/environment/useEnvironmentInfo.test.jsx` (S4).
 
-S1 mock shape, the real library behind a fake adapter:
+### S1 helpers: `src/test/network.js`
+
+Every S1 test uses these helpers; do not write another axios mock or fetch stub.
 
 ```js
-// adapter: (config) => Promise<{ data, status, statusText, headers, config }>
-const { adapter } = vi.hoisted(() => ({ adapter: vi.fn() })); // vi.mock is hoisted above plain consts
-vi.mock("axios", async (importOriginal) => {
-  const actual = (await importOriginal()).default;
-  const create = (cfg) => actual.create({ ...cfg, adapter });
-  return { default: { ...actual, create } };
-});
+import { fakeAdapter, respond, httpError, stubFetch } from "../test/network.js";
+
+// vi.mock is hoisted above imports: load the factory lazily.
+vi.mock("axios", async (importOriginal) =>
+    (await import("../test/network.js")).mockAxiosModule(importOriginal));
+
+stubFetch({ config: { baseUri: "...", axiosErrors: {...} } });  // answers /config.json and /package.json
+fakeAdapter.mockImplementation(async (config) => respond(config, { user: {} }));
+fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, 401); });
 ```
 
-A rejected request needs an error carrying `response` (`Object.assign(new Error(), { response:
-{ status: 401, data: {} } })`) for the response interceptor to see the status.
+- `stubFetch({ config, packageJson })` answers `/config.json` with `config` and `/package.json`
+  with `packageJson`. Special `config` values: an `Error` rejects the fetch, `CONFIG_NOT_FOUND`
+  answers 404 with a body that is not JSON, `CONFIG_PENDING` never settles. Any other URL throws.
+- `httpError(config, status, data)` builds the rejection the response interceptor reads
+  (`error.response.status`, `error.response.data`).
+- `fakeAdapter` lives on `globalThis`, so it is the same mock after `vi.resetModules()`; a test
+  file that configures it resets it (`fakeAdapter.mockReset()`) in `beforeEach`.
+
+### Provider tree: `src/test/renderAppTree.jsx`
+
+`renderAppTree({ route, ui })` renders the provider tree of `src/main.jsx` (`StrictMode`,
+`LoadingProvider`, `ConfigProvider`, `AlertProvider`, `AuthProvider`, `LoginFormProvider`,
+`ModalProvider`) around `ui` (default: the demo `<App />`), with `MemoryRouter` starting at `route`
+(default `/`) in place of `BrowserRouter`. Stub the network (S1) before calling it. It also adds
+what the host page provides and jsdom lacks: Tailwind's `.hidden { display: none }`, so
+`toBeVisible()` matches what a user sees, and the `link[rel='icon']` that `PackageRoutes` updates.
+Integration tests live in `src/test/` next to it (prior art: `src/test/configError.test.jsx`).
 
 ## Isolation traps
 
@@ -57,7 +76,7 @@ Two pieces of state outlive a single test; reset both or tests leak into each ot
 
 - **Fetch-based config loading.** `ConfigProvider` and `fetchAxiosConfig` each call
   `fetch('/config.json')`; `ConfigProvider` also fetches `/package.json` unless the config has
-  `isDevelopment: true`. Stub per test with `vi.stubGlobal("fetch", vi.fn(...))`, answer by URL
+  `isDevelopment: true`. Stub per test with `stubFetch` (**S1 helpers**), which answers by URL
   (`config.json` vs `package.json`), and call `vi.unstubAllGlobals()` in `afterEach`. The
   `fetchedRef` guard is per mount: a fresh `render` fetches again. `ConfigProvider` writes
   `sessionKey` to `sessionStorage` when `hasSessionKey` is set; clear it in `beforeEach`.

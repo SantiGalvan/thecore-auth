@@ -23,6 +23,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-lint-errors](docs/en/changelog/2026-12-02-0.0.218-fix-lint-errors.md) — Make npm run lint pass on main
 - [epic-existing-code-tests](docs/en/changelog/2026-12-02-0.0.218-epic-existing-code-tests.md) — Open the existing-code test suite epic
 - [test-test-foundation](docs/en/changelog/2026-12-02-0.0.218-test-test-foundation.md) — Test foundation: CI, tooling, coverage gate, testing guide
+- [test-network-seam-axios-config-error](docs/en/changelog/2026-12-02-0.0.218-test-network-seam-axios-config-error.md) — Network seam, axios instance tests, failed config.json load
 
 ## 0.0.217
 
