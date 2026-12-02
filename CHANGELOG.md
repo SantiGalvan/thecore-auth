@@ -16,6 +16,7 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-trivial-request-class](docs/en/changelog/2026-12-02-0.0.218-docs-trivial-request-class.md) — add a `trivial` request class (replacing the README-only class) that skips grilling and spec but keeps issue, changelog, Odoo main task, and draft PR
 - [chore-secret-precommit-hook](docs/en/changelog/2026-12-02-0.0.218-chore-secret-precommit-hook.md) — block secrets with a versioned `.githooks/pre-commit` hook (activated by the devcontainer), replacing the grep instruction in AGENTS.md §3
 - [feature-odoo-translator-subagents](docs/en/changelog/2026-12-02-0.0.218-feature-odoo-translator-subagents.md) — add `odoo-tracker` and `translator` project subagents (Sonnet) so Odoo writes and translations run outside the main agent's context
+- [docs-non-binding-agents-translations](docs/en/changelog/2026-12-02-0.0.218-docs-non-binding-agents-translations.md) — make the IT/ES AGENTS.md translations non-binding ("may lag; English wins" banner) and re-sync them with the `translator` subagent at version bump
 
 ## 0.0.217
 
