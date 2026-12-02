@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Blocks commits whose staged diff adds a line that looks like a secret.
+# Activated by `git config core.hooksPath .githooks` (devcontainer postCreateCommand).
+
+set -euo pipefail
+
+# Known token formats, matched case-sensitively.
+token_names=(
+  'GitHub token'
+  'GitHub token'
+  'sk- API key'
+  'AWS access key'
+  'PEM private key'
+)
+token_regexes=(
+  'gh[pousr]_[A-Za-z0-9]{36}'
+  'github_pat_[A-Za-z0-9_]{22,}'
+  '(^|[^A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}'
+  '(A3T[A-Z0-9]|AKIA|ASIA)[A-Z0-9]{16}'
+  '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
+)
+
+# `key: "value"` / `key = 'value'` / `"key": "value"`, matched against the lowercased line. The key
+# starts at a word boundary and the quoted value is 8+ chars with no whitespace (prose like
+# `"Show password"` is not a secret).
+quote="[\"']"
+assignment_keys=(password secret token api_key backendToken)
+assignment_regexes=()
+for key in "${assignment_keys[@]}"; do
+  assignment_regexes+=("(^|[^a-z0-9_])${quote}?${key,,}${quote}?[[:space:]]*[:=][[:space:]]*${quote}([^\"'[:space:]]{8,})${quote}")
+done
+
+# Obvious placeholders: anything containing `xxx`, `<...>`, or starting with `your-`/`your_`.
+is_placeholder() {
+  local value="${1,,}"
+  [[ "$value" == *xxx* || "$value" == '<'*'>' || "$value" == your[-_]* ]]
+}
+
+# Sets `matched` to the name of the first pattern the line matches, or to ''. A global instead of
+# command substitution: no fork per added line, so large diffs (package-lock.json) stay fast.
+match_secret() {
+  local content="$1" lowered="${1,,}" i
+  matched=''
+  # Inline exemption, visible in review on the line itself.
+  [[ "$content" == *'secret-check: allow'* ]] && return
+  for i in "${!token_regexes[@]}"; do
+    if [[ "$content" =~ ${token_regexes[$i]} ]] && ! is_placeholder "${BASH_REMATCH[0]}"; then
+      matched="${token_names[$i]}"
+      return
+    fi
+  done
+  for i in "${!assignment_regexes[@]}"; do
+    if [[ "$lowered" =~ ${assignment_regexes[$i]} ]] && ! is_placeholder "${BASH_REMATCH[2]}"; then
+      matched="${assignment_keys[$i]} assignment"
+      return
+    fi
+  done
+}
+
+findings=0
+file=''
+line_no=0
+
+while IFS= read -r diff_line; do
+  case "$diff_line" in
+    '+++ b/'*)
+      file="${diff_line#+++ b/}"
+      ;;
+    '@@ '*)
+      # "@@ -a,b +c,d @@": the first added line is number c in the new file.
+      new_range="${diff_line#*+}"
+      line_no="${new_range%%[, ]*}"
+      ;;
+    '+'*)
+      match_secret "${diff_line#+}"
+      if [ -n "$matched" ]; then
+        # Never print the matched value: only where it is and which pattern fired.
+        echo "secret-check: $file:$line_no matches $matched" >&2
+        findings=$((findings + 1))
+      fi
+      line_no=$((line_no + 1))
+      ;;
+  esac
+done < <(git diff --cached --no-color --no-ext-diff -U0 --diff-filter=d)
+
+if [ "$findings" -gt 0 ]; then
+  echo "secret-check: commit blocked. Remove the secret, or append 'secret-check: allow' to a line that is a false positive." >&2
+  exit 1
+fi
