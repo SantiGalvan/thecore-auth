@@ -33,10 +33,14 @@
 	// Read-only: odooly.ini holds a personal Odoo API key and must never be copied into the
 	// container filesystem or the repo — see README.md "Dev container" section.
 	"mounts": [
-		"source=${localEnv:HOME}/.odooly,target=/home/node/.odooly,type=bind,readonly"
+		"source=${localEnv:HOME}/.odooly,target=/home/node/.odooly,type=bind,readonly",
+		// Named volume so Claude Code's user state (installed plugins, marketplaces, login, memory)
+		// survives "Rebuild Container" instead of being wiped with the container filesystem.
+		"source=thecore-auth-claude-config-${devcontainerId},target=/home/node/.claude,type=volume"
 	],
 	// Use 'postCreateCommand' to run commands after the container is created.
-	"postCreateCommand": "sudo chown -R node:node /workspaces/ && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7"
+	// The chown on ~/.claude is needed because Docker creates a fresh named volume owned by root.
+	"postCreateCommand": "sudo chown -R node:node /workspaces/ /home/node/.claude && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7"
 	// Configure tool-specific properties.
 	// "customizations": {},
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.

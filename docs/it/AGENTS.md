@@ -19,12 +19,13 @@ Configura il sistema di tracciamento delle issue, il vocabolario delle label e l
 **Eseguilo una sola volta. Le altre skill lo presuppongono.**
 
 Le skill sono fornite dal plugin Claude Code `mattpocock-skills` (non come file statici in questo
-repo), così restano sincronizzate automaticamente con l'upstream:
-
-```bash
-claude plugin marketplace add mattpocock/skills
-claude plugin install mattpocock-skills@mattpocock
-```
+repo), così restano sincronizzate automaticamente con l'upstream. Il plugin è **dichiarato a livello
+di progetto** in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`): Claude Code
+propone di installarlo quando apri il repo e lo segni come attendibile, quindi non serve un
+`claude plugin install` manuale. Il devcontainer tiene `~/.claude` su un volume Docker nominato,
+quindi plugin installati, login e memoria sopravvivono a "Rebuild Container". Se le skill non
+compaiono, esegui `/plugin` nel pannello di Claude Code e verifica che
+`mattpocock-skills@mattpocock` sia installato e abilitato.
 
 ## Skill dell'agente
 
