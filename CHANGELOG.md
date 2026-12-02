@@ -9,6 +9,7 @@ of every entry lives under `docs/it/changelog/`.
 - [setup-matt-pocock-skills-scaffold](docs/en/changelog/2026-12-02-0.0.218-setup-matt-pocock-skills-scaffold.md) — scaffold the per-repo config the matt-pocock engineering skills assume: GitHub issue tracker, default triage label vocabulary, and single-context domain docs
 - [chore-migrate-mattpocock-skills-to-plugin](docs/en/changelog/2026-12-02-0.0.218-chore-migrate-mattpocock-skills-to-plugin.md) — replace vendored Matt Pocock skill files with the official auto-updating `mattpocock-skills` Claude Code plugin
 - [feature-odoo-project-tracking](docs/en/changelog/2026-12-02-0.0.218-feature-odoo-project-tracking.md) — integrate Odoo Project (via the Odooly CLI) as the sprint tracker, replacing Asana
+- [chore-devcontainer-claude-plugin-persistence](docs/en/changelog/2026-12-02-0.0.218-chore-devcontainer-claude-plugin-persistence.md) — declare the `mattpocock-skills` plugin in project settings and persist `~/.claude` on a devcontainer volume so plugins survive rebuilds
 
 ## 0.0.217
 

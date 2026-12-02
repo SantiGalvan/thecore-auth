@@ -19,12 +19,12 @@ Configures the issue tracker, the triage label vocabulary, and the domain doc la
 **Run it once. The other skills assume it.**
 
 Skills are provided by the `mattpocock-skills` Claude Code plugin (not vendored as loose files in
-this repo), so they stay in sync with upstream automatically:
-
-```bash
-claude plugin marketplace add mattpocock/skills
-claude plugin install mattpocock-skills@mattpocock
-```
+this repo), so they stay in sync with upstream automatically. The plugin is **declared at project
+level** in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`): Claude Code
+offers to install it when you open and trust the repo, so no manual `claude plugin install` is
+needed. The devcontainer keeps `~/.claude` on a named Docker volume, so installed plugins, login
+and memory survive "Rebuild Container". If the skills are missing, run `/plugin` in the Claude Code
+panel and check that `mattpocock-skills@mattpocock` is installed and enabled.
 
 ## Agent skills
 
