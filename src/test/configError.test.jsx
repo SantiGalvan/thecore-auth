@@ -1,0 +1,47 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { screen } from "@testing-library/react";
+import { stubFetch } from "./network.js";
+import { renderAppTree } from "./renderAppTree.jsx";
+
+vi.mock("axios", async (importOriginal) =>
+    (await import("./network.js")).mockAxiosModule(importOriginal));
+
+describe("host app with a failed config.json load", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+        vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("shows the configuration error page when config.json is missing", async () => {
+        stubFetch({ config: "unreadable" });
+
+        renderAppTree();
+
+        expect(await screen.findByRole("heading", { name: "Errore" })).toBeVisible();
+        expect(screen.getByText(/Creare un file config\.json in public/)).toBeVisible();
+        expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+    });
+
+    it("shows the configuration error page when config.json cannot be fetched", async () => {
+        stubFetch({ config: new TypeError("Failed to fetch") });
+
+        renderAppTree();
+
+        expect(await screen.findByRole("heading", { name: "Errore" })).toBeVisible();
+        expect(screen.getByText(/"baseUri": ""/)).toBeVisible();
+    });
+
+    it("keeps the configuration error page hidden while config.json is loading", () => {
+        vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+
+        renderAppTree();
+
+        expect(screen.getByRole("heading", { name: "Errore", hidden: true })).not.toBeVisible();
+    });
+});
