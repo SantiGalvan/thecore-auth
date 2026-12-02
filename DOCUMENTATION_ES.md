@@ -1398,3 +1398,28 @@ Referencia completa de la API, guía de estilos y ejemplos de uso para el sistem
 
 - GitHub: [https://github.com/SantiGalvan/thecore-auth](https://github.com/SantiGalvan/thecore-auth)
 - npm: `npm install thecore-auth`
+
+---
+
+## Dev container
+
+Quienes contribuyen a este repo (no quienes consumen el paquete publicado) usan Odoo Project como
+rastreador de issues del sprint, mediante la CLI [Odooly](https://pypi.org/project/odooly/). Ver
+`docs/agents/issue-tracker.md` y `docs/agents/release-tracking.md` para el flujo completo que
+habilita esta configuración.
+
+El devcontainer monta `~/.odooly/odooly.ini` **de solo lectura desde el host** — nunca se copia al
+sistema de archivos del contenedor ni se sube al repo, porque contiene una API key personal de
+Odoo. Créalo en tu host (no dentro del contenedor) antes de reconstruir:
+
+```ini
+[labs]
+server = https://odoo.labs.bancolini.com
+database = odoo
+username = <tu login de Odoo>
+api_key = <tu API key de Odoo>
+```
+
+Luego ejecuta **"Dev Containers: Rebuild Container"**. Si falta el archivo, el contenedor se
+construye igualmente, pero cualquier skill relacionada con Odoo se detendrá y te pedirá crearlo,
+sin pedirte nunca que pegues la key.
