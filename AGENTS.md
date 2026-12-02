@@ -86,7 +86,8 @@ STEP 2 ─ Can everything be settled in conversation?
           NO → /prototype (throwaway) → /handoff → back to STEP 1
 
 STEP 3 ─ Multi-session build? (> 1 issue, > 1 component, estimate > 2h)
-          YES → /to-spec → /to-tickets, then a NEW session per issue running /implement
+          YES → /to-spec → /to-tickets (opens the epic, §2.10), then a NEW session per
+                issue running /implement
           NO  → /implement in the same context window
 
 STEP 4 ─ Git workflow (§2): issue + Odoo task, feature branch, atomic commits, draft PR, stop.
@@ -121,7 +122,8 @@ Between tasks: `/improve-codebase-architecture`. Each opportunity it finds re-en
 ### 2.1 Rule zero
 
 Every change, however small, lives on a **feature branch** cut from `main` and reaches `main` only
-through a draft PR (§2.7). Check `git branch --show-current` before touching any file.
+through a draft PR (§2.7); a ticket of a multi-ticket spec reaches `main` through its epic (§2.10).
+Check `git branch --show-current` before touching any file.
 
 ### 2.2 Branch naming
 
@@ -170,7 +172,7 @@ know what to ask for:
   authenticated Odooly user, in the current sprint column (never Backlog). A `trivial` change gets
   the main task only.
 - On closing a main task, also create its subtask under the open `THECORE-AUTH: Release X.Y.Z`
-  container.
+  container. An epic's main task closes only after the maintainer merges the epic into `main`.
 - `~/.odooly/odooly.ini` holds credentials: use it only as the `-c` argument, never print, request,
   or copy its contents.
 
@@ -178,7 +180,10 @@ know what to ask for:
 
 - PR toward `main`, opened as a **draft**, with `Closes #<issue>` and links to the Odoo
   task/subtasks in the description.
-- After opening it, return the URL to the user and stop. Merging is always a human decision.
+- After opening it, return the URL to the user and stop. Merging into `main` is always a human
+  decision.
+- Epic flow (§2.10): a ticket PR targets its epic, opens ready, and the agent merges it once the
+  merge gate is green; the epic PR toward `main` follows the rules above.
 
 ### 2.8 FORBIDDEN commands (without explicit human approval)
 
@@ -200,6 +205,15 @@ Before every push: run `npm run changelog -- "<Title>" --issue N --odoo N` to cr
 skeletons in `docs/en/changelog/` and `docs/it/changelog/` and the index line in `CHANGELOG.md`, then
 write the content sections. **Read `docs/agents/changelog.md` before writing the entry** — it holds
 the command, the template, and the naming rules.
+
+### 2.10 Epic flow (multi-ticket specs)
+
+When `/to-tickets` publishes more than one ticket, the spec lives on an **epic** branch
+`epic/<short-description-kebab-case>` cut from `main`: each ticket branch is cut from the epic,
+rebased on it, and merged into it by the agent behind a merge gate (`npm test`, `npm run lint`,
+coverage, `/code-review`). The epic reaches `main` through one draft PR that only the maintainer
+merges. **Read `docs/agents/epic-flow.md` when opening an epic or starting a ticket of one** — it
+holds the steps, the merge gate, and the issue/Odoo closing rules.
 
 ---
 
@@ -297,7 +311,8 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
 
 ## 7. PRE-PUSH CHECKLIST
 
-- [ ] On a feature branch, rebased on `origin/main` (§2.1, §2.3)
+- [ ] On a feature branch, rebased on `origin/main`, or on its epic for a ticket of one (§2.1,
+      §2.3, §2.10)
 - [ ] Workflow followed: grilling → spec/implement → `/tdd`, tests passing; for `trivial`,
       maintainer confirmation + `npm test` and `npm run lint` green (§1)
 - [ ] Conventional Commits; code, comments, commits in English (§2.4, §4)
@@ -306,4 +321,5 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
 - [ ] Changelog EN + IT + `CHANGELOG.md` index line (§2.9)
 - [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md (EN only)
       if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)
-- [ ] Draft PR toward `main` with `Closes #<issue>` (§2.7)
+- [ ] Draft PR toward `main` with `Closes #<issue>` (§2.7), or, for a ticket of an epic, PR toward
+      the epic with the merge gate output (§2.10)
