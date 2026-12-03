@@ -657,3 +657,67 @@ describe("AuthProvider - autologin", () => {
         expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 });
+
+describe("AuthProvider - debug logs", () => {
+    withFakeClockAndQuietConsole();
+
+    let log;
+    beforeEach(() => {
+        log = vi.spyOn(console, "log").mockImplementation(() => {});
+    });
+
+    it.each([
+        ["has expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), "[Auth]: Token scaduto, eseguo logout."],
+        ["has no expiry", () => makeJwt({ sub: "42" }), "[Auth]: Token senza data di scadenza, eseguo logout."],
+        ["is malformed", () => "not-a-jwt", "[Auth]: Errore nella decodifica del token:"],
+    ])("explains the logout when the stored session token %s and tokenLog is on", (_, token, message) => {
+        givenConfig({ tokenLog: true });
+        storeSessionToken(token());
+
+        renderAuth();
+
+        const logged = [...console.warn.mock.calls, ...console.error.mock.calls].map(([first]) => first);
+        expect(logged).toContain(message);
+        expect(logged).toContain("[Auth]: Token non valido al reload, eseguo logout");
+    });
+
+    it("logs the interval until the next session token check when tokenLog is on", () => {
+        givenConfig({ tokenLog: true });
+        storeSessionToken(sessionTokenExpiringIn(600));
+
+        renderAuth();
+
+        expect(log).toHaveBeenCalledWith("[Auth]: intervallo per il prossimo token:", 600_000);
+    });
+
+    it("logs that the infinite session's heartbeat timer starts when tokenLog is on", () => {
+        givenConfig({ tokenLog: true, infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+
+        renderAuth();
+
+        expect(log).toHaveBeenCalledWith("[Auth]: Entrato dentro il timer della sessione infinita");
+    });
+
+    it("logs each autologin attempt when tokenLog is on", async () => {
+        givenConfig({ tokenLog: true, autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+
+        renderAuth();
+        await advance();
+
+        expect(log).toHaveBeenCalledWith("[Auth]: Tentativo di autologin con backendToken");
+    });
+
+    it("logs each session token the heartbeat issues when isDebug is on", async () => {
+        givenConfig({ isDebug: true, infiniteSession: true, timeDeducted: 60_000, setCurrentDate: () => "now" });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const renewed = sessionTokenExpiringIn(1200);
+        fakeAxios({ get: vi.fn().mockResolvedValue({ headers: { token: renewed }, data: { id: 42 } }) });
+        renderAuth();
+
+        await advance(540_000);
+
+        expect(log).toHaveBeenCalledWith("[Auth]: Nuovo token: ", renewed, "Data:", "now");
+    });
+});
