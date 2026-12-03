@@ -1,0 +1,123 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { useStorage } from "./useStorage";
+
+describe("useStorage", () => {
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    describe("read", () => {
+        it("returns the stored value parsed from JSON", () => {
+            localStorage.setItem("theme", JSON.stringify({ mode: "dark" }));
+
+            const { result } = renderHook(() => useStorage({ mode: "light" }, "theme"));
+
+            expect(result.current[0]).toEqual({ mode: "dark" });
+        });
+
+        it("returns the initial value and stores it when the key is missing", () => {
+            const { result } = renderHook(() => useStorage(["a"], "list"));
+
+            expect(result.current[0]).toEqual(["a"]);
+            expect(localStorage.getItem("list")).toBe('["a"]');
+        });
+
+        it("returns the initial value when the stored value is not valid JSON", () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            localStorage.setItem("theme", "{not json");
+
+            const { result } = renderHook(() => useStorage("light", "theme"));
+
+            expect(result.current[0]).toBe("light");
+            expect(console.error).toHaveBeenCalled();
+            // The unreadable value is left in place, not replaced by the initial value.
+            expect(localStorage.getItem("theme")).toBe("{not json");
+        });
+
+        it("returns the initial value when localStorage cannot be read", () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+                throw new Error("SecurityError");
+            });
+
+            const { result } = renderHook(() => useStorage("light", "theme"));
+
+            expect(result.current[0]).toBe("light");
+            expect(console.error).toHaveBeenCalled();
+        });
+    });
+
+    describe("write", () => {
+        it("updates the state and stores the new value", () => {
+            const { result } = renderHook(() => useStorage(0, "counter"));
+
+            act(() => result.current[1](5));
+
+            expect(result.current[0]).toBe(5);
+            expect(localStorage.getItem("counter")).toBe("5");
+        });
+
+        it("accepts an updater function that receives the previous value", () => {
+            const { result } = renderHook(() => useStorage(1, "counter"));
+
+            act(() => result.current[1]((prev) => prev + 1));
+            act(() => result.current[1]((prev) => prev * 10));
+
+            expect(result.current[0]).toBe(20);
+            expect(localStorage.getItem("counter")).toBe("20");
+        });
+
+        it("throws during render when localStorage cannot be written", () => {
+            // Current behavior, intent unclear: #113
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const { result } = renderHook(() => useStorage(0, "counter"));
+            vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+                throw new DOMException("Quota exceeded", "QuotaExceededError");
+            });
+
+            expect(() => act(() => result.current[1](5))).toThrow(
+                expect.objectContaining({ name: "QuotaExceededError" }),
+            );
+        });
+
+        it("keeps the written value across a remount", () => {
+            const first = renderHook(() => useStorage("light", "theme"));
+            act(() => first.result.current[1]("dark"));
+            first.unmount();
+
+            const { result } = renderHook(() => useStorage("light", "theme"));
+
+            expect(result.current[0]).toBe("dark");
+        });
+    });
+
+    describe("remove", () => {
+        it("removes only its own key and resets the state to the initial value", () => {
+            localStorage.setItem("other", "1");
+            const { result } = renderHook(() => useStorage("light", "theme"));
+            act(() => result.current[1]("dark"));
+
+            act(() => result.current[2]());
+
+            expect(result.current[0]).toBe("light");
+            expect(localStorage.getItem("theme")).toBeNull();
+            expect(localStorage.getItem("other")).toBe("1");
+        });
+
+        it("clears the whole localStorage when called with true", () => {
+            localStorage.setItem("other", "1");
+            const { result } = renderHook(() => useStorage("light", "theme"));
+            act(() => result.current[1]("dark"));
+
+            act(() => result.current[2](true));
+
+            expect(result.current[0]).toBe("light");
+            expect(localStorage.length).toBe(0);
+        });
+    });
+});
