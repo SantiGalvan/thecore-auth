@@ -1,0 +1,159 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { LoginFormProvider, useLoginForm } from "./LoginFormContext";
+
+// Collaborators mocked through their hooks (seam S3).
+const fakes = vi.hoisted(() => ({
+    config: {},
+    login: vi.fn(),
+}));
+
+vi.mock("../auth/AuthContext.jsx", () => ({
+    useAuth: () => ({ login: fakes.login }),
+}));
+
+vi.mock("../config/ConfigContext.jsx", () => ({
+    useConfig: () => fakes.config,
+}));
+
+const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
+
+const renderLoginForm = () => renderHook(() => useLoginForm(), { wrapper: LoginFormProvider });
+
+const typeCredentials = (result) => act(() => {
+    result.current.changeData("email", CREDENTIALS.email);
+    result.current.changeData("password", CREDENTIALS.password);
+});
+
+const submitEvent = () => ({ preventDefault: vi.fn() });
+
+describe("LoginFormProvider / useLoginForm", () => {
+    beforeEach(() => {
+        fakes.config = { clearLoginFormOnError: false };
+        fakes.login.mockReset();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("starts with the default login form copy and empty fields", () => {
+        const { result } = renderLoginForm();
+
+        expect(result.current).toMatchObject({
+            title: "Accedi",
+            label: "Email",
+            type: "email",
+            placeholder: "example@example.it",
+            buttonText: "Accedi",
+            formData: { email: "", password: "" },
+            overrideStyle: {},
+            customVersion: null,
+        });
+        expect(result.current.LogoImg).toBeUndefined();
+        expect(result.current.styleCardForm).toBeUndefined();
+        expect(result.current.styleContainerLogo).toBeUndefined();
+        expect(result.current.styleLogo).toBeUndefined();
+    });
+
+    it("lets the host app customize the login form", () => {
+        const Logo = () => null;
+        const { result } = renderLoginForm();
+
+        act(() => {
+            result.current.setTitle("Sign in");
+            result.current.setLabel("Username");
+            result.current.setType("text");
+            result.current.setPlaceholder("your.username");
+            result.current.setButtonText("Log in");
+            result.current.setLogoImg(() => Logo);
+            result.current.setStyleCardForm("card");
+            result.current.setStyleContainerLogo("logo-box");
+            result.current.setStyleLogo("logo");
+            result.current.setOverrideStyle({ form: "my-form" });
+            result.current.setCustomVersion("v9");
+        });
+
+        expect(result.current).toMatchObject({
+            title: "Sign in",
+            label: "Username",
+            type: "text",
+            placeholder: "your.username",
+            buttonText: "Log in",
+            LogoImg: Logo,
+            styleCardForm: "card",
+            styleContainerLogo: "logo-box",
+            styleLogo: "logo",
+            overrideStyle: { form: "my-form" },
+            customVersion: "v9",
+        });
+    });
+
+    it("ignores customizations passed as provider props", () => {
+        // Current behavior, intent unclear: #108 (the README documents these props).
+        const Logo = () => null;
+        const wrapper = ({ children }) => (
+            <LoginFormProvider title="Sign in" label="Username" buttonText="Log in" LogoImg={Logo}>
+                {children}
+            </LoginFormProvider>
+        );
+
+        const { result } = renderHook(() => useLoginForm(), { wrapper });
+
+        expect(result.current).toMatchObject({ title: "Accedi", label: "Email", buttonText: "Accedi" });
+        expect(result.current.LogoImg).toBeUndefined();
+    });
+
+    it("keeps the values the user types in the fields", () => {
+        const { result } = renderLoginForm();
+
+        typeCredentials(result);
+
+        expect(result.current.formData).toEqual(CREDENTIALS);
+    });
+
+    it("lets the host app replace the field values", () => {
+        const { result } = renderLoginForm();
+
+        act(() => result.current.setFormData(CREDENTIALS));
+
+        expect(result.current.formData).toEqual(CREDENTIALS);
+    });
+
+    it("logs in with the submitted form and the values typed", () => {
+        const { result } = renderLoginForm();
+        typeCredentials(result);
+        const event = submitEvent();
+
+        act(() => result.current.handleLogin(event));
+
+        expect(fakes.login).toHaveBeenCalledExactlyOnceWith(event, CREDENTIALS);
+    });
+
+    it("keeps the fields after a login when clearLoginFormOnError is off", () => {
+        const { result } = renderLoginForm();
+        typeCredentials(result);
+
+        act(() => result.current.handleLogin(submitEvent()));
+
+        expect(result.current.formData).toEqual(CREDENTIALS);
+    });
+
+    it("clears the fields on every login, before its outcome is known, when clearLoginFormOnError is on", () => {
+        fakes.config = { clearLoginFormOnError: true };
+        // A login that never settles: the fields are cleared anyway.
+        fakes.login.mockReturnValue(new Promise(() => {}));
+        const { result } = renderLoginForm();
+        typeCredentials(result);
+
+        act(() => result.current.handleLogin(submitEvent()));
+
+        expect(result.current.formData).toEqual({ email: "", password: "" });
+    });
+
+    it("throws outside a LoginFormProvider", () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        expect(() => renderHook(() => useLoginForm())).toThrow("Non puoi modificare La login");
+    });
+});
