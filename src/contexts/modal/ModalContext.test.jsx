@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ModalProvider, useModal } from "./ModalContext";
@@ -52,6 +52,10 @@ describe("ModalProvider", () => {
 
     beforeEach(() => {
         user = userEvent.setup();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     it("starts closed", () => {
@@ -215,10 +219,8 @@ describe("ModalProvider", () => {
     });
 
     it("throws when useModal is called outside the provider", () => {
-        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "error").mockImplementation(() => {});
 
         expect(() => renderHook(() => useModal())).toThrow("Non sei all'interno del ModalProvider");
-
-        consoleError.mockRestore();
     });
 });

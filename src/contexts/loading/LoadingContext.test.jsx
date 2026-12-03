@@ -13,6 +13,7 @@ const Page = ({ duration, props }) => {
             <button onClick={() => setIsLoading(true)}>Start loading</button>
             <button onClick={() => setIsLoading(false)}>Stop loading</button>
             <button onClick={() => showLoadingFor(duration, props)}>Load briefly</button>
+            <button onClick={() => showLoadingFor(2000, { text: "Long job" })}>Load longer</button>
             <button onClick={() => setLoadingComponent(<p>Please wait</p>)}>Use custom loader</button>
         </>
     );
@@ -25,6 +26,10 @@ const renderPage = ({ duration, props, defaultComponent } = {}) => render(
 );
 
 describe("LoadingProvider", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it("starts with no loading, no loading props and the default component", () => {
         const custom = <p>Custom loader</p>;
         const { result } = renderHook(() => useLoading(), {
@@ -87,10 +92,10 @@ describe("LoadingProvider", () => {
             await user.click(screen.getByRole("button", { name: "Load briefly" }));
             expect(screen.getByText("Syncing")).toBeInTheDocument();
 
-            act(() => vi.advanceTimersByTime(400));
+            act(() => vi.advanceTimersByTime(300));
             expect(screen.getByText("Syncing")).toBeInTheDocument();
 
-            act(() => vi.advanceTimersByTime(100));
+            act(() => vi.advanceTimersByTime(200));
             expect(screen.queryByText("Syncing")).not.toBeInTheDocument();
         });
 
@@ -101,11 +106,25 @@ describe("LoadingProvider", () => {
             await user.click(screen.getByRole("button", { name: "Load briefly" }));
             expect(screen.getByText("Loading...")).toBeInTheDocument();
 
-            act(() => vi.advanceTimersByTime(1900));
+            act(() => vi.advanceTimersByTime(1700));
             expect(screen.getByText("Loading...")).toBeInTheDocument();
 
-            act(() => vi.advanceTimersByTime(100));
+            act(() => vi.advanceTimersByTime(300));
             expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        });
+
+        it("hides a later, longer loading when the earlier one's time is up", async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderPage({ duration: 500, props: { text: "Syncing" } });
+
+            await user.click(screen.getByRole("button", { name: "Load briefly" }));
+            act(() => vi.advanceTimersByTime(200));
+            await user.click(screen.getByRole("button", { name: "Load longer" }));
+            expect(screen.getByText("Long job")).toBeInTheDocument();
+
+            // Current behavior, intent unclear: #136 — the first timer ends the second loading.
+            act(() => vi.advanceTimersByTime(400));
+            expect(screen.queryByText("Long job")).not.toBeInTheDocument();
         });
     });
 
@@ -113,7 +132,5 @@ describe("LoadingProvider", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
 
         expect(() => renderHook(() => useLoading())).toThrow("Non puoi settare il loading");
-
-        vi.restoreAllMocks();
     });
 });

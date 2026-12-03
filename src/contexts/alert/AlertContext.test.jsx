@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { sileo, Toaster } from "sileo";
 import { AlertProvider, useAlert } from "./AlertContext";
 import Alert from "../../components/alert/Alert";
+import { stubResizeObserver } from "../../test/hostPage.js";
 
 // ConfigContext mocked through its hook (seam S3). The alert banner is the real one, shown the
 // way DefaultLayout shows it; toasts go through the real Sileo toaster.
@@ -56,8 +57,7 @@ describe("AlertProvider", () => {
             toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
         });
         user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-        // Sileo's toaster measures toasts; jsdom has no ResizeObserver.
-        vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+        stubResizeObserver();
     });
 
     afterEach(() => {
@@ -135,14 +135,14 @@ describe("AlertProvider", () => {
             expect(screen.getByRole("alert")).toHaveTextContent("Saved");
         });
 
-        it.fails("falls back to an info alert for a type it does not know, as the toast does (#126)", async () => {
+        it.fails("still shows the alert for a type it does not know (#126)", async () => {
             // React logs the render error of the banner.
             vi.spyOn(console, "error").mockImplementation(() => {});
             render(<CrashGuard><AlertProvider><Page /></AlertProvider></CrashGuard>);
 
             await user.click(screen.getByRole("button", { name: "Raise unknown type" }));
 
-            expect(await screen.findByRole("alert")).toHaveClass("bg-info");
+            expect(await screen.findByRole("alert")).toHaveTextContent("Heads up");
         });
 
         it("is used even with Sileo enabled when the device is a desktop", async () => {

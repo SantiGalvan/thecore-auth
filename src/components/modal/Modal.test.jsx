@@ -75,6 +75,16 @@ describe("Modal", () => {
             expect(openButton).toHaveFocus();
         });
 
+        it.fails("keeps the focus inside the dialog when the user tabs past its last button (#129)", async () => {
+            render(<Page />);
+            const confirm = within(dialog()).getByRole("button", { name: "Salva" });
+            confirm.focus();
+
+            await user.tab();
+
+            expect(dialog()).toContainElement(document.activeElement);
+        });
+
         it.fails("moves the focus into the dialog when it opens after mounting closed (#129)", async () => {
             render(<Page startOpen={false} />);
 
@@ -104,11 +114,13 @@ describe("Modal", () => {
     });
 
     describe("dismissing", () => {
-        it.each([
+        const DISMISS_TARGETS = [
             ["the header's close button", () => within(dialog()).getByRole("button", { name: "Chiudi modale" })],
             ["the cancel button", () => within(dialog()).getByRole("button", { name: "Annulla" })],
             ["a click outside the dialog", overlay],
-        ])("closes through %s", async (_how, target) => {
+        ];
+
+        it.each(DISMISS_TARGETS)("closes through %s", async (_how, target) => {
             const onClose = vi.fn();
             render(<Page onClose={onClose} />);
 
@@ -117,11 +129,7 @@ describe("Modal", () => {
             expect(onClose).toHaveBeenCalledTimes(1);
         });
 
-        it.each([
-            ["the header's close button", () => within(dialog()).getByRole("button", { name: "Chiudi modale" })],
-            ["the cancel button", () => within(dialog()).getByRole("button", { name: "Annulla" })],
-            ["a click outside the dialog", overlay],
-        ])("cancels instead of closing through %s when onCancel is given", async (_how, target) => {
+        it.each(DISMISS_TARGETS)("cancels instead of closing through %s when onCancel is given", async (_how, target) => {
             const onClose = vi.fn();
             const onCancel = vi.fn();
             render(<Page onClose={onClose} onCancel={onCancel} />);

@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { sileo, Toaster } from "sileo";
 import { useToast } from "./useToast";
+import { stubResizeObserver } from "../../test/hostPage.js";
 
 // The real Sileo toaster renders the toasts, as DefaultLayout mounts it in a host app.
 const toastOf = (title) => screen.getByText(title).closest("[data-sileo-toast]");
@@ -13,7 +14,10 @@ const MESSAGES = {
     error: { title: "Not saved", description: "Try again." },
 };
 
-// A host app page giving feedback through the hook. The page settles the promise it shows.
+// How the test settles the promise the page shows: reset before each test.
+const settle = {};
+
+// A host app page giving feedback through the hook.
 const Page = ({ onPromise }) => {
     const toast = useToast();
     return (
@@ -31,15 +35,14 @@ const Page = ({ onPromise }) => {
     );
 };
 
-const settle = {};
-
 describe("useToast", () => {
     let user;
 
     beforeEach(() => {
         user = userEvent.setup();
-        // Sileo's toaster measures toasts; jsdom has no ResizeObserver.
-        vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+        settle.resolve = undefined;
+        settle.reject = undefined;
+        stubResizeObserver();
     });
 
     afterEach(() => {
