@@ -119,11 +119,11 @@ const AuthProvider = ({ children }) => {
         }
     }
 
-    // Restituisce i millisecondi che restano al token di sessione; se il token
-    // manca, è scaduto o non è valido restituisce undefined (e, se c'è un token,
-    // esegue il logout con l'alert). Interna: getTokenExpiry ne espone il
-    // tempo al rinnovo, il timer della sessione con scadenza la durata intera.
-    const readSessionLifetime = (tokenToCheck) => {
+    // Returns the milliseconds the session token has left, or undefined when it is
+    // missing, expired or invalid (logging the user out with an alert if there is one).
+    // Internal: getTokenExpiry exposes the time to renewal, the expiring-session
+    // timer uses the remaining lifetime itself.
+    const checkRemainingLifetime = (tokenToCheck) => {
         const checkToken = tokenToCheck || token;
 
         if (!checkToken) return;
@@ -150,8 +150,8 @@ const AuthProvider = ({ children }) => {
                 return;
             }
 
-            // Imposta il timer per la sessione
-            setTimeoutToken(totalTime - timeDeducted);
+            // Imposta i timer per la sessione
+            setTimeoutToken(toRenewalDelay(totalTime));
 
             // Log leggibile con minuti e secondi
             if (tokenLog) {
@@ -172,10 +172,10 @@ const AuthProvider = ({ children }) => {
         }
     };
 
-    // Tempo al rinnovo del token: la durata residua meno timeDeducted.
-    const toRenewalDelay = (sessionLength) => sessionLength && sessionLength - timeDeducted;
+    // Time to renewal: the remaining lifetime minus the renewal lead time.
+    const toRenewalDelay = (remainingLifetime) => remainingLifetime && remainingLifetime - timeDeducted;
 
-    const getTokenExpiry = (tokenToCheck) => toRenewalDelay(readSessionLifetime(tokenToCheck));
+    const getTokenExpiry = (tokenToCheck) => toRenewalDelay(checkRemainingLifetime(tokenToCheck));
 
     const checkTokenValidity = (token) => {
         if (!token) return false;
@@ -285,10 +285,10 @@ const AuthProvider = ({ children }) => {
 
         if (autoLogin) return;
 
-        // Il timer della sessione con scadenza usa la durata appena calcolata,
-        // non uno state che si aggiorna solo al render successivo (#104).
-        const sessionLength = readSessionLifetime(token);
-        const timer = toRenewalDelay(sessionLength);
+        // Arm the expiring-session timer with the lifetime computed now, not with
+        // state that only updates on the next render (#104).
+        const remainingLifetime = checkRemainingLifetime(token);
+        const timer = toRenewalDelay(remainingLifetime);
 
         const intervalTime = timerInfiniteSession || timer;
         if (tokenLog) console.log('[Auth]: intervallo per il prossimo token:', intervalTime);
@@ -308,7 +308,7 @@ const AuthProvider = ({ children }) => {
 
         // Sessione con scadenza del singolo Token
         let expirySession;
-        if (!infiniteSession && token && sessionLength) {
+        if (!infiniteSession && remainingLifetime) {
 
             if (tokenLog) console.log('[Auth]: Entrato dentro il timer della sessione con scadenza del token');
 
@@ -319,7 +319,7 @@ const AuthProvider = ({ children }) => {
                 // Alert
                 activeAlert('danger', 'Sessione scaduta');
 
-            }, sessionLength);
+            }, remainingLifetime);
         }
 
         return () => {
