@@ -39,12 +39,12 @@ export default defineConfig({
       exclude: ['src/**/*.svg', 'src/**/*.css', 'src/test/**', 'src/**/*.test.{js,jsx}'],
       reportsDirectory: './coverage',
       reporter: ['text', 'html'],
+      // Full coverage is the gate for every change (ADR 0002): exclude code only with a justified v8 ignore.
       thresholds: {
-        autoUpdate: true,
-        lines: 99.59,
-        functions: 99.41,
-        branches: 97.69,
-        statements: 98.97
+        lines: 100,
+        functions: 100,
+        branches: 100,
+        statements: 100
       }
     }
   }
