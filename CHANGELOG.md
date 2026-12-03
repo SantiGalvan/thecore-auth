@@ -37,6 +37,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-inputs-and-forms](docs/en/changelog/2026-12-03-0.0.218-test-inputs-and-forms.md) — Input and form tests: inputs, selects, dates, dropzone, form hooks
 - [test-device-environment-hooks](docs/en/changelog/2026-12-03-0.0.218-test-device-environment-hooks.md) — Device and environment hook tests: device, orientation, viewport height, safe area, user activity
 - [test-calendar-date-dashboard](docs/en/changelog/2026-12-03-0.0.218-test-calendar-date-dashboard.md) — Calendar, date utilities and dashboard tests
+- [test-spot-rfid-components](docs/en/changelog/2026-12-03-0.0.218-test-spot-rfid-components.md) — SPOT RFID component tests
 
 ## 0.0.217
 
