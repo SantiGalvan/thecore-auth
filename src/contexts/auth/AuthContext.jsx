@@ -30,6 +30,8 @@ const AuthProvider = ({ children }) => {
     const tokenRef = useRef(token);
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [autoLoginError, setAutoLoginError] = useState(null);
+    // True while an autologin request started by the effect below is pending (#96).
+    const autoLoginPendingRef = useRef(false);
 
     const createAxiosInstances = async (onUnauthorized = logout, onNotFound, onGenericError) => {
 
@@ -263,9 +265,16 @@ const AuthProvider = ({ children }) => {
 
     // Effettua automaticamente il login con il backendToken se l'utente non è autenticato. Evita richieste duplicate controllando che non sia già in corso un login manuale.
     useEffect(() => {
+        // An autologin request is still pending: the mount-time token check
+        // turning isAuthenticated from null to false must not send another (#96).
+        if (autoLoginPendingRef.current) return;
+
         if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError) {
             if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
-            fetchUser(backendToken);
+            autoLoginPendingRef.current = true;
+            fetchUser(backendToken).finally(() => {
+                autoLoginPendingRef.current = false;
+            });
         }
     }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError]);
 

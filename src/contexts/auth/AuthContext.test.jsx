@@ -597,7 +597,7 @@ describe("AuthProvider - autologin", () => {
         expect(result.current.autoLoginError).toBeNull();
     });
 
-    it.fails("sends one autologin request when the provider mounts (#96)", async () => {
+    it("sends one autologin request when the provider mounts (#96)", async () => {
         const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
         renderAuth();
 
