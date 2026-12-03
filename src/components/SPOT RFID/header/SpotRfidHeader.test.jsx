@@ -1,0 +1,193 @@
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import Header from "./SpotRfidHeader";
+import { ensureTailwindHidden } from "../../../test/hostPage.js";
+
+// Auth, alert, config and loading contexts mocked through their hooks (seam S3).
+const fakes = vi.hoisted(() => ({
+    logout: null,
+    activeAlert: null,
+    config: {},
+    isLoading: false,
+}));
+
+vi.mock("../../../contexts/auth/AuthContext", () => ({
+    useAuth: () => ({ logout: fakes.logout }),
+}));
+vi.mock("../../../contexts/alert/AlertContext", () => ({
+    useAlert: () => ({ activeAlert: fakes.activeAlert }),
+}));
+vi.mock("../../../contexts/config/ConfigContext", () => ({
+    useConfig: () => fakes.config,
+}));
+vi.mock("../../../contexts/loading/LoadingContext", () => ({
+    useLoading: () => ({ isLoading: fakes.isLoading }),
+}));
+
+// The header's buttons carry only an icon and have no accessible name (#161): they are found by
+// their color.
+const logoutButton = () => document.querySelector("button.bg-red-600");
+const backButton = () => document.querySelector("button.bg-sky-600");
+
+const renderHeader = ({ props = {}, route = "/home/7", history } = {}) => render(
+    <MemoryRouter initialEntries={history ?? [route]} initialIndex={history ? history.length - 1 : 0}>
+        <Header {...props} />
+        <Routes>
+            <Route path="/home/:id" element={<h1>Home page</h1>} />
+            <Route path="/settings" element={<h1>Settings page</h1>} />
+            <Route path="/reader" element={<><h1>Reader page</h1><Link to="/settings">Settings</Link></>} />
+        </Routes>
+    </MemoryRouter>
+);
+
+describe("SPOT RFID Header", () => {
+    beforeAll(ensureTailwindHidden);
+
+    beforeEach(() => {
+        fakes.logout = vi.fn();
+        fakes.activeAlert = vi.fn();
+        fakes.isLoading = false;
+        fakes.config = {
+            autoLogin: false,
+            showHeaderButton: true,
+            firstPrivateTitle: "Dashboard",
+            configRoutes: [
+                { path: "/settings", title: "Impostazioni" },
+                { path: "/reader", title: "Lettore" },
+            ],
+        };
+    });
+
+    describe("logo", () => {
+        it("shows the logo component the host app passes", () => {
+            const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
+            renderHeader({ props: { Logo, logo: "/assets/other.png" } });
+
+            expect(screen.getByRole("img", { name: "Company logo" })).toBeVisible();
+            expect(screen.queryByRole("img", { name: "Logo" })).not.toBeInTheDocument();
+        });
+
+        it("shows the logo image the host app passes as a URL", () => {
+            renderHeader({ props: { logo: "/assets/company.png" } });
+
+            expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute("src", "/assets/company.png");
+        });
+
+        it("shows the image URL when the Logo passed is not a component", () => {
+            renderHeader({ props: { Logo: "/assets/not-a-component.svg", logo: "/assets/company.png" } });
+
+            expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute("src", "/assets/company.png");
+        });
+
+        it("shows the default package logo when the host app passes none", () => {
+            renderHeader();
+
+            // The default SVG has no accessible name (#161): it is found as the only graphic of the banner.
+            const banner = screen.getByRole("banner");
+            expect(banner.querySelector("figure svg")).not.toBeNull();
+            expect(screen.queryByRole("img")).not.toBeInTheDocument();
+        });
+    });
+
+    describe("page title", () => {
+        it("shows the title of the configured route the user is on", () => {
+            renderHeader({ route: "/settings" });
+
+            expect(screen.getByRole("banner")).toHaveTextContent("Impostazioni");
+        });
+
+        it("shows the landing page title on a route that is not configured", () => {
+            renderHeader({ route: "/home/7" });
+
+            expect(screen.getByRole("banner")).toHaveTextContent("Dashboard");
+        });
+
+        it("follows the user to another page", async () => {
+            const user = userEvent.setup();
+            renderHeader({ route: "/reader" });
+            expect(screen.getByRole("banner")).toHaveTextContent("Lettore");
+
+            await user.click(screen.getByRole("link", { name: "Settings" }));
+
+            expect(screen.getByRole("banner")).toHaveTextContent("Impostazioni");
+        });
+    });
+
+    describe("on the home route", () => {
+        it("logs the user out and tells them so", async () => {
+            const user = userEvent.setup();
+            renderHeader({ route: "/home/7" });
+
+            await user.click(logoutButton());
+
+            expect(fakes.logout).toHaveBeenCalledOnce();
+            expect(fakes.activeAlert).toHaveBeenCalledWith("info", "Hai effettuato il logout");
+        });
+
+        it.fails("names the logout button (#161)", () => {
+            renderHeader({ route: "/home/7" });
+
+            expect(logoutButton()).toHaveAccessibleName();
+        });
+
+        it("has no back button", () => {
+            renderHeader({ route: "/home/7" });
+
+            expect(backButton()).toBeNull();
+        });
+
+        it("has no logout button with autologin", () => {
+            fakes.config.autoLogin = true;
+            renderHeader({ route: "/home/7" });
+
+            expect(logoutButton()).toBeNull();
+            expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        });
+    });
+
+    describe("away from the home route", () => {
+        it("takes the user back to the previous page", async () => {
+            const user = userEvent.setup();
+            renderHeader({ history: ["/home/7", "/settings"] });
+            expect(screen.getByRole("heading", { name: "Settings page" })).toBeVisible();
+
+            await user.click(backButton());
+
+            expect(screen.getByRole("heading", { name: "Home page" })).toBeVisible();
+        });
+
+        it.fails("names the back button (#161)", () => {
+            renderHeader({ route: "/settings" });
+
+            expect(backButton()).toHaveAccessibleName();
+        });
+
+        it("has no logout button", () => {
+            renderHeader({ route: "/settings" });
+
+            expect(logoutButton()).toBeNull();
+        });
+
+        it("has no back button when the host app turns it off", () => {
+            fakes.config.showHeaderButton = false;
+            renderHeader({ route: "/settings" });
+
+            expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        });
+    });
+
+    it("is hidden while the app is loading", () => {
+        fakes.isLoading = true;
+        renderHeader();
+
+        expect(screen.getByRole("banner", { hidden: true })).not.toBeVisible();
+    });
+
+    it("is visible when the app is not loading", () => {
+        renderHeader();
+
+        expect(screen.getByRole("banner")).toBeVisible();
+    });
+});
