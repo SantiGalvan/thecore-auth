@@ -1,0 +1,56 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import LoadingComponent from "./LoadingComponent";
+
+// The spinner is a decorative icon with no role or text.
+const spinner = (container) => container.querySelector("svg");
+
+describe("LoadingComponent", () => {
+    it("shows a spinner and the default text", () => {
+        const { container } = render(<LoadingComponent />);
+
+        expect(screen.getByText("Loading...")).toBeInTheDocument();
+        expect(spinner(container)).toBeInTheDocument();
+    });
+
+    it("shows the given text", () => {
+        render(<LoadingComponent text="Loading orders" />);
+
+        expect(screen.getByText("Loading orders")).toBeInTheDocument();
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+    });
+
+    it("shows the children in place of the text", () => {
+        render(<LoadingComponent><strong>Almost there</strong></LoadingComponent>);
+
+        expect(screen.getByText("Almost there")).toBeInTheDocument();
+        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+    });
+
+    it("hides the spinner when asked", () => {
+        const { container } = render(<LoadingComponent spinner={false} />);
+
+        expect(spinner(container)).not.toBeInTheDocument();
+    });
+
+    it("fills its parent instead of covering the page, with the extra classes added", () => {
+        const { container } = render(
+            <LoadingComponent containerStyle="bg-gray-100" spinnerStyle="text-blue-500" textStyle="italic" />
+        );
+
+        expect(container.firstChild).toHaveClass("w-full", "h-full", "bg-gray-100");
+        expect(container.firstChild).not.toHaveClass("fixed");
+        expect(spinner(container)).toHaveClass("animate-spin", "text-blue-500");
+        expect(screen.getByText("Loading...")).toHaveClass("text-black", "italic");
+    });
+
+    it("replaces the default classes with the override styles", () => {
+        const { container } = render(
+            <LoadingComponent overrideStyle={{ container: "my-box", spinner: "my-spinner", text: "my-text" }} />
+        );
+
+        expect(container.firstChild).toHaveClass("my-box", { exact: true });
+        expect(spinner(container)).toHaveClass("my-spinner", { exact: true });
+        expect(screen.getByText("Loading...")).toHaveClass("my-text", { exact: true });
+    });
+});

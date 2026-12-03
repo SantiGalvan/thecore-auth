@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import Alert from "./Alert";
+
+// AlertContext and ConfigContext mocked through their hooks (seam S3): the banner reports a close
+// through closeAlert and stays mounted, as it does when a host app renders it on its own.
+const fakes = vi.hoisted(() => ({ closeAlert: null }));
+
+vi.mock("../../contexts/alert/AlertContext", () => ({
+    useAlert: () => ({
+        messageAlert: "Saved",
+        typeAlert: "success",
+        alertConfig: {
+            success: {
+                bgColor: "bg-success",
+                textColor: "text-success-text",
+                buttonBg: "bg-success",
+                hoverBg: "hover:bg-success-hover",
+                focusRing: "focus:ring-success-progress",
+                progressColor: "bg-success-progress",
+            },
+        },
+        getIcon: () => <svg role="img" aria-label="Success icon" />,
+        closeAlert: fakes.closeAlert,
+    }),
+}));
+
+vi.mock("../../contexts/config/ConfigContext", () => ({
+    useConfig: () => ({ alertTimeout: 1000 }),
+}));
+
+// The progress bar has no role or text: it is the only element sized inline.
+const progressWidth = (container) => container.querySelector("[style]").style.width;
+const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
+
+describe("Alert", () => {
+    beforeEach(() => {
+        fakes.closeAlert = vi.fn();
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("shows the message, the type's icon and colors", () => {
+        render(<Alert />);
+
+        const alert = screen.getByRole("alert");
+        expect(alert).toHaveTextContent("Saved");
+        expect(alert).toHaveClass("bg-success", "text-success-text");
+        expect(screen.getByRole("img", { name: "Success icon" })).toBeInTheDocument();
+    });
+
+    it("fills its progress bar over the alert timeout, then stops", () => {
+        const { container } = render(<Alert />);
+        expect(progressWidth(container)).toBe("0%");
+
+        advance(500);
+        expect(progressWidth(container)).toBe("50%");
+
+        advance(500);
+        expect(progressWidth(container)).toBe("100%");
+
+        advance(500);
+        expect(progressWidth(container)).toBe("100%");
+    });
+
+    it("asks to close once the alert timeout has passed", () => {
+        render(<Alert />);
+
+        advance(999);
+        expect(fakes.closeAlert).not.toHaveBeenCalled();
+
+        advance(1);
+        expect(fakes.closeAlert).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks to close when the user presses the close button", async () => {
+        vi.useRealTimers();
+        const user = userEvent.setup();
+        render(<Alert />);
+
+        await user.click(screen.getByRole("button", { name: "Close" }));
+
+        expect(fakes.closeAlert).toHaveBeenCalledTimes(1);
+    });
+
+    it("stops its timers when it is removed", () => {
+        const { unmount } = render(<Alert />);
+
+        unmount();
+        advance(2000);
+
+        expect(fakes.closeAlert).not.toHaveBeenCalled();
+    });
+});

@@ -1,0 +1,228 @@
+import { Component } from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { sileo, Toaster } from "sileo";
+import { AlertProvider, useAlert } from "./AlertContext";
+import Alert from "../../components/alert/Alert";
+import { stubResizeObserver } from "../../test/hostPage.js";
+
+// ConfigContext mocked through its hook (seam S3). The alert banner is the real one, shown the
+// way DefaultLayout shows it; toasts go through the real Sileo toaster.
+const fakes = vi.hoisted(() => ({ config: {} }));
+
+vi.mock("../config/ConfigContext", () => ({
+    useConfig: () => fakes.config,
+}));
+
+const ALERT_TIMEOUT = 3000;
+
+// A host app page raising alerts, inside a frame that shows them like DefaultLayout.
+const Page = () => {
+    const { showAlert, activeAlert, closeAlert } = useAlert();
+    return (
+        <>
+            {showAlert && <Alert />}
+            <Toaster />
+            <button onClick={() => activeAlert("danger", "Save failed")}>Raise danger</button>
+            <button onClick={() => activeAlert("info", "New version")}>Raise info</button>
+            <button onClick={() => activeAlert("success", "Saved")}>Raise success</button>
+            <button onClick={() => activeAlert("warning", "Disk almost full")}>Raise warning</button>
+            <button onClick={() => activeAlert("notice", "Heads up")}>Raise unknown type</button>
+            <button onClick={() => activeAlert("success", "Saved on device", "banner")}>Raise banner</button>
+            <button onClick={closeAlert}>Close from page</button>
+        </>
+    );
+};
+
+const renderPage = () => render(<AlertProvider><Page /></AlertProvider>);
+
+// Catches a render crash so it shows as a missing alert instead of an unhandled error.
+class CrashGuard extends Component {
+    state = { crashed: false };
+    static getDerivedStateFromError() { return { crashed: true }; }
+    render() { return this.state.crashed ? <p>The page crashed</p> : this.props.children; }
+}
+const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
+
+describe("AlertProvider", () => {
+    let user;
+
+    beforeEach(() => {
+        fakes.config = { alertTimeout: ALERT_TIMEOUT, sileoToastEnabled: false };
+        // The faked clock still runs in real time, so Testing Library and user-event keep working;
+        // the checks before a deadline leave a margin for that drift.
+        vi.useFakeTimers({
+            shouldAdvanceTime: true,
+            toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+        });
+        user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        stubResizeObserver();
+    });
+
+    afterEach(() => {
+        act(() => sileo.clear());
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    describe("banner", () => {
+        it.each([
+            ["danger", "Raise danger", "Save failed", "bg-danger"],
+            ["info", "Raise info", "New version", "bg-info"],
+            ["success", "Raise success", "Saved", "bg-success"],
+            ["warning", "Raise warning", "Disk almost full", "bg-warning"],
+        ])("shows a %s alert with its message and colors", async (_type, button, message, color) => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: button }));
+            const alert = await screen.findByRole("alert");
+
+            expect(alert).toHaveTextContent(message);
+            expect(alert).toHaveClass(color);
+            // Each type has its own icon next to the message.
+            expect(alert.querySelector("svg")).toBeInTheDocument();
+        });
+
+        it("hides itself after the alert timeout", async () => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+            await screen.findByRole("alert");
+
+            advance(ALERT_TIMEOUT - 200);
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+
+            advance(200);
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("hides when the user closes it", async () => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+            await screen.findByRole("alert");
+            await user.click(screen.getByRole("button", { name: "Close" }));
+
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("replaces the current alert with a new one and restarts its timeout", async () => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+            await screen.findByRole("alert");
+            advance(ALERT_TIMEOUT - 500);
+
+            await user.click(screen.getByRole("button", { name: "Raise danger" }));
+            expect(await screen.findByRole("alert")).toHaveTextContent("Save failed");
+            expect(screen.getByRole("alert")).not.toHaveTextContent("Saved");
+
+            advance(1000);
+            expect(screen.getByRole("alert")).toHaveTextContent("Save failed");
+        });
+
+        it("reopens the last alert when closeAlert is called with no alert shown", async () => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+            await screen.findByRole("alert");
+            await user.click(screen.getByRole("button", { name: "Close" }));
+
+            // Current behavior, intent unclear: #132 — closeAlert toggles the banner.
+            await user.click(screen.getByRole("button", { name: "Close from page" }));
+            expect(screen.getByRole("alert")).toHaveTextContent("Saved");
+        });
+
+        it.fails("still shows the alert for a type it does not know (#126)", async () => {
+            // React logs the render error of the banner.
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            render(<CrashGuard><AlertProvider><Page /></AlertProvider></CrashGuard>);
+
+            await user.click(screen.getByRole("button", { name: "Raise unknown type" }));
+
+            expect(await screen.findByRole("alert")).toHaveTextContent("Heads up");
+        });
+
+        it("is used even with Sileo enabled when the device is a desktop", async () => {
+            fakes.config.sileoToastEnabled = true;
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+
+            expect(await screen.findByRole("alert")).toHaveTextContent("Saved");
+        });
+
+        it("is used on mobile when Sileo is disabled", async () => {
+            fakes.config.customDeviceType = "mobile";
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+
+            expect(await screen.findByRole("alert")).toHaveTextContent("Saved");
+        });
+    });
+
+    describe("toast on mobile and tablet with Sileo enabled", () => {
+        beforeEach(() => {
+            fakes.config = { ...fakes.config, sileoToastEnabled: true, customDeviceType: "mobile" };
+        });
+
+        it.each([
+            ["Raise danger", "Errore", "Save failed", "error"],
+            ["Raise info", "Info", "New version", "info"],
+            ["Raise success", "Successo", "Saved", "success"],
+            ["Raise warning", "Attenzione", "Disk almost full", "warning"],
+            ["Raise unknown type", "Info", "Heads up", "info"],
+        ])("%s shows a %s toast instead of the banner", async (button, title, message, state) => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: button }));
+            const toastTitle = await screen.findByText(title);
+
+            expect(toastTitle.closest("[data-sileo-toast]")).toHaveAttribute("data-state", state);
+            expect(screen.getByText(message)).toBeInTheDocument();
+            advance(100);
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("shows a toast on a tablet too", async () => {
+            fakes.config.customDeviceType = "tablet";
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise success" }));
+
+            expect(await screen.findByText("Successo")).toBeInTheDocument();
+        });
+
+        it("shows the banner instead when the page asks for a custom type", async () => {
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Raise banner" }));
+
+            expect(await screen.findByRole("alert")).toHaveTextContent("Saved on device");
+            expect(screen.queryByText("Successo")).not.toBeInTheDocument();
+        });
+    });
+
+    it("exposes the colors of every alert type", () => {
+        const { result } = renderHook(() => useAlert(), { wrapper: AlertProvider });
+
+        expect(Object.keys(result.current.alertConfig)).toEqual(["danger", "info", "success", "warning"]);
+        expect(result.current.alertConfig.warning).toEqual({
+            bgColor: "bg-warning",
+            textColor: "text-warning-text",
+            buttonBg: "bg-warning",
+            hoverBg: "hover:bg-warning-hover",
+            focusRing: "focus:ring-warning-progress",
+            progressColor: "bg-warning-progress",
+        });
+    });
+
+    it("throws when useAlert is called outside the provider", () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+
+        expect(() => renderHook(() => useAlert())).toThrow("Non puoi modificare l'alert");
+    });
+});

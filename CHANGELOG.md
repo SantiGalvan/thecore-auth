@@ -33,6 +33,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-login-pages](docs/en/changelog/2026-12-03-0.0.218-test-login-pages.md) — Test login pages
 - [test-storage-hooks](docs/en/changelog/2026-12-03-0.0.218-test-storage-hooks.md) — Storage hook tests
 - [test-routing-page-frame](docs/en/changelog/2026-12-03-0.0.218-test-routing-page-frame.md) — Routing and page frame tests
+- [test-feedback-ui](docs/en/changelog/2026-12-03-0.0.218-test-feedback-ui.md) — Feedback UI tests: alerts, modals, loading, toasts
 
 ## 0.0.217
 

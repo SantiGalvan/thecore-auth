@@ -1,5 +1,7 @@
+import { vi } from "vitest";
+
 // What the host page provides and jsdom lacks. Shared by renderAppTree and the unit tests that
-// assert visibility.
+// assert visibility or show toasts.
 
 // Tailwind's `hidden` utility, so toBeVisible() sees what a user sees: jsdom loads no CSS.
 export const ensureTailwindHidden = () => {
@@ -24,4 +26,10 @@ export const ensureFavicon = () => {
 export const ensureHostPageChrome = () => {
     ensureTailwindHidden();
     ensureFavicon();
+};
+
+// Sileo's toaster measures its toasts with ResizeObserver, which jsdom lacks. Undo with
+// vi.unstubAllGlobals().
+export const stubResizeObserver = () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 };
