@@ -26,7 +26,8 @@ vi.mock("../../../contexts/loading/LoadingContext", () => ({
     useLoading: () => ({ isLoading: fakes.isLoading }),
 }));
 
-// The header's only buttons carry an icon and no text: they are found by their color.
+// The header's buttons carry only an icon and have no accessible name (#161): they are found by
+// their color.
 const logoutButton = () => document.querySelector("button.bg-red-600");
 const backButton = () => document.querySelector("button.bg-sky-600");
 
@@ -83,7 +84,7 @@ describe("SPOT RFID Header", () => {
         it("shows the default package logo when the host app passes none", () => {
             renderHeader();
 
-            // The default SVG has no accessible name: it is found as the only graphic of the banner.
+            // The default SVG has no accessible name (#161): it is found as the only graphic of the banner.
             const banner = screen.getByRole("banner");
             expect(banner.querySelector("figure svg")).not.toBeNull();
             expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -125,6 +126,12 @@ describe("SPOT RFID Header", () => {
             expect(fakes.activeAlert).toHaveBeenCalledWith("info", "Hai effettuato il logout");
         });
 
+        it.fails("names the logout button (#161)", () => {
+            renderHeader({ route: "/home/7" });
+
+            expect(logoutButton()).toHaveAccessibleName();
+        });
+
         it("has no back button", () => {
             renderHeader({ route: "/home/7" });
 
@@ -149,6 +156,12 @@ describe("SPOT RFID Header", () => {
             await user.click(backButton());
 
             expect(screen.getByRole("heading", { name: "Home page" })).toBeVisible();
+        });
+
+        it.fails("names the back button (#161)", () => {
+            renderHeader({ route: "/settings" });
+
+            expect(backButton()).toHaveAccessibleName();
         });
 
         it("has no logout button", () => {

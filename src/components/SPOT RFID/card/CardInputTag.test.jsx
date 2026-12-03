@@ -68,7 +68,7 @@ describe("CardInputTag", () => {
         expect(handleClick).not.toHaveBeenCalled();
     });
 
-    it("has no write button when showButton is true, as the docs say", () => {
+    it("has no write button when showButton is true, as its reference doc says", () => {
         render(<CardInputTag title="TAG B" showTag value={readTag} showButton />);
 
         expect(writeButton()).not.toBeInTheDocument();

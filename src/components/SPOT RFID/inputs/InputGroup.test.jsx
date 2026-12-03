@@ -39,7 +39,7 @@ describe("InputGroup", () => {
         expect(screen.getByLabelText("TID")).toHaveValue("");
     });
 
-    it("shows the error message and no message without an error", () => {
+    it("shows the error message the host app passes, and none without an error", () => {
         const { rerender } = render(<InputGroup label="IP Address" id="ip" value="x" onChange={() => {}} />);
         expect(screen.queryByText("Address is required")).not.toBeInTheDocument();
 

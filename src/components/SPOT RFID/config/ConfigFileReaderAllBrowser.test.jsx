@@ -8,7 +8,7 @@ const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebK
 const IPAD_DESKTOP_MODE = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 
 const IOS_HINT = /Su iPhone\/iPad: ricevi il file/;
-const config = new File(['{"deviceKey":"abc"}'], "config.json", { type: "application/json" });
+const configFile = new File(['{"deviceKey":"abc"}'], "config.json", { type: "application/json" });
 const image = new File(["p"], "photo.png", { type: "image/png" });
 
 // The iOS check runs when the module loads (seam S4): stub the browser, then import a fresh copy.
@@ -53,11 +53,12 @@ describe("ConfigFileReaderAllBrowser", () => {
         const handleFileChange = vi.fn();
         const { container } = render(<ConfigFileReaderAllBrowser handleFileChange={handleFileChange} />);
 
-        await user.upload(fileInput(container), config);
+        await user.upload(fileInput(container), configFile);
 
         expect(handleFileChange).toHaveBeenCalledOnce();
         const [event] = handleFileChange.mock.calls[0];
-        expect(event.target.files[0]).toBe(config);
+        expect(event.target.files[0]).toBe(configFile);
+        // Picking the same file again: user-event always dispatches change, a browser does not (#162).
     });
 
     it("offers only JSON files in the file picker", async () => {
@@ -99,17 +100,17 @@ describe("ConfigFileReaderAllBrowser", () => {
         const panel = () => screen.getByRole("heading").parentElement;
 
         it("fades in on the config page when shown", async () => {
-            const Reader = await loadReader();
-            const { rerender } = render(<Reader isConfigPage show={false} handleFileChange={() => {}} />);
+            const ConfigFileReaderAllBrowser = await loadReader();
+            const { rerender } = render(<ConfigFileReaderAllBrowser isConfigPage show={false} handleFileChange={() => {}} />);
             expect(panel()).toHaveClass("opacity-0");
 
-            rerender(<Reader isConfigPage show handleFileChange={() => {}} />);
+            rerender(<ConfigFileReaderAllBrowser isConfigPage show handleFileChange={() => {}} />);
             expect(panel()).toHaveClass("opacity-100");
         });
 
         it("is not animated outside the config page", async () => {
-            const Reader = await loadReader();
-            render(<Reader show={false} handleFileChange={() => {}} />);
+            const ConfigFileReaderAllBrowser = await loadReader();
+            render(<ConfigFileReaderAllBrowser show={false} handleFileChange={() => {}} />);
 
             expect(panel()).not.toHaveClass("opacity-0");
             expect(panel()).not.toHaveClass("opacity-100");
