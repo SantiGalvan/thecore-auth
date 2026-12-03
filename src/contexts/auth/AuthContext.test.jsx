@@ -370,8 +370,8 @@ describe("AuthProvider - session token check on page reload", () => {
 
         renderAuth();
 
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
-        expect(fakes.activeAlert).not.toHaveBeenCalledWith("danger", "Token non valido");
     });
 });
 
