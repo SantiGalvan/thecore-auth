@@ -40,6 +40,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-spot-rfid-components](docs/en/changelog/2026-12-03-0.0.218-test-spot-rfid-components.md) — SPOT RFID component tests
 - [test-entry-points-coverage-gate](docs/en/changelog/2026-12-03-0.0.218-test-entry-points-coverage-gate.md) — Entry points and 100% coverage gate
 - [fix-session-timer-stale-length](docs/en/changelog/2026-12-03-0.0.218-fix-session-timer-stale-length.md) — Arm the expiring-session timer with the computed session length
+- [fix-expired-session-token-alert](docs/en/changelog/2026-12-03-0.0.218-fix-expired-session-token-alert.md) — Show "Sessione scaduta" for an expired stored session token
 
 ## 0.0.217
 
