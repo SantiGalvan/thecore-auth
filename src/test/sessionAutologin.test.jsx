@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
+import { sessionToken, storeSession } from "./session.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
@@ -34,30 +35,18 @@ const BACKEND_TOKEN = "fake-backend-token"; // Fake test credential. secret-chec
 const LANDING_PAGE = `/dashboard/${USER.id}`;
 const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 
-const base64Url = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
-
-// An unsigned session token valid for SESSION_LENGTH from now (fake clock): the package only decodes it.
-const sessionToken = (validFor = SESSION_LENGTH) =>
-    `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url({ exp: Math.floor((Date.now() + validFor) / 1000) })}.signature`;
-
-// A session left in storage by an earlier visit, as the login stores it.
-const storeSession = (token) => {
-    localStorage.setItem("accessToken", JSON.stringify(token));
-    localStorage.setItem("user", JSON.stringify(USER));
-};
-
 const isLogin = (config) => config.method === "post" && config.url === CONFIG.authenticatedEndpoint;
 const isHeartbeat = (config) => config.method === "get" && config.url === CONFIG.heartbeatEndpoint;
 const heartbeatCalls = () => fakeAdapter.mock.calls.filter(([config]) => isHeartbeat(config));
 
 // The backend: CREDENTIALS log in with a fresh session token in the `token` header; the heartbeat
 // answers with `heartbeat(config)`, by default the user and a fresh session token.
-const backendWithLoginAndHeartbeat = ({ heartbeat = (config) => ({ ...respond(config, USER), headers: { token: sessionToken() } }) } = {}) => {
+const backendWithLoginAndHeartbeat = ({ heartbeat = (config) => ({ ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } }) } = {}) => {
     fakeAdapter.mockImplementation(async (config) => {
         if (isLogin(config)) {
             const { auth } = JSON.parse(config.data);
             if (auth.email === CREDENTIALS.email && auth.password === CREDENTIALS.password) {
-                return { ...respond(config, USER), headers: { token: sessionToken() } };
+                return { ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } };
             }
             throw httpError(config, 401, { error: "Invalid credentials" });
         }
@@ -145,7 +134,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
 
         it("keeps a returning user with a valid stored session token in until it expires", async () => {
-            storeSession(sessionToken());
+            storeSession({ token: sessionToken(SESSION_LENGTH), user: USER });
             renderWith({ infiniteSession: false }, { route: LANDING_PAGE });
 
             await expectLandingPage();
@@ -157,7 +146,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
 
         it("sends a returning user whose stored session token has expired to the login page", async () => {
-            storeSession(sessionToken(-MINUTE));
+            storeSession({ token: sessionToken(-MINUTE), user: USER });
             renderWith({ infiniteSession: false }, { route: LANDING_PAGE });
 
             await expectLoginPage();

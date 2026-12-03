@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link } from "react-router-dom";
 import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
+import { sessionToken } from "./session.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
@@ -28,12 +29,6 @@ const USER = { id: 7, email: "ada@example.it", admin: false };
 const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
 const LANDING_PAGE = `${CONFIG.firstPrivatePath}${USER.id}`;
 const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
-
-const base64Url = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
-
-// An unsigned session token valid for an hour: the package only decodes it.
-const sessionToken = () =>
-    `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url({ exp: Math.floor(Date.now() / 1000) + 3600 })}.signature`;
 
 // The backend authenticates CREDENTIALS, answering with `returning` and a session token in the
 // `token` header; any other credentials get a 401.

@@ -41,10 +41,10 @@ export default defineConfig({
       reporter: ['text', 'html'],
       thresholds: {
         autoUpdate: true,
-        lines: 71.09,
-        functions: 57.72,
-        branches: 52.91,
-        statements: 69.6
+        lines: 74.95,
+        functions: 61.51,
+        branches: 63.47,
+        statements: 73.54
       }
     }
   }
