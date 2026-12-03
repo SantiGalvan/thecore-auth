@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useEnvironmentInfo } from "./useEnvironmentInfo";
 import { useConfig } from "../../contexts/config/ConfigContext.jsx";
+import { trackListeners } from "../../test/listeners.js";
 
 vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
     useConfig: vi.fn(),
@@ -106,6 +107,7 @@ describe("useEnvironmentInfo - dynamic fields", () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.unstubAllGlobals();
         defineNavigatorProp("storage", undefined);
     });
 
@@ -188,8 +190,7 @@ describe("useEnvironmentInfo - dynamic fields", () => {
 
     it("updates independently-wired media query preferences on their own change event", () => {
         const mediaQueryLists = {};
-        window.matchMedia = vi.fn();
-        vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+        vi.stubGlobal("matchMedia", vi.fn((query) => {
             if (!mediaQueryLists[query]) {
                 const listeners = [];
                 mediaQueryLists[query] = {
@@ -204,7 +205,7 @@ describe("useEnvironmentInfo - dynamic fields", () => {
                 };
             }
             return mediaQueryLists[query];
-        });
+        }));
 
         const { result } = renderHook(() => useEnvironmentInfo());
 
@@ -316,5 +317,206 @@ describe("useEnvironmentInfo - config-gated logging", () => {
 
         expect(logSpy).not.toHaveBeenCalled();
         expect(result.current.isOnline).toBeDefined();
+    });
+});
+
+// A browser event target standing in for screen.orientation, navigator.connection or a
+// MediaQueryList, none of which jsdom provides.
+const fakeEventTarget = (fields) => Object.assign(new EventTarget(), fields);
+
+const defineScreenOrientation = (value) => {
+    Object.defineProperty(window.screen, "orientation", { value, configurable: true });
+};
+
+describe("useEnvironmentInfo - unsupported APIs and locale", () => {
+    beforeEach(() => {
+        useConfig.mockReturnValue({ environmentInfoLog: false });
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+        defineNavigatorProp("storage", undefined);
+        defineNavigatorProp("connection", undefined);
+        defineScreenOrientation(undefined);
+    });
+
+    it.fails("derives the numbering system and calendar from a browser language (#147)", () => {
+        defineNavigatorProp("language", "ar-EG");
+
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        expect(result.current.locale).toEqual({ numberingSystem: "arab", calendar: "gregory" });
+    });
+
+    it("reads the numbering system and calendar a language tag spells out", () => {
+        defineNavigatorProp("language", "th-TH-u-nu-thai-ca-buddhist");
+
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        expect(result.current.locale).toEqual({ numberingSystem: "thai", calendar: "buddhist" });
+    });
+
+    it("recomputes the locale when the user changes language", () => {
+        defineNavigatorProp("language", "th-TH-u-nu-thai");
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        defineNavigatorProp("language", "ja-JP-u-ca-japanese");
+        act(() => {
+            window.dispatchEvent(new Event("languagechange"));
+        });
+
+        expect(result.current.locale).toEqual({ numberingSystem: undefined, calendar: "japanese" });
+    });
+
+    it("leaves the locale fields undefined when the browser reports no language", () => {
+        defineNavigatorProp("language", undefined);
+
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        expect(result.current.language).toBeUndefined();
+        expect(result.current.locale).toEqual({ numberingSystem: undefined, calendar: undefined });
+    });
+
+    it("leaves the orientation fields undefined when screen.orientation is not supported", () => {
+        defineScreenOrientation(undefined);
+
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        expect(result.current.orientation).toEqual({ type: undefined, angle: undefined });
+    });
+
+    it("leaves the media query preferences undefined when matchMedia is not supported", () => {
+        vi.stubGlobal("matchMedia", undefined);
+
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        expect(result.current.prefersColorSchemeDark).toBeUndefined();
+        expect(result.current.prefersReducedMotion).toBeUndefined();
+        expect(result.current.prefersContrastMore).toBeUndefined();
+        expect(result.current.forcedColorsActive).toBeUndefined();
+        expect(result.current.prefersReducedData).toBeUndefined();
+        expect(result.current.isStandalonePwa).toBeUndefined();
+    });
+
+    it("reads each media query preference from its own query", () => {
+        const matching = ["(prefers-reduced-motion: reduce)", "(display-mode: standalone)"];
+        vi.stubGlobal("matchMedia", (query) => fakeEventTarget({ media: query, matches: matching.includes(query) }));
+
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        expect(result.current).toMatchObject({
+            prefersColorSchemeDark: false,
+            prefersReducedMotion: true,
+            prefersContrastMore: false,
+            forcedColorsActive: false,
+            prefersReducedData: false,
+            isStandalonePwa: true,
+        });
+    });
+
+    it("leaves the storage estimate undefined, and the refresh harmless, when storage.estimate is not supported", async () => {
+        defineNavigatorProp("storage", undefined);
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        await act(async () => {
+            await result.current.refreshStorageEstimate();
+        });
+
+        expect(result.current.storageUsage).toBeUndefined();
+        expect(result.current.storageQuota).toBeUndefined();
+    });
+
+    it("reports the user back online after going offline", () => {
+        defineNavigatorProp("onLine", false);
+        const { result } = renderHook(() => useEnvironmentInfo());
+
+        defineNavigatorProp("onLine", true);
+        act(() => {
+            window.dispatchEvent(new Event("online"));
+        });
+
+        expect(result.current.isOnline).toBe(true);
+    });
+
+    it("stops listening to every browser event once unmounted", () => {
+        const orientation = fakeEventTarget({ type: "portrait-primary", angle: 0 });
+        const connection = fakeEventTarget({ effectiveType: "4g" });
+        const mediaQueryLists = [];
+        defineScreenOrientation(orientation);
+        defineNavigatorProp("connection", connection);
+        vi.stubGlobal("matchMedia", (query) => {
+            const list = fakeEventTarget({ media: query, matches: false });
+            mediaQueryLists.push(trackListeners(list));
+            return list;
+        });
+        const windowListeners = trackListeners(window);
+        const orientationListeners = trackListeners(orientation);
+        const connectionListeners = trackListeners(connection);
+        const windowEvents = ["languagechange", "resize", "online", "offline"];
+
+        const { unmount } = renderHook(() => useEnvironmentInfo());
+
+        windowEvents.forEach((type) => expect(windowListeners.attached(type)).toBe(1));
+        expect(orientationListeners.attached("change")).toBe(1);
+        expect(connectionListeners.attached("change")).toBe(1);
+        expect(mediaQueryLists.reduce((sum, list) => sum + list.attached("change"), 0)).toBe(6);
+
+        unmount();
+
+        windowEvents.forEach((type) => expect(windowListeners.attached(type)).toBe(0));
+        expect(orientationListeners.attached("change")).toBe(0);
+        expect(connectionListeners.attached("change")).toBe(0);
+        expect(mediaQueryLists.reduce((sum, list) => sum + list.attached("change"), 0)).toBe(0);
+    });
+});
+
+describe("useEnvironmentInfo - logging of changed values", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+        defineNavigatorProp("storage", undefined);
+    });
+
+    it("logs the new value of a dynamic field when it changes", () => {
+        useConfig.mockReturnValue({ environmentInfoLog: true });
+        defineNavigatorProp("onLine", true);
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+        renderHook(() => useEnvironmentInfo());
+
+        defineNavigatorProp("onLine", false);
+        act(() => {
+            window.dispatchEvent(new Event("offline"));
+        });
+
+        expect(log).toHaveBeenLastCalledWith("[useEnvironmentInfo] isOnline:", false);
+    });
+
+    it("logs a media query preference when it changes", () => {
+        useConfig.mockReturnValue({ environmentInfoLog: true });
+        const lists = {};
+        vi.stubGlobal("matchMedia", (query) => (lists[query] ??= fakeEventTarget({ media: query, matches: false })));
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+        renderHook(() => useEnvironmentInfo());
+
+        act(() => {
+            lists["(forced-colors: active)"].dispatchEvent(Object.assign(new Event("change"), { matches: true }));
+        });
+
+        expect(log).toHaveBeenLastCalledWith("[useEnvironmentInfo] forcedColorsActive:", true);
+    });
+
+    it("logs the storage estimate once it is read", async () => {
+        useConfig.mockReturnValue({ environmentInfoLog: true });
+        defineNavigatorProp("storage", { estimate: vi.fn().mockResolvedValue({ usage: 10, quota: 99 }) });
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+        renderHook(() => useEnvironmentInfo());
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageUsage:", 10);
+        expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageQuota:", 99);
     });
 });
