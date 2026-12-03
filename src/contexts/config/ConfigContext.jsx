@@ -84,7 +84,7 @@ Esempio di config.json:
             request.onupgradeneeded = e => {
                 const db = e.target.result;
                 // Always true: the database opens at version 1, so this runs only on creation, before any store exists (#92).
-                /* v8 ignore next -- @preserve */
+                /* v8 ignore else -- @preserve */
                 if (!db.objectStoreNames.contains(storeName)) {
                     db.createObjectStore(storeName, { keyPath: "id" });
                 }
