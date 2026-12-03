@@ -337,8 +337,10 @@ describe("useEnvironmentInfo - unsupported APIs and locale", () => {
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
         defineNavigatorProp("storage", undefined);
-        defineNavigatorProp("connection", undefined);
-        defineScreenOrientation(undefined);
+        delete navigator.connection;
+        delete navigator.language;
+        delete navigator.onLine;
+        delete window.screen.orientation;
     });
 
     it.fails("derives the numbering system and calendar from a browser language (#147)", () => {
@@ -475,7 +477,8 @@ describe("useEnvironmentInfo - logging of changed values", () => {
     afterEach(() => {
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
-        defineNavigatorProp("storage", undefined);
+        delete navigator.storage;
+        delete navigator.onLine;
     });
 
     it("logs the new value of a dynamic field when it changes", () => {

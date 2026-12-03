@@ -124,12 +124,12 @@ describe("useDevice", () => {
         });
     });
 
-    it.fails("reports the iPad model for an iPad that Safari masks as a Mac (#144)", async () => {
+    it.fails("reports the iPad model and iOS for an iPad that Safari masks as a Mac (#144)", async () => {
         stubBrowser({ userAgent: USER_AGENTS.macSafari, platform: "MacIntel", touch: true });
 
         const { result } = await renderUseDevice();
 
-        expect(result.current.model).toBe("iPad");
+        expect(result.current).toMatchObject({ model: "iPad", os: "iOS" });
     });
 
     it("describes a Mac without touch as a desktop", async () => {
@@ -189,7 +189,6 @@ describe("useDevice", () => {
         const first = renderHook(() => useDevice());
         Object.defineProperty(navigator, "userAgent", { value: USER_AGENTS.windows, configurable: true });
         const second = renderHook(() => useDevice());
-        first.rerender();
 
         expect(second.result.current).toBe(first.result.current);
         expect(second.result.current.type).toBe("mobile");

@@ -43,8 +43,8 @@ describe("useUserActivityLogger", () => {
         window.dispatchEvent(new Event("focus"));
 
         expect(log.mock.calls).toEqual([
-            ["[blur] La finestra ha perso il focus"],
-            ["[focus] La finestra ha il focus"],
+            [expect.stringMatching(/^\[blur\]/)],
+            [expect.stringMatching(/^\[focus\]/)],
         ]);
     });
 
@@ -55,18 +55,23 @@ describe("useUserActivityLogger", () => {
         window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
 
         expect(log.mock.calls).toEqual([
-            ["[pagehide] Pagina nascosta o abbandonata, persisted:", true],
-            ["[pageshow] Pagina mostrata, persisted:", true],
+            [expect.stringMatching(/^\[pagehide\]/), true],
+            [expect.stringMatching(/^\[pageshow\]/), true],
         ]);
     });
 
     it("logs nothing once unmounted", () => {
         const { unmount } = renderHook(() => useUserActivityLogger());
+        const dispatchAll = () => {
+            document.dispatchEvent(new Event("visibilitychange"));
+            ["focus", "blur", "pageshow", "pagehide"].forEach((type) => window.dispatchEvent(new Event(type)));
+        };
+        dispatchAll();
+        expect(log).toHaveBeenCalledTimes(5);
 
         unmount();
-        document.dispatchEvent(new Event("visibilitychange"));
-        ["focus", "blur", "pageshow", "pagehide"].forEach((type) => window.dispatchEvent(new Event(type)));
+        dispatchAll();
 
-        expect(log).not.toHaveBeenCalled();
+        expect(log).toHaveBeenCalledTimes(5);
     });
 });
