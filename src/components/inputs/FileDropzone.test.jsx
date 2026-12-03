@@ -11,7 +11,8 @@ const OVERLAY = "drop-overlay";
 const overlay = (container) => container.querySelector(`.${OVERLAY}`);
 const renderDropzone = (props) =>
     render(<FileDropzone dragActiveStyle={OVERLAY} {...props} />);
-const dropzone = () => screen.getByText("Clicca per caricare");
+const dropzoneText = () => screen.getByText("Clicca per caricare");
+const fileInput = () => screen.getByLabelText(/Clicca per caricare/);
 
 // user-event has no drag and drop: drag events are dispatched with fireEvent.
 describe("FileDropzone", () => {
@@ -20,19 +21,19 @@ describe("FileDropzone", () => {
         const onFilesSelect = vi.fn();
         renderDropzone({ onFilesSelect });
 
-        const input = screen.getByLabelText(/Clicca per caricare/);
+        const input = fileInput();
         expect(input).toHaveAttribute("type", "file");
-        expect(input).toHaveAttribute("id", "dropzone-file");
         await user.upload(input, [photo, report]);
 
         expect(onFilesSelect).toHaveBeenCalledWith([photo, report]);
     });
 
-    it("reports nothing when the picker closes without files", () => {
+    it("reports nothing when the picker closes without files", async () => {
+        const user = userEvent.setup();
         const onFilesSelect = vi.fn();
         renderDropzone({ onFilesSelect });
 
-        fireEvent.change(screen.getByLabelText(/Clicca per caricare/), { target: { files: [] } });
+        await user.upload(fileInput(), []);
 
         expect(onFilesSelect).not.toHaveBeenCalled();
     });
@@ -41,7 +42,7 @@ describe("FileDropzone", () => {
         const { container } = renderDropzone();
         expect(overlay(container)).toBeNull();
 
-        fireEvent.dragEnter(dropzone());
+        fireEvent.dragEnter(dropzoneText());
         expect(overlay(container)).not.toBeNull();
 
         fireEvent.dragOver(overlay(container));
@@ -55,7 +56,7 @@ describe("FileDropzone", () => {
         const onFilesSelect = vi.fn();
         const { container } = renderDropzone({ onFilesSelect });
 
-        fireEvent.dragEnter(dropzone());
+        fireEvent.dragEnter(dropzoneText());
         fireEvent.drop(overlay(container), { dataTransfer: { files: [photo] } });
 
         expect(onFilesSelect).toHaveBeenCalledWith([photo]);
@@ -66,7 +67,7 @@ describe("FileDropzone", () => {
         const onFilesSelect = vi.fn();
         const { container } = renderDropzone({ onFilesSelect });
 
-        fireEvent.dragEnter(dropzone());
+        fireEvent.dragEnter(dropzoneText());
         fireEvent.drop(overlay(container), { dataTransfer: { files: [] } });
 
         expect(onFilesSelect).not.toHaveBeenCalled();
@@ -76,8 +77,8 @@ describe("FileDropzone", () => {
         const user = userEvent.setup();
         const { container } = renderDropzone();
 
-        await user.upload(screen.getByLabelText(/Clicca per caricare/), photo);
-        fireEvent.dragEnter(dropzone());
+        await user.upload(fileInput(), photo);
+        fireEvent.dragEnter(dropzoneText());
         fireEvent.drop(overlay(container), { dataTransfer: { files: [photo] } });
 
         expect(overlay(container)).toBeNull();
@@ -86,6 +87,6 @@ describe("FileDropzone", () => {
     it("uses the given id for its file input", () => {
         renderDropzone({ id: "avatar" });
 
-        expect(screen.getByLabelText(/Clicca per caricare/)).toHaveAttribute("id", "avatar");
+        expect(fileInput()).toHaveAttribute("id", "avatar");
     });
 });

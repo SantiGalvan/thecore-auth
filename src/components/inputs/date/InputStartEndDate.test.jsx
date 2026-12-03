@@ -66,4 +66,17 @@ describe("InputStartEndDate", () => {
         expect(screen.queryByLabelText("To")).not.toBeInTheDocument();
         expect(screen.queryByText("The end date is before the start date.")).not.toBeInTheDocument();
     });
+
+    it("passes its style props to the wrapper and to each date field", () => {
+        render(<Host containerStyle="range" startContainerStyle="from-box" endContainerStyle="to-box"
+            startStyle="from-field" endStyle="to-field" labelStyle="caption" />);
+
+        expect(screen.getByLabelText("From")).toHaveAttribute("class", "from-field");
+        expect(screen.getByLabelText("To")).toHaveAttribute("class", "to-field");
+        expect(screen.getByText("From")).toHaveAttribute("class", "caption");
+        expect(screen.getByText("To")).toHaveAttribute("class", "caption");
+        expect(screen.getByText("From").closest(".from-box")).not.toBeNull();
+        expect(screen.getByText("To").closest(".to-box")).not.toBeNull();
+        expect(screen.getByText("From").closest(".range")).not.toBeNull();
+    });
 });

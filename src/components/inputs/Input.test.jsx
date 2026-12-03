@@ -47,11 +47,11 @@ describe("Input", () => {
     });
 
     it("keeps an allowed type and falls back to text for any other", () => {
-        const { rerender } = render(<Input inputType="password" inputValue="" inputChange={() => {}} />);
-        expect(document.querySelector("input")).toHaveAttribute("type", "password");
+        const { rerender } = render(<Field inputType="password" />);
+        expect(screen.getByLabelText("Email")).toHaveAttribute("type", "password");
 
-        rerender(<Input inputType="number" inputValue="" inputChange={() => {}} />);
-        expect(screen.getByRole("textbox")).toHaveAttribute("type", "text");
+        rerender(<Field inputType="number" />);
+        expect(screen.getByLabelText("Email")).toHaveAttribute("type", "text");
     });
 
     it("ignores typing while disabled", async () => {

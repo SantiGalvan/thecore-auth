@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MultiSelect from "./MultiSelect";
 
@@ -31,8 +31,9 @@ const Host = ({ onSelection = () => {}, initial = [], ...props }) => {
     );
 };
 
-const open = (user, text = "Pick people") => user.click(screen.getByText(text));
-const tagNames = () => screen.queryAllByRole("button", { name: "✕" }).map((b) => b.parentElement.textContent.replace("✕", ""));
+// The trigger has no role: it is clicked through the text it shows.
+const clickTrigger = (user, text = "Pick people") => user.click(screen.getByText(text));
+const tagTexts = () => screen.queryAllByRole("button", { name: "✕" }).map((b) => b.parentElement.textContent.replace("✕", ""));
 
 describe("MultiSelect", () => {
     it("shows its label and placeholder, and keeps the list closed until the trigger is clicked", async () => {
@@ -41,7 +42,7 @@ describe("MultiSelect", () => {
         expect(screen.getByText("People")).toBeInTheDocument();
         expect(screen.queryByRole("list")).not.toBeInTheDocument();
 
-        await open(user);
+        await clickTrigger(user);
 
         expect(screen.getByRole("list")).toBeInTheDocument();
         expect(screen.getByPlaceholderText("Cerca...")).toHaveFocus();
@@ -52,12 +53,12 @@ describe("MultiSelect", () => {
         const onSelection = vi.fn();
         render(<Host onSelection={onSelection} />);
 
-        await open(user);
+        await clickTrigger(user);
         await user.click(screen.getByText("AL"));
         await user.click(screen.getByText("CF"));
 
         expect(onSelection).toHaveBeenLastCalledWith([PEOPLE[0], PEOPLE[2]]);
-        expect(tagNames()).toEqual(["AL", "CF"]);
+        expect(tagTexts()).toEqual(["AL", "CF"]);
         expect(screen.queryByText("Pick people")).not.toBeInTheDocument();
     });
 
@@ -66,8 +67,8 @@ describe("MultiSelect", () => {
         const onSelection = vi.fn();
         render(<Host onSelection={onSelection} initial={[PEOPLE[0]]} />);
 
-        await open(user, "AL");
-        const listItem = screen.getAllByText("AL").find((el) => el.tagName === "LI");
+        await clickTrigger(user, "AL");
+        const listItem = within(screen.getByRole("list")).getByText("AL");
         expect(listItem).toHaveClass("bg-blue-100");
         await user.click(listItem);
 
@@ -83,7 +84,7 @@ describe("MultiSelect", () => {
         await user.click(screen.getAllByRole("button", { name: "✕" })[0]);
 
         expect(onSelection).toHaveBeenLastCalledWith([PEOPLE[1]]);
-        expect(tagNames()).toEqual(["BR"]);
+        expect(tagTexts()).toEqual(["BR"]);
         expect(screen.queryByRole("list")).not.toBeInTheDocument();
     });
 
@@ -91,7 +92,7 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host displayKey={["firstName", "lastName"]} />);
 
-        await open(user);
+        await clickTrigger(user);
         await user.type(screen.getByPlaceholderText("Cerca..."), "lee");
 
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ann Lee"]);
@@ -101,7 +102,7 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host searchPlaceholder="Search..." noResultsText="No match" />);
 
-        await open(user);
+        await clickTrigger(user);
         await user.type(screen.getByPlaceholderText("Search..."), "zzz");
 
         expect(screen.getByRole("listitem")).toHaveTextContent("No match");
@@ -111,7 +112,7 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host items={undefined} />);
 
-        await open(user);
+        await clickTrigger(user);
 
         expect(screen.getByRole("listitem")).toHaveTextContent("Nessun risultato");
     });
@@ -120,12 +121,12 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host />);
 
-        await open(user);
+        await clickTrigger(user);
         await user.click(screen.getByText("Outside"));
         expect(screen.queryByRole("list")).not.toBeInTheDocument();
 
-        await open(user);
-        await open(user);
+        await clickTrigger(user);
+        await clickTrigger(user);
         expect(screen.queryByRole("list")).not.toBeInTheDocument();
     });
 
@@ -133,7 +134,7 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host />);
 
-        await open(user);
+        await clickTrigger(user);
         await user.click(screen.getByPlaceholderText("Cerca..."));
 
         expect(screen.getByRole("list")).toBeInTheDocument();
@@ -146,9 +147,9 @@ describe("MultiSelect", () => {
         render(<Host items={items} idKey="uid" displayKey={["firstName", "lastName"]} valueKey="code"
             onSelection={onSelection} initial={[items[0]]} />);
 
-        await open(user, "AL");
+        await clickTrigger(user, "AL");
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ann", "Bob Ray"]);
-        await user.click(screen.getByText("Ann"));
+        await user.click(within(screen.getByRole("list")).getByText("Ann"));
 
         expect(onSelection).toHaveBeenLastCalledWith([]);
     });
@@ -158,7 +159,7 @@ describe("MultiSelect", () => {
         const items = [{ id: 1, code: "C1" }, { id: 2, name: "Name 2" }, { id: 3, label: "Label 3" }, { id: 4 }, { id: 5, code: "C5" }];
         render(<Host items={items} displayKey="title" />);
 
-        await open(user);
+        await clickTrigger(user);
 
         expect(screen.getAllByRole("listitem").map((li) => li.textContent))
             .toEqual(["C1", "Name 2", "Label 3", "4", "C5"]);
@@ -168,7 +169,7 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host displayKey="lastName" />);
 
-        await open(user);
+        await clickTrigger(user);
 
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Lee", "Ray", "Fox"]);
     });
@@ -184,7 +185,7 @@ describe("MultiSelect", () => {
         };
         render(<FilterHost />);
 
-        await open(user);
+        await clickTrigger(user);
         await user.click(screen.getByText("BR"));
         await user.click(screen.getByText("AL"));
         expect(onFilters).toHaveBeenLastCalledWith({ people: [PEOPLE[1], PEOPLE[0]], status: "open" });
@@ -197,7 +198,7 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host classNames={{ listItem: "row" }} />);
 
-        await open(user);
+        await clickTrigger(user);
 
         expect(screen.getByText("AL")).toHaveClass("row", { exact: true });
         expect(screen.getByPlaceholderText("Cerca...")).toHaveClass("outline-none");
