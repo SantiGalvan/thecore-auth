@@ -34,7 +34,10 @@ describe("useStorage", () => {
             const { result } = renderHook(() => useStorage("light", "theme"));
 
             expect(result.current[0]).toBe("light");
-            expect(console.error).toHaveBeenCalled();
+            expect(console.error).toHaveBeenCalledWith(
+                "Errore nel recupero dal localStorage:",
+                expect.any(SyntaxError),
+            );
             // The unreadable value is left in place, not replaced by the initial value.
             expect(localStorage.getItem("theme")).toBe("{not json");
         });
@@ -48,7 +51,10 @@ describe("useStorage", () => {
             const { result } = renderHook(() => useStorage("light", "theme"));
 
             expect(result.current[0]).toBe("light");
-            expect(console.error).toHaveBeenCalled();
+            expect(console.error).toHaveBeenCalledWith(
+                "Errore nel recupero dal localStorage:",
+                expect.objectContaining({ message: "SecurityError" }),
+            );
         });
     });
 
@@ -72,17 +78,26 @@ describe("useStorage", () => {
             expect(localStorage.getItem("counter")).toBe("20");
         });
 
-        it("throws during render when localStorage cannot be written", () => {
-            // Current behavior, intent unclear: #113
+        it.fails("keeps the new value without throwing when localStorage cannot be written (#113)", () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
             const { result } = renderHook(() => useStorage(0, "counter"));
             vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
                 throw new DOMException("Quota exceeded", "QuotaExceededError");
             });
 
-            expect(() => act(() => result.current[1](5))).toThrow(
-                expect.objectContaining({ name: "QuotaExceededError" }),
-            );
+            expect(() => act(() => result.current[1](5))).not.toThrow();
+            expect(result.current[0]).toBe(5);
+        });
+
+        it("returns a new setter on every render", () => {
+            // Current behavior, intent unclear: #116
+            const { result, rerender } = renderHook(() => useStorage(0, "counter"));
+            const [, firstSetter, firstRemove] = result.current;
+
+            rerender();
+
+            expect(result.current[1]).not.toBe(firstSetter);
+            expect(result.current[2]).not.toBe(firstRemove);
         });
 
         it("keeps the written value across a remount", () => {
@@ -118,6 +133,18 @@ describe("useStorage", () => {
 
             expect(result.current[0]).toBe("light");
             expect(localStorage.length).toBe(0);
+        });
+
+        it.fails("resets to the initial value without throwing when localStorage cannot be written (#113)", () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const { result } = renderHook(() => useStorage("light", "theme"));
+            act(() => result.current[1]("dark"));
+            vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+                throw new DOMException("Storage blocked", "SecurityError");
+            });
+
+            expect(() => act(() => result.current[2]())).not.toThrow();
+            expect(result.current[0]).toBe("light");
         });
     });
 });

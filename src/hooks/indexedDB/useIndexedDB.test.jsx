@@ -131,6 +131,33 @@ describe("useIndexedDB", () => {
         });
     });
 
+    describe("failed requests", () => {
+        // A conforming IndexedDB rarely fails a request asynchronously (a disk or quota error):
+        // the store method returns a request that fires its error event instead.
+        const failRequestsOf = (method) => {
+            const error = new DOMException("Disk failure", "UnknownError");
+            vi.spyOn(IDBObjectStore.prototype, method).mockImplementation(() => {
+                const request = {};
+                queueMicrotask(() => request.onerror({ target: { error } }));
+                return request;
+            });
+            return error;
+        };
+
+        it.each([
+            ["get", (db) => db.get(1)],
+            ["getAll", (db) => db.getAll()],
+            ["put", (db) => db.set({ id: 1 })],
+            ["delete", (db) => db.remove(1)],
+            ["clear", (db) => db.clear()],
+        ])("rejects with the request error when %s fails", async (method, call) => {
+            const { result } = await renderOpenDb();
+            const error = failRequestsOf(method);
+
+            await expect(call(result.current)).rejects.toBe(error);
+        });
+    });
+
     describe("setWithAutoId", () => {
         it("assigns the current timestamp as id when the record has none", async () => {
             const { result } = await renderOpenDb();
@@ -148,6 +175,23 @@ describe("useIndexedDB", () => {
             vi.spyOn(Date, "now").mockReturnValue(1000);
 
             await expect(result.current.setWithAutoId({ text: "auto" })).resolves.toBe(1002);
+        });
+
+        it.fails("keeps an id of 0 (#114)", async () => {
+            const { result } = await renderOpenDb();
+
+            await expect(result.current.setWithAutoId({ id: 0, text: "zero" })).resolves.toBe(0);
+        });
+
+        it("writes the generated id into the record it receives", async () => {
+            // Current behavior, intent unclear: #115
+            const { result } = await renderOpenDb();
+            vi.spyOn(Date, "now").mockReturnValue(1000);
+            const record = { text: "auto" };
+
+            await result.current.setWithAutoId(record);
+
+            expect(record).toEqual({ id: 1000, text: "auto" });
         });
 
         it("keeps the id the record already has", async () => {
@@ -206,6 +250,21 @@ describe("useIndexedDB", () => {
             hook.unmount();
 
             await expect(deleteDb(dbName)).resolves.toBe("deleted");
+        });
+    });
+
+    describe("database change", () => {
+        it("stays ready and rejects with InvalidStateError while the new database opens", async () => {
+            // Current behavior, intent unclear: #115
+            const hook = renderHook(({ dbName }) => useIndexedDB(dbName, "notes"), {
+                initialProps: { dbName: freshDbName() },
+            });
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+
+            hook.rerender({ dbName: freshDbName() });
+
+            expect(hook.result.current.isReady).toBe(true);
+            await expect(hook.result.current.getAll()).rejects.toMatchObject({ name: "InvalidStateError" });
         });
     });
 
