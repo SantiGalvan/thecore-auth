@@ -73,7 +73,10 @@ const DefaultLayout = (props) => {
 
             <Toaster
                 position={toastPosition || "bottom-right"} // posizione di default
+                // toastOptions falls back to defaultOptions, so the empty fallback cannot apply (#166).
+                /* v8 ignore start -- @preserve */
                 options={toastOptions || {}} // opzioni
+                /* v8 ignore stop -- @preserve */
             />
 
             <Modal

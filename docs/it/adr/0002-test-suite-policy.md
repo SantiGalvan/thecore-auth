@@ -25,7 +25,12 @@ succede quando un test scopre un bug.
    copertura non può mai calare; l'ultimo ticket fissa il 100% su linee, funzioni,
    statement e branch e rimuove `autoUpdate`.
 2. **Le esclusioni devono essere giustificate.** `/* v8 ignore */` è ammesso solo
-   accanto a un commento che spieghi perché il codice non può girare sotto jsdom.
+   accanto a un commento che spieghi perché il codice non può girare sotto jsdom, o
+   perché non può girare affatto. Il codice irraggiungibile viene escluso solo con un
+   commento che rimanda alla sua issue `needs-triage`, `found-by-tests`, e l'esclusione
+   viene rimossa quando quella issue è risolta.
+   *(Modificata il 2026-12-03, #80: fissare il 100% prima delle correzioni richiede che
+   nel frattempo venga escluso il codice irraggiungibile che la decisione 4 rimanda.)*
 3. **Mock a livelli più integrazione con provider reali.** I test unitari di context,
    pagine e hook fanno il mock di `axiosInstance.js`, e fanno il mock dei context
    collaboratori tramite i loro hook. I flussi principali (login, autologin, logout,

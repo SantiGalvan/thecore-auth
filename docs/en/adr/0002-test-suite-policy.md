@@ -23,7 +23,11 @@ is, how it mocks, and what happens when a test uncovers a bug.
    the suite is built, so coverage can never drop; the last ticket pins 100% on lines,
    functions, statements, and branches and removes `autoUpdate`.
 2. **Exclusions must be justified.** `/* v8 ignore */` is allowed only next to a
-   comment explaining why the code cannot run under jsdom.
+   comment explaining why the code cannot run under jsdom, or why it cannot run at
+   all. Unreachable code is excluded only with a comment linking its `needs-triage`,
+   `found-by-tests` issue, and the exclusion goes when that issue is resolved.
+   *(Amended 2026-12-03, #80: pinning 100% before the fixes needs the unreachable
+   code that decision 4 defers to be excluded meanwhile.)*
 3. **Layered mocks plus real-provider integration.** Unit tests of contexts, pages,
    and hooks mock `axiosInstance.js`, and mock collaborator contexts through their
    hooks. The main flows (login, autologin, logout, expiring and infinite session,

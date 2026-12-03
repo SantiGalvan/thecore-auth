@@ -212,6 +212,14 @@ describe("PackageRoutes", () => {
             expect(favicon.getAttribute("href")).toBe(expected);
         });
 
+        it("keeps the host page's favicon when the host app passes an empty pathImg", () => {
+            const favicon = ensureFavicon();
+            favicon.setAttribute("href", "/host-favicon.ico");
+            renderHostApp({ props: { pathImg: "" } });
+
+            expect(favicon.getAttribute("href")).toBe("/host-favicon.ico");
+        });
+
         it.fails("shows the login page when the host page has no favicon link (#120)", () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
             ensureFavicon().remove();
