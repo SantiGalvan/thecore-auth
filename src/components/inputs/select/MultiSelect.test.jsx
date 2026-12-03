@@ -205,7 +205,7 @@ describe("MultiSelect", () => {
     });
 
     it("cannot be opened from the keyboard, and its label names no field", async () => {
-        // Current behavior, intent unclear: #ISSUE_A11Y
+        // Current behavior, intent unclear: #141
         const user = userEvent.setup();
         render(<Host />);
 

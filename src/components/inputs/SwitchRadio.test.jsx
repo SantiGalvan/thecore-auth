@@ -74,7 +74,7 @@ describe("SwitchRadio", () => {
     });
 
     it("has no accessible name a host app could set", () => {
-        // Current behavior, intent unclear: #ISSUE_A11Y
+        // Current behavior, intent unclear: #141
         render(<SwitchRadio />);
 
         expect(screen.getByRole("button")).toHaveAccessibleName("");

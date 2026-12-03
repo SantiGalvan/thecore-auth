@@ -103,7 +103,7 @@ describe("useForm", () => {
         expect(result.current.previews).toEqual({});
     });
 
-    it.fails("resets to the initial values captured on the first render (#ISSUE_RESET)", () => {
+    it.fails("resets to the initial values captured on the first render (#140)", () => {
         const { result, rerender } = renderHook(({ initial }) => useForm(initial), {
             initialProps: { initial: { name: "Ann" } },
         });
@@ -116,7 +116,7 @@ describe("useForm", () => {
     });
 
     it("throws when removing a file from a field that has none", () => {
-        // Current behavior, intent unclear: #ISSUE_REMOVE
+        // Current behavior, intent unclear: #142
         vi.spyOn(console, "error").mockImplementation(() => {});
         const { result } = renderHook(() => useForm());
 
