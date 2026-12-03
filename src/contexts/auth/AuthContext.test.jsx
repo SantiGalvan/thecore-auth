@@ -465,6 +465,17 @@ describe("AuthProvider - session token expiry", () => {
         expectOnlySessionTimersOf(setTimeoutSpy, 300_000);
     });
 
+    it("re-arms the expiring-session timer only with the renewed session token's lifetime (#104)", async () => {
+        storeSessionToken(sessionTokenExpiringIn(300));
+        fakeAxios({ get: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(600) } }) });
+        const { result } = renderAuth();
+        const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+
+        await act(() => result.current.fetchHeartbeat());
+
+        expectOnlySessionTimersOf(setTimeoutSpy, 600_000);
+    });
+
     it("ignores the renewal lead time in an expiring session", async () => {
         givenConfig({ timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
