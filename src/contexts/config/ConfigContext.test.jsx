@@ -242,11 +242,13 @@ describe("ConfigProvider IndexedDB helpers", () => {
     });
 
     it("does not block a later store while a connection it returned is still open (#91)", async () => {
-        await helpers.openIndexedDB(dbName, "orders");
+        const first = await helpers.openIndexedDB(dbName, "orders");
 
         const db = await helpers.openIndexedDB(dbName, "customers");
 
         expect([...db.objectStoreNames].sort()).toEqual(["customers", "orders"]);
+        first.close();
+        db.close();
     });
 
     it("rejects when the database cannot be opened", async () => {
@@ -371,6 +373,21 @@ describe("ConfigProvider IndexedDB helpers", () => {
         await helpers.setDataIndexedDB(dbName, "customers", { id: 2 });
 
         await expect(helpers.getDataIndexedDB(dbName, "customers", 2)).resolves.toEqual({ id: 2 });
+    });
+
+    it("rejects adding a store while another connection blocks the upgrade (#91)", async () => {
+        const blocker = await new Promise((resolve, reject) => {
+            const request = indexedDB.open(dbName, 1);
+            request.onupgradeneeded = (e) => e.target.result.createObjectStore("orders", { keyPath: "id" });
+            request.onsuccess = (e) => resolve(e.target.result);
+            request.onerror = (e) => reject(e.target.error);
+        });
+
+        await expect(helpers.setDataIndexedDB(dbName, "customers", { id: 2 }))
+            .rejects.toMatchObject({ name: "BlockedError" });
+
+        blocker.close();
+        await expect(helpers.getDataIndexedDB(dbName, "customers", 2)).resolves.toBeUndefined();
     });
 
     it("leaves no connection open after reading and writing (#91)", async () => {

@@ -82,18 +82,32 @@ Esempio di config.json:
         return new Promise((resolve, reject) => {
 
             const request = indexedDB.open(dbName, version);
+            let blocked = false;
 
             request.onupgradeneeded = e => {
                 const db = e.target.result;
-                // Always true: an upgrade runs only on creation or when the store was missing at the previous version (#91).
+                // Always true: an upgrade runs only on creation or when the store was missing at the previous version (#92).
                 /* v8 ignore else -- @preserve */
                 if (!db.objectStoreNames.contains(storeName)) {
                     db.createObjectStore(storeName, { keyPath: "id" });
                 }
             }
 
+            // Another connection (another tab, useIndexedDB, a host app) did not close on versionchange:
+            // reject instead of waiting for it forever.
+            request.onblocked = () => {
+                blocked = true;
+                reject(new DOMException(`Cannot add the store "${storeName}" to "${dbName}": another connection to it is still open`, "BlockedError"));
+            }
+
             request.onsuccess = e => {
                 const db = e.target.result;
+
+                // The upgrade went through after the call was rejected as blocked: nobody holds this connection.
+                if (blocked) {
+                    db.close();
+                    return;
+                }
 
                 // Close this connection when another call upgrades the database, so it does not block that upgrade.
                 db.onversionchange = () => db.close();
