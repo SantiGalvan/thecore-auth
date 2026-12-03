@@ -3,8 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DefaultAutoLoginFallback from "./DefaultAutoLoginFallback";
 
-// What the autologin fallback shows is pinned as-is: whether it is the intended product behavior
-// is an open question, #64.
+// Current behavior, intent unclear: #64 (what the autologin fallback shows, and its retry action).
 
 const networkError = { request: {} };
 const httpError = (status) => ({ request: {}, response: { status } });

@@ -1,9 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useEffect } from "react";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LoginForm from "./LoginForm";
-import { LoginFormProvider, useLoginForm } from "../../contexts/login/LoginFormContext";
+import { CREDENTIALS, renderInLoginForm, typeCredentials } from "../../test/loginPage.jsx";
 
 // Collaborators of the real LoginFormProvider, mocked through their hooks (seam S3).
 const fakes = vi.hoisted(() => ({
@@ -19,29 +18,7 @@ vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
     useConfig: () => fakes.config,
 }));
 
-const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
-
-// A host app customizing the login form through useLoginForm, as the docs show.
-const HostCustomization = ({ customize }) => {
-    const loginForm = useLoginForm();
-    useEffect(() => {
-        customize(loginForm);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    return null;
-};
-
-const renderLoginForm = ({ customize } = {}) => render(
-    <LoginFormProvider>
-        {customize && <HostCustomization customize={customize} />}
-        <LoginForm />
-    </LoginFormProvider>
-);
-
-const typeCredentials = async (user) => {
-    await user.type(screen.getByLabelText("Email"), CREDENTIALS.email);
-    await user.type(screen.getByLabelText("Password"), CREDENTIALS.password);
-};
+const renderLoginForm = (options) => renderInLoginForm(<LoginForm />, options);
 
 describe("LoginForm", () => {
     beforeEach(() => {
@@ -90,11 +67,13 @@ describe("LoginForm", () => {
 
         await user.click(screen.getByRole("button", { name: "Accedi" }));
 
+        expect(fakes.login).toHaveBeenCalledOnce();
         expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
         expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
     });
 
     it("empties the fields after a login when clearLoginFormOnError is on", async () => {
+        // Current behavior, intent unclear: #109 (both fields, on every login).
         fakes.config = { clearLoginFormOnError: true };
         const user = userEvent.setup();
         renderLoginForm();
@@ -102,6 +81,7 @@ describe("LoginForm", () => {
 
         await user.click(screen.getByRole("button", { name: "Accedi" }));
 
+        expect(fakes.login).toHaveBeenCalledOnce();
         expect(screen.getByLabelText("Email")).toHaveValue("");
         expect(screen.getByLabelText("Password")).toHaveValue("");
     });

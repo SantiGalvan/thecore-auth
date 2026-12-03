@@ -1,9 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useEffect } from "react";
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { screen } from "@testing-library/react";
 import Login from "./Login";
-import { LoginFormProvider, useLoginForm } from "../../contexts/login/LoginFormContext";
+import { LANDING_PAGE_HEADING, USER, renderLoginPage, storeSession } from "../../test/loginPage.jsx";
 
 // Collaborator contexts mocked through their hooks (seam S3); LoginFormProvider is the real one.
 const fakes = vi.hoisted(() => ({
@@ -23,39 +21,9 @@ vi.mock("../../contexts/loading/LoadingContext.jsx", () => ({
     useLoading: () => ({ loadingProps: {}, loadingComponent: null }),
 }));
 
-const USER = { id: 7, email: "ada@example.it" };
-const LANDING_PAGE_HEADING = "Landing page";
-
 const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
 
-// A host app customizing the login page through useLoginForm.
-const HostCustomization = ({ customize }) => {
-    const loginForm = useLoginForm();
-    useEffect(() => {
-        customize(loginForm);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    return null;
-};
-
-const renderLogin = ({ props = {}, customize } = {}) => render(
-    <MemoryRouter initialEntries={["/"]}>
-        <LoginFormProvider>
-            {customize && <HostCustomization customize={customize} />}
-            <Routes>
-                <Route path="/" element={<Login {...props} />} />
-                <Route path="/dashboard/:id" element={<h1>{LANDING_PAGE_HEADING}</h1>} />
-            </Routes>
-        </LoginFormProvider>
-    </MemoryRouter>
-);
-
-const storeSession = ({ token = "session-token", user = USER } = {}) => { // A fake session token. secret-check: allow
-    localStorage.setItem("accessToken", JSON.stringify(token));
-    localStorage.setItem("user", JSON.stringify(user));
-};
-
-const versionBadge = () => document.querySelector("#login-page > .absolute");
+const renderLogin = ({ props = {}, customize } = {}) => renderLoginPage(<Login {...props} />, { customize });
 
 describe("Login", () => {
     beforeEach(() => {
@@ -77,7 +45,7 @@ describe("Login", () => {
     it("shows the host app's logo beside the form", () => {
         renderLogin({ props: { Logo } });
 
-        expect(screen.getByRole("img", { name: "Company logo" })).toHaveClass("login-logo");
+        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
     });
 
     it("does not show a logo set with setLogoImg", async () => {
@@ -132,12 +100,15 @@ describe("Login", () => {
         });
 
         it("is not shown without a version", () => {
-            renderLogin();
+            const { container } = renderLogin();
 
-            expect(versionBadge()).toBeNull();
+            // The page shows the login form and nothing else.
+            expect(container).toHaveTextContent(/^AccediEmailPasswordAccedi$/);
         });
     });
 
+    // jsdom loads no CSS: the classes are the only trace of the host app's styles. The page's own
+    // classes are asserted only to tell "adds to" from "replaces".
     describe("styles", () => {
         it("adds the host app's classes to the card and the logo", async () => {
             renderLogin({

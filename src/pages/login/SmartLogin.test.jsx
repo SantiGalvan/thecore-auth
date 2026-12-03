@@ -1,10 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { useEffect } from "react";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import SmartLogin from "./SmartLogin";
-import { LoginFormProvider, useLoginForm } from "../../contexts/login/LoginFormContext";
+import { CREDENTIALS, LANDING_PAGE_HEADING, renderLoginPage, storeSession, typeCredentials } from "../../test/loginPage.jsx";
 
 // Collaborator contexts mocked through their hooks (seam S3); LoginFormProvider is the real one.
 const fakes = vi.hoisted(() => ({
@@ -20,44 +19,15 @@ vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
     useConfig: () => fakes.config,
 }));
 
-const USER = { id: 7, email: "ada@example.it" };
-const CREDENTIALS = { email: USER.email, password: "correct-horse" }; // Fake test credentials. secret-check: allow
-const LANDING_PAGE_HEADING = "Landing page";
-
 const Logo = (props) => <svg {...props} />;
 
-// A host app customizing the login page through useLoginForm.
-const HostCustomization = ({ customize }) => {
-    const loginForm = useLoginForm();
-    useEffect(() => {
-        customize(loginForm);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-    return null;
-};
-
-const renderSmartLogin = ({ props = {}, customize } = {}) => render(
-    <MemoryRouter initialEntries={["/"]}>
-        <LoginFormProvider>
-            {customize && <HostCustomization customize={customize} />}
-            <Routes>
-                <Route path="/" element={<SmartLogin {...props} />} />
-                <Route path="/dashboard/:id" element={<h1>{LANDING_PAGE_HEADING}</h1>} />
-            </Routes>
-        </LoginFormProvider>
-    </MemoryRouter>
-);
+const renderSmartLogin = ({ props = {}, customize } = {}) => renderLoginPage(<SmartLogin {...props} />, { customize });
 
 // A login the test settles when it wants: the page waits for it.
 const pendingLogin = () => {
     let settle;
     fakes.login.mockImplementation(() => new Promise((resolve) => { settle = resolve; }));
     return () => act(async () => settle());
-};
-
-const typeCredentials = async (user) => {
-    await user.type(screen.getByLabelText("Email"), CREDENTIALS.email);
-    await user.type(screen.getByLabelText("Password"), CREDENTIALS.password);
 };
 
 const page = () => screen.getByRole("main", { name: "Pagina di accesso" });
@@ -116,15 +86,14 @@ describe("SmartLogin", () => {
     });
 
     it("sends a user with a stored session to their landing page", async () => {
-        localStorage.setItem("accessToken", JSON.stringify("session-token"));
-        localStorage.setItem("user", JSON.stringify(USER));
+        storeSession();
         renderSmartLogin();
 
         expect(await screen.findByRole("heading", { name: LANDING_PAGE_HEADING })).toBeVisible();
     });
 
     it("keeps a user without a stored session on the login page", () => {
-        localStorage.setItem("user", JSON.stringify(USER));
+        storeSession({ token: null });
         renderSmartLogin();
 
         expect(page()).toBeVisible();
@@ -172,10 +141,26 @@ describe("SmartLogin", () => {
             const form = screen.getByRole("form", { name: "Form di accesso" });
 
             await user.click(screen.getByRole("button", { name: "Accedi" }));
-            // A second submit while the first login runs (the button is disabled by now).
+            // Exception to "drive every interaction with user-event": the button and the fields are
+            // disabled by now, so no user can submit again; a host app's script still can.
             await act(async () => form.requestSubmit());
 
             expect(fakes.login).toHaveBeenCalledOnce();
+        });
+
+        it("lets the user retry after a failed login", async () => {
+            // The real login handles a failure itself: it resolves without leaving the page.
+            const user = userEvent.setup();
+            renderSmartLogin();
+            await typeCredentials(user, { email: CREDENTIALS.email, password: "wrong-password" }); // secret-check: allow
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+            await user.clear(screen.getByLabelText("Password"));
+            await user.type(screen.getByLabelText("Password"), CREDENTIALS.password);
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+            expect(fakes.login).toHaveBeenCalledTimes(2);
+            expect(fakes.login).toHaveBeenLastCalledWith(null, CREDENTIALS);
         });
 
         it("keeps the credentials typed after a login when clearLoginFormOnError is off", async () => {
@@ -185,11 +170,13 @@ describe("SmartLogin", () => {
 
             await user.click(screen.getByRole("button", { name: "Accedi" }));
 
+            expect(fakes.login).toHaveBeenCalledOnce();
             expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
             expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
         });
 
         it("empties only the password once a login ends when clearLoginFormOnError is on", async () => {
+            // Current behavior, intent unclear: #109 (Login empties both fields).
             fakes.config.clearLoginFormOnError = true;
             const settleLogin = pendingLogin();
             const user = userEvent.setup();
@@ -263,19 +250,19 @@ describe("SmartLogin", () => {
         });
     });
 
+    // jsdom loads no CSS: the classes and data attributes are the only trace of the layout props.
     describe("card", () => {
         it.each([
-            [undefined, []],
-            ["solid", []],
-            ["glass", ["lp-card-glass"]],
-            ["minimal", ["lp-card-minimal"]],
-        ])("has the %s variant", (cardVariant, classes) => {
+            [undefined, ["lp-card-glass", "lp-card-minimal"]],
+            ["solid", ["lp-card-glass", "lp-card-minimal"]],
+            ["glass", ["lp-card-minimal"]],
+            ["minimal", ["lp-card-glass"]],
+        ])("has the %s variant", (cardVariant, otherVariants) => {
             renderSmartLogin({ props: { cardVariant } });
 
-            for (const variant of ["lp-card-glass", "lp-card-minimal"]) {
-                if (classes.includes(variant)) expect(card()).toHaveClass(variant);
-                else expect(card()).not.toHaveClass(variant);
-            }
+            expect(card()).toHaveClass("bg-form");
+            if (cardVariant === "glass" || cardVariant === "minimal") expect(card()).toHaveClass(`lp-card-${cardVariant}`);
+            for (const other of otherVariants) expect(card()).not.toHaveClass(other);
         });
 
         it.each([

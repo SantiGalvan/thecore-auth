@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { LoginFormProvider, useLoginForm } from "./LoginFormContext";
+import { CREDENTIALS } from "../../test/loginPage.jsx";
 
 // Collaborators mocked through their hooks (seam S3).
 const fakes = vi.hoisted(() => ({
@@ -16,11 +17,10 @@ vi.mock("../config/ConfigContext.jsx", () => ({
     useConfig: () => fakes.config,
 }));
 
-const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
 
-const renderLoginForm = () => renderHook(() => useLoginForm(), { wrapper: LoginFormProvider });
+const renderUseLoginForm = () => renderHook(() => useLoginForm(), { wrapper: LoginFormProvider });
 
-const typeCredentials = (result) => act(() => {
+const fillCredentials = (result) => act(() => {
     result.current.changeData("email", CREDENTIALS.email);
     result.current.changeData("password", CREDENTIALS.password);
 });
@@ -38,7 +38,7 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("starts with the default login form copy and empty fields", () => {
-        const { result } = renderLoginForm();
+        const { result } = renderUseLoginForm();
 
         expect(result.current).toMatchObject({
             title: "Accedi",
@@ -58,7 +58,7 @@ describe("LoginFormProvider / useLoginForm", () => {
 
     it("lets the host app customize the login form", () => {
         const Logo = () => null;
-        const { result } = renderLoginForm();
+        const { result } = renderUseLoginForm();
 
         act(() => {
             result.current.setTitle("Sign in");
@@ -105,15 +105,15 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("keeps the values the user types in the fields", () => {
-        const { result } = renderLoginForm();
+        const { result } = renderUseLoginForm();
 
-        typeCredentials(result);
+        fillCredentials(result);
 
         expect(result.current.formData).toEqual(CREDENTIALS);
     });
 
     it("lets the host app replace the field values", () => {
-        const { result } = renderLoginForm();
+        const { result } = renderUseLoginForm();
 
         act(() => result.current.setFormData(CREDENTIALS));
 
@@ -121,8 +121,8 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("logs in with the submitted form and the values typed", () => {
-        const { result } = renderLoginForm();
-        typeCredentials(result);
+        const { result } = renderUseLoginForm();
+        fillCredentials(result);
         const event = submitEvent();
 
         act(() => result.current.handleLogin(event));
@@ -131,8 +131,8 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("keeps the fields after a login when clearLoginFormOnError is off", () => {
-        const { result } = renderLoginForm();
-        typeCredentials(result);
+        const { result } = renderUseLoginForm();
+        fillCredentials(result);
 
         act(() => result.current.handleLogin(submitEvent()));
 
@@ -140,11 +140,12 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("clears the fields on every login, before its outcome is known, when clearLoginFormOnError is on", () => {
+        // Current behavior, intent unclear: #109 (the README says the fields clear on error).
         fakes.config = { clearLoginFormOnError: true };
         // A login that never settles: the fields are cleared anyway.
         fakes.login.mockReturnValue(new Promise(() => {}));
-        const { result } = renderLoginForm();
-        typeCredentials(result);
+        const { result } = renderUseLoginForm();
+        fillCredentials(result);
 
         act(() => result.current.handleLogin(submitEvent()));
 
