@@ -74,6 +74,22 @@ Tutte le chiavi di `config.json` sono disponibili direttamente. In aggiunta, `Co
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Restituisce un ID numerico univoco non ancora presente nello store |
 | `setDataWithAutoId` | `(dbName, storeName, data) => Promise<void>` | Scrive un record assegnando un ID auto-generato se `data.id` è mancante |
 
+### Store IndexedDB
+
+Ogni helper che accetta uno `storeName` crea quello store (key path `id`) al primo utilizzo, anche
+quando il database esiste già con altri store. IndexedDB aggiunge uno store solo tramite un upgrade
+di versione, quindi gli helper aprono il database alla sua versione corrente e, quando lo store
+manca, incrementano la versione di uno.
+
+- `getDataIndexedDB` e `setDataIndexedDB` chiudono la propria connessione al termine della
+  transazione.
+- La connessione restituita da `openIndexedDB` resta aperta finché non si chiama `db.close()`. Si
+  chiude da sola quando una chiamata successiva aggiunge uno store allo stesso database, quindi non
+  va conservata tra chiamate di questo tipo.
+- Se un'altra connessione al database non si chiude su `versionchange` (per esempio una aperta da
+  `useIndexedDB` sullo stesso database, o da un'altra scheda), l'aggiunta di uno store viene
+  rifiutata con una `DOMException` di nome `BlockedError` invece di restare in attesa.
+
 ---
 
 ## Utilizzo
