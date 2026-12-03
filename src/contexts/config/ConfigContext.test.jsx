@@ -12,11 +12,13 @@ const DEV_CONFIG = { isDevelopment: true };
 const NOW = 1_700_000_000_000;
 
 // Renders useConfig inside a real ConfigProvider and waits until config.json is loaded.
-const renderLoadedConfig = async () => {
-    const { result } = renderHook(() => useConfig(), { wrapper: ConfigProvider });
-    await waitFor(() => expect(result.current).not.toBeNull());
-    return result;
+const renderLoadedConfigHook = async () => {
+    const hook = renderHook(() => useConfig(), { wrapper: ConfigProvider });
+    await waitFor(() => expect(hook.result.current).not.toBeNull());
+    return hook;
 };
+
+const renderLoadedConfig = async () => (await renderLoadedConfigHook()).result;
 
 const countConfigFetches = (fetchMock) =>
     fetchMock.mock.calls.filter(([url]) => url === "/config.json").length;
@@ -123,13 +125,44 @@ describe("ConfigProvider loading config.json", () => {
         expect(result.current.activity).toMatchObject({ visibilityState: "visible" });
     });
 
-    it.fails("keeps the user's activity current when the page is hidden (#90)", async () => {
+    it("keeps the user's activity current when the page is hidden (#90)", async () => {
         stubFetch({ config: DEV_CONFIG });
         const result = await renderLoadedConfig();
 
         act(() => { window.dispatchEvent(new Event("pagehide")); });
 
         expect(result.current.activity.isPageHidden).toBe(true);
+    });
+
+    it("keeps the user's activity current when the window loses focus (#90)", async () => {
+        stubFetch({ config: DEV_CONFIG });
+        const result = await renderLoadedConfig();
+
+        act(() => { window.dispatchEvent(new Event("focus")); });
+        expect(result.current.activity.hasFocus).toBe(true);
+
+        act(() => { window.dispatchEvent(new Event("blur")); });
+        expect(result.current.activity).toMatchObject({ hasFocus: false, isActive: false });
+    });
+
+    it("keeps the user's activity current when the page comes back from the back/forward cache (#90)", async () => {
+        stubFetch({ config: DEV_CONFIG });
+        const result = await renderLoadedConfig();
+
+        act(() => { window.dispatchEvent(new Event("pagehide")); });
+        act(() => { window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+
+        expect(result.current.activity).toMatchObject({ isFromBFCache: true, isPageHidden: false });
+    });
+
+    it("keeps the same config object when the host app re-renders without an activity change", async () => {
+        stubFetch({ config: DEV_CONFIG });
+        const { result, rerender } = await renderLoadedConfigHook();
+        const loaded = result.current;
+
+        rerender();
+
+        expect(result.current).toBe(loaded);
     });
 });
 

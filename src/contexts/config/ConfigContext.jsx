@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { version as packageVersion } from '../../../package.json';
 import ErrorPage from "../../pages/error/ErrorPage";
 import { useUserActivity } from "../../hooks/visibility/useUserActivity";
@@ -198,8 +198,7 @@ Esempio di config.json:
                 setDataIndexedDB,
                 generateUniqueId,
                 setDataWithAutoId,
-                setCurrentDate,
-                activity
+                setCurrentDate
             }
 
             if (data.hasSessionKey) {
@@ -221,13 +220,16 @@ Esempio di config.json:
         fetchConfig();
     }, []);
 
+    // activity is merged at render time, not stored in config: it changes after config.json is loaded (#90).
+    const value = useMemo(() => ({ ...config, activity }), [config, activity]);
+
     // Check per il controllo dell'effettivo arrivo dei dati dal config.json
     if (Object.keys(config).length === 0) {
         return (<ErrorPage errorShow={errorShow} errorMessage={errorMessage} />)
     }
 
     return (
-        <ConfigContext.Provider value={config}>
+        <ConfigContext.Provider value={value}>
             {children}
         </ConfigContext.Provider>
     )
