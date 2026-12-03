@@ -38,6 +38,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-device-environment-hooks](docs/en/changelog/2026-12-03-0.0.218-test-device-environment-hooks.md) — Device and environment hook tests: device, orientation, viewport height, safe area, user activity
 - [test-calendar-date-dashboard](docs/en/changelog/2026-12-03-0.0.218-test-calendar-date-dashboard.md) — Calendar, date utilities and dashboard tests
 - [test-spot-rfid-components](docs/en/changelog/2026-12-03-0.0.218-test-spot-rfid-components.md) — SPOT RFID component tests
+- [test-entry-points-coverage-gate](docs/en/changelog/2026-12-03-0.0.218-test-entry-points-coverage-gate.md) — Entry points and 100% coverage gate
 
 ## 0.0.217
 
