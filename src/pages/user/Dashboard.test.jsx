@@ -1,0 +1,174 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { sileo, Toaster } from "sileo";
+import Dashboard from "./Dashboard";
+import { USER, storeSession } from "../../test/loginPage.jsx";
+import { stubResizeObserver } from "../../test/hostPage.js";
+
+// Collaborator contexts mocked through their hooks (seam S3). The axios instance comes from
+// useAuth's createAxiosInstances, so the fake instance is handed out there. The session is the
+// real useAuthStorage reading localStorage; the toasts are the real Sileo toaster.
+const fakes = vi.hoisted(() => ({ auth: {}, alert: {}, loading: {} }));
+
+vi.mock("../../contexts/auth/AuthContext.jsx", () => ({ useAuth: () => fakes.auth }));
+vi.mock("../../contexts/config/ConfigContext.jsx", () => ({ useConfig: () => ({ usersEndpoint: "/api/v2/users" }) }));
+vi.mock("../../contexts/loading/LoadingContext.jsx", () => ({ useLoading: () => fakes.loading }));
+vi.mock("../../contexts/alert/AlertContext.jsx", () => ({ useAlert: () => fakes.alert }));
+
+const USERS = [{ id: 1, email: "ada@example.it" }, { id: 2, email: "grace@example.it" }];
+
+const toastOf = (title) => screen.getByText(title).closest("[data-sileo-toast]");
+
+const renderDashboard = () => render(<><Toaster /><Dashboard /></>);
+
+describe("Dashboard", () => {
+    let user;
+    let backend;
+
+    beforeEach(() => {
+        localStorage.clear();
+        storeSession();
+        stubResizeObserver();
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(console, "log").mockImplementation(() => {});
+
+        // The users request stays pending until the test settles it.
+        backend = {};
+        const axiosInstance = {
+            get: vi.fn(() => new Promise((resolve, reject) => Object.assign(backend, { resolve, reject }))),
+        };
+        fakes.auth = { logout: vi.fn(), createAxiosInstances: vi.fn(async () => axiosInstance) };
+        fakes.alert = { activeAlert: vi.fn() };
+        fakes.loading = { setIsLoading: vi.fn() };
+        user = userEvent.setup();
+    });
+
+    afterEach(() => {
+        act(() => sileo.clear());
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("shows the user's email and the calendar example", () => {
+        renderDashboard();
+
+        expect(screen.getByRole("heading", { level: 1, name: `Email: ${USER.email}` })).toBeVisible();
+        expect(screen.getByRole("heading", { name: /Festività/ })).toBeVisible();
+    });
+
+    it("logs the user out with an info alert", async () => {
+        renderDashboard();
+
+        await user.click(screen.getByRole("button", { name: "Logout" }));
+
+        expect(fakes.auth.logout).toHaveBeenCalledOnce();
+        expect(fakes.alert.activeAlert).toHaveBeenCalledWith("info", "Hai effettuato il logout");
+    });
+
+    describe("user list", () => {
+        it("shows loading feedback, then the users the backend returns", async () => {
+            renderDashboard();
+            const button = screen.getByRole("button", { name: "Lista degli utenti" });
+
+            await user.click(button);
+
+            expect(await screen.findByText("Caricamento utenti...")).toBeInTheDocument();
+            expect(toastOf("Caricamento utenti...")).toHaveAttribute("data-state", "loading");
+            expect(button).toBeDisabled();
+            expect(fakes.auth.createAxiosInstances).toHaveBeenCalledOnce();
+
+            await act(async () => backend.resolve({ data: USERS }));
+
+            expect(await screen.findByText("Utenti caricati!")).toBeInTheDocument();
+            expect(toastOf("Utenti caricati!")).toHaveAttribute("data-state", "success");
+            const users = screen.getByText("1 - ada@example.it").closest("ul");
+            expect(within(users).getAllByRole("listitem").map((item) => item.textContent))
+                .toEqual(["1 - ada@example.it", "2 - grace@example.it"]);
+            expect(button).toBeEnabled();
+        });
+
+        it("asks the backend at the configured users endpoint", async () => {
+            renderDashboard();
+
+            await user.click(screen.getByRole("button", { name: "Lista degli utenti" }));
+
+            const axiosInstance = await fakes.auth.createAxiosInstances.mock.results[0].value;
+            expect(axiosInstance.get).toHaveBeenCalledWith("/api/v2/users");
+        });
+
+        it("shows an error toast and no list when the request fails", async () => {
+            renderDashboard();
+            const button = screen.getByRole("button", { name: "Lista degli utenti" });
+            await user.click(button);
+            await screen.findByText("Caricamento utenti...");
+
+            await act(async () => backend.reject(new Error("Network Error")));
+
+            expect(await screen.findByText("Errore!")).toBeInTheDocument();
+            expect(toastOf("Errore!")).toHaveAttribute("data-state", "error");
+            expect(screen.queryByText("1 - ada@example.it")).not.toBeInTheDocument();
+            expect(fakes.loading.setIsLoading).toHaveBeenCalledWith(false);
+            expect(button).toBeEnabled();
+        });
+
+        it("logs the user out with a session expired alert when there is no session token", async () => {
+            localStorage.removeItem("accessToken");
+            renderDashboard();
+
+            await user.click(screen.getByRole("button", { name: "Lista degli utenti" }));
+
+            expect(fakes.auth.logout).toHaveBeenCalledOnce();
+            expect(fakes.alert.activeAlert).toHaveBeenCalledWith("danger", "Sessione Scaduta");
+            expect(fakes.auth.createAxiosInstances).not.toHaveBeenCalled();
+            expect(screen.getByRole("button", { name: "Lista degli utenti" })).toBeEnabled();
+        });
+    });
+
+    describe("feedback buttons", () => {
+        it.each([
+            ["Success", "success", "Questo è un toast di successo!"],
+            ["Error", "danger", "Questo è un toast di errore!"],
+            ["Info", "info", "Questo è un toast informativo!"],
+            ["Warning", "warning", "Questo è un toast di avviso!"],
+        ])("%s shows a %s alert on desktop", async (button, type, message) => {
+            renderDashboard();
+
+            await user.click(screen.getByRole("button", { name: button }));
+
+            expect(fakes.alert.activeAlert).toHaveBeenCalledWith(type, message, true);
+        });
+
+        it.each([
+            ["Success", "Successo", "Questo è un toast di successo!", "success"],
+            ["Error", "Errore", "Questo è un toast di errore!", "error"],
+            ["Info", "Info", "Questo è un toast informativo!", "info"],
+            ["Warning", "Attenzione", "Questo è un toast di avviso!", "warning"],
+        ])("%s shows a toast once switched to mobile", async (button, title, description, state) => {
+            renderDashboard();
+            const modeSwitch = screen.getByRole("button", { pressed: false });
+
+            await user.click(modeSwitch);
+            await user.click(screen.getByRole("button", { name: button }));
+
+            expect(modeSwitch).toHaveAttribute("aria-pressed", "true");
+            expect(fakes.alert.activeAlert).toHaveBeenCalledWith("info", "Alert impostato su Mobile ");
+            expect(await screen.findByText(description)).toBeInTheDocument();
+            expect(toastOf(description)).toHaveAttribute("data-state", state);
+            expect(within(toastOf(description)).getByText(title)).toBeInTheDocument();
+            expect(fakes.alert.activeAlert).not.toHaveBeenCalledWith(expect.anything(), description, true);
+        });
+
+        it("goes back to alerts when switched back to desktop", async () => {
+            renderDashboard();
+            const modeSwitch = screen.getByRole("button", { pressed: false });
+
+            await user.click(modeSwitch);
+            await user.click(modeSwitch);
+            await user.click(screen.getByRole("button", { name: "Info" }));
+
+            expect(fakes.alert.activeAlert).toHaveBeenCalledWith("info", "Alert impostato su Desktop ");
+            expect(fakes.alert.activeAlert).toHaveBeenLastCalledWith("info", "Questo è un toast informativo!", true);
+        });
+    });
+});
