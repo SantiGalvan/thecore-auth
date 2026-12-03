@@ -105,13 +105,16 @@ created when a fix starts.
 ## `src/` stays unchanged
 
 Tests and `src/test/` helpers are the only new files in `src/`; the only allowed edit to existing
-`src/` code is a coverage exclusion: `/* v8 ignore next */` above a single
-statement, or `/* v8 ignore start */` … `/* v8 ignore stop */` around a block, preceded by a comment
-explaining why the code cannot run under jsdom:
+`src/` code is a coverage exclusion: `/* v8 ignore next -- @preserve */` above a single
+statement, or `/* v8 ignore start -- @preserve */` … `/* v8 ignore stop -- @preserve */` around a
+block, preceded by a comment explaining why the code cannot run under jsdom, or cannot run at all
+(link the `found-by-tests` issue). Keep `-- @preserve`: the JSX transform strips every other comment
+before coverage reads it. In JSX, write the hints as `{/* … */}` children and use `start`/`stop`:
+`next` does not reach an attribute or an expression container.
 
 ```js
 // Service worker registration: jsdom has no navigator.serviceWorker.
-/* v8 ignore next */
+/* v8 ignore next -- @preserve */
 navigator.serviceWorker.register("/sw.js");
 ```
 
@@ -121,6 +124,6 @@ stays untested until the suite is done.
 ## Coverage
 
 `npm run test:coverage` runs the suite with coverage, prints the summary, and writes the HTML
-report to `coverage/` (git-ignored). Thresholds in `vite.config.js` use `autoUpdate`: every run
-raises them to the measured value, so commit the threshold diff with the tests that earned it.
-A run below the thresholds fails, locally and in CI.
+report to `coverage/` (git-ignored). Thresholds in `vite.config.js` are pinned at 100% for lines,
+functions, branches and statements: every change ships with the tests that cover it. A run below
+100% fails, locally and in CI.
