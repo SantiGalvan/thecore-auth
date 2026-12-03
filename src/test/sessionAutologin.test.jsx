@@ -219,8 +219,7 @@ describe("sessions and autologin with the real provider tree", () => {
 
             await expectLandingPage();
             expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
-            // Not toHaveLength(1): autologin sends two requests when the provider mounts, #96.
-            expect(heartbeatCalls().length).toBeGreaterThan(0);
+            expect(heartbeatCalls()).toHaveLength(1);
             for (const [config] of heartbeatCalls()) {
                 expect(config.headers.Authorization).toBe(`Bearer ${BACKEND_TOKEN}`);
             }
