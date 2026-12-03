@@ -123,13 +123,35 @@ describe("ConfigProvider loading config.json", () => {
         expect(result.current.activity).toMatchObject({ visibilityState: "visible" });
     });
 
-    it.fails("keeps the user's activity current when the page is hidden (#90)", async () => {
+    it("keeps the user's activity current when the page is hidden (#90)", async () => {
         stubFetch({ config: DEV_CONFIG });
         const result = await renderLoadedConfig();
 
         act(() => { window.dispatchEvent(new Event("pagehide")); });
 
         expect(result.current.activity.isPageHidden).toBe(true);
+    });
+
+    it("keeps the user's activity current when the window loses focus (#90)", async () => {
+        stubFetch({ config: DEV_CONFIG });
+        const result = await renderLoadedConfig();
+
+        act(() => { window.dispatchEvent(new Event("focus")); });
+        expect(result.current.activity.hasFocus).toBe(true);
+
+        act(() => { window.dispatchEvent(new Event("blur")); });
+        expect(result.current.activity).toMatchObject({ hasFocus: false, isActive: false });
+    });
+
+    it("keeps the same config object when the host app re-renders without an activity change", async () => {
+        stubFetch({ config: DEV_CONFIG });
+        const { result, rerender } = renderHook(() => useConfig(), { wrapper: ConfigProvider });
+        await waitFor(() => expect(result.current).not.toBeNull());
+        const loaded = result.current;
+
+        rerender();
+
+        expect(result.current).toBe(loaded);
     });
 });
 
