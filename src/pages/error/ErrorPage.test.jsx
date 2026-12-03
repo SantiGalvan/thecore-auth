@@ -8,7 +8,7 @@ const MESSAGE = "config.json not found.\n\nExample:\n{\n    \"baseUri\": \"https
 describe("ErrorPage", () => {
     beforeAll(ensureTailwindHidden);
 
-    it("shows the error heading and the message, line breaks included", () => {
+    it("shows the error heading and the whole message, as written", () => {
         render(<ErrorPage errorShow errorMessage={MESSAGE} />);
 
         expect(screen.getByRole("heading", { name: "Errore" })).toBeVisible();

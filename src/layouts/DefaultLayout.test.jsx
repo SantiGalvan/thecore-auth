@@ -29,6 +29,7 @@ const Page = ({ name }) => {
             <h1>{name}</h1>
             <button onClick={() => setIsLoading(true)}>Start loading</button>
             <button onClick={() => activeAlert("info", "Saved")}>Save</button>
+            <button onClick={() => { activeAlert("info", "Saving"); setIsLoading(true); }}>Save in background</button>
             <button onClick={() => openModal({ title: "Delete item", component: <p>Really delete?</p> })}>Open modal</button>
             <nav>
                 <Link to="/">Login</Link>
@@ -108,6 +109,20 @@ describe("DefaultLayout", () => {
         // DefaultLayout renders the alert more than once (#101): check each copy.
         const alerts = await screen.findAllByRole("alert");
         alerts.forEach((alert) => expect(alert).toHaveTextContent("Saved"));
+    });
+
+    it("keeps the alert visible while the loading overlay covers the page", async () => {
+        const user = userEvent.setup();
+        renderLayout();
+
+        await user.click(screen.getByRole("button", { name: "Save in background" }));
+
+        // Role queries skip what is hidden: of the alert's copies (#101), only the one outside the
+        // main landmark is left.
+        const [alert, ...others] = await screen.findAllByRole("alert");
+        expect(others).toHaveLength(0);
+        expect(alert).toHaveTextContent("Saving");
+        expect(alert).toBeVisible();
     });
 
     it("shows the modal a page opens, and closes it", async () => {

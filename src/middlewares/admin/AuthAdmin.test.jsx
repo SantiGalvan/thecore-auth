@@ -12,6 +12,7 @@ vi.mock("../../contexts/alert/AlertContext", () => ({
 }));
 
 const ADMIN_HEADING = "Admin area";
+const DENIED_MESSAGE = "Non puoi accedere a questa pagina";
 
 const storeUser = (user) => localStorage.setItem("user", JSON.stringify(user));
 
@@ -49,7 +50,7 @@ describe("AuthAdmin", () => {
 
         expect(screen.getByRole("heading", { name: "Login page" })).toBeVisible();
         expect(screen.queryByRole("heading", { name: ADMIN_HEADING })).not.toBeInTheDocument();
-        expect(fakes.activeAlert).toHaveBeenCalledWith("warning", "Non puoi accedere a questa pagina");
+        expect(fakes.activeAlert).toHaveBeenCalledWith("warning", DENIED_MESSAGE);
     });
 
     it("sends a user without admin rights back to the page in the navigation state", () => {
@@ -57,6 +58,6 @@ describe("AuthAdmin", () => {
         renderAdminRoute({ pathname: "/admin", state: { from: "/reports" } });
 
         expect(screen.getByRole("heading", { name: "Reports" })).toBeVisible();
-        expect(fakes.activeAlert).toHaveBeenCalledWith("warning", "Non puoi accedere a questa pagina");
+        expect(fakes.activeAlert).toHaveBeenCalledWith("warning", DENIED_MESSAGE);
     });
 });

@@ -71,6 +71,12 @@ const authenticate = () => {
     storeSession({ user: USER });
 };
 
+// A host app provider: a labeled region, so a test sees which pages it wraps.
+const regionProvider = (label) => {
+    const Provider = ({ children }) => <section aria-label={label}>{children}</section>;
+    return <Provider />;
+};
+
 const expectLoginPage = () => expect(screen.getByRole("button", { name: "Accedi" })).toBeVisible();
 
 describe("PackageRoutes", () => {
@@ -144,12 +150,10 @@ describe("PackageRoutes", () => {
         });
 
         it("are wrapped by the host app's private provider, then its custom provider", () => {
-            const PrivateProvider = ({ children }) => <section aria-label="Theme">{children}</section>;
-            const CustomProvider = ({ children }) => <section aria-label="Permissions">{children}</section>;
             authenticate();
             renderHostApp({
                 route: "/reports",
-                props: { privateProvider: <PrivateProvider />, customProvider: <CustomProvider /> },
+                props: { privateProvider: regionProvider("Theme"), customProvider: regionProvider("Permissions") },
             });
 
             const theme = screen.getByRole("region", { name: "Theme" });
@@ -161,17 +165,15 @@ describe("PackageRoutes", () => {
             ["private provider", "privateProvider"],
             ["custom provider", "customProvider"],
         ])("are wrapped by the host app's %s alone", (_case, prop) => {
-            const Provider = ({ children }) => <section aria-label="Host provider">{children}</section>;
             authenticate();
-            renderHostApp({ route: "/reports", props: { [prop]: <Provider /> } });
+            renderHostApp({ route: "/reports", props: { [prop]: regionProvider("Host provider") } });
 
             const provider = screen.getByRole("region", { name: "Host provider" });
             expect(within(provider).getByRole("heading", { name: "Reports" })).toBeVisible();
         });
 
         it("keep the host app's providers off the public routes", () => {
-            const Provider = ({ children }) => <section aria-label="Host provider">{children}</section>;
-            renderHostApp({ props: { privateProvider: <Provider />, customProvider: <Provider /> } });
+            renderHostApp({ props: { privateProvider: regionProvider("Host provider"), customProvider: regionProvider("Host provider") } });
 
             expectLoginPage();
             expect(screen.queryByRole("region", { name: "Host provider" })).not.toBeInTheDocument();
@@ -200,6 +202,7 @@ describe("PackageRoutes", () => {
 
         it.each([
             ["the host app's icon", { pathImg: "/assets/warehouse.svg" }, "/assets/warehouse.svg"],
+            // Current behavior, intent unclear: #121 (the default path exists only in this repo).
             ["the package icon by default", {}, "./src/assets/MyWarehouse.svg"],
         ])("sets the favicon to %s", (_case, props, expected) => {
             const favicon = ensureFavicon();

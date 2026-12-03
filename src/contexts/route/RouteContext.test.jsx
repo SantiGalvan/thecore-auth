@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { RouteProvider, useRoutesInjection } from "./RouteContext";
 
@@ -6,6 +6,10 @@ const PUBLIC_ROUTES = [{ path: "/about", element: <h1>About</h1> }];
 const PRIVATE_ROUTES = [{ path: "/reports", element: <h1>Reports</h1> }];
 
 describe("RouteProvider", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it("gives the host app's public and private routes to useRoutesInjection", () => {
         const { result } = renderHook(() => useRoutesInjection(), {
             wrapper: ({ children }) => (
@@ -30,7 +34,5 @@ describe("RouteProvider", () => {
         expect(() => renderHook(() => useRoutesInjection())).toThrow(
             /Assicurati di avvolgere il tuo componente con <RouteProvider>[\s\S]*<RouteProvider publicRoutes=\{\[\]\} privateRoutes=\{\[\]\}>/
         );
-
-        vi.restoreAllMocks();
     });
 });
