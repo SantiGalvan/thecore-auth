@@ -364,14 +364,14 @@ describe("AuthProvider - session token check on page reload", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
     });
 
-    // A clear bug, recorded per ADR 0002 and left unfixed: the session ended, the token is not corrupt.
-    it.fails("tells a returning user whose stored session token has expired that the session expired (#105)", () => {
+    // The session ended, the token is not corrupt (#105).
+    it("tells a returning user whose stored session token has expired that the session expired (#105)", () => {
         storeSessionToken(makeJwt({ exp: NOW_SECONDS - 1 }));
 
         renderAuth();
 
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
-        expect(fakes.activeAlert).not.toHaveBeenCalledWith("danger", "Token non valido");
     });
 });
 
