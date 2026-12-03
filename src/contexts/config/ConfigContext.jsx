@@ -83,6 +83,8 @@ Esempio di config.json:
 
             request.onupgradeneeded = e => {
                 const db = e.target.result;
+                // Always true: the database opens at version 1, so this runs only on creation, before any store exists (#92).
+                /* v8 ignore next -- @preserve */
                 if (!db.objectStoreNames.contains(storeName)) {
                     db.createObjectStore(storeName, { keyPath: "id" });
                 }
@@ -101,6 +103,8 @@ Esempio di config.json:
         const db = await openIndexedDB(dbName, storeName);
 
         return new Promise((resolve, reject) => {
+            // Dead guard: openIndexedDB resolves a database or rejects, so db is never falsy (#92).
+            /* v8 ignore next -- @preserve */
             if (!db) {
                 reject("Errore: DB non disponibile");
                 return;
@@ -112,6 +116,8 @@ Esempio di config.json:
 
             request.onsuccess = () => resolve(request.result);
 
+            // An issued get/put request cannot be made to fail under fake-indexeddb without mocking its internals (#92).
+            /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
 
         });
@@ -123,6 +129,8 @@ Esempio di config.json:
         const db = await openIndexedDB(dbName, storeName);
 
         return new Promise((resolve, reject) => {
+            // Dead guard: openIndexedDB resolves a database or rejects, so db is never falsy (#92).
+            /* v8 ignore next -- @preserve */
             if (!db) {
                 reject("Errore: DB non disponibile");
                 return;
@@ -134,6 +142,8 @@ Esempio di config.json:
 
             request.onsuccess = () => resolve(request.result);
 
+            // An issued get/put request cannot be made to fail under fake-indexeddb without mocking its internals (#92).
+            /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
         })
     }
