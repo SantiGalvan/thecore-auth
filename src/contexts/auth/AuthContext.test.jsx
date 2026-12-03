@@ -433,10 +433,10 @@ describe("AuthProvider - session token expiry", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
 
-    // A clear bug, recorded per ADR 0002 and left unfixed: the expiring-session timer is first armed
-    // with the previous render's session length (none yet: an undefined delay, which fires as 0 ms),
-    // and only the next re-render cancels it. React and act arm their own timers too (seam S4), with
-    // native bound callbacks: those are left out, so a session timer of 0 ms still fails the check.
+    // Bug #104: the expiring-session timer was first armed with the previous render's session length
+    // (none yet: an undefined delay, which fires as 0 ms), cancelled only by the next re-render.
+    // React and act arm their own timers too (seam S4), with native bound callbacks: those are left
+    // out, so a session timer of 0 ms still fails the check.
     const isNativeCallback = (callback) => /\[native code\]/.test(String(callback));
     const expectOnlySessionTimersOf = (setTimeoutSpy, lifetime) => {
         const delays = setTimeoutSpy.mock.calls
@@ -446,7 +446,7 @@ describe("AuthProvider - session token expiry", () => {
         expect(new Set(delays)).toEqual(new Set([lifetime]));
     };
 
-    it.fails("arms the expiring-session timer only with the session token's lifetime after a login (#104)", async () => {
+    it("arms the expiring-session timer only with the session token's lifetime after a login (#104)", async () => {
         fakeAxios({ post: loginResponse(300) });
         const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
         const { result } = renderAuth();
@@ -456,7 +456,7 @@ describe("AuthProvider - session token expiry", () => {
         expectOnlySessionTimersOf(setTimeoutSpy, 300_000);
     });
 
-    it.fails("arms the expiring-session timer only with the stored session token's lifetime on page load (#104)", () => {
+    it("arms the expiring-session timer only with the stored session token's lifetime on page load (#104)", () => {
         storeSessionToken(sessionTokenExpiringIn(300));
         const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
 
