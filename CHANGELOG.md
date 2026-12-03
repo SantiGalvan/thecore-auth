@@ -43,6 +43,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-expired-session-token-alert](docs/en/changelog/2026-12-03-0.0.218-fix-expired-session-token-alert.md) — Show "Sessione scaduta" for an expired stored session token
 - [fix-axios-null-error-body](docs/en/changelog/2026-12-03-0.0.218-fix-axios-null-error-body.md) — Keep the generic Axios error handler working when the error body is null
 - [fix-config-activity-stale](docs/en/changelog/2026-12-03-0.0.218-fix-config-activity-stale.md) — Keep the user's activity in the config current
+- [fix-autologin-duplicate-request](docs/en/changelog/2026-12-03-0.0.218-fix-autologin-duplicate-request.md) — Send one autologin request when the provider mounts
 
 ## 0.0.217
 
