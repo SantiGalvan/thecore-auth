@@ -9,6 +9,10 @@ import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
 
 const AuthContext = createContext();
 
+// Alerts for a session that ended and for a corrupt or exp-less token (#105).
+const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
+const INVALID_TOKEN_MESSAGE = 'Token non valido';
+
 const AuthProvider = ({ children }) => {
 
     const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
@@ -127,7 +131,6 @@ const AuthProvider = ({ children }) => {
         const checkToken = tokenToCheck || token;
 
         if (!checkToken) return;
-        const message = 'Token non valido';
 
         try {
             const decoded = jwt_decode(checkToken);
@@ -135,7 +138,7 @@ const AuthProvider = ({ children }) => {
             if (!decoded.exp) {
                 if (tokenLog) console.warn('[Auth]: Token senza data di scadenza, eseguo logout.');
                 logout();
-                activeAlert('danger', message);
+                activeAlert('danger', INVALID_TOKEN_MESSAGE);
                 return;
             }
 
@@ -146,8 +149,7 @@ const AuthProvider = ({ children }) => {
             if (totalTime <= 0) {
                 if (tokenLog) console.warn('[Auth]: Token scaduto, eseguo logout.');
                 logout();
-                // The session ended: the token is not corrupt (#105).
-                activeAlert('danger', 'Sessione scaduta');
+                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
                 return;
             }
 
@@ -169,7 +171,7 @@ const AuthProvider = ({ children }) => {
         } catch (error) {
             if (tokenLog) console.error('[Auth]: Errore nella decodifica del token:', error);
             logout();
-            activeAlert('danger', message);
+            activeAlert('danger', INVALID_TOKEN_MESSAGE);
         }
     };
 
@@ -318,7 +320,7 @@ const AuthProvider = ({ children }) => {
                 logout();
 
                 // Alert
-                activeAlert('danger', 'Sessione scaduta');
+                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
 
             }, remainingLifetime);
         }
