@@ -162,7 +162,7 @@ describe("fetchAxiosConfig", () => {
         expect(alert).toHaveBeenCalledWith("danger", "Generic error  ");
     });
 
-    it.fails("on any other status with a null body still alerts and rejects the original error (#88)", async () => {
+    it("on any other status with a null body still alerts and rejects the original error (#88)", async () => {
         stubConfigFetch();
         const alert = vi.fn();
         const onGenericError = vi.fn();
