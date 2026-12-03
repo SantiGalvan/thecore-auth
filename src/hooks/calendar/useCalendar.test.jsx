@@ -1,15 +1,9 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useCalendar } from "./useCalendar";
-import { setTimeZone, restoreTimeZone, localDay } from "../../test/timeZone.js";
+import { setTimeZone, restoreTimeZone, setToday, localDay } from "../../test/timeZone.js";
 
 const days = (dates) => dates.map(localDay);
-
-// The current date (seam S4); only Date is faked, so Testing Library's timers keep running.
-const setToday = (date) => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(date);
-};
 
 describe("useCalendar", () => {
     afterEach(() => {
@@ -51,6 +45,15 @@ describe("useCalendar", () => {
 
             expect(result.current.isHoliday("2027-03-29")).toBe(true);
             expect(result.current.isHoliday("2026-04-06")).toBe(false);
+        });
+
+        it("reloads the holidays when the country changes", () => {
+            const { result, rerender } = renderHook(({ country }) => useCalendar(2026, country), { initialProps: { country: "IT" } });
+
+            rerender({ country: "FR" });
+
+            expect(result.current.isHoliday("2026-07-14")).toBe(true);
+            expect(result.current.isHoliday("2026-06-02")).toBe(false);
         });
 
         it("counts observances such as Mother's Day as holidays", () => {
@@ -126,6 +129,13 @@ describe("useCalendar", () => {
             const week = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
             expect(days(result.current.getWeekDays(new Date(2026, 11, 2)))).toEqual(week);
             expect(days(result.current.getWeekDays(new Date(2026, 11, 6)))).toEqual(week);
+        });
+
+        it.fails("returns the week of a YYYY-MM-DD day west of UTC (#156)", () => {
+            setTimeZone("America/New_York");
+            const { result } = renderHook(() => useCalendar(2026));
+
+            expect(localDay(result.current.getWeekDays("2026-11-30")[0])).toBe("2026-11-30");
         });
 
         it("returns the weeks of a month, completed with days of the nearby months", () => {

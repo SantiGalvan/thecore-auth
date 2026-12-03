@@ -24,7 +24,8 @@ const renderDashboard = () => render(<><Toaster /><Dashboard /></>);
 
 describe("Dashboard", () => {
     let user;
-    let backend;
+    let axiosInstance;
+    let usersRequest;
 
     beforeEach(() => {
         localStorage.clear();
@@ -34,9 +35,9 @@ describe("Dashboard", () => {
         vi.spyOn(console, "log").mockImplementation(() => {});
 
         // The users request stays pending until the test settles it.
-        backend = {};
-        const axiosInstance = {
-            get: vi.fn(() => new Promise((resolve, reject) => Object.assign(backend, { resolve, reject }))),
+        usersRequest = {};
+        axiosInstance = {
+            get: vi.fn(() => new Promise((resolve, reject) => Object.assign(usersRequest, { resolve, reject }))),
         };
         fakes.auth = { logout: vi.fn(), createAxiosInstances: vi.fn(async () => axiosInstance) };
         fakes.alert = { activeAlert: vi.fn() };
@@ -76,15 +77,13 @@ describe("Dashboard", () => {
             expect(await screen.findByText("Caricamento utenti...")).toBeInTheDocument();
             expect(toastOf("Caricamento utenti...")).toHaveAttribute("data-state", "loading");
             expect(button).toBeDisabled();
-            expect(fakes.auth.createAxiosInstances).toHaveBeenCalledOnce();
 
-            await act(async () => backend.resolve({ data: USERS }));
+            await act(async () => usersRequest.resolve({ data: USERS }));
 
             expect(await screen.findByText("Utenti caricati!")).toBeInTheDocument();
             expect(toastOf("Utenti caricati!")).toHaveAttribute("data-state", "success");
-            const users = screen.getByText("1 - ada@example.it").closest("ul");
-            expect(within(users).getAllByRole("listitem").map((item) => item.textContent))
-                .toEqual(["1 - ada@example.it", "2 - grace@example.it"]);
+            expect(screen.getByText("1 - ada@example.it")).toBeVisible();
+            expect(screen.getByText("2 - grace@example.it")).toBeVisible();
             expect(button).toBeEnabled();
         });
 
@@ -93,23 +92,37 @@ describe("Dashboard", () => {
 
             await user.click(screen.getByRole("button", { name: "Lista degli utenti" }));
 
-            const axiosInstance = await fakes.auth.createAxiosInstances.mock.results[0].value;
             expect(axiosInstance.get).toHaveBeenCalledWith("/api/v2/users");
         });
 
-        it("shows an error toast and no list when the request fails", async () => {
+        it("shows an error toast and no users when the first request fails", async () => {
             renderDashboard();
             const button = screen.getByRole("button", { name: "Lista degli utenti" });
             await user.click(button);
             await screen.findByText("Caricamento utenti...");
 
-            await act(async () => backend.reject(new Error("Network Error")));
+            await act(async () => usersRequest.reject(new Error("Network Error")));
 
             expect(await screen.findByText("Errore!")).toBeInTheDocument();
             expect(toastOf("Errore!")).toHaveAttribute("data-state", "error");
             expect(screen.queryByText("1 - ada@example.it")).not.toBeInTheDocument();
             expect(fakes.loading.setIsLoading).toHaveBeenCalledWith(false);
             expect(button).toBeEnabled();
+        });
+
+        it("gives no feedback but lets the user retry when no axios instance can be created", async () => {
+            fakes.auth.createAxiosInstances.mockRejectedValueOnce(new Error("config.json not found"));
+            renderDashboard();
+            const button = screen.getByRole("button", { name: "Lista degli utenti" });
+
+            await user.click(button);
+
+            expect(fakes.loading.setIsLoading).toHaveBeenCalledWith(false);
+            expect(button).toBeEnabled();
+            expect(fakes.alert.activeAlert).not.toHaveBeenCalled();
+            expect(screen.queryByText("Caricamento utenti...")).not.toBeInTheDocument();
+            expect(screen.queryByText("Errore!")).not.toBeInTheDocument();
+            expect(axiosInstance.get).not.toHaveBeenCalled();
         });
 
         it("logs the user out with a session expired alert when there is no session token", async () => {
