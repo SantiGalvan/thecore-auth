@@ -32,6 +32,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-session-bugs-record](docs/en/changelog/2026-12-02-0.0.218-test-session-bugs-record.md) — Record the session timer and expired token alert as bugs
 - [test-login-pages](docs/en/changelog/2026-12-03-0.0.218-test-login-pages.md) — Test login pages
 - [test-storage-hooks](docs/en/changelog/2026-12-03-0.0.218-test-storage-hooks.md) — Storage hook tests
+- [test-routing-page-frame](docs/en/changelog/2026-12-03-0.0.218-test-routing-page-frame.md) — Routing and page frame tests
 
 ## 0.0.217
 
