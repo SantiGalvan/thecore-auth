@@ -85,6 +85,7 @@ describe("useForm", () => {
 
         expect(result.current.files).toEqual({ photos: [photo, report] });
         expect(result.current.previews).toEqual({ photos: ["blob:photo.png", "blob:report.pdf"] });
+        // Documented in docs/en/hooks/useForm.md: revoking object URLs is the host app's job.
         expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     });
 
@@ -102,8 +103,7 @@ describe("useForm", () => {
         expect(result.current.previews).toEqual({});
     });
 
-    it("resets to the initial values of the latest render, not those of the first", () => {
-        // Current behavior, intent unclear: #ISSUE_RESET
+    it.fails("resets to the initial values captured on the first render (#ISSUE_RESET)", () => {
         const { result, rerender } = renderHook(({ initial }) => useForm(initial), {
             initialProps: { initial: { name: "Ann" } },
         });
@@ -112,6 +112,15 @@ describe("useForm", () => {
         expect(result.current.values).toEqual({ name: "Ann" });
         act(() => result.current.resetForm());
 
-        expect(result.current.values).toEqual({ name: "Bob" });
+        expect(result.current.values).toEqual({ name: "Ann" });
+    });
+
+    it("throws when removing a file from a field that has none", () => {
+        // Current behavior, intent unclear: #ISSUE_REMOVE
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const { result } = renderHook(() => useForm());
+
+        expect(() => act(() => result.current.removeFile("photos", 0))).toThrow(TypeError);
+        console.error.mockRestore();
     });
 });
