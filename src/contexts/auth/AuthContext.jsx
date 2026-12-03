@@ -146,7 +146,8 @@ const AuthProvider = ({ children }) => {
             if (totalTime <= 0) {
                 if (tokenLog) console.warn('[Auth]: Token scaduto, eseguo logout.');
                 logout();
-                activeAlert('danger', message);
+                // The session ended: the token is not corrupt (#105).
+                activeAlert('danger', 'Sessione scaduta');
                 return;
             }
 

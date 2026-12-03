@@ -147,9 +147,7 @@ describe("sessions and autologin with the real provider tree", () => {
             renderWith({ infiniteSession: false }, { route: LANDING_PAGE });
 
             await expectLoginPage();
-            // Bug #105, recorded by it.fails in AuthContext.test.jsx: the alert reads "Token non valido";
-            // once it is fixed, expect "Sessione scaduta".
-            await expectAlert("Token non valido");
+            await expectAlert("Sessione scaduta");
         });
     });
 
