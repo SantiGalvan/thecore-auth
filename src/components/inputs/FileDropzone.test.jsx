@@ -28,12 +28,13 @@ describe("FileDropzone", () => {
         expect(onFilesSelect).toHaveBeenCalledWith([photo, report]);
     });
 
-    it("reports nothing when the picker closes without files", async () => {
-        const user = userEvent.setup();
+    it("reports nothing when the selection changes to no files", () => {
         const onFilesSelect = vi.fn();
         renderDropzone({ onFilesSelect });
 
-        await user.upload(fileInput(), []);
+        // user-event dispatches no change for an empty selection: fireEvent sends the one a
+        // browser sends when the user clears the picked files.
+        fireEvent.change(fileInput(), { target: { files: [] } });
 
         expect(onFilesSelect).not.toHaveBeenCalled();
     });
