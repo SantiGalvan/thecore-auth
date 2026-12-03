@@ -30,6 +30,7 @@ of every entry lives under `docs/it/changelog/`.
 - [test-double-alert-bug-record](docs/en/changelog/2026-12-02-0.0.218-test-double-alert-bug-record.md) — Record the double alert as a bug
 - [test-session-autologin-integration](docs/en/changelog/2026-12-02-0.0.218-test-session-autologin-integration.md) — Session and autologin integration tests
 - [test-session-bugs-record](docs/en/changelog/2026-12-02-0.0.218-test-session-bugs-record.md) — Record the session timer and expired token alert as bugs
+- [test-login-pages](docs/en/changelog/2026-12-03-0.0.218-test-login-pages.md) — Test login pages
 
 ## 0.0.217
 
