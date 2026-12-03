@@ -75,26 +75,53 @@ Esempio di config.json:
         return formattedDate;
     }
 
-    // Connessione al DB
-    const openIndexedDB = (dbName, storeName) => {
+    // Opens dbName at the given version (its current one when undefined) and makes sure storeName exists.
+    // A store can only be created during a version upgrade, so a missing store reopens the database
+    // at the next version (#91).
+    const openDatabaseWithStore = (dbName, storeName, version) => {
         return new Promise((resolve, reject) => {
 
-            const request = indexedDB.open(dbName, 1);
+            const request = indexedDB.open(dbName, version);
 
             request.onupgradeneeded = e => {
                 const db = e.target.result;
-                // Always true: the database opens at version 1, so this runs only on creation, before any store exists (#92).
+                // Always true: an upgrade runs only on creation or when the store was missing at the previous version (#91).
                 /* v8 ignore else -- @preserve */
                 if (!db.objectStoreNames.contains(storeName)) {
                     db.createObjectStore(storeName, { keyPath: "id" });
                 }
             }
 
-            request.onsuccess = e => resolve(e.target.result);
+            request.onsuccess = e => {
+                const db = e.target.result;
 
-            request.onerror = e => reject(e.target.error);
+                // Close this connection when another call upgrades the database, so it does not block that upgrade.
+                db.onversionchange = () => db.close();
+
+                if (db.objectStoreNames.contains(storeName)) {
+                    resolve(db);
+                    return;
+                }
+
+                const nextVersion = db.version + 1;
+                db.close();
+                openDatabaseWithStore(dbName, storeName, nextVersion).then(resolve, reject);
+            }
+
+            request.onerror = e => {
+                // A concurrent call upgraded the database past this version first: start again from its current version.
+                if (version !== undefined && e.target.error?.name === "VersionError") {
+                    openDatabaseWithStore(dbName, storeName).then(resolve, reject);
+                    return;
+                }
+
+                reject(e.target.error);
+            }
         })
     }
+
+    // Connessione al DB
+    const openIndexedDB = (dbName, storeName) => openDatabaseWithStore(dbName, storeName);
 
     // Richiedi dati
     const getDataIndexedDB = async (dbName, storeName, key) => {
@@ -113,6 +140,9 @@ Esempio di config.json:
             const transaction = db?.transaction(storeName, "readonly");
             const store = transaction?.objectStore(storeName);
             const request = store?.get(key);
+
+            // The connection closes once the transaction completes (#91).
+            db.close();
 
             request.onsuccess = () => resolve(request.result);
 
@@ -139,6 +169,9 @@ Esempio di config.json:
             const transaction = db?.transaction(storeName, "readwrite");
             const store = transaction?.objectStore(storeName);
             const request = store?.put(data);
+
+            // The connection closes once the transaction completes (#91).
+            db.close();
 
             request.onsuccess = () => resolve(request.result);
 

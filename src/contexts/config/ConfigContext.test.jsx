@@ -202,8 +202,7 @@ describe("useConfig", () => {
 
 describe("ConfigProvider IndexedDB helpers", () => {
     // Branches no test can reach (dead `if (!db)` guards, get/put onerror): #92.
-    // Every test opens its own database: the helpers never close their connections,
-    // so a shared database could not be deleted between tests.
+    // Every test opens its own database, so no test sees another test's stores.
     let dbName;
     let helpers;
 
@@ -220,14 +219,45 @@ describe("ConfigProvider IndexedDB helpers", () => {
         expect([...db.objectStoreNames]).toEqual(["orders"]);
     });
 
-    it("rejects opening a database that already exists at a newer version", async () => {
+    it("adds the requested store to a database that already exists at a newer version", async () => {
         await new Promise((resolve, reject) => {
             const request = indexedDB.open(dbName, 2);
             request.onsuccess = (e) => { e.target.result.close(); resolve(); };
             request.onerror = (e) => reject(e.target.error);
         });
 
-        await expect(helpers.openIndexedDB(dbName, "orders")).rejects.toMatchObject({ name: "VersionError" });
+        const db = await helpers.openIndexedDB(dbName, "orders");
+
+        expect([...db.objectStoreNames]).toEqual(["orders"]);
+        db.close();
+    });
+
+    it("adds the requested store to a database that already has another one (#91)", async () => {
+        (await helpers.openIndexedDB(dbName, "orders")).close();
+
+        const db = await helpers.openIndexedDB(dbName, "customers");
+
+        expect([...db.objectStoreNames].sort()).toEqual(["customers", "orders"]);
+        db.close();
+    });
+
+    it("does not block a later store while a connection it returned is still open (#91)", async () => {
+        await helpers.openIndexedDB(dbName, "orders");
+
+        const db = await helpers.openIndexedDB(dbName, "customers");
+
+        expect([...db.objectStoreNames].sort()).toEqual(["customers", "orders"]);
+    });
+
+    it("rejects when the database cannot be opened", async () => {
+        const failure = new DOMException("denied", "UnknownError");
+        vi.spyOn(indexedDB, "open").mockImplementationOnce(() => {
+            const request = {};
+            queueMicrotask(() => request.onerror({ target: { error: failure } }));
+            return request;
+        });
+
+        await expect(helpers.openIndexedDB(dbName, "orders")).rejects.toBe(failure);
     });
 
     it("reads back a record it wrote, by id", async () => {
@@ -297,12 +327,65 @@ describe("ConfigProvider IndexedDB helpers", () => {
         await expect(helpers.getDataIndexedDB(dbName, "orders", NOW)).resolves.toEqual({ id: NOW, total: 120 });
     });
 
-    it.fails("writes to a second store of the same database (#91)", async () => {
+    it("writes to a second store of the same database (#91)", async () => {
         await helpers.setDataIndexedDB(dbName, "orders", { id: 1 });
 
         await helpers.setDataIndexedDB(dbName, "customers", { id: 2, name: "Ada" });
 
         await expect(helpers.getDataIndexedDB(dbName, "customers", 2)).resolves.toEqual({ id: 2, name: "Ada" });
+    });
+
+    it("creates two new stores of the same database requested at the same time (#91)", async () => {
+        await helpers.setDataIndexedDB(dbName, "orders", { id: 1 });
+
+        await Promise.all([
+            helpers.setDataIndexedDB(dbName, "customers", { id: 2 }),
+            helpers.setDataIndexedDB(dbName, "invoices", { id: 3 }),
+        ]);
+
+        await expect(helpers.getDataIndexedDB(dbName, "customers", 2)).resolves.toEqual({ id: 2 });
+        await expect(helpers.getDataIndexedDB(dbName, "invoices", 3)).resolves.toEqual({ id: 3 });
+    });
+
+    it("generates an id and writes into a second store of the same database (#91)", async () => {
+        vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+        await helpers.setDataIndexedDB(dbName, "orders", { id: NOW });
+
+        await helpers.setDataWithAutoId(dbName, "customers", { name: "Ada" });
+
+        await expect(helpers.getDataIndexedDB(dbName, "customers", NOW)).resolves.toEqual({ id: NOW, name: "Ada" });
+    });
+
+    it("creates the store when another tab upgrades the database first (#91)", async () => {
+        await helpers.setDataIndexedDB(dbName, "orders", { id: 1 });
+        const realOpen = indexedDB.open.bind(indexedDB);
+        let otherTabUpgraded = false;
+        vi.spyOn(indexedDB, "open").mockImplementation((name, version) => {
+            if (version !== undefined && !otherTabUpgraded) {
+                otherTabUpgraded = true;
+                realOpen(name, 5).onsuccess = (e) => e.target.result.close();
+            }
+            return realOpen(name, version);
+        });
+
+        await helpers.setDataIndexedDB(dbName, "customers", { id: 2 });
+
+        await expect(helpers.getDataIndexedDB(dbName, "customers", 2)).resolves.toEqual({ id: 2 });
+    });
+
+    it("leaves no connection open after reading and writing (#91)", async () => {
+        await helpers.setDataIndexedDB(dbName, "orders", { id: 1 });
+        await helpers.getDataIndexedDB(dbName, "orders", 1);
+        const blocked = vi.fn();
+
+        await new Promise((resolve, reject) => {
+            const request = indexedDB.deleteDatabase(dbName);
+            request.onblocked = blocked;
+            request.onsuccess = resolve;
+            request.onerror = (e) => reject(e.target.error);
+        });
+
+        expect(blocked).not.toHaveBeenCalled();
     });
 });
 
