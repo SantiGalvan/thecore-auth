@@ -1,0 +1,132 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import Loader from "./Loader";
+
+// ConfigContext and LoadingContext mocked through their hooks (seam S3).
+const fakes = vi.hoisted(() => ({ isLoading: true }));
+
+vi.mock("../../../contexts/config/ConfigContext", () => ({
+    useConfig: () => ({ customLoginTimeout: 1000 }),
+}));
+
+vi.mock("../../../contexts/loading/LoadingContext", () => ({
+    useLoading: () => ({ isLoading: fakes.isLoading }),
+}));
+
+const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
+
+const FIRST_GRADIENT = "from-blue-500";
+const EIGHTH_GRADIENT = "from-indigo-300";
+
+const overlay = (container) => container.firstChild;
+const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
+
+describe("Loader", () => {
+    beforeEach(() => {
+        fakes.isLoading = true;
+        vi.useFakeTimers();
+        vi.spyOn(Math, "random").mockReturnValue(0);
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it("shows the logo and fades in shortly after loading starts", () => {
+        const { container } = render(<Loader Logo={Logo} />);
+
+        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+        expect(overlay(container)).toHaveClass("fixed", "opacity-0");
+
+        advance(10);
+        expect(overlay(container)).toHaveClass("opacity-100");
+    });
+
+    it("fades out when loading ends", () => {
+        const { container, rerender } = render(<Loader Logo={Logo} />);
+        advance(10);
+
+        fakes.isLoading = false;
+        rerender(<Loader Logo={Logo} />);
+        expect(overlay(container)).toHaveClass("opacity-0");
+
+        // Current behavior, intent unclear: #84 — after the fade-out the overlay stays in the page.
+        advance(300);
+        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+    });
+
+    it("stays faded out when it mounts while nothing is loading", () => {
+        fakes.isLoading = false;
+        const { container } = render(<Loader Logo={Logo} />);
+
+        advance(300);
+        expect(overlay(container)).toHaveClass("opacity-0");
+    });
+
+    it("passes the size and ring color to the logo loader", () => {
+        const { container } = render(<Loader Logo={Logo} containerSize="h-[300px] w-[300px]" spinnerColor="#6366f1" />);
+
+        expect(overlay(container).firstChild).toHaveClass("h-[300px]", "w-[300px]");
+        expect(container.querySelector("circle")).toHaveAttribute("stroke", "#6366f1");
+    });
+
+    it("uses a 420px logo loader by default", () => {
+        const { container } = render(<Loader Logo={Logo} />);
+
+        expect(overlay(container).firstChild).toHaveClass("h-[420px]", "w-[420px]");
+    });
+
+    it("shows the host app's logo loader in place of the default one", () => {
+        render(<Loader Logo={Logo} NewLogoLoader={() => <p>Host logo loader</p>} />);
+
+        expect(screen.getByText("Host logo loader")).toBeInTheDocument();
+        expect(screen.queryByRole("img", { name: "Company logo" })).not.toBeInTheDocument();
+    });
+
+    it("replaces the overlay positioning classes with the overlay style", () => {
+        const { container } = render(<Loader Logo={Logo} overlayStyle="absolute inset-0" />);
+
+        expect(overlay(container)).toHaveClass("absolute", "inset-0");
+        expect(overlay(container)).not.toHaveClass("fixed");
+    });
+
+    describe("background gradient", () => {
+        it("is picked at random from the built-in palette", () => {
+            const { container } = render(<Loader Logo={Logo} />);
+
+            expect(overlay(container)).toHaveClass(FIRST_GRADIENT);
+        });
+
+        it("is picked from the host app's gradients when given", () => {
+            Math.random.mockReturnValue(0.99);
+            const { container } = render(<Loader Logo={Logo} gradients={["bg-red-500", "bg-green-500"]} />);
+
+            expect(overlay(container)).toHaveClass("bg-green-500");
+            expect(overlay(container)).not.toHaveClass(FIRST_GRADIENT);
+        });
+
+        it("can be one of the host app's extra gradients", () => {
+            Math.random.mockReturnValue(0.99);
+            const { container } = render(<Loader Logo={Logo} moreGradients={["bg-extra"]} />);
+
+            expect(overlay(container)).toHaveClass("bg-extra");
+        });
+
+        // With one extra gradient the palette has nine entries: 0.85 picks the eighth built-in one.
+        it.fails("counts each extra gradient once (#125)", () => {
+            Math.random.mockReturnValue(0.85);
+            const { container } = render(<Loader Logo={Logo} moreGradients={["bg-extra"]} />);
+
+            expect(overlay(container)).toHaveClass(EIGHTH_GRADIENT);
+        });
+
+        it.fails("keeps the same gradient while it fades in (#124)", () => {
+            Math.random.mockReturnValueOnce(0).mockReturnValue(0.99);
+            const { container } = render(<Loader Logo={Logo} />);
+
+            advance(10);
+            expect(overlay(container)).toHaveClass(FIRST_GRADIENT);
+        });
+    });
+});
