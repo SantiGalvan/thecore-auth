@@ -31,12 +31,13 @@ describe("CalendarExample", () => {
         expect(screen.getAllByRole("listitem")).toHaveLength(14);
     });
 
-    it.fails("names the year of the holidays it lists in its heading (#151)", () => {
+    it("names the year of the holidays it lists in its heading (#151)", () => {
         vi.setSystemTime(new Date(2027, 2, 1, 12));
 
         render(<CalendarExample />);
 
         expect(screen.getByRole("heading", { name: "🎄 Festività 2027" })).toBeVisible();
+        expect(screen.getByRole("list")).toHaveTextContent("2027-12-25 00:00:00 - Natale (public)");
     });
 
     it("tells whether today is a holiday", () => {
