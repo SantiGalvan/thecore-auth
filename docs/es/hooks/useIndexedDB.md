@@ -85,5 +85,5 @@ function NoteList() {
 IndexedDB solo crea un almacén durante una actualización de versión. Cuando falta el almacén que pide un hook, el hook reabre la base de datos en la versión siguiente y lo crea allí, de modo que todos los almacenes de una base de datos se crean sea cual sea el orden en que se monten los hooks, y se puede añadir un nuevo `storeName` a una base de datos existente sin cambiar `version`.
 
 - Mientras otro hook añade su almacén, los hooks que ya están abiertos sobre esa base de datos cierran su conexión, dejan pasar la actualización y reabren en la nueva versión. En esa breve ventana `isReady` pasa a `false` y las operaciones rechazan con `"DB non pronto"`; un efecto que dependa de `isReady` se vuelve a ejecutar cuando regresa a `true`.
-- La actualización espera mientras una conexión ajena a estos hooks (otra pestaña, o una que la propia aplicación host haya abierto) siga abierta sin cerrarse en `versionchange`; el hook queda listo cuando esa conexión se cierra.
+- La actualización espera mientras una conexión ajena a estos hooks (otra pestaña, o una que la propia aplicación host haya abierto) siga abierta sin cerrarse en `versionchange`; el hook registra un `console.warn` y queda listo cuando esa conexión se cierra.
 - `indexedDB.deleteDatabase` sigue esperando hasta que todos los hooks de la base de datos se desmonten.

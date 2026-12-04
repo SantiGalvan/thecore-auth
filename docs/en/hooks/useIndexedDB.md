@@ -85,5 +85,5 @@ function NoteList() {
 IndexedDB creates a store only during a version upgrade. When the store a hook asks for is missing, the hook reopens the database at the next version and creates it there, so every store of a database is created whatever the order the hooks mount in, and a new `storeName` can be added to an existing database without changing `version`.
 
 - While another hook adds its store, the hooks already open on that database close their connection, let the upgrade through and reopen at the new version. In that short window `isReady` turns `false` and operations reject with `"DB non pronto"`; an effect that depends on `isReady` runs again when it turns back to `true`.
-- The upgrade waits while a connection outside these hooks (another tab, or one the host app opened itself) stays open without closing on `versionchange`; the hook becomes ready once that connection closes.
+- The upgrade waits while a connection outside these hooks (another tab, or one the host app opened itself) stays open without closing on `versionchange`; the hook logs a `console.warn` and becomes ready once that connection closes.
 - `indexedDB.deleteDatabase` still waits until every hook on the database unmounts.
