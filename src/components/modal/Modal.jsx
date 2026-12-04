@@ -30,7 +30,7 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
     }, [isOpen]);
 
     //* The only Escape handler: it sees every press wherever the focus is, and runs dismiss once.
-    //* It listens only while the modal is open, so a closed modal ignores Escape.
+    //* DefaultLayout keeps a closed modal mounted: listening only while open keeps Escape inert.
     useEffect(() => {
         if (!isOpen) return;
 
