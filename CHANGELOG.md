@@ -83,6 +83,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-heartbeat-missing-session-token](docs/en/changelog/2026-12-04-0.0.218-fix-heartbeat-missing-session-token.md) — Heartbeat without a session token ends the infinite session
 - [fix-autologin-timers-session-token](docs/en/changelog/2026-12-04-0.0.218-fix-autologin-timers-session-token.md) — Session token sessions keep their timers when autologin is configured
 - [feature-autologin-retry](docs/en/changelog/2026-12-04-0.0.218-feature-autologin-retry.md) — Autologin retry without reloading the page
+- [feature-autologin-credential-fallback](docs/en/changelog/2026-12-04-0.0.218-feature-autologin-credential-fallback.md) — Credential login fallback when autologin fails
 
 ## 0.0.217
 
