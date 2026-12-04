@@ -1025,6 +1025,17 @@ describe("AuthProvider - credential login fallback (#213)", () => {
         expect(result.current.isAuthenticated).toBe(true);
     });
 
+    it("keeps an open credential login when the autologin retry is called", async () => {
+        const { axios, result } = await loginAfterFailedAutologin();
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isCredentialLogin).toBe(true);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
     it("restores a stored session token as a credential login, without autologin", async () => {
         storeSessionToken(sessionTokenExpiringIn(3600));
         storeUser({ id: 7 });

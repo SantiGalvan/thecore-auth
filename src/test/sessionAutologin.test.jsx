@@ -298,6 +298,7 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(heartbeatCalls()).toHaveLength(2);
         });
     });
+
     describe("credential login fallback (#213)", () => {
         const FALLBACK_CONFIG = { autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN };
         const RETRY_BUTTON = "Riprova accesso automatico";
@@ -378,6 +379,25 @@ describe("sessions and autologin with the real provider tree", () => {
             await expectLoginPageWithRetry();
             await expectAlert("Sessione scaduta");
             expect(autologinCalls()).toHaveLength(1);
+        });
+
+        it("ends a credential session rejected with 401 on the login form, without an automatic autologin", async () => {
+            let attempts = 0;
+            backendWithLoginAndHeartbeat({
+                heartbeat: (config) => {
+                    attempts += 1;
+                    throw attempts === 1 ? autologinError(config) : httpError(config, 401);
+                },
+            });
+            renderWith({ ...FALLBACK_CONFIG, infiniteSession: true });
+            await expectLoginPageWithRetry();
+            await logInToLandingPage(user);
+
+            await advanceTime(SESSION_LENGTH - CONFIG.timeDeducted + 1000);
+
+            await expectLoginPageWithRetry();
+            await advanceTime(MINUTE);
+            expect(heartbeatCalls()).toHaveLength(2);
         });
 
         it("renews a credential session through the heartbeat like a session without autologin", async () => {

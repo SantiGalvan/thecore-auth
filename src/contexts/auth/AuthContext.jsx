@@ -258,10 +258,10 @@ const AuthProvider = ({ children }) => {
 
     // Autologin retry (#212): clearing the autologin error (and, with a credential login fallback,
     // the credential login, #213) lets the autologin effect below run again, so the login page
-    // shows the loader until it ends. Does nothing with autologin off or while an autologin
-    // request is pending.
+    // shows the loader until it ends. Does nothing with autologin off, while an autologin
+    // request is pending, or while the user is authenticated (a credential login stays one).
     const retryAutoLogin = () => {
-        if (!autoLogin || autoLoginPendingRef.current) return;
+        if (!autoLogin || autoLoginPendingRef.current || isAuthenticated) return;
 
         setAutoLoginError(null);
         setIsCredentialLogin(false);
