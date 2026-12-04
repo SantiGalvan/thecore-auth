@@ -8,6 +8,7 @@ import React, { useEffect, useMemo } from "react";
 import { useRoutesInjection } from "../contexts/route/RouteContext";
 import { useConfig } from "../contexts/config/ConfigContext";
 import { UsePageTitle } from "../hooks/title/UsePageTitle";
+import ErrorPage from "../pages/error/ErrorPage";
 
 const PackageRoutes = (props) => {
 
@@ -116,6 +117,9 @@ const PackageRoutes = (props) => {
                     ))}
 
                 </Route>
+
+                {/* Unknown routes: declared last so a host app's own "*" route still takes precedence */}
+                <Route path="*" element={<ErrorPage errorShow errorMessage="Pagina non trovata" />} />
 
             </Route>
 
