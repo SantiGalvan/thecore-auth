@@ -593,6 +593,7 @@ describe("AuthProvider - infinite session", () => {
 
         await advanceRenewalPeriods(2);
         expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
     });
 
     it("calls the heartbeat at the fixed interval when timerInfiniteSession is set", async () => {
