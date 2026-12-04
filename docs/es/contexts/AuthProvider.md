@@ -51,7 +51,7 @@ const auth = useAuth();
 | `isAuthenticated` | `boolean \| null` | `null` durante la comprobación inicial, `true` si autenticado, `false` en caso contrario |
 | `setIsAuthenticated` | `(value: boolean) => void` | Establece el estado de autenticación directamente |
 | `autoLoginError` | `Error \| null` | Se establece cuando el auto-login con `backendToken` falla |
-| `retryAutoLogin` | `() => void` | Tras un auto-login fallido, lo ejecuta de nuevo sin recargar la página: borra `autoLoginError` (y `isCredentialLogin`) y envía una nueva petición de auto-login. No hace nada cuando `autoLogin` está desactivado o hay una petición de auto-login en curso |
+| `retryAutoLogin` | `() => void` | Tras un auto-login fallido, lo ejecuta de nuevo sin recargar la página: borra `autoLoginError` (y `isCredentialLogin`) y envía una nueva petición de auto-login. No hace nada cuando `autoLogin` está desactivado, hay una petición de auto-login en curso o el usuario está autenticado |
 | `isCredentialLogin` | `boolean` | Con `autoLogin` y `autoLoginCredentialFallback` activos: `true` una vez que el usuario inicia sesión mediante el formulario, o recarga con un token de sesión almacenado, hasta el siguiente `retryAutoLogin()`. En caso contrario siempre `false` |
 | `login` | `(e?: Event, formData: object) => Promise<void>` | Envía credenciales; navega a `firstPrivatePath` en caso de éxito |
 | `logout` | `() => void` | Limpia el almacenamiento y establece `isAuthenticated` a `false` |
