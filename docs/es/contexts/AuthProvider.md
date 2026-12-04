@@ -55,8 +55,8 @@ const auth = useAuth();
 | `logout` | `() => void` | Limpia el almacenamiento y establece `isAuthenticated` a `false` |
 | `createAxiosInstances` | `(onUnauthorized?, onNotFound?, onGenericError?) => Promise<AxiosInstance>` | Devuelve una instancia Axios configurada con interceptores de error |
 | `fetchHeartbeat` | `() => Promise<void>` | Llama al endpoint heartbeat y renueva el token |
-| `getTokenExpiry` | `(token?: string) => number \| undefined` | Decodifica el JWT y devuelve los milisegundos hasta la expiración menos `timeDeducted` |
-| `checkTokenValidity` | `(token: string) => boolean` | Devuelve `true` si el token está presente y no ha expirado |
+| `getTokenExpiry` | `(token?: string) => number \| undefined` | Decodifica el JWT y devuelve los milisegundos hasta la expiración menos `timeDeducted`; `undefined` para el token de backend cuando `autoLogin` está activo (nunca expira) |
+| `checkTokenValidity` | `(token: string) => boolean` | Devuelve `true` si el token está presente y no ha expirado; siempre `true` para el token de backend cuando `autoLogin` está activo |
 | `fetchUser` | `(token: string) => Promise<void>` | Obtiene datos del usuario con el token proporcionado (usado para auto-login) |
 | `handleLoad` | `() => void` | Valida el token almacenado al recargar la página |
 
@@ -96,6 +96,8 @@ function Dashboard() {
 
 - `isAuthenticated` comienza como `null` (no `false`) para distinguir "aún no comprobado" de "comprobado y no autenticado". Gestionar el caso `null` antes de renderizar UI protegida.
 - El auto-login se activa cuando `autoLogin: true` en `config.json` e `isAuthenticated` es `false`. El `backendToken` debe estar configurado en config.
+- Tras un auto-login correcto, el `backendToken` se guarda en `localStorage` bajo `accessToken`, la misma clave que usa un login con credenciales para el token de sesión: la instancia Axios lo envía como `Authorization: Bearer …` en cada petición. No es un JWT y no tiene expiración, por lo que `getTokenExpiry` y `checkTokenValidity` nunca desconectan al usuario por su causa.
+- Al recargar la página con auto-login activo, si `localStorage` aún contiene el `backendToken` configurado y el usuario, la sesión se restaura: no hay nueva petición de auto-login y el usuario permanece en la página recargada. Si falta el usuario, o el token almacenado difiere del `backendToken` configurado (p. ej. se cambió en `config.json`), el auto-login se ejecuta de nuevo y lleva al usuario a la página de aterrizaje.
 - Cuando `infiniteSession: true`, `fetchHeartbeat` se llama en intervalos antes de la expiración del token para obtener uno nuevo sin re-login.
 - Cuando `autoLoginError` está establecido (auto-login fallido), el efecto de auto-login no reintentará — renderizar `DefaultAutoLoginFallback` o una página de fallback personalizada.
 - `createAxiosInstances` acepta callbacks opcionales: `onUnauthorized` tiene como valor por defecto `logout`.
