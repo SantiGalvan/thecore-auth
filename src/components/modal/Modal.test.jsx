@@ -191,7 +191,16 @@ describe("Modal", () => {
             expect(onCancel).toHaveBeenCalledTimes(1);
         });
 
-        it.fails("ignores Escape while it is closed (#128)", async () => {
+        it("ignores Escape while it is closed (#128)", async () => {
+            const onClose = vi.fn();
+            render(<Page startOpen={false} onClose={onClose} />);
+
+            await user.keyboard("{Escape}");
+
+            expect(onClose).not.toHaveBeenCalled();
+        });
+
+        it("does not cancel on Escape while it is closed (#128)", async () => {
             const onClose = vi.fn();
             const onCancel = vi.fn();
             render(<Page startOpen={false} onClose={onClose} onCancel={onCancel} />);
@@ -199,6 +208,16 @@ describe("Modal", () => {
             await user.keyboard("{Escape}");
 
             expect(onCancel).not.toHaveBeenCalled();
+        });
+
+        it("ignores a second Escape once it has closed (#128)", async () => {
+            const onClose = vi.fn();
+            render(<Page onClose={onClose} />);
+
+            await user.keyboard("{Escape}");
+            await user.keyboard("{Escape}");
+
+            expect(onClose).toHaveBeenCalledTimes(1);
         });
     });
 
