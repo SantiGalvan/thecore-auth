@@ -12,6 +12,7 @@
 - aggiorna il `<title>` della pagina tramite `UsePageTitle`
 - costruisce il layer di layout (`DefaultLayout`, un elemento custom, o `null`)
 - avvolge le rotte private con `AuthPage` e provider aggiuntivi opzionali
+- mostra `ErrorPage` su un URL che non corrisponde a nessuna rotta
 
 ## Import
 
@@ -90,5 +91,6 @@ L'ordine di annidamento per le rotte private è:
 
 - `PackageRoutes` deve essere renderizzato all'interno di un `<BrowserRouter>` React Router (o equivalente) e all'interno dello stack di contesti di `thecore-auth` (vedi `ConfigProvider`, `AuthProvider`, ecc.).
 - L'albero delle rotte pubbliche è radicato a `"/"`. Quello privato è radicato a `firstPrivatePath` (da `ConfigContext`) con il segmento `:id` finale.
+- Un URL che non corrisponde a nessuna rotta mostra `ErrorPage` con il messaggio "Pagina non trovata", all'interno del layout, a qualsiasi utente, autenticato o meno. Una rotta `"*"` propria dell'app host, pubblica o privata, ha la precedenza.
 - Per usare `SmartLogin` al posto di `Login` sulla rotta index, scambia la riga commentata nel sorgente del componente — oppure fornisci una rotta pubblica custom via `RouteContext`.
 - `globalLayout="none"` disabilita `Loading`, `Alert`, `Modal` e `Toaster` a meno che non li cablii tu stesso.

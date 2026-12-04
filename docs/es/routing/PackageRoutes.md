@@ -12,6 +12,7 @@
 - actualiza el `<title>` de la página mediante `UsePageTitle`
 - construye la capa de layout (`DefaultLayout`, un elemento personalizado o `null`)
 - envuelve las rutas privadas con `AuthPage` y proveedores opcionales adicionales
+- muestra `ErrorPage` en una URL que no coincide con ninguna ruta
 
 ## Importación
 
@@ -90,5 +91,6 @@ El orden de anidamiento para las rutas privadas es:
 
 - `PackageRoutes` debe renderizarse dentro de un `<BrowserRouter>` de React Router (o equivalente) y dentro del stack de contextos de `thecore-auth` (ver `ConfigProvider`, `AuthProvider`, etc.).
 - El árbol de rutas públicas está enraizado en `"/"`. El de rutas privadas está enraizado en `firstPrivatePath` (de `ConfigContext`) con el segmento `:id` final.
+- Una URL que no coincide con ninguna ruta muestra `ErrorPage` con el mensaje "Pagina non trovata", dentro del layout, a cualquier usuario, autenticado o no. Una ruta `"*"` propia de la app host, pública o privada, tiene prioridad.
 - Para usar `SmartLogin` en lugar de `Login` en la ruta índice, intercambia la línea comentada en el fuente del componente — o proporciona una ruta pública personalizada via `RouteContext`.
 - `globalLayout="none"` deshabilita `Loading`, `Alert`, `Modal` y `Toaster` a menos que los cablee manualmente.

@@ -12,6 +12,7 @@
 - sets the page `<title>` via `UsePageTitle`
 - builds the layout layer (`DefaultLayout`, a custom element, or `null`)
 - wraps private routes with `AuthPage` and optional extra providers
+- shows `ErrorPage` on a URL that matches no route
 
 ## Import
 
@@ -90,5 +91,6 @@ The nesting order for private routes is:
 
 - `PackageRoutes` must be rendered inside a React Router `<BrowserRouter>` (or equivalent) and inside the `thecore-auth` context stack (see `ConfigProvider`, `AuthProvider`, etc.).
 - The public route tree is rooted at `"/"`. The private route tree is rooted at `firstPrivatePath` (from `ConfigContext`) with a trailing `:id` segment.
+- A URL that matches no route shows `ErrorPage` with the message "Pagina non trovata", inside the layout, to any user, authenticated or not. A host app's own `"*"` route, public or private, takes precedence over it.
 - To use `SmartLogin` instead of `Login` on the index route, swap the commented line inside the component source — or provide a custom public route via `RouteContext`.
 - `globalLayout="none"` disables `Loading`, `Alert`, `Modal`, and `Toaster` unless you wire them up yourself.
