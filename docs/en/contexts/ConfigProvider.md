@@ -72,7 +72,7 @@ All keys from `config.json` are available directly. In addition, `ConfigProvider
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Reads a record by key from an IndexedDB store |
 | `setDataIndexedDB` | `(dbName, storeName, data) => Promise<void>` | Writes a record to an IndexedDB store (`data.id` required) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Returns a unique numeric ID not already present in the store |
-| `setDataWithAutoId` | `(dbName, storeName, data) => Promise<void>` | Writes a record, assigning an auto-generated ID if `data.id` is missing |
+| `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Writes a record, assigning an auto-generated unique numeric ID if `data.id` is missing, and resolves the ID the record was stored under. An `id` of `0` is kept. The generated `id` is also written into the `data` object it receives. |
 
 ### IndexedDB stores
 
