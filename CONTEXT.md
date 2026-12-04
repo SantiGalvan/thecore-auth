@@ -25,7 +25,7 @@ The screen shown in place of the login form when autologin fails.
 _Avoid_: autologin error page
 
 **Backend token**:
-The static credential of an installation, used only for autologin.
+The static credential of an installation, used for autologin. After autologin it is stored as the current credential and authorizes the installation's requests; it never expires.
 _Avoid_: token (unqualified), API key
 
 **Session token**:
