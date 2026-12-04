@@ -165,13 +165,15 @@ describe("MultiSelect", () => {
             .toEqual(["C1", "Name 2", "Label 3", "4", "C5"]);
     });
 
-    it.fails("shows the id 0 of an item that has no code, name or label (#164)", async () => {
+    it("shows the id 0 of an item that has no code, name or label, in the list and in its tag (#164)", async () => {
         const user = userEvent.setup();
         render(<Host items={[{ id: 0 }, { id: 1 }]} />);
 
         await clickTrigger(user);
-
         expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["0", "1"]);
+
+        await user.click(screen.getAllByRole("listitem")[0]);
+        expect(tagTexts()).toEqual(["0"]);
     });
 
     it("uses a single displayKey when the item has it", async () => {
