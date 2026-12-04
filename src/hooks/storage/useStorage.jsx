@@ -26,10 +26,12 @@ const useStorage = (initialValue, itemKey) => {
 
             const newValue = typeof value === "function" ? value(prev) : value;
 
+            const serialized = JSON.stringify(newValue);
+
             // A failed write (storage blocked, quota exceeded) must not break the render:
             // the new value stays in state, only persistence is lost.
             try {
-                localStorage.setItem(itemKey, JSON.stringify(newValue));
+                localStorage.setItem(itemKey, serialized);
             } catch (error) {
                 console.error("Errore nel salvataggio nel localStorage:", error);
             }
