@@ -24,11 +24,11 @@ import { useIndexedDB } from 'thecore-auth';
 
 | Clave | Tipo | Descripción |
 |-------|------|-------------|
-| `isReady` | `boolean` | `true` una vez que la conexión a la base de datos está abierta y las operaciones pueden ejecutarse. |
+| `isReady` | `boolean` | `true` una vez que la conexión a la base de datos está abierta y las operaciones pueden ejecutarse. Vuelve a `false` mientras se abre una nueva base de datos tras un cambio de `dbName`, `storeName` o `version`. |
 | `get` | `(key: any) => Promise<any>` | Recupera el registro que coincide con la clave primaria. Resuelve `undefined` si no se encuentra. |
 | `getAll` | `() => Promise<any[]>` | Recupera todos los registros del almacén. |
 | `set` | `(data: object) => Promise<IDBValidKey>` | Inserta o actualiza un registro. El objeto `data` debe incluir el campo `id` (keyPath). |
-| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Igual que `set`, pero genera automáticamente un `id` numérico único si `data.id` está ausente. Se conserva un `id` de `0`. |
+| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Igual que `set`, pero genera automáticamente un `id` numérico único si `data.id` está ausente. Se conserva un `id` de `0`. El `id` generado también se escribe en el objeto `data` que recibe. |
 | `remove` | `(id: any) => Promise<true>` | Elimina el registro con la clave primaria especificada. |
 | `clear` | `() => Promise<true>` | Elimina todos los registros del almacén. |
 
@@ -77,6 +77,7 @@ function NoteList() {
 - El almacén de objetos se crea con `keyPath: "id"` en la primera apertura. Los registros deben incluir un campo `id` cuando se usa `set` directamente.
 - `setWithAutoId` genera IDs usando `Date.now()` e incrementa hasta encontrar un valor sin colisiones — adecuado para escrituras de bajo volumen; no recomendado para escenarios de alta concurrencia.
 - Todas las operaciones rechazan con una cadena de error (`"DB non pronto"`) si se llaman antes de que `isReady` sea `true`.
+- Cuando `dbName`, `storeName` o `version` cambian, el hook cierra la conexión anterior y `isReady` pasa a `false` hasta que se abre la nueva base de datos; las operaciones llamadas en esa ventana rechazan con `"DB non pronto"`.
 - Solo se gestiona un almacén de objetos por instancia del hook. Para múltiples almacenes, instanciar el hook varias veces con el mismo `dbName` y diferentes valores `storeName`.
 - La conexión a la base de datos se cierra automáticamente cuando el componente se desmonta, también cuando se desmonta antes de que la base de datos se haya abierto.
 
