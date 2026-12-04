@@ -198,6 +198,21 @@ Esempio di config.json:
         await setDataIndexedDB(dbName, storeName, data);
     }
 
+    // Reads the host app's version from its /package.json. A failed read does not block the host app:
+    // the version stays undefined and a warning says why (#93).
+    const fetchHostAppVersion = async () => {
+        try {
+            const res = await fetch('/package.json');
+            if (!res.ok) throw new Error(`/package.json answered ${res.status}`);
+
+            const data = await res.json();
+
+            return data.version;
+        } catch (err) {
+            console.warn("Could not read the host app's package.json: version is undefined.", err);
+        }
+    }
+
     // Raccolta delle variabili del config.json e aggiunta delle funzioni
     const fetchConfig = async () => {
 
@@ -205,15 +220,7 @@ Esempio di config.json:
             const res = await fetch('/config.json');
             const data = await res.json();
 
-            let version;
-            if (!data.isDevelopment) {
-                const res = await fetch('/package.json')
-                const data = await res.json();
-
-                version = data.version;
-            } else {
-                version = packageVersion;
-            }
+            const version = data.isDevelopment ? packageVersion : await fetchHostAppVersion();
 
             const sessionKey = getSessionKey(data.hasSessionKey, data.appKey);
 
