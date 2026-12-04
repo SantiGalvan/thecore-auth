@@ -52,8 +52,9 @@ fakeAdapter.mockImplementation(async (config) => respond(config, { user: {} }));
 fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, 401); });
 ```
 
-- `stubFetch({ config, packageJson })` answers `/config.json` with `config` and `/package.json`
-  with `packageJson`; an `Error` as `packageJson` rejects that fetch. Special `config` values: an
+- `stubFetch({ config, packageJson, packageJsonStatus })` answers `/config.json` with `config` and
+  `/package.json` with `packageJson` at status `packageJsonStatus` (default 200); an `Error` as
+  `packageJson` rejects that fetch, `PACKAGE_JSON_INVALID` answers a body that is not JSON. Special `config` values: an
   `Error` rejects the fetch, `CONFIG_NOT_FOUND`
   answers 404 with a body that is not JSON, `CONFIG_PENDING` never settles. Any other URL throws.
 - `httpError(config, status, data)` builds the rejection the response interceptor reads

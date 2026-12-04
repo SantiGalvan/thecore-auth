@@ -64,7 +64,7 @@ All keys from `config.json` are available directly. In addition, `ConfigProvider
 
 | Value | Type | Description |
 |---|---|---|
-| `version` | `string` | Package version read from `package.json` (or `/package.json` in production) |
+| `version` | `string \| undefined` | Package version read from `package.json` (or `/package.json` in production); `undefined` when the host app's `/package.json` cannot be read |
 | `sessionKey` | `string \| null` | Unique session key stored in `sessionStorage`; `null` if `hasSessionKey` is falsy |
 | `activity` | `object` | User-activity signals from `useUserActivity` (internal hook) |
 | `setCurrentDate` | `() => string` | Returns current date/time formatted as `"dd/mm/yyyy hh:mm:ss"` |
@@ -126,5 +126,5 @@ function ApiExample() {
 
 - `ConfigProvider` renders `ErrorPage` (not `null`) until the config is loaded. Children are never mounted with an empty config object.
 - `fetchConfig` is guarded by a `useRef` flag so it fires exactly once even in React Strict Mode.
-- In development (`isDevelopment: true` in config), the version is read from `package.json` at build time. In production it is fetched from `/package.json` at runtime.
+- In development (`isDevelopment: true` in config), the version is read from `package.json` at build time. In production it is fetched from `/package.json` at runtime. If that fetch fails, answers a non-2xx status, or returns a body that is not a JSON object, the host app still renders: `version` is `undefined` (so the login version badge is hidden unless `customVersion` is set) and a console warning says the host app's `package.json` could not be read.
 - `hasSessionKey: true` + optional `appKey` string generates a prefixed UUID stored in `sessionStorage`. The key persists for the browser tab's lifetime.

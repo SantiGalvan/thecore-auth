@@ -64,7 +64,7 @@ Tutte le chiavi di `config.json` sono disponibili direttamente. In aggiunta, `Co
 
 | Valore | Tipo | Descrizione |
 |---|---|---|
-| `version` | `string` | Versione del pacchetto letta da `package.json` (o `/package.json` in produzione) |
+| `version` | `string \| undefined` | Versione del pacchetto letta da `package.json` (o `/package.json` in produzione); `undefined` quando il `/package.json` dell'app host non è leggibile |
 | `sessionKey` | `string \| null` | Chiave di sessione univoca memorizzata in `sessionStorage`; `null` se `hasSessionKey` è falsy |
 | `activity` | `object` | Segnali di attività utente dall'hook interno `useUserActivity` |
 | `setCurrentDate` | `() => string` | Restituisce data/ora corrente nel formato `"dd/mm/yyyy hh:mm:ss"` |
@@ -128,5 +128,5 @@ function ApiExample() {
 
 - `ConfigProvider` renderizza `ErrorPage` (non `null`) finché la configurazione non è caricata. I figli non vengono mai montati con un oggetto config vuoto.
 - `fetchConfig` è protetto da un flag `useRef` che garantisce l'esecuzione esattamente una volta, anche in React Strict Mode.
-- In sviluppo (`isDevelopment: true` nella config), la versione è letta da `package.json` a build time. In produzione viene recuperata da `/package.json` a runtime.
+- In sviluppo (`isDevelopment: true` nella config), la versione è letta da `package.json` a build time. In produzione viene recuperata da `/package.json` a runtime. Se il fetch fallisce, risponde con uno stato non 2xx o restituisce un body che non è un oggetto JSON, l'app host viene comunque renderizzata: `version` è `undefined` (quindi il badge di versione del login è nascosto a meno che `customVersion` sia impostato) e un warning in console segnala che il `package.json` dell'app host non è stato letto.
 - `hasSessionKey: true` + stringa `appKey` opzionale genera un UUID prefissato memorizzato in `sessionStorage`. La chiave persiste per tutta la durata del tab del browser.
