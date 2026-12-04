@@ -4,8 +4,9 @@ import userEvent from "@testing-library/user-event";
 
 const DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
-// iPadOS 13+ Safari asks for desktop sites by default and sends a macOS user agent.
-const IPAD_DESKTOP_MODE = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+const MAC_SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+// iPadOS 13+ Safari asks for desktop sites by default and sends the macOS user agent.
+const IPAD_DESKTOP_MODE = MAC_SAFARI;
 
 const IOS_HINT = /Su iPhone\/iPad: ricevi il file/;
 const configFile = new File(['{"deviceKey":"abc"}'], "config.json", { type: "application/json" });
@@ -88,11 +89,18 @@ describe("ConfigFileReaderAllBrowser", () => {
         expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
     });
 
-    it.fails("tells iPad users in desktop mode to save the file in the Files app first (#160)", async () => {
+    it("tells iPad users in desktop mode to save the file in the Files app first (#160)", async () => {
         const ConfigFileReaderAllBrowser = await loadReader({ userAgent: IPAD_DESKTOP_MODE, maxTouchPoints: 5 });
         render(<ConfigFileReaderAllBrowser handleFileChange={() => {}} />);
 
         expect(screen.getByText(IOS_HINT)).toBeVisible();
+    });
+
+    it("shows no iOS hint on a Mac, which has the same user agent but no touch screen", async () => {
+        const ConfigFileReaderAllBrowser = await loadReader({ userAgent: MAC_SAFARI, maxTouchPoints: 0 });
+        render(<ConfigFileReaderAllBrowser handleFileChange={() => {}} />);
+
+        expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
     });
 
     // The entrance animation has no role or text: the panel is the heading's container.
