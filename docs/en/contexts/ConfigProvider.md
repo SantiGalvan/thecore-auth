@@ -70,7 +70,7 @@ All keys from `config.json` are available directly. In addition, `ConfigProvider
 | `setCurrentDate` | `() => string` | Returns current date/time formatted as `"dd/mm/yyyy hh:mm:ss"` |
 | `openIndexedDB` | `(dbName, storeName) => Promise<IDBDatabase>` | Opens (or creates) an IndexedDB database |
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Reads a record by key from an IndexedDB store |
-| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<void>` | Writes a record to an IndexedDB store (`data.id` required) |
+| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Writes a record to an IndexedDB store (`data.id` required) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Returns a unique numeric ID not already present in the store |
 | `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Writes a record, assigning an auto-generated unique numeric ID if `data.id` is missing, and resolves the ID the record was stored under. An `id` of `0` is kept. The generated `id` is also written into the `data` object it receives. |
 

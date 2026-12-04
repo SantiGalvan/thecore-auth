@@ -70,7 +70,7 @@ Tutte le chiavi di `config.json` sono disponibili direttamente. In aggiunta, `Co
 | `setCurrentDate` | `() => string` | Restituisce data/ora corrente nel formato `"dd/mm/yyyy hh:mm:ss"` |
 | `openIndexedDB` | `(dbName, storeName) => Promise<IDBDatabase>` | Apre (o crea) un database IndexedDB |
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Legge un record per chiave da uno store IndexedDB |
-| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<void>` | Scrive un record in uno store IndexedDB (richiede `data.id`) |
+| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Scrive un record in uno store IndexedDB (richiede `data.id`) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Restituisce un ID numerico univoco non ancora presente nello store |
 | `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Scrive un record assegnando un ID numerico univoco auto-generato se `data.id` è mancante, e restituisce l'ID con cui il record è stato salvato. Un `id` pari a `0` viene mantenuto. L'`id` generato viene scritto anche nell'oggetto `data` ricevuto. |
 
