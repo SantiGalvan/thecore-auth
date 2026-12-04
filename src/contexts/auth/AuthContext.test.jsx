@@ -71,6 +71,7 @@ const sessionTokenExpiringIn = (seconds) => makeJwt({ exp: Math.floor(Date.now()
 
 const storeSessionToken = (token) => localStorage.setItem("accessToken", JSON.stringify(token));
 const storedSessionToken = () => JSON.parse(localStorage.getItem("accessToken"));
+const storeUser = (user) => localStorage.setItem("user", JSON.stringify(user));
 
 // The axios instance fetchAxiosConfig hands out (seam S2).
 const fakeAxios = ({ post = vi.fn(), get = vi.fn() } = {}) => {
@@ -211,7 +212,7 @@ describe("AuthProvider - window 'load' listener after autologin", () => {
     it("keeps the user logged in when the deferred load event checks the stored backend token (#97)", async () => {
         const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
         storeSessionToken("installation-backend-token");
-        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+        storeUser({ id: 7 });
         const { result } = renderAuth();
 
         act(() => {
@@ -222,7 +223,22 @@ describe("AuthProvider - window 'load' listener after autologin", () => {
         expect(result.current.isAuthenticated).toBe(true);
         expect(storedSessionToken()).toBe("installation-backend-token");
         expect(axios.get).not.toHaveBeenCalled();
+        expect(fakes.navigate).not.toHaveBeenCalled();
         expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("keeps an autologin that completes before the deferred load event (#97)", async () => {
+        fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        const { result } = renderAuth();
+        await advance();
+        expect(result.current.isAuthenticated).toBe(true);
+
+        act(() => {
+            window.dispatchEvent(new Event("load"));
+        });
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(storedSessionToken()).toBe("installation-backend-token");
     });
 });
 
@@ -684,7 +700,7 @@ describe("AuthProvider - autologin", () => {
         expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
-    it("accepts the backend token as a valid credential (#97)", () => {
+    it("accepts the backend token as valid when autologin is on (#97)", () => {
         const { result } = renderAuth();
 
         expect(result.current.checkTokenValidity("installation-backend-token")).toBe(true);
@@ -702,7 +718,7 @@ describe("AuthProvider - autologin", () => {
     it("keeps the user logged in on the reloaded page, with no new autologin, when the backend token and the user are stored (#97)", async () => {
         const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
         storeSessionToken("installation-backend-token");
-        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+        storeUser({ id: 7 });
 
         const { result } = renderAuth();
         await advance();
@@ -737,13 +753,13 @@ describe("AuthProvider - autologin", () => {
 
         expect(result.current.isAuthenticated).toBe(false);
         expect(result.current.autoLoginError).toBe(error);
-        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(storedSessionToken()).toBeNull();
     });
 
-    it("runs autologin on reload when the stored credential is not the configured backend token (#97)", async () => {
+    it("runs autologin on reload when the stored token is not the configured backend token (#97)", async () => {
         const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
         storeSessionToken("previous-backend-token");
-        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+        storeUser({ id: 7 });
 
         renderAuth();
         await advance();
@@ -753,6 +769,20 @@ describe("AuthProvider - autologin", () => {
             headers: { Authorization: "Bearer installation-backend-token" },
         });
         expect(storedSessionToken()).toBe("installation-backend-token");
+    });
+
+    it("runs autologin again when the host app sets the user as not authenticated after a restored session (#97)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        storeSessionToken("installation-backend-token");
+        storeUser({ id: 7 });
+        const { result } = renderAuth();
+        await advance();
+
+        act(() => result.current.setIsAuthenticated(false));
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isAuthenticated).toBe(true);
     });
 
     // Current behavior, intent unclear: #99

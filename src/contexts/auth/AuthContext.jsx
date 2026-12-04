@@ -282,7 +282,11 @@ const AuthProvider = ({ children }) => {
         // check turning isAuthenticated from null to false must not send another.
         if (autoLoginPendingRef.current) return;
 
-        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !hasBackendSession) {
+        // On the first check (isAuthenticated still null) a stored backend session needs no
+        // autologin; later, a host app setting isAuthenticated to false still triggers one (#97).
+        const restoresBackendSession = isAuthenticated === null && hasBackendSession;
+
+        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession) {
             if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
             autoLoginPendingRef.current = true;
             fetchUser(backendToken).finally(() => {
