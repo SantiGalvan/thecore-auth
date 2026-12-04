@@ -24,11 +24,11 @@ import { useIndexedDB } from 'thecore-auth';
 
 | Key | Type | Description |
 |-----|------|-------------|
-| `isReady` | `boolean` | `true` once the database connection is open and operations can be executed. |
+| `isReady` | `boolean` | `true` once the database connection is open and operations can be executed. Turns back to `false` while a new database opens after `dbName`, `storeName` or `version` changes. |
 | `get` | `(key: any) => Promise<any>` | Retrieves the record matching the primary key. Resolves `undefined` if not found. |
 | `getAll` | `() => Promise<any[]>` | Retrieves all records in the store. |
 | `set` | `(data: object) => Promise<IDBValidKey>` | Inserts or updates a record. The `data` object must include the `id` field (keyPath). |
-| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Same as `set`, but auto-generates a unique numeric `id` if `data.id` is absent. An `id` of `0` is kept. |
+| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Same as `set`, but auto-generates a unique numeric `id` if `data.id` is absent. An `id` of `0` is kept. The generated `id` is also written into the `data` object it receives. |
 | `remove` | `(id: any) => Promise<true>` | Deletes the record with the given primary key. |
 | `clear` | `() => Promise<true>` | Deletes all records in the store. |
 
@@ -77,6 +77,7 @@ function NoteList() {
 - The object store is created with `keyPath: "id"` on first open. Records must include an `id` field when using `set` directly.
 - `setWithAutoId` generates IDs using `Date.now()` and increments until a collision-free value is found — suitable for low-volume writes; not recommended for high-concurrency scenarios.
 - All operations reject with an error message string (`"DB non pronto"`) if called before `isReady` is `true`.
+- When `dbName`, `storeName` or `version` changes, the hook closes the old connection and `isReady` turns `false` until the new database opens; operations called in that window reject with `"DB non pronto"`.
 - Only a single object store per hook instance is managed. For multiple stores, instantiate the hook multiple times with the same `dbName` and different `storeName` values.
 - The database connection is closed automatically when the component unmounts, also when it unmounts before the database has opened.
 

@@ -47,6 +47,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-indexeddb-second-store](docs/en/changelog/2026-12-03-0.0.218-fix-indexeddb-second-store.md) — Create a missing IndexedDB store in an existing database
 - [fix-indexeddb-hook-second-store](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-hook-second-store.md) — Create every store when useIndexedDB hooks share a database
 - [fix-indexeddb-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-auto-id-zero.md) — Keep an id of 0 in useIndexedDB setWithAutoId
+- [fix-indexeddb-ready-on-db-change](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-ready-on-db-change.md) — Reset useIndexedDB readiness while a new database opens
 
 ## 0.0.217
 

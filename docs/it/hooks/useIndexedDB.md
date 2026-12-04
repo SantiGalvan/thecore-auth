@@ -24,11 +24,11 @@ import { useIndexedDB } from 'thecore-auth';
 
 | Chiave | Tipo | Descrizione |
 |--------|------|-------------|
-| `isReady` | `boolean` | `true` una volta che la connessione al database è aperta e le operazioni possono essere eseguite. |
+| `isReady` | `boolean` | `true` una volta che la connessione al database è aperta e le operazioni possono essere eseguite. Torna a `false` mentre si apre un nuovo database dopo una modifica di `dbName`, `storeName` o `version`. |
 | `get` | `(key: any) => Promise<any>` | Recupera il record corrispondente alla chiave primaria. Risolve `undefined` se non trovato. |
 | `getAll` | `() => Promise<any[]>` | Recupera tutti i record nello store. |
 | `set` | `(data: object) => Promise<IDBValidKey>` | Inserisce o aggiorna un record. L'oggetto `data` deve includere il campo `id` (keyPath). |
-| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Come `set`, ma genera automaticamente un `id` numerico univoco se `data.id` è assente. Un `id` pari a `0` viene mantenuto. |
+| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Come `set`, ma genera automaticamente un `id` numerico univoco se `data.id` è assente. Un `id` pari a `0` viene mantenuto. L'`id` generato viene scritto anche nell'oggetto `data` ricevuto. |
 | `remove` | `(id: any) => Promise<true>` | Elimina il record con la chiave primaria specificata. |
 | `clear` | `() => Promise<true>` | Elimina tutti i record nello store. |
 
@@ -77,6 +77,7 @@ function NoteList() {
 - L'object store viene creato con `keyPath: "id"` alla prima apertura. I record devono includere un campo `id` quando si usa direttamente `set`.
 - `setWithAutoId` genera ID usando `Date.now()` e incrementa fino a trovare un valore senza collisioni — adatto per scritture a basso volume; non raccomandato per scenari ad alta concorrenza.
 - Tutte le operazioni rifiutano con una stringa di errore (`"DB non pronto"`) se chiamate prima che `isReady` sia `true`.
+- Quando `dbName`, `storeName` o `version` cambiano, l'hook chiude la vecchia connessione e `isReady` diventa `false` finché il nuovo database non si apre; le operazioni chiamate in quella finestra rifiutano con `"DB non pronto"`.
 - Per ogni istanza dell'hook viene gestito un solo object store. Per più store, istanziare l'hook più volte con lo stesso `dbName` e diversi valori `storeName`.
 - La connessione al database viene chiusa automaticamente quando il componente viene smontato, anche se lo smontaggio avviene prima che il database sia stato aperto.
 

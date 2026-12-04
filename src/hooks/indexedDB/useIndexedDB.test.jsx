@@ -195,8 +195,7 @@ describe("useIndexedDB", () => {
             await expect(result.current.get(0)).resolves.toEqual({ id: 0, text: "zero" });
         });
 
-        it("writes the generated id into the record it receives", async () => {
-            // Current behavior, intent unclear: #115
+        it("writes the generated id into the record it receives (#115)", async () => {
             const { result } = await renderOpenDb();
             vi.spyOn(Date, "now").mockReturnValue(1000);
             const record = { text: "auto" };
@@ -278,8 +277,7 @@ describe("useIndexedDB", () => {
     });
 
     describe("database change", () => {
-        it("stays ready and rejects with InvalidStateError while the new database opens", async () => {
-            // Current behavior, intent unclear: #115
+        it("is not ready and rejects with \"DB non pronto\" while the new database opens (#115)", async () => {
             const hook = renderHook(({ dbName }) => useIndexedDB(dbName, "notes"), {
                 initialProps: { dbName: freshDbName() },
             });
@@ -287,8 +285,38 @@ describe("useIndexedDB", () => {
 
             hook.rerender({ dbName: freshDbName() });
 
-            expect(hook.result.current.isReady).toBe(true);
-            await expect(hook.result.current.getAll()).rejects.toMatchObject({ name: "InvalidStateError" });
+            expect(hook.result.current.isReady).toBe(false);
+            await expect(hook.result.current.getAll()).rejects.toBe("DB non pronto");
+        });
+
+        it("is ready on the new database once it opens (#115)", async () => {
+            const firstDb = freshDbName();
+            const hook = renderHook(({ dbName }) => useIndexedDB(dbName, "notes"), {
+                initialProps: { dbName: firstDb },
+            });
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+            await hook.result.current.set({ id: 1, text: "first database" });
+
+            hook.rerender({ dbName: freshDbName() });
+
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+            await expect(hook.result.current.getAll()).resolves.toEqual([]);
+        });
+
+        it("is not ready while a new store of the same database is added, then ready on it (#115)", async () => {
+            const dbName = freshDbName();
+            const hook = renderHook(({ storeName }) => useIndexedDB(dbName, storeName), {
+                initialProps: { storeName: "notes" },
+            });
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+
+            hook.rerender({ storeName: "tags" });
+
+            expect(hook.result.current.isReady).toBe(false);
+            await expect(hook.result.current.getAll()).rejects.toBe("DB non pronto");
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+            await hook.result.current.set({ id: 1, label: "work" });
+            await expect(hook.result.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
         });
     });
 
