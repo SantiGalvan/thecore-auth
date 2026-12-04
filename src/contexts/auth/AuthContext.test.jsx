@@ -196,6 +196,36 @@ describe("AuthProvider - window 'load' listener", () => {
     });
 });
 
+describe("AuthProvider - window 'load' listener after autologin", () => {
+    withFakeClockAndQuietConsole();
+
+    beforeEach(() => {
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        defineReadyState("loading");
+    });
+
+    afterEach(() => {
+        defineReadyState("complete");
+    });
+
+    it("keeps the user logged in when the deferred load event checks the stored backend token (#97)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        storeSessionToken("installation-backend-token");
+        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+        const { result } = renderAuth();
+
+        act(() => {
+            window.dispatchEvent(new Event("load"));
+        });
+        await advance();
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(storedSessionToken()).toBe("installation-backend-token");
+        expect(axios.get).not.toHaveBeenCalled();
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+});
+
 describe("AuthProvider - login with credentials", () => {
     withFakeClockAndQuietConsole();
 
@@ -630,18 +660,99 @@ describe("AuthProvider - autologin", () => {
         expect(result.current.isAuthenticated).toBe(false);
     });
 
-    // Current behavior, intent unclear: #97
-    it("stores the backend token as the session token after autologin", async () => {
+    // The accessToken slot holds the current credential: the axios interceptor sends it (#97).
+    it("stores the backend token under accessToken after autologin", async () => {
         fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
-        const { result } = renderAuth();
+        renderAuth();
 
         await advance();
 
         expect(storedSessionToken()).toBe("installation-backend-token");
-        // With no argument, getTokenExpiry checks the stored session token: here the backend token.
-        act(() => result.current.getTokenExpiry());
+    });
+
+    it("does not treat the backend token as an invalid session token in getTokenExpiry (#97)", async () => {
+        fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        const { result } = renderAuth();
+        await advance();
+
+        // With no argument, getTokenExpiry checks the stored credential: here the backend token.
+        let expiry;
+        act(() => { expiry = result.current.getTokenExpiry(); });
+
+        expect(expiry).toBeUndefined();
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("accepts the backend token as a valid credential (#97)", () => {
+        const { result } = renderAuth();
+
+        expect(result.current.checkTokenValidity("installation-backend-token")).toBe(true);
+        expect(console.warn).not.toHaveBeenCalled();
+        expect(console.error).not.toHaveBeenCalled();
+    });
+
+    it("treats the backend token as an invalid session token when autologin is off (#97)", () => {
+        givenConfig({ autoLogin: false, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        const { result } = renderAuth();
+
+        expect(result.current.checkTokenValidity("installation-backend-token")).toBe(false);
+    });
+
+    it("keeps the user logged in on the reloaded page, with no new autologin, when the backend token and the user are stored (#97)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        storeSessionToken("installation-backend-token");
+        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+
+        const { result } = renderAuth();
+        await advance();
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(axios.get).not.toHaveBeenCalled();
+        expect(fakes.navigate).not.toHaveBeenCalled();
+        expect(storedSessionToken()).toBe("installation-backend-token");
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("runs autologin on reload when the backend token is stored without a user (#97)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        storeSessionToken("installation-backend-token");
+
+        const { result } = renderAuth();
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(JSON.parse(localStorage.getItem("user"))).toEqual({ id: 7 });
+        expect(fakes.navigate).toHaveBeenCalledWith("/dashboard/7");
+    });
+
+    it("logs out and exposes the error when the backend token is stored without a user and autologin fails (#97)", async () => {
+        const error = new Error("Request failed with status code 401");
+        fakeAxios({ get: vi.fn().mockRejectedValue(error) });
+        storeSessionToken("installation-backend-token");
+
+        const { result } = renderAuth();
+        await advance();
+
         expect(result.current.isAuthenticated).toBe(false);
-        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+        expect(result.current.autoLoginError).toBe(error);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+
+    it("runs autologin on reload when the stored credential is not the configured backend token (#97)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        storeSessionToken("previous-backend-token");
+        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+
+        renderAuth();
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(axios.get).toHaveBeenCalledWith("/heartbeat", {
+            headers: { Authorization: "Bearer installation-backend-token" },
+        });
+        expect(storedSessionToken()).toBe("installation-backend-token");
     });
 
     // Current behavior, intent unclear: #99

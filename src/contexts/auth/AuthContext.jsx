@@ -18,7 +18,7 @@ const AuthProvider = ({ children }) => {
     const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
     const { setShowAlert, activeAlert } = useAlert();
-    const { token, setToken, setUser, storageLogout } = useAuthStorage();
+    const { token, user, setToken, setUser, storageLogout } = useAuthStorage();
 
     const navigate = useNavigate();
 
@@ -33,6 +33,15 @@ const AuthProvider = ({ children }) => {
     // True while an autologin request started by the effect below is pending (#96).
     // A ref, not isLoggingIn: it must not add a render or change what the context exposes.
     const autoLoginPendingRef = useRef(false);
+
+    // After autologin the accessToken slot holds the backend token: the axios interceptor
+    // sends it with every request. It is not a JWT and never expires, so the session token
+    // checks must not run on it (#97).
+    const isBackendToken = (credential) => Boolean(autoLogin && backendToken && credential === backendToken);
+
+    // A page reload after autologin: the stored backend token and user restore the session,
+    // so autologin does not run again and the user stays on the reloaded page (#97).
+    const hasBackendSession = isBackendToken(token) && user != null;
 
     const createAxiosInstances = async (onUnauthorized = logout, onNotFound, onGenericError) => {
 
@@ -133,7 +142,7 @@ const AuthProvider = ({ children }) => {
     const checkRemainingLifetime = (tokenToCheck) => {
         const checkToken = tokenToCheck || token;
 
-        if (!checkToken) return;
+        if (!checkToken || isBackendToken(checkToken)) return;
 
         try {
             const decoded = jwt_decode(checkToken);
@@ -185,6 +194,7 @@ const AuthProvider = ({ children }) => {
 
     const checkTokenValidity = (token) => {
         if (!token) return false;
+        if (isBackendToken(token)) return true;
 
         try {
             const decoded = jwt_decode(token);
@@ -255,7 +265,9 @@ const AuthProvider = ({ children }) => {
     // useEffect per il controllo del Token
     useEffect(() => {
 
-        if (!checkTokenValidity(token)) {
+        const isStoredSessionValid = isBackendToken(token) ? hasBackendSession : checkTokenValidity(token);
+
+        if (!isStoredSessionValid) {
             logout();
             return;
         }
@@ -270,7 +282,7 @@ const AuthProvider = ({ children }) => {
         // check turning isAuthenticated from null to false must not send another.
         if (autoLoginPendingRef.current) return;
 
-        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError) {
+        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !hasBackendSession) {
             if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
             autoLoginPendingRef.current = true;
             fetchUser(backendToken).finally(() => {
