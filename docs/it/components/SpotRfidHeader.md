@@ -72,5 +72,6 @@ function App() {
 - Il pulsante logout appare solo quando `autoLogin` è `false` (da `useConfig`) **e** la route corrente corrisponde a `home/:id`.
 - Il pulsante indietro appare solo quando la route corrente **non** corrisponde a `home/:id` e `showHeaderButton` è `true` (da `useConfig`).
 - Il pulsante indietro chiama `navigate(-1)` di React Router — dipende dalla disponibilità della cronologia del browser.
+- I pulsanti con sola icona hanno un nome accessibile per gli screen reader: `Logout` e `Indietro`. Il logo MyTrack di default è un'immagine con nome `MyTrack`; un componente `Logo` passato dall'host app viene reso così com'è, quindi il nome lo fornisce lui.
 - Il titolo centrale proviene da `configRoutes` (via `useConfig`); se nessuna route corrisponde, viene usato `firstPrivateTitle`.
 - Richiede `AuthProvider`, `AlertProvider`, `ConfigProvider` e `LoadingProvider` nell'albero dei componenti.

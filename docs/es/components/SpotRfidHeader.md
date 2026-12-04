@@ -72,5 +72,6 @@ function App() {
 - El botón de logout aparece solo cuando `autoLogin` es `false` (desde `useConfig`) **y** la ruta actual coincide con `home/:id`.
 - El botón de retroceso aparece solo cuando la ruta actual **no** coincide con `home/:id` y `showHeaderButton` es `true` (desde `useConfig`).
 - El botón de retroceso llama a `navigate(-1)` de React Router — depende de que el historial del navegador esté disponible.
+- Los botones con solo icono tienen un nombre accesible para los lectores de pantalla: `Logout` e `Indietro`. El logo MyTrack por defecto es una imagen con el nombre `MyTrack`; un componente `Logo` pasado por la host app se renderiza tal cual, así que el nombre lo aporta él.
 - El título central proviene de `configRoutes` (vía `useConfig`); si ninguna ruta coincide, se usa `firstPrivateTitle`.
 - Requiere `AuthProvider`, `AlertProvider`, `ConfigProvider` y `LoadingProvider` en el árbol de componentes.
