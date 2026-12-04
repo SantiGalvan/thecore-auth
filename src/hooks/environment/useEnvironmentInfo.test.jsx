@@ -343,7 +343,7 @@ describe("useEnvironmentInfo - unsupported APIs and locale", () => {
         delete window.screen.orientation;
     });
 
-    it.fails("derives the numbering system and calendar from a browser language (#147)", () => {
+    it("derives the numbering system and calendar from a browser language (#147)", () => {
         defineNavigatorProp("language", "ar-EG");
 
         const { result } = renderHook(() => useEnvironmentInfo());
@@ -368,7 +368,7 @@ describe("useEnvironmentInfo - unsupported APIs and locale", () => {
             window.dispatchEvent(new Event("languagechange"));
         });
 
-        expect(result.current.locale).toEqual({ numberingSystem: undefined, calendar: "japanese" });
+        expect(result.current.locale).toEqual({ numberingSystem: "latn", calendar: "japanese" });
     });
 
     it("leaves the locale fields undefined when the browser reports no language", () => {
