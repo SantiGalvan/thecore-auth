@@ -103,7 +103,7 @@ describe("useForm", () => {
         expect(result.current.previews).toEqual({});
     });
 
-    it.fails("resets to the initial values captured on the first render (#140)", () => {
+    it("resets to the initial values captured on the first render (#140)", () => {
         const { result, rerender } = renderHook(({ initial }) => useForm(initial), {
             initialProps: { initial: { name: "Ann" } },
         });
