@@ -58,6 +58,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-alert-unknown-type-fallback](docs/en/changelog/2026-12-04-0.0.218-fix-alert-unknown-type-fallback.md) — Alert falls back to the info look for an unknown alert type
 - [fix-modal-escape-single-close](docs/en/changelog/2026-12-04-0.0.218-fix-modal-escape-single-close.md) — Modal runs the close action once per Escape press
 - [fix-modal-escape-while-closed](docs/en/changelog/2026-12-04-0.0.218-fix-modal-escape-while-closed.md) — Modal ignores Escape while closed
+- [fix-modal-focus-on-open](docs/en/changelog/2026-12-04-0.0.218-fix-modal-focus-on-open.md) — Modal: focus moves into the dialog on open and Tab stays inside it
 
 ## 0.0.217
 
