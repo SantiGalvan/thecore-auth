@@ -28,7 +28,7 @@ import { useIndexedDB } from 'thecore-auth';
 | `get` | `(key: any) => Promise<any>` | Recupera el registro que coincide con la clave primaria. Resuelve `undefined` si no se encuentra. |
 | `getAll` | `() => Promise<any[]>` | Recupera todos los registros del almacén. |
 | `set` | `(data: object) => Promise<IDBValidKey>` | Inserta o actualiza un registro. El objeto `data` debe incluir el campo `id` (keyPath). |
-| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Igual que `set`, pero genera automáticamente un `id` numérico único si `data.id` está ausente. |
+| `setWithAutoId` | `(data: object) => Promise<IDBValidKey>` | Igual que `set`, pero genera automáticamente un `id` numérico único si `data.id` está ausente. Se conserva un `id` de `0`. |
 | `remove` | `(id: any) => Promise<true>` | Elimina el registro con la clave primaria especificada. |
 | `clear` | `() => Promise<true>` | Elimina todos los registros del almacén. |
 
