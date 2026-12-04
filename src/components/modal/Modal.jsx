@@ -30,14 +30,17 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
     }, [isOpen]);
 
     //* The only Escape handler: it sees every press wherever the focus is, and runs dismiss once.
+    //* It listens only while the modal is open, so a closed modal ignores Escape.
     useEffect(() => {
+        if (!isOpen) return;
+
         const handleEsc = (e) => {
             if (e.key === 'Escape') dismiss();
         };
 
         document.addEventListener("keydown", handleEsc);
         return () => document.removeEventListener("keydown", handleEsc);
-    }, [dismiss]);
+    }, [isOpen, dismiss]);
 
     //* Quando il modal è aperto, imposta il focus su di esso e ripristina il focus precedente alla chiusura
     useEffect(() => {
