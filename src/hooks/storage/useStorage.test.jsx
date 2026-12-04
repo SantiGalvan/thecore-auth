@@ -78,7 +78,7 @@ describe("useStorage", () => {
             expect(localStorage.getItem("counter")).toBe("20");
         });
 
-        it.fails("keeps the new value without throwing when localStorage cannot be written (#113)", () => {
+        it("keeps the new value without throwing when localStorage cannot be written (#113)", () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
             const { result } = renderHook(() => useStorage(0, "counter"));
             vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
@@ -87,6 +87,10 @@ describe("useStorage", () => {
 
             expect(() => act(() => result.current[1](5))).not.toThrow();
             expect(result.current[0]).toBe(5);
+            expect(console.error).toHaveBeenCalledWith(
+                "Errore nel salvataggio nel localStorage:",
+                expect.objectContaining({ name: "QuotaExceededError" }),
+            );
         });
 
         it("returns a new setter on every render", () => {
@@ -135,7 +139,7 @@ describe("useStorage", () => {
             expect(localStorage.length).toBe(0);
         });
 
-        it.fails("resets to the initial value without throwing when localStorage cannot be written (#113)", () => {
+        it("resets to the initial value without throwing when localStorage cannot be written (#113)", () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
             const { result } = renderHook(() => useStorage("light", "theme"));
             act(() => result.current[1]("dark"));
@@ -145,6 +149,26 @@ describe("useStorage", () => {
 
             expect(() => act(() => result.current[2]())).not.toThrow();
             expect(result.current[0]).toBe("light");
+            expect(console.error).toHaveBeenCalledWith(
+                "Errore nella rimozione dal localStorage:",
+                expect.objectContaining({ name: "SecurityError" }),
+            );
+        });
+
+        it("resets to the initial value without throwing when localStorage cannot be cleared (#113)", () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const { result } = renderHook(() => useStorage("light", "theme"));
+            act(() => result.current[1]("dark"));
+            vi.spyOn(Storage.prototype, "clear").mockImplementation(() => {
+                throw new DOMException("Storage blocked", "SecurityError");
+            });
+
+            expect(() => act(() => result.current[2](true))).not.toThrow();
+            expect(result.current[0]).toBe("light");
+            expect(console.error).toHaveBeenCalledWith(
+                "Errore nella rimozione dal localStorage:",
+                expect.objectContaining({ name: "SecurityError" }),
+            );
         });
     });
 });
