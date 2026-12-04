@@ -25,7 +25,7 @@ import { PackageRoutes } from 'thecore-auth';
 | Name | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `logoImg` | `React.ComponentType` | built-in SVG | No | SVG logo rendered on the login page |
-| `pathImg` | `string` | `'./src/assets/MyWarehouse.svg'` | No | Path written to `<link rel="icon">` on mount |
+| `pathImg` | `string` | `'./src/assets/MyWarehouse.svg'` | No | Path written to `<link rel="icon">` on mount; skipped when the host page has no such link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Component rendered at the first private route |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override the layout shell. Pass `'none'` to remove it entirely |
 | `isMain` | `boolean` | `true` | No | Forwarded to `DefaultLayout`. Wraps the outlet in `<main>` when `true` |
@@ -92,5 +92,6 @@ The nesting order for private routes is:
 - `PackageRoutes` must be rendered inside a React Router `<BrowserRouter>` (or equivalent) and inside the `thecore-auth` context stack (see `ConfigProvider`, `AuthProvider`, etc.).
 - The public route tree is rooted at `"/"`. The private route tree is rooted at `firstPrivatePath` (from `ConfigContext`) with a trailing `:id` segment.
 - A URL that matches no route shows `ErrorPage` with the message "Pagina non trovata", inside the layout, to any user, authenticated or not. A host app's own `"*"` route, public or private, takes precedence over it.
+- The favicon is updated only if the host page's `index.html` declares a `<link rel="icon">`; without one, the routes render normally and no link is added. An empty `pathImg` keeps the host page's favicon.
 - To use `SmartLogin` instead of `Login` on the index route, swap the commented line inside the component source — or provide a custom public route via `RouteContext`.
 - `globalLayout="none"` disables `Loading`, `Alert`, `Modal`, and `Toaster` unless you wire them up yourself.
