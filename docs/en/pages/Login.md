@@ -4,11 +4,12 @@
 
 ## Overview
 
-`Login` is the standard login page. It renders a card layout with a logo on one side and `LoginForm` on the other. It handles three scenarios automatically:
+`Login` is the standard login page. It renders a card layout with a logo on one side and `LoginForm` on the other. It handles four scenarios automatically:
 
 1. **Already authenticated** — if a valid token and user ID are present in storage, the user is immediately navigated to `firstPrivatePath + user.id`.
 2. **Auto-login active, waiting** — shows a full-screen `Loading` spinner while the auto-login flow runs.
 3. **Auto-login failed** — renders `AutoLoginFallback` (or the built-in `DefaultAutoLoginFallback`) with the error and the auto-login retry.
+4. **Credential login fallback** — with `autoLoginCredentialFallback: true` in `config.json`, a failed auto-login (or a credential login that ended) renders the normal login page plus a **Riprova accesso automatico** button instead of the fallback; see [Credential login fallback](#credential-login-fallback).
 
 The form itself is managed by `LoginFormContext`. Style overrides are also pulled from `LoginFormContext`.
 
@@ -41,9 +42,18 @@ When auto-login fails and no `AutoLoginFallback` is passed, `Login` shows `Defau
 
 **Riprova** runs auto-login again without reloading the page: `Login` shows the loader while it runs, then sends the user to the landing page on success, or shows the fallback again with the new error on failure.
 
-The fallback offers no way to reach the credentials form, by design: an installation with auto-login signs in with the backend token shared by the whole installation, so its users have no credentials of their own.
+The fallback offers no way to reach the credentials form, by design: an installation with auto-login signs in with the backend token shared by the whole installation, so its users have no credentials of their own. An installation whose users also have credentials turns on the [credential login fallback](#credential-login-fallback) instead.
 
 For a different behavior (other texts or layout, other actions) pass your own component through `AutoLoginFallback`; it receives the same `error`, and `retry` to run auto-login again.
+
+## Credential login fallback
+
+With `autoLogin: true` and `autoLoginCredentialFallback: true` in `config.json`, a failed auto-login does not render `AutoLoginFallback`: `Login` shows the normal login page (form, logo, version, styles) and, at the bottom, a **Riprova accesso automatico** button. The page shows no error message; the error stays in the console and in `autoLoginError`.
+
+- **Riprova accesso automatico** runs `retryAutoLogin()`: the loader while it runs, then the landing page on success, or the login page with the button again on failure.
+- A login through the form behaves as on an installation without auto-login. When that session ends (logout, expiry, 401) the user is back on this page, and auto-login does not run by itself: only the button starts it.
+
+`autoLoginCredentialFallback` is ignored when `autoLogin` is off; absent or `false`, the page behaves as described above (scenarios 2 and 3).
 
 ## Usage
 

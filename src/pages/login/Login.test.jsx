@@ -206,6 +206,63 @@ describe("Login", () => {
             expect(fakes.auth.retryAutoLogin).toHaveBeenCalledOnce();
         });
 
+        describe("with a credential login fallback (#213)", () => {
+            beforeEach(() => {
+                fakes.config.autoLoginCredentialFallback = true;
+                fakes.config.version = "1.2.3";
+            });
+
+            it.each([
+                ["autologin fails", () => { fakes.auth.autoLoginError = { request: {} }; }],
+                ["the user logged in with credentials", () => { fakes.auth.isCredentialLogin = true; }],
+            ])("shows the login page and the autologin retry when %s", (_case, arrange) => {
+                arrange();
+                renderLogin({ props: { Logo } });
+
+                expect(screen.getByRole("button", { name: "Accedi" })).toBeVisible();
+                expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+                expect(screen.getByText("1.2.3")).toBeVisible();
+                expect(screen.getByRole("button", { name: "Riprova accesso automatico" })).toBeVisible();
+                expect(screen.queryByText("Impossibile raggiungere il server.")).not.toBeInTheDocument();
+                expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+            });
+
+            it("does not render the host app's autologin fallback when autologin fails", () => {
+                fakes.auth.autoLoginError = { request: {} };
+                const AutoLoginFallback = () => <p>Custom fallback</p>;
+                renderLogin({ props: { AutoLoginFallback } });
+
+                expect(screen.queryByText("Custom fallback")).not.toBeInTheDocument();
+                expect(screen.getByRole("button", { name: "Accedi" })).toBeVisible();
+            });
+
+            it("runs the autologin retry when the user clicks it", async () => {
+                fakes.auth.autoLoginError = { request: {} };
+                const user = userEvent.setup();
+                renderLogin();
+
+                await user.click(screen.getByRole("button", { name: "Riprova accesso automatico" }));
+
+                expect(fakes.auth.retryAutoLogin).toHaveBeenCalledOnce();
+            });
+
+            it("shows the loader while autologin runs", () => {
+                renderLogin();
+
+                expect(screen.getByText("Loading...")).toBeVisible();
+                expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+            });
+
+            it("is ignored when autologin is off", () => {
+                fakes.config.autoLogin = false;
+                fakes.auth.autoLoginError = { request: {} };
+                renderLogin();
+
+                expect(screen.getByRole("button", { name: "Accedi" })).toBeVisible();
+                expect(screen.queryByRole("button", { name: "Riprova accesso automatico" })).not.toBeInTheDocument();
+            });
+        });
+
         it("ignores an autologin error when autologin is off", () => {
             fakes.config.autoLogin = false;
             fakes.auth.autoLoginError = { request: {} };

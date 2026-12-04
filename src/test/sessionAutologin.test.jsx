@@ -298,4 +298,160 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(heartbeatCalls()).toHaveLength(2);
         });
     });
+
+    describe("credential login fallback (#213)", () => {
+        const FALLBACK_CONFIG = { autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN };
+        const RETRY_BUTTON = "Riprova accesso automatico";
+
+        const autologinError = (config) =>
+            Object.assign(new Error("Network Error"), { config, request: {}, code: "ERR_NETWORK" });
+
+        const expectLoginPageWithRetry = async () => {
+            await expectLoginPage();
+            expect(screen.getByRole("button", { name: RETRY_BUTTON })).toBeVisible();
+            expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
+        };
+
+        // The backend: CREDENTIALS log in with a session token; the heartbeat rejects the backend
+        // token while `backendTokenWorks()` is false and answers a session token's heartbeat.
+        const backendRejectingBackendToken = ({ backendTokenWorks = () => false } = {}) => {
+            backendWithLoginAndHeartbeat({
+                heartbeat: (config) => {
+                    const isAutologin = config.headers.Authorization === `Bearer ${BACKEND_TOKEN}`;
+                    if (isAutologin && !backendTokenWorks()) throw autologinError(config);
+                    return { ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } };
+                },
+            });
+        };
+
+        const autologinCalls = () =>
+            heartbeatCalls().filter(([config]) => config.headers.Authorization === `Bearer ${BACKEND_TOKEN}`);
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        it("shows the login form and the autologin retry, not the autologin fallback, when autologin fails", async () => {
+            backendRejectingBackendToken();
+            renderWith(FALLBACK_CONFIG);
+
+            await expectLoginPageWithRetry();
+            expect(screen.queryByText("Impossibile raggiungere il server.")).not.toBeInTheDocument();
+            expect(autologinCalls()).toHaveLength(1);
+        });
+
+        it("retries autologin in place, showing the loader, and reaches the landing page", async () => {
+            const reload = vi.fn();
+            vi.stubGlobal("location", { ...window.location, reload });
+            let works = false;
+            backendRejectingBackendToken({ backendTokenWorks: () => works });
+            renderWith(FALLBACK_CONFIG);
+            await expectLoginPageWithRetry();
+
+            works = true;
+            await user.click(screen.getByRole("button", { name: RETRY_BUTTON }));
+
+            await expectLandingPage();
+            expect(autologinCalls()).toHaveLength(2);
+            expect(reload).not.toHaveBeenCalled();
+        });
+
+        it("goes back to the login form with the autologin retry when the retry fails again", async () => {
+            backendRejectingBackendToken();
+            renderWith(FALLBACK_CONFIG);
+            await expectLoginPageWithRetry();
+
+            await user.click(screen.getByRole("button", { name: RETRY_BUTTON }));
+
+            await waitFor(() => expect(autologinCalls()).toHaveLength(2));
+            await expectLoginPageWithRetry();
+            expect(alertMessages()).toEqual([]);
+        });
+
+        it("ends a credential session at expiry on the login form, without an automatic autologin", async () => {
+            backendRejectingBackendToken();
+            renderWith({ ...FALLBACK_CONFIG, infiniteSession: false });
+            await expectLoginPageWithRetry();
+            await logInToLandingPage(user);
+
+            await advanceTime(SESSION_LENGTH + MINUTE);
+
+            await expectLoginPageWithRetry();
+            await expectAlert("Sessione scaduta");
+            expect(autologinCalls()).toHaveLength(1);
+        });
+
+        it("ends a credential session rejected with 401 on the login form, without an automatic autologin", async () => {
+            let attempts = 0;
+            backendWithLoginAndHeartbeat({
+                heartbeat: (config) => {
+                    attempts += 1;
+                    throw attempts === 1 ? autologinError(config) : httpError(config, 401);
+                },
+            });
+            renderWith({ ...FALLBACK_CONFIG, infiniteSession: true });
+            await expectLoginPageWithRetry();
+            await logInToLandingPage(user);
+
+            await advanceTime(SESSION_LENGTH - CONFIG.timeDeducted + 1000);
+
+            await expectLoginPageWithRetry();
+            await advanceTime(MINUTE);
+            expect(heartbeatCalls()).toHaveLength(2);
+        });
+
+        it("renews a credential session through the heartbeat like a session without autologin", async () => {
+            backendRejectingBackendToken();
+            renderWith({ ...FALLBACK_CONFIG, infiniteSession: true });
+            await expectLoginPageWithRetry();
+            await logInToLandingPage(user);
+
+            await advanceTime(SESSION_LENGTH - CONFIG.timeDeducted + 1000);
+
+            await waitFor(() => expect(heartbeatCalls()).toHaveLength(2));
+            expect(heartbeatCalls()[1][0].headers.Authorization).not.toBe(`Bearer ${BACKEND_TOKEN}`);
+            await expectLandingPage();
+        });
+
+        it("keeps a returning user with a valid stored session token on the page, without autologin", async () => {
+            backendRejectingBackendToken({ backendTokenWorks: () => true });
+            storeSession({ token: sessionToken(SESSION_LENGTH), user: USER });
+            renderWith({ ...FALLBACK_CONFIG, infiniteSession: false }, { route: LANDING_PAGE });
+
+            await expectLandingPage();
+            await advanceTime(MINUTE);
+            await expectLandingPage();
+            // An expiring session sends no heartbeat: any heartbeat would be an autologin, which
+            // the request interceptor sends with the stored session token.
+            expect(heartbeatCalls()).toHaveLength(0);
+        });
+
+        it("sends a returning user whose stored session token has expired to the login form, without autologin", async () => {
+            backendRejectingBackendToken({ backendTokenWorks: () => true });
+            storeSession({ token: sessionToken(-MINUTE), user: USER });
+            renderWith({ ...FALLBACK_CONFIG, infiniteSession: false }, { route: LANDING_PAGE });
+
+            await expectLoginPageWithRetry();
+            await expectAlert("Sessione scaduta");
+            expect(heartbeatCalls()).toHaveLength(0);
+        });
+
+        it("authenticates with the backend token when autologin succeeds, without showing the form", async () => {
+            backendRejectingBackendToken({ backendTokenWorks: () => true });
+            renderWith(FALLBACK_CONFIG);
+
+            await expectLandingPage();
+            expect(screen.queryByRole("button", { name: RETRY_BUTTON })).not.toBeInTheDocument();
+            expect(autologinCalls()).toHaveLength(1);
+        });
+
+        it("is ignored when autologin is off", async () => {
+            backendWithLoginAndHeartbeat();
+            renderWith({ ...FALLBACK_CONFIG, autoLogin: false });
+
+            await expectLoginPage();
+            expect(screen.queryByRole("button", { name: RETRY_BUTTON })).not.toBeInTheDocument();
+            expect(heartbeatCalls()).toHaveLength(0);
+        });
+    });
 });

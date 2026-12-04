@@ -74,6 +74,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,
@@ -127,6 +128,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `axiosErrors` | `object` | Mensajes de error personalizados para 401, 404 y errores genéricos |
 | `clearLoginFormOnError` | `boolean` | Limpia los campos del formulario de login cuando ocurre un error |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
+| `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
 | `backendToken` | `string` | Token usado para el auto-login |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
 | `sileoToastEnabled` | `boolean` | Habilita las notificaciones toast Sileo para móvil |
@@ -276,6 +278,7 @@ function Header() {
 | `isAuthenticated` | `boolean \| null` | Estado de autenticación (`null` = cargando) |
 | `autoLoginError` | `Error \| null` | Se establece cuando el auto-login falla |
 | `retryAutoLogin()` | `function` | Ejecuta el auto-login de nuevo sin recargar la página, tras un fallo |
+| `isCredentialLogin` | `boolean` | Con `autoLoginCredentialFallback`, `true` tras un login mediante el formulario, hasta el siguiente reintento de auto-login |
 | `login(e?, formData)` | `function` | Envía las credenciales de login |
 | `logout()` | `function` | Limpia la sesión y redirige al login |
 | `createAxiosInstances(...)` | `function` | Crea una instancia axios con token Bearer |
@@ -1139,6 +1142,7 @@ my-app/
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,

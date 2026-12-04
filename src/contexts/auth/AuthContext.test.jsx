@@ -975,6 +975,95 @@ describe("AuthProvider - autologin retry (#212)", () => {
     });
 });
 
+describe("AuthProvider - credential login fallback (#213)", () => {
+    withFakeClockAndQuietConsole();
+
+    const BACKEND_TOKEN = "installation-backend-token"; // Placeholder, not a credential. secret-check: allow
+
+    beforeEach(() => {
+        localStorage.clear();
+        givenConfig({ autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN });
+    });
+
+    const loginAfterFailedAutologin = async () => {
+        const axios = fakeAxios({ post: loginResponse(3600, { id: 7 }), get: vi.fn().mockRejectedValue(new Error("Network Error")) });
+        const rendered = renderAuth();
+        await advance();
+        await act(() => rendered.result.current.login(null, { email: "ada@example.it", password: "pw" })); // Fake test credentials. secret-check: allow
+        return { axios, ...rendered };
+    };
+
+    it("marks a login with credentials as a credential login", async () => {
+        const { result } = await loginAfterFailedAutologin();
+
+        expect(result.current.isCredentialLogin).toBe(true);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("does not run autologin on its own after a credential login ends", async () => {
+        const { axios, result } = await loginAfterFailedAutologin();
+
+        act(() => result.current.logout());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(result.current.isCredentialLogin).toBe(true);
+    });
+
+    it("runs autologin again and ends the credential login when the user retries autologin", async () => {
+        const { axios, result } = await loginAfterFailedAutologin();
+        act(() => result.current.logout());
+        axios.get.mockResolvedValue({ data: { id: 7 } });
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(2);
+        expect(axios.get).toHaveBeenLastCalledWith("/heartbeat", { headers: { Authorization: `Bearer ${BACKEND_TOKEN}` } });
+        expect(result.current.isCredentialLogin).toBe(false);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("keeps an open credential login when the autologin retry is called", async () => {
+        const { axios, result } = await loginAfterFailedAutologin();
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isCredentialLogin).toBe(true);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("restores a stored session token as a credential login, without autologin", async () => {
+        storeSessionToken(sessionTokenExpiringIn(3600));
+        storeUser({ id: 7 });
+        const axios = fakeAxios();
+        const { result } = renderAuth();
+        await advance();
+
+        expect(axios.get).not.toHaveBeenCalled();
+        expect(result.current.isCredentialLogin).toBe(true);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it.each([
+        ["key absent", { autoLoginCredentialFallback: undefined }],
+        ["autologin off", { autoLogin: false }],
+    ])("never marks a credential login with the %s", async (_case, values) => {
+        givenConfig({ ...fakes.config, ...values });
+        storeSessionToken(sessionTokenExpiringIn(3600));
+        fakeAxios({ post: loginResponse(), get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        const { result } = renderAuth();
+        await advance();
+
+        await act(() => result.current.login(null, {}));
+
+        expect(result.current.isCredentialLogin).toBe(false);
+    });
+});
+
 describe("AuthProvider - debug logs", () => {
     withFakeClockAndQuietConsole();
 

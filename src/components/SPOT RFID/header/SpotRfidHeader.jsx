@@ -9,7 +9,7 @@ import { useLoading } from "../../../contexts/loading/LoadingContext";
 
 const Header = ({ Logo, logo }) => {
 
-    const { logout } = useAuth();
+    const { logout, isCredentialLogin } = useAuth();
     const { activeAlert } = useAlert();
     const { autoLogin, configRoutes, firstPrivateTitle, showHeaderButton } = useConfig();
     const { isLoading } = useLoading();
@@ -51,8 +51,8 @@ const Header = ({ Logo, logo }) => {
                 {/* Bottoni */}
                 <div>
 
-                    {/* Bottone Logout */}
-                    {(!autoLogin && matchHome) && <button
+                    {/* Logout button: hidden for a backend token session, shown for a credential login (#213) */}
+                    {((!autoLogin || isCredentialLogin) && matchHome) && <button
                         className="h-[48px] w-[48px] flex items-center justify-center bg-red-600 text-white rounded-lg shadow-md transition duration-200 ease-in-out transform active:translate-y-[2px] cursor-pointer"
                         type="button"
                         aria-label="Logout"

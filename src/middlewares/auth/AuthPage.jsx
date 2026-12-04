@@ -7,14 +7,15 @@ import { useAuthStorage } from '../../hooks/auth/useAuthStorage';
 
 const AuthPage = () => {
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isCredentialLogin } = useAuth();
   const { activeAlert } = useAlert();
   const { autoLogin } = useConfig();
   const { token } = useAuthStorage();
 
   useEffect(() => {
 
-    if (!isAuthenticated && !token && !autoLogin) {
+    // A credential login (#213) is guarded as with autologin off.
+    if (!isAuthenticated && !token && (!autoLogin || isCredentialLogin)) {
 
       activeAlert('danger', 'Non sei autorizzato');
 

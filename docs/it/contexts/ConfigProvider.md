@@ -45,6 +45,7 @@ function App() {
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "showHeaderButton": true,

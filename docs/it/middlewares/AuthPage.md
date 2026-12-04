@@ -74,5 +74,5 @@ function AppRoutes() {
 ## Note
 
 - La guardia `isAuthenticated === null` previene un flash di redirect mentre il token viene validato in modo asincrono al caricamento della pagina.
-- L'alert `danger` per accesso non autorizzato viene soppresso quando `autoLogin` è attivo in `ConfigContext`, perché il flusso di auto-login gestisce il proprio stato di errore.
+- L'alert `danger` per accesso non autorizzato viene soppresso quando `autoLogin` è attivo in `ConfigContext`, perché il flusso di auto-login gestisce il proprio stato di errore. Con il fallback con login da credenziali, una volta che l'utente ha effettuato l'accesso tramite il form (`isCredentialLogin` da `useAuth()`), l'alert viene mostrato come senza auto-login.
 - `AuthPage` non verifica i diritti di amministratore. Usa `AuthAdmin` per il controllo degli accessi basato su ruolo.

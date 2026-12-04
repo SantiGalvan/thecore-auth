@@ -15,7 +15,7 @@ const INVALID_TOKEN_MESSAGE = 'Token non valido';
 
 const AuthProvider = ({ children }) => {
 
-    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
+    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
     const { setShowAlert, activeAlert } = useAlert();
     const { token, user, setToken, setUser, storageLogout } = useAuthStorage();
@@ -42,6 +42,14 @@ const AuthProvider = ({ children }) => {
     // A page reload after autologin: the stored backend token and user restore the session,
     // so autologin does not run again and the user stays on the reloaded page (#97).
     const hasBackendSession = isBackendToken(token) && user != null;
+
+    // Credential login fallback (#213): with autologin on, a failed autologin leaves the login form.
+    const hasCredentialFallback = Boolean(autoLogin && autoLoginCredentialFallback);
+
+    // True once a user of a credential login fallback logs in through the form, or reloads with a
+    // stored session token, until the next autologin retry. While true the session behaves as with
+    // autologin off: autologin does not run on its own, not even after the session ends.
+    const [isCredentialLogin, setIsCredentialLogin] = useState(() => Boolean(hasCredentialFallback && token && !isBackendToken(token)));
 
     const createAxiosInstances = async (onUnauthorized = logout, onNotFound, onGenericError) => {
 
@@ -87,6 +95,7 @@ const AuthProvider = ({ children }) => {
                 setUser(user);
                 setToken(dataToken);
                 setIsAuthenticated(true);
+                if (hasCredentialFallback) setIsCredentialLogin(true);
                 navigate(`${firstPrivatePath}${user.id}`);
 
             }
@@ -247,13 +256,15 @@ const AuthProvider = ({ children }) => {
         }
     }
 
-    // Autologin retry (#212): clearing the autologin error lets the autologin effect below run
-    // again, so the login page shows the loader until it ends. Does nothing with autologin off
-    // or while an autologin request is pending.
+    // Autologin retry (#212): clearing the autologin error (and, with a credential login fallback,
+    // the credential login, #213) lets the autologin effect below run again, so the login page
+    // shows the loader until it ends. Does nothing with autologin off, while an autologin
+    // request is pending, or while the user is authenticated (a credential login stays one).
     const retryAutoLogin = () => {
-        if (!autoLogin || autoLoginPendingRef.current) return;
+        if (!autoLogin || autoLoginPendingRef.current || isAuthenticated) return;
 
         setAutoLoginError(null);
+        setIsCredentialLogin(false);
     }
 
     const handleLoad = () => {
@@ -304,14 +315,14 @@ const AuthProvider = ({ children }) => {
         // autologin; later, a host app setting isAuthenticated to false still triggers one (#97).
         const restoresBackendSession = isAuthenticated === null && hasBackendSession;
 
-        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession) {
+        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession && !isCredentialLogin) {
             if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
             autoLoginPendingRef.current = true;
             fetchUser(backendToken).finally(() => {
                 autoLoginPendingRef.current = false;
             });
         }
-    }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError]);
+    }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError, isCredentialLogin]);
 
     // Esegue il controllo del token e aggiorna i timer al reload della pagina.
     useEffect(() => {
@@ -388,6 +399,7 @@ const AuthProvider = ({ children }) => {
         setIsAuthenticated,
         autoLoginError,
         retryAutoLogin,
+        isCredentialLogin,
         login,
         logout,
         createAxiosInstances,
