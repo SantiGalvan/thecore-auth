@@ -122,6 +122,15 @@ const AuthProvider = ({ children }) => {
             const res = await axiosInstance.get(`${heartbeatEndpoint}`);
 
             const newToken = res.headers.token;
+
+            // A renewal without a session token cannot keep the session alive:
+            // storing it would leave "undefined" in storage and stop the heartbeat.
+            if (!newToken) {
+                logout();
+                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
+                return;
+            }
+
             setToken(newToken);
 
             if (isDebug) console.log('[Auth]: Nuovo token: ', newToken, 'Data:', setCurrentDate());

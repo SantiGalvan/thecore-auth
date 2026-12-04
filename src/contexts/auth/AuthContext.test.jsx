@@ -579,18 +579,20 @@ describe("AuthProvider - infinite session", () => {
         expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
-    // Current behavior, intent unclear: #98
-    it("stops renewing but keeps the user logged in when the heartbeat returns no session token", async () => {
+    it("logs the user out with the session expired alert when the heartbeat returns no session token (#98)", async () => {
         givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
         const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ headers: {}, data: { id: 42 } }) });
         const { result } = renderAuth();
 
-        await advanceRenewalPeriods(3);
+        await advance(540_000);
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
 
+        await advanceRenewalPeriods(2);
         expect(axios.get).toHaveBeenCalledTimes(1);
-        expect(result.current.isAuthenticated).toBe(true);
-        expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
     it("calls the heartbeat at the fixed interval when timerInfiniteSession is set", async () => {
