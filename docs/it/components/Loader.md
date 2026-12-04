@@ -81,7 +81,7 @@ function CustomSpinner() {
 ## Note
 
 - Il gradiente viene scelto casualmente al mount tramite `Math.random()` — ogni ricarica della pagina può mostrare un gradiente diverso.
-- La durata del fade-out (300 ms) è hardcoded; regolala tramite `overlayStyle` se hai bisogno di una transizione diversa.
+- La durata del fade-out (300 ms) è hardcoded: l'overlay viene rimosso dalla pagina 300 ms dopo la fine del caricamento, qualunque transizione imposti `overlayStyle`. Una transizione più lunga in `overlayStyle` viene interrotta a 300 ms; una più breve termina prima che l'overlay venga rimosso.
 - Poiché `Loader` non renderizza nulla finché non c'è nulla in caricamento, può restare montato nella root dell'app, senza il guard `isLoading && <Loader />`; un guard lo rimuove subito, senza il fade-out.
 - `Loader` è pensato per il flusso di caricamento iniziale di autenticazione/login. Per spinner in-page usa `Loading` o `LoadingComponent`.
 - `customLoginTimeout` da `ConfigContext` è elencato come dipendenza dell'effect per permettere all'app host di resettare il ciclo del loader; non controlla direttamente il timeout.
