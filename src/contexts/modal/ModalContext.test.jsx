@@ -39,6 +39,7 @@ const Page = ({ options = {} }) => {
             <button onClick={() => setFooterContent(<p>Custom footer</p>)}>Use custom footer</button>
             <button onClick={() => setOnCancel(() => options.cancel)}>Set cancel callback</button>
             <button onClick={() => setOnCancel(options.cancel)}>Set cancel callback as documented</button>
+            <button onClick={() => setOnCancel(null)}>Remove cancel callback</button>
             <LayoutModal />
         </>
     );
@@ -195,7 +196,7 @@ describe("ModalProvider", () => {
             expect(cancel).toHaveBeenCalledTimes(1);
         });
 
-        it.fails("keep the cancel callback passed to setOnCancel, as documented (#130)", async () => {
+        it("keep the cancel callback passed to setOnCancel, as documented (#130)", async () => {
             const cancel = vi.fn();
             renderPage({ cancel });
 
@@ -205,6 +206,19 @@ describe("ModalProvider", () => {
 
             await user.click(screen.getByRole("button", { name: "Annulla" }));
             expect(cancel).toHaveBeenCalledTimes(1);
+        });
+
+        it("close again once the cancel callback is removed", async () => {
+            const cancel = vi.fn();
+            renderPage({ cancel });
+
+            await user.click(screen.getByRole("button", { name: "Set cancel callback as documented" }));
+            await user.click(screen.getByRole("button", { name: "Remove cancel callback" }));
+            await user.click(screen.getByRole("button", { name: "Open" }));
+            await user.click(screen.getByRole("button", { name: "Annulla" }));
+
+            expect(cancel).not.toHaveBeenCalled();
+            expect(dialog()).not.toHaveClass("opacity-100");
         });
     });
 
