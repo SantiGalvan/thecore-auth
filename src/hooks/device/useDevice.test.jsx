@@ -157,6 +157,7 @@ describe("useDevice", () => {
             type: "desktop",
             os: "macOS",
             browser: "Safari",
+            model: "Macintosh",
             isMobile: false,
             isTablet: false,
             isDesktop: true,
