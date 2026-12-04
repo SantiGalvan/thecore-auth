@@ -67,6 +67,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-use-device-masked-ipad](docs/en/changelog/2026-12-04-0.0.218-fix-use-device-masked-ipad.md) — Report a masked iPad as an iPad on iOS in useDevice
 - [fix-use-environment-info-locale-defaults](docs/en/changelog/2026-12-04-0.0.218-fix-use-environment-info-locale-defaults.md) — Report the language's default numbering system and calendar in useEnvironmentInfo
 - [fix-use-calendar-last-week](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-last-week.md) — Cover every day of the month in useCalendar's getWeeksInMonth
+- [fix-use-calendar-today-holiday-local](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-today-holiday-local.md) — Answer isTodayHoliday for the user's local day
 
 ## 0.0.217
 
