@@ -206,12 +206,14 @@ describe("PackageRoutes", () => {
             expect(screen.queryByRole("main")).not.toBeInTheDocument();
         });
 
+        const HOST_CATCH_ALL = [{ path: "*", element: <h1>Host not found</h1> }];
+
         it.each([
-            ["public", "publicRoutes"],
-            ["private", "privateRoutes"],
-        ])("show the host app's own %s catch-all route instead of the error page", (_case, routes) => {
+            ["public", { publicRoutes: HOST_CATCH_ALL }],
+            ["private", { privateRoutes: HOST_CATCH_ALL }],
+        ])("show the host app's own %s catch-all route instead of the error page", (_case, hostRoutes) => {
             authenticate();
-            renderHostApp({ route: "/unknown-page", [routes]: [{ path: "*", element: <h1>Host not found</h1> }] });
+            renderHostApp({ route: "/unknown-page", ...hostRoutes });
 
             expect(screen.getByRole("heading", { name: "Host not found" })).toBeVisible();
             expect(screen.queryByRole("heading", { name: "Errore" })).not.toBeInTheDocument();
