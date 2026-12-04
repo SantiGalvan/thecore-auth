@@ -31,6 +31,8 @@ This component accepts **no props**. Trigger it by calling `activeAlert` from `u
 | `'success'` | Successful operation |
 | `'warning'` | Non-critical warning |
 
+Any other value is shown with the `'info'` colors and icon, both on the banner and on the Sileo toast.
+
 ## CSS Variables
 
 | Variable | Default | Description |
