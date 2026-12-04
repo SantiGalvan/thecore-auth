@@ -11,6 +11,7 @@ const ModalProvider = ({ children }) => {
     const [title, setTitle] = useState("");
     const [onConfirm, setOnConfirm] = useState(null);
     const [cancelCallback, setCancelCallback] = useState(null);
+    const [openCancelCallback, setOpenCancelCallback] = useState(null);
     const [item, setItem] = useState(null);
     const [formId, setFormId] = useState("modal-form");
     const [type, setType] = useState("submit");
@@ -25,11 +26,12 @@ const ModalProvider = ({ children }) => {
     //? ------------------------------------- Funzioni ----------------------------------------------
 
     //* Funzione per aprire la modale
-    const openModal = ({ modalData = {}, component = null, title = "", onConfirm = null, type = "submit", formId = "modal-form", item = null, style = {} } = {}) => {
+    const openModal = ({ modalData = {}, component = null, title = "", onConfirm = null, onCancel = null, type = "submit", formId = "modal-form", item = null, style = {} } = {}) => {
         setModalData(modalData);
         setContent(() => component);
         setTitle(title);
         setOnConfirm(() => onConfirm);
+        setOpenCancelCallback(() => onCancel);
         setType(type);
         setFormId(formId);
         setItem(item);
@@ -53,12 +55,13 @@ const ModalProvider = ({ children }) => {
     //* Stores the cancel callback as given: a plain function is never treated as a React updater.
     const setOnCancel = (fn) => setCancelCallback(() => fn);
 
-    //* Runs the cancel callback. The older form setOnCancel(() => fn) stores a function that returns
-    //* the real callback: when the stored one returns a function, that function runs too.
-    const onCancel = cancelCallback ? (...args) => {
+    //* The onCancel option of openModal holds for that modal only and wins over setOnCancel.
+    //* Otherwise this runs the setOnCancel callback. The older form setOnCancel(() => fn) stores a
+    //* function that returns the real callback: when the stored one returns a function, it runs too.
+    const onCancel = openCancelCallback || (cancelCallback ? (...args) => {
         const result = cancelCallback(...args);
         if (typeof result === "function") result(...args);
-    } : null;
+    } : null);
 
     //* Funzione per controllare il cambio degli input
     const handleChange = (e) => {
