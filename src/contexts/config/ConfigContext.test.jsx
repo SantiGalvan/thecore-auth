@@ -201,7 +201,7 @@ describe("useConfig", () => {
 });
 
 describe("ConfigProvider IndexedDB helpers", () => {
-    // Branches no test can reach (dead `if (!db)` guards, get/put onerror): #92.
+    // The get/put onerror handlers are excluded from coverage: only a real browser can make an issued request fail.
     // Every test opens its own database, so no test sees another test's stores.
     let dbName;
     let helpers;
