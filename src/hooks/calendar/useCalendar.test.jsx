@@ -103,7 +103,7 @@ describe("useCalendar", () => {
             expect(result.current.isTodayHoliday()).toBe(false);
         });
 
-        it.fails("answers for the user's local day just after midnight east of UTC (#150)", () => {
+        it("answers for the user's local day just after midnight east of UTC (#150)", () => {
             setTimeZone("Europe/Rome");
             const { result } = renderHook(() => useCalendar(2026));
 
@@ -112,7 +112,7 @@ describe("useCalendar", () => {
             expect(result.current.isTodayHoliday()).toBe(true);
         });
 
-        it.fails("answers for the user's local day in the evening west of UTC (#150)", () => {
+        it("answers for the user's local day in the evening west of UTC (#150)", () => {
             setTimeZone("America/New_York");
             const { result } = renderHook(() => useCalendar(2026));
 
