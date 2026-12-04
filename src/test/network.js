@@ -33,12 +33,16 @@ export const httpError = (config, status, data = {}) =>
 export const CONFIG_NOT_FOUND = Symbol("config.json answers 404 with a non-JSON body");
 export const CONFIG_PENDING = Symbol("config.json never answers");
 
+// Special `packageJson` value for stubFetch.
+export const PACKAGE_JSON_INVALID = Symbol("package.json answers with a body that is not JSON");
+
 // Stubs global fetch, answering by URL:
 // - "/config.json": `config`; an Error rejects the fetch, CONFIG_NOT_FOUND answers 404 with a
 //   body that is not JSON, CONFIG_PENDING never settles;
-// - "/package.json": `packageJson`; an Error rejects the fetch.
+// - "/package.json": `packageJson` with status `packageJsonStatus` (default 200); an Error rejects
+//   the fetch, PACKAGE_JSON_INVALID answers a body that is not JSON.
 // Call vi.unstubAllGlobals() in afterEach.
-export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" } } = {}) => {
+export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" }, packageJsonStatus = 200 } = {}) => {
     const fetchMock = vi.fn(async (url) => {
         if (url === "/config.json") {
             if (config instanceof Error) throw config;
@@ -50,7 +54,14 @@ export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" } } = 
         }
         if (url === "/package.json") {
             if (packageJson instanceof Error) throw packageJson;
-            return { ok: true, status: 200, json: async () => packageJson };
+            return {
+                ok: packageJsonStatus >= 200 && packageJsonStatus < 300,
+                status: packageJsonStatus,
+                json: async () => {
+                    if (packageJson === PACKAGE_JSON_INVALID) throw new SyntaxError("Unexpected token '<'");
+                    return packageJson;
+                },
+            };
         }
         throw new Error(`Unexpected fetch in test: ${url}`);
     });
