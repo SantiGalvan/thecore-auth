@@ -8,7 +8,7 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
     const { customLoginTimeout } = useConfig();
     const { isLoading } = useLoading();
 
-    const [, setShow] = useState(isLoading);
+    const [show, setShow] = useState(isLoading);
     const [fade, setFade] = useState(false);
 
     const baseGradients = [
@@ -42,6 +42,9 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
             return () => clearTimeout(fadeOutTimer);
         }
     }, [isLoading, customLoginTimeout]);
+
+    // Once the fade-out ends the overlay leaves the page, so it no longer covers it (#84).
+    if (!show) return null;
 
     return (
         <div className={`${overlayStyle || 'fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center z-999 transition-opacity duration-300'} ${selectedGradient} ${fade ? "opacity-100" : "opacity-0"}`}>
