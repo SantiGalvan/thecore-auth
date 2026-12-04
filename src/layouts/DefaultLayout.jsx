@@ -99,7 +99,6 @@ const DefaultLayout = (props) => {
 
             {isMain ?
                 <main className={isLoading ? 'hidden' : ''}>
-                    {showAlert && <Alert />}
                     <Outlet />
                 </main>
                 :

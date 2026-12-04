@@ -106,9 +106,10 @@ describe("DefaultLayout", () => {
 
         await user.click(screen.getByRole("button", { name: "Save" }));
 
-        // DefaultLayout renders the alert more than once (#101): check each copy.
-        const alerts = await screen.findAllByRole("alert");
-        alerts.forEach((alert) => expect(alert).toHaveTextContent("Saved"));
+        const [alert, ...others] = await screen.findAllByRole("alert", { hidden: true });
+        expect(others).toHaveLength(0);
+        expect(alert).toHaveTextContent("Saved");
+        expect(alert).toBeVisible();
     });
 
     it("keeps the alert visible while the loading overlay covers the page", async () => {
@@ -117,9 +118,7 @@ describe("DefaultLayout", () => {
 
         await user.click(screen.getByRole("button", { name: "Save in background" }));
 
-        // Role queries skip what is hidden: of the alert's copies (#101), only the one outside the
-        // main landmark is left.
-        const [alert, ...others] = await screen.findAllByRole("alert");
+        const [alert, ...others] = await screen.findAllByRole("alert", { hidden: true });
         expect(others).toHaveLength(0);
         expect(alert).toHaveTextContent("Saving");
         expect(alert).toBeVisible();
