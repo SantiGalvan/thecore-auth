@@ -81,7 +81,7 @@ describe("Loader", () => {
         const { container } = render(<Loader />);
 
         expect(container.querySelector("circle")).toBeInTheDocument();
-        expect(container.querySelector("figure")).not.toBeInTheDocument();
+        expect(screen.queryByRole("figure")).not.toBeInTheDocument();
     });
 
     it("shows the host app's logo loader in place of the default one", () => {

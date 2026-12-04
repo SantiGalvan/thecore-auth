@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import LogoLoader from "./LogoLoader";
 
@@ -8,10 +8,6 @@ const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
 const ring = (container) => container.querySelector("circle");
 
 describe("LogoLoader", () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
-
     it("shows the logo inside a spinning ring", () => {
         const { container } = render(<LogoLoader Logo={Logo} />);
 
@@ -38,6 +34,6 @@ describe("LogoLoader", () => {
         const { container } = render(<LogoLoader />);
 
         expect(ring(container)).toBeInTheDocument();
-        expect(container.querySelector("figure")).not.toBeInTheDocument();
+        expect(screen.queryByRole("figure")).not.toBeInTheDocument();
     });
 });
