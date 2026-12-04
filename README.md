@@ -274,6 +274,8 @@ function Header() {
 | Name | Type | Description |
 |------|------|-------------|
 | `isAuthenticated` | `boolean \| null` | Auth state (`null` = loading) |
+| `autoLoginError` | `Error \| null` | Set when auto-login fails |
+| `retryAutoLogin()` | `function` | Run auto-login again without reloading the page, after it failed |
 | `login(e?, formData)` | `function` | Submit login credentials |
 | `logout()` | `function` | Clear session and redirect to login |
 | `createAxiosInstances(...)` | `function` | Create axios instance with Bearer token |
