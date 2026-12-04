@@ -11,7 +11,7 @@ describe("InputLabel", () => {
         expect(screen.getByText("Email")).toHaveAttribute("class", "custom");
     });
 
-    it.fails("adds no stray class when labelStyle is omitted (#138)", () => {
+    it("adds no stray class when labelStyle is omitted (#138)", () => {
         render(<InputLabel label="Email" labelId="email" />);
 
         expect(screen.getByText("Email")).not.toHaveClass("undefined");
