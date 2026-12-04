@@ -43,25 +43,46 @@ describe("Loader", () => {
         expect(overlay(container)).toHaveClass("opacity-100");
     });
 
-    it("fades out when loading ends", () => {
+    it("fades out when loading ends, then leaves the page (#84)", () => {
         const { container, rerender } = render(<Loader Logo={Logo} />);
         advance(10);
 
         fakes.isLoading = false;
         rerender(<Loader Logo={Logo} />);
         expect(overlay(container)).toHaveClass("opacity-0");
-
-        // Current behavior, intent unclear: #84 — after the fade-out the overlay stays in the page.
-        advance(300);
         expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+
+        advance(299);
+        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+
+        advance(1);
+        expect(container).toBeEmptyDOMElement();
     });
 
-    it("stays faded out when it mounts while nothing is loading", () => {
+    it("renders nothing when it mounts while nothing is loading (#84)", () => {
         fakes.isLoading = false;
         const { container } = render(<Loader Logo={Logo} />);
+        expect(container).toBeEmptyDOMElement();
 
         advance(300);
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it("comes back and fades in when loading starts again after it left (#84)", () => {
+        const { container, rerender } = render(<Loader Logo={Logo} />);
+        advance(10);
+        fakes.isLoading = false;
+        rerender(<Loader Logo={Logo} />);
+        advance(300);
+        expect(container).toBeEmptyDOMElement();
+
+        fakes.isLoading = true;
+        rerender(<Loader Logo={Logo} />);
+        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
         expect(overlay(container)).toHaveClass("opacity-0");
+
+        advance(10);
+        expect(overlay(container)).toHaveClass("opacity-100");
     });
 
     it("passes the size and ring color to the logo loader", () => {
