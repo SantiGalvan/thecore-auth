@@ -21,12 +21,20 @@ Authentication without credentials, using the backend token shared by the whole 
 _Avoid_: automatic access, silent login
 
 **Autologin fallback**:
-The screen shown in place of the login form when autologin fails.
+The screen shown in place of the login form when autologin fails on an installation without a credential login fallback; its only action is the autologin retry.
 _Avoid_: autologin error page
+
+**Credential login fallback**:
+An installation option (config key `autoLoginCredentialFallback`): when autologin fails, the user gets the login form, plus the autologin retry, instead of the autologin fallback. A session opened through that form behaves as on an installation without autologin.
+_Avoid_: fallback login, hybrid login
+
+**Autologin retry**:
+Running autologin again without reloading the page, offered wherever an autologin failure is shown.
+_Avoid_: reload, retry login
 
 **Backend token**:
 The static credential of an installation, used for autologin. After autologin it is stored as the current credential and authorizes the installation's requests; it never expires.
-_Avoid_: token (unqualified), API key
+_Avoid_: token (unqualified), API key, machine-to-machine token
 
 **Session token**:
 The expiring JWT a user receives after logging in with credentials.
