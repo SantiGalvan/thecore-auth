@@ -121,10 +121,16 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
                 }
             };
 
+            // Another connection (another tab, the host app) did not close on versionchange:
+            // the upgrade waits until it does, so say why the hook is not ready yet.
+            request.onblocked = () => {
+                console.warn(`IndexedDB: adding the store "${storeName}" to "${dbName}" waits for another open connection to close`);
+            };
+
             request.onsuccess = e => {
                 const db = e.target.result;
 
-                // Unmounted, or dbName/storeName/version changed, while the request was pending.
+                // This effect was cleaned up (unmount, or new dbName/storeName/version) while the request was pending (#111).
                 if (!active) {
                     db.close();
                     return;

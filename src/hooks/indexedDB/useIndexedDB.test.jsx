@@ -235,6 +235,8 @@ describe("useIndexedDB", () => {
 
     describe("close", () => {
         it("keeps the connection open while the database is being deleted", async () => {
+            // Kept from before #112 on purpose: closing would either recreate the deleted database
+            // on reconnect or leave a hook that looks ready on a closed connection.
             const dbName = freshDbName();
             const { result } = await renderOpenDb(dbName);
 
@@ -330,6 +332,29 @@ describe("useIndexedDB", () => {
             await waitFor(() => expect(notesAgain.current.isReady).toBe(true));
             await expect(notesAgain.current.get(1)).resolves.toEqual({ id: 1, text: "note" });
             await expect(tagsAgain.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
+        });
+
+        it("warns and waits while another connection blocks adding the store (#112)", async () => {
+            const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const dbName = freshDbName();
+            const blocker = await new Promise((resolve, reject) => {
+                const request = indexedDB.open(dbName, 1);
+                request.onupgradeneeded = (e) => e.target.result.createObjectStore("notes", { keyPath: "id" });
+                request.onsuccess = (e) => resolve(e.target.result);
+                request.onerror = (e) => reject(e.target.error);
+            });
+
+            const { result } = renderHook(() => useIndexedDB(dbName, "tags"));
+
+            await waitFor(() => expect(warnSpy).toHaveBeenCalledWith(
+                expect.stringContaining(`"tags"`),
+            ));
+            expect(result.current.isReady).toBe(false);
+
+            blocker.close();
+            await waitFor(() => expect(result.current.isReady).toBe(true));
+            await result.current.set({ id: 1, label: "work" });
+            await expect(result.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
         });
 
         it("creates both stores when two hooks mount together under StrictMode (#112)", async () => {
