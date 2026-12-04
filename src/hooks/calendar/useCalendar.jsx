@@ -32,8 +32,7 @@ const useCalendar = (year = new Date().getFullYear(), country = "IT") => {
 
     // --- Controllo se oggi è festivo ---
     const isTodayHoliday = useCallback(() => {
-        const todayStr = new Date().toISOString().split("T")[0];
-        return holidayMap.has(todayStr);
+        return holidayMap.has(formatDateKey(new Date()));
     }, [holidayMap]);
 
     // --- Controllo se un giorno qualsiasi è festivo ---
