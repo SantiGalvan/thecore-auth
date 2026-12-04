@@ -131,11 +131,25 @@ describe("useCalendar", () => {
             expect(days(result.current.getWeekDays(new Date(2026, 11, 6)))).toEqual(week);
         });
 
-        it.fails("returns the week of a YYYY-MM-DD day west of UTC (#156)", () => {
+        it("returns the week of a YYYY-MM-DD day west of UTC (#156)", () => {
             setTimeZone("America/New_York");
             const { result } = renderHook(() => useCalendar(2026));
 
             expect(localDay(result.current.getWeekDays("2026-11-30")[0])).toBe("2026-11-30");
+        });
+
+        it("still returns invalid dates for a YYYY-MM-DD string that is not a real day", () => {
+            const { result } = renderHook(() => useCalendar(2026));
+
+            const week = result.current.getWeekDays("2026-13-45");
+
+            expect(week.every((day) => Number.isNaN(day.getTime()))).toBe(true);
+        });
+
+        it("keeps a YYYY-MM-DD year below 100 as written", () => {
+            const { result } = renderHook(() => useCalendar(2026));
+
+            expect(result.current.getWeekDays("0050-01-01").every((day) => day.getFullYear() <= 50)).toBe(true);
         });
 
         it("returns the weeks of a month, completed with days of the nearby months", () => {
