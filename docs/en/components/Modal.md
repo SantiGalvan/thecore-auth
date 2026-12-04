@@ -55,6 +55,6 @@ Three behavioral modes are available via the `type` prop:
 
 - `Modal` uses `ReactDOM.createPortal` to render into `document.body`, so it is unaffected by ancestor `overflow` or `z-index` stacking contexts.
 - On open, focus moves to the modal panel and is restored to the previously focused element on close.
-- If both `onCancel` and `onClose` are provided, `onCancel` is called first for ESC and backdrop/header-button actions; `onClose` is still used internally after delete confirmation.
+- If both `onCancel` and `onClose` are provided, `onCancel` is called instead of `onClose` for ESC and backdrop/header-button actions; `onClose` is still used internally after delete confirmation.
 - `headerContent` and `footerContent` are escape hatches — prefer `style` overrides for visual customization.
 - The full `useModal` API (openModal, closeModal, style reference) is documented in [`docs/modal.md`](../modal.md).
