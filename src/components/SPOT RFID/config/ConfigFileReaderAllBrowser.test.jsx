@@ -88,11 +88,18 @@ describe("ConfigFileReaderAllBrowser", () => {
         expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
     });
 
-    it.fails("tells iPad users in desktop mode to save the file in the Files app first (#160)", async () => {
+    it("tells iPad users in desktop mode to save the file in the Files app first (#160)", async () => {
         const ConfigFileReaderAllBrowser = await loadReader({ userAgent: IPAD_DESKTOP_MODE, maxTouchPoints: 5 });
         render(<ConfigFileReaderAllBrowser handleFileChange={() => {}} />);
 
         expect(screen.getByText(IOS_HINT)).toBeVisible();
+    });
+
+    it("shows no iOS hint on a Mac, which has the same user agent but no touch screen", async () => {
+        const ConfigFileReaderAllBrowser = await loadReader({ userAgent: IPAD_DESKTOP_MODE, maxTouchPoints: 0 });
+        render(<ConfigFileReaderAllBrowser handleFileChange={() => {}} />);
+
+        expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
     });
 
     // The entrance animation has no role or text: the panel is the heading's container.
