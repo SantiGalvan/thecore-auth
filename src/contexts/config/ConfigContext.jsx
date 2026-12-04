@@ -190,7 +190,7 @@ Esempio di config.json:
         return uniqueId;
     }
 
-    // Modifica dati con id automatico
+    // Writes a record, generating its id when missing
     const setDataWithAutoId = async (dbName, storeName, data) => {
 
         // 0 is a valid IndexedDB key: keep it, as useIndexedDB's setWithAutoId does (#94)
