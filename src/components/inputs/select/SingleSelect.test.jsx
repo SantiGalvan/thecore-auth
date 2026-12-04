@@ -47,7 +47,7 @@ describe("SingleSelect", () => {
         expect(screen.getByRole("button", { name: "Morning" })).not.toHaveClass("bg-blue-500");
     });
 
-    it.fails("does not submit the form it sits in (#139)", async () => {
+    it("does not submit the form it sits in (#139)", async () => {
         const user = userEvent.setup();
         const onSubmit = vi.fn((e) => e.preventDefault());
         render(
