@@ -302,6 +302,22 @@ describe("useIndexedDB", () => {
             await waitFor(() => expect(hook.result.current.isReady).toBe(true));
             await expect(hook.result.current.getAll()).resolves.toEqual([]);
         });
+
+        it("is not ready while a new store of the same database is added, then ready on it (#115)", async () => {
+            const dbName = freshDbName();
+            const hook = renderHook(({ storeName }) => useIndexedDB(dbName, storeName), {
+                initialProps: { storeName: "notes" },
+            });
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+
+            hook.rerender({ storeName: "tags" });
+
+            expect(hook.result.current.isReady).toBe(false);
+            await expect(hook.result.current.getAll()).rejects.toBe("DB non pronto");
+            await waitFor(() => expect(hook.result.current.isReady).toBe(true));
+            await hook.result.current.set({ id: 1, label: "work" });
+            await expect(hook.result.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
+        });
     });
 
     describe("several stores", () => {
