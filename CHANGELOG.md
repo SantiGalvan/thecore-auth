@@ -75,6 +75,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-spot-rfid-header-button-names](docs/en/changelog/2026-12-04-0.0.218-fix-spot-rfid-header-button-names.md) — SPOT RFID Header: name the logout and back buttons and the default logo
 - [fix-multiselect-id-zero-display](docs/en/changelog/2026-12-04-0.0.218-fix-multiselect-id-zero-display.md) — Show the id 0 of a MultiSelect item with no display key
 - [fix-loader-unmount-after-fade](docs/en/changelog/2026-12-04-0.0.218-fix-loader-unmount-after-fade.md) — Loader: remove the overlay from the page after the fade-out
+- [refactor-config-indexeddb-dead-branches](docs/en/changelog/2026-12-04-0.0.218-refactor-config-indexeddb-dead-branches.md) — ConfigContext: remove the unreachable branches of the IndexedDB helpers
 
 ## 0.0.217
 

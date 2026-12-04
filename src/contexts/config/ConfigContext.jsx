@@ -85,12 +85,8 @@ Esempio di config.json:
             let blocked = false;
 
             request.onupgradeneeded = e => {
-                const db = e.target.result;
-                // Always true: an upgrade runs only on creation or when the store was missing at the previous version (#92).
-                /* v8 ignore else -- @preserve */
-                if (!db.objectStoreNames.contains(storeName)) {
-                    db.createObjectStore(storeName, { keyPath: "id" });
-                }
+                // An upgrade runs only on creation or when the store was missing at the previous version.
+                e.target.result.createObjectStore(storeName, { keyPath: "id" });
             }
 
             // Another connection (another tab, useIndexedDB, a host app) did not close on versionchange:
@@ -144,23 +140,15 @@ Esempio di config.json:
         const db = await openIndexedDB(dbName, storeName);
 
         return new Promise((resolve, reject) => {
-            // Dead guard: openIndexedDB resolves a database or rejects, so db is never falsy (#92).
-            /* v8 ignore next -- @preserve */
-            if (!db) {
-                reject("Errore: DB non disponibile");
-                return;
-            }
-
-            const transaction = db?.transaction(storeName, "readonly");
-            const store = transaction?.objectStore(storeName);
-            const request = store?.get(key);
+            const request = db.transaction(storeName, "readonly").objectStore(storeName).get(key);
 
             // The connection closes once the transaction completes (#91).
             db.close();
 
             request.onsuccess = () => resolve(request.result);
 
-            // An issued get/put request cannot be made to fail under fake-indexeddb without mocking its internals (#92).
+            // Runs only when a real browser aborts the transaction (e.g. QuotaExceededError, storage eviction):
+            // jsdom + fake-indexeddb cannot make an issued request fail without mocking IndexedDB.
             /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
 
@@ -173,23 +161,15 @@ Esempio di config.json:
         const db = await openIndexedDB(dbName, storeName);
 
         return new Promise((resolve, reject) => {
-            // Dead guard: openIndexedDB resolves a database or rejects, so db is never falsy (#92).
-            /* v8 ignore next -- @preserve */
-            if (!db) {
-                reject("Errore: DB non disponibile");
-                return;
-            }
-
-            const transaction = db?.transaction(storeName, "readwrite");
-            const store = transaction?.objectStore(storeName);
-            const request = store?.put(data);
+            const request = db.transaction(storeName, "readwrite").objectStore(storeName).put(data);
 
             // The connection closes once the transaction completes (#91).
             db.close();
 
             request.onsuccess = () => resolve(request.result);
 
-            // An issued get/put request cannot be made to fail under fake-indexeddb without mocking its internals (#92).
+            // Runs only when a real browser aborts the transaction (e.g. QuotaExceededError, storage eviction):
+            // jsdom + fake-indexeddb cannot make an issued request fail without mocking IndexedDB.
             /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
         })
