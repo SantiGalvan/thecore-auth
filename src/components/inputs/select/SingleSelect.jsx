@@ -7,6 +7,7 @@ const SingleSelect = ({ options = [], value, onChange }) => {
                 return (
                     <button
                         key={option}
+                        type="button"
                         onClick={() => onChange(option)}
                         className={`p-4 border text-center rounded-xl text-xs font-black uppercase tracking-tighter transition-all shadow-sm
                             ${isActive
