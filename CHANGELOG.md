@@ -52,6 +52,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-use-storage-write-guard](docs/en/changelog/2026-12-04-0.0.218-fix-use-storage-write-guard.md) — useStorage no longer throws when a localStorage write or remove fails
 - [fix-package-routes-catch-all](docs/en/changelog/2026-12-04-0.0.218-fix-package-routes-catch-all.md) — Show the error page on an unknown route
 - [fix-package-routes-missing-favicon](docs/en/changelog/2026-12-04-0.0.218-fix-package-routes-missing-favicon.md) — PackageRoutes renders without a favicon link on the host page
+- [fix-logo-loader-without-logo](docs/en/changelog/2026-12-04-0.0.218-fix-logo-loader-without-logo.md) — LogoLoader renders only the spinner ring without a Logo
 
 ## 0.0.217
 
