@@ -18,7 +18,7 @@ import { useIndexedDB } from 'thecore-auth';
 |--------|------|-------------|-------------|
 | `dbName` | `string` | — | Nombre de la base de datos IndexedDB a abrir o crear. |
 | `storeName` | `string` | — | Nombre del almacén de objetos a usar dentro de la base de datos. Se crea automáticamente en la primera apertura. |
-| `version` | `number` | `1` | Versión del esquema de la base de datos. Incrementar para desencadenar una migración `onupgradeneeded`. |
+| `version` | `number` | `1` | Versión mínima del esquema de la base de datos a abrir. Un valor mayor desencadena una migración `onupgradeneeded`; cuando la base de datos ya está en una versión superior (por ejemplo, tras añadir otro almacén), el hook abre esa versión. |
 
 ## Valor de retorno
 
@@ -78,4 +78,12 @@ function NoteList() {
 - `setWithAutoId` genera IDs usando `Date.now()` e incrementa hasta encontrar un valor sin colisiones — adecuado para escrituras de bajo volumen; no recomendado para escenarios de alta concurrencia.
 - Todas las operaciones rechazan con una cadena de error (`"DB non pronto"`) si se llaman antes de que `isReady` sea `true`.
 - Solo se gestiona un almacén de objetos por instancia del hook. Para múltiples almacenes, instanciar el hook varias veces con el mismo `dbName` y diferentes valores `storeName`.
-- La conexión a la base de datos se cierra automáticamente cuando el componente se desmonta.
+- La conexión a la base de datos se cierra automáticamente cuando el componente se desmonta, también cuando se desmonta antes de que la base de datos se haya abierto.
+
+## Varios almacenes en una base de datos
+
+IndexedDB solo crea un almacén durante una actualización de versión. Cuando falta el almacén que pide un hook, el hook reabre la base de datos en la versión siguiente y lo crea allí, de modo que todos los almacenes de una base de datos se crean sea cual sea el orden en que se monten los hooks, y se puede añadir un nuevo `storeName` a una base de datos existente sin cambiar `version`.
+
+- Mientras otro hook añade su almacén, los hooks que ya están abiertos sobre esa base de datos cierran su conexión, dejan pasar la actualización y reabren en la nueva versión. En esa breve ventana `isReady` pasa a `false` y las operaciones rechazan con `"DB non pronto"`; un efecto que dependa de `isReady` se vuelve a ejecutar cuando regresa a `true`.
+- La actualización espera mientras una conexión ajena a estos hooks (otra pestaña, o una que la propia aplicación host haya abierto) siga abierta sin cerrarse en `versionchange`; el hook registra un `console.warn` y queda listo cuando esa conexión se cierra.
+- `indexedDB.deleteDatabase` sigue esperando hasta que todos los hooks de la base de datos se desmonten.

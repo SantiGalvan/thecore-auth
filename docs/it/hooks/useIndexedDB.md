@@ -18,7 +18,7 @@ import { useIndexedDB } from 'thecore-auth';
 |------|------|---------|-------------|
 | `dbName` | `string` | — | Nome del database IndexedDB da aprire o creare. |
 | `storeName` | `string` | — | Nome dell'object store da usare nel database. Creato automaticamente alla prima apertura. |
-| `version` | `number` | `1` | Versione dello schema del database. Incrementare per innescare una migrazione `onupgradeneeded`. |
+| `version` | `number` | `1` | Versione minima dello schema del database da aprire. Un valore più alto innesca una migrazione `onupgradeneeded`; quando il database è già a una versione superiore (per esempio dopo l'aggiunta di un altro store), l'hook apre quella versione. |
 
 ## Valore restituito
 
@@ -78,4 +78,12 @@ function NoteList() {
 - `setWithAutoId` genera ID usando `Date.now()` e incrementa fino a trovare un valore senza collisioni — adatto per scritture a basso volume; non raccomandato per scenari ad alta concorrenza.
 - Tutte le operazioni rifiutano con una stringa di errore (`"DB non pronto"`) se chiamate prima che `isReady` sia `true`.
 - Per ogni istanza dell'hook viene gestito un solo object store. Per più store, istanziare l'hook più volte con lo stesso `dbName` e diversi valori `storeName`.
-- La connessione al database viene chiusa automaticamente quando il componente viene smontato.
+- La connessione al database viene chiusa automaticamente quando il componente viene smontato, anche se lo smontaggio avviene prima che il database sia stato aperto.
+
+## Più store in un database
+
+IndexedDB crea uno store solo durante un upgrade di versione. Quando lo store richiesto da un hook manca, l'hook riapre il database alla versione successiva e lo crea in quel momento: ogni store di un database viene quindi creato qualunque sia l'ordine di mount degli hook, e un nuovo `storeName` può essere aggiunto a un database esistente senza modificare `version`.
+
+- Mentre un altro hook aggiunge il proprio store, gli hook già aperti su quel database chiudono la connessione, lasciano passare l'upgrade e riaprono alla nuova versione. In quella breve finestra `isReady` diventa `false` e le operazioni rifiutano con `"DB non pronto"`; un effect che dipende da `isReady` viene rieseguito quando torna `true`.
+- L'upgrade resta in attesa finché una connessione esterna a questi hook (un'altra scheda, o una aperta direttamente dall'app host) rimane aperta senza chiudersi su `versionchange`; l'hook registra un `console.warn` e diventa pronto quando quella connessione si chiude.
+- `indexedDB.deleteDatabase` attende comunque che tutti gli hook sul database siano smontati.

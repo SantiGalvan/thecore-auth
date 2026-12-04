@@ -106,25 +106,73 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
 
     //* Apre la connessione a IndexedDB e inizializza lo store se necessario
     useEffect(() => {
-        const request = indexedDB.open(dbName, version);
+        let active = true;
 
-        request.onupgradeneeded = e => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(storeName)) {
-                db.createObjectStore(storeName, { keyPath: "id" });
-            }
+        // Opens dbName at openVersion (its current one when undefined) and makes sure storeName exists.
+        // A store can only be created during a version upgrade, so a missing store reopens the database
+        // at the next version (#112).
+        const connect = (openVersion) => {
+            const request = indexedDB.open(dbName, openVersion);
+
+            request.onupgradeneeded = e => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(storeName)) {
+                    db.createObjectStore(storeName, { keyPath: "id" });
+                }
+            };
+
+            // Another connection (another tab, the host app) did not close on versionchange:
+            // the upgrade waits until it does, so say why the hook is not ready yet.
+            request.onblocked = () => {
+                console.warn(`IndexedDB: adding the store "${storeName}" to "${dbName}" waits for another open connection to close`);
+            };
+
+            request.onsuccess = e => {
+                const db = e.target.result;
+
+                // This effect was cleaned up (unmount, or new dbName/storeName/version) while the request was pending (#111).
+                if (!active) {
+                    db.close();
+                    return;
+                }
+
+                if (!db.objectStoreNames.contains(storeName)) {
+                    const nextVersion = db.version + 1;
+                    db.close();
+                    connect(nextVersion);
+                    return;
+                }
+
+                // Another hook on the same database adds its store: let the upgrade through,
+                // then reopen at the new version (#112).
+                db.onversionchange = ev => {
+                    // A deleteDatabase keeps waiting for the unmount, as before.
+                    if (ev.newVersion === null) return;
+                    db.close();
+                    dbRef.current = null;
+                    setIsReady(false);
+                    connect();
+                };
+
+                dbRef.current = db;
+                setIsReady(true); // ✅ React sa che il DB è pronto
+            };
+
+            request.onerror = e => {
+                // The database is already past the requested version (another store was added): open its current one.
+                if (openVersion !== undefined && e.target.error?.name === "VersionError") {
+                    connect();
+                    return;
+                }
+
+                console.error("IndexedDB error", e.target.error);
+            };
         };
 
-        request.onsuccess = e => {
-            dbRef.current = e.target.result;
-            setIsReady(true); // ✅ React sa che il DB è pronto
-        };
-
-        request.onerror = e => {
-            console.error("IndexedDB error", e.target.error);
-        };
+        connect(version);
 
         return () => {
+            active = false;
             dbRef.current?.close();
         };
     }, [dbName, storeName, version]);

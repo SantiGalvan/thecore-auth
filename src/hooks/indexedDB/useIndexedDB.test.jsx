@@ -50,19 +50,29 @@ describe("useIndexedDB", () => {
 
         it("logs the error and never becomes ready when the database cannot be opened", async () => {
             const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-            const dbName = freshDbName();
-            const newer = await renderOpenDb(dbName, "notes", 2);
-            newer.unmount();
+            const failure = new DOMException("denied", "UnknownError");
+            vi.spyOn(indexedDB, "open").mockImplementation(() => {
+                const request = {};
+                queueMicrotask(() => request.onerror({ target: { error: failure } }));
+                return request;
+            });
 
-            // Opening an older version than the stored one fails with a VersionError.
-            const { result } = renderHook(() => useIndexedDB(dbName, "notes", 1));
+            const { result } = renderHook(() => useIndexedDB(freshDbName(), "notes"));
 
-            await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(
-                "IndexedDB error",
-                expect.objectContaining({ name: "VersionError" }),
-            ));
+            await waitFor(() => expect(errorSpy).toHaveBeenCalledWith("IndexedDB error", failure));
             expect(result.current.isReady).toBe(false);
             await expect(result.current.getAll()).rejects.toBe("DB non pronto");
+        });
+
+        it("opens the current version when the database is already past the requested one", async () => {
+            const dbName = freshDbName();
+            const newer = await renderOpenDb(dbName, "notes", 2);
+            await newer.result.current.set({ id: 1, text: "first" });
+            newer.unmount();
+
+            const { result } = await renderOpenDb(dbName, "notes", 1);
+
+            await expect(result.current.get(1)).resolves.toEqual({ id: 1, text: "first" });
         });
     });
 
@@ -224,6 +234,18 @@ describe("useIndexedDB", () => {
     });
 
     describe("close", () => {
+        it("keeps the connection open while the database is being deleted", async () => {
+            // Kept from before #112 on purpose: closing would either recreate the deleted database
+            // on reconnect or leave a hook that looks ready on a closed connection.
+            const dbName = freshDbName();
+            const { result } = await renderOpenDb(dbName);
+
+            await expect(deleteDb(dbName)).resolves.toBe("blocked");
+
+            expect(result.current.isReady).toBe(true);
+            await expect(result.current.getAll()).resolves.toEqual([]);
+        });
+
         it("closes the connection on unmount", async () => {
             const dbName = freshDbName();
             const { unmount } = await renderOpenDb(dbName);
@@ -233,7 +255,7 @@ describe("useIndexedDB", () => {
             await expect(deleteDb(dbName)).resolves.toBe("deleted");
         });
 
-        it.fails("closes the connection when unmounted before the database opens (#111)", async () => {
+        it("closes the connection when unmounted before the database opens (#111)", async () => {
             const dbName = freshDbName();
             const { unmount } = renderHook(() => useIndexedDB(dbName, "notes"));
 
@@ -242,7 +264,7 @@ describe("useIndexedDB", () => {
             await expect(deleteDb(dbName)).resolves.toBe("deleted");
         });
 
-        it.fails("closes the connection on unmount under StrictMode (#111)", async () => {
+        it("closes the connection on unmount under StrictMode (#111)", async () => {
             const dbName = freshDbName();
             const hook = renderHook(() => useIndexedDB(dbName, "notes"), { wrapper: StrictMode });
             await waitFor(() => expect(hook.result.current.isReady).toBe(true));
@@ -269,7 +291,7 @@ describe("useIndexedDB", () => {
     });
 
     describe("several stores", () => {
-        it.fails("creates each store when two hooks share a database (#112)", async () => {
+        it("creates each store when two hooks share a database (#112)", async () => {
             const dbName = freshDbName();
             await renderOpenDb(dbName, "notes");
             const { result: tags } = await renderOpenDb(dbName, "tags");
@@ -277,6 +299,80 @@ describe("useIndexedDB", () => {
             await tags.current.set({ id: 1, label: "work" });
 
             await expect(tags.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
+        });
+
+        it("keeps the first hook working after a second store is added (#112)", async () => {
+            const dbName = freshDbName();
+            const { result: notes } = await renderOpenDb(dbName, "notes");
+            await notes.current.set({ id: 1, text: "first" });
+            await renderOpenDb(dbName, "tags");
+
+            await waitFor(() => expect(notes.current.isReady).toBe(true));
+            await notes.current.set({ id: 2, text: "second" });
+
+            await expect(notes.current.getAll()).resolves.toEqual([
+                { id: 1, text: "first" },
+                { id: 2, text: "second" },
+            ]);
+        });
+
+        it("reopens both stores after a remount (#112)", async () => {
+            const dbName = freshDbName();
+            const notes = await renderOpenDb(dbName, "notes");
+            const tags = await renderOpenDb(dbName, "tags");
+            await waitFor(() => expect(notes.result.current.isReady).toBe(true));
+            await notes.result.current.set({ id: 1, text: "note" });
+            await tags.result.current.set({ id: 1, label: "work" });
+            notes.unmount();
+            tags.unmount();
+
+            const { result: notesAgain } = await renderOpenDb(dbName, "notes");
+            const { result: tagsAgain } = await renderOpenDb(dbName, "tags");
+
+            await waitFor(() => expect(notesAgain.current.isReady).toBe(true));
+            await expect(notesAgain.current.get(1)).resolves.toEqual({ id: 1, text: "note" });
+            await expect(tagsAgain.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
+        });
+
+        it("warns and waits while another connection blocks adding the store (#112)", async () => {
+            const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const dbName = freshDbName();
+            const blocker = await new Promise((resolve, reject) => {
+                const request = indexedDB.open(dbName, 1);
+                request.onupgradeneeded = (e) => e.target.result.createObjectStore("notes", { keyPath: "id" });
+                request.onsuccess = (e) => resolve(e.target.result);
+                request.onerror = (e) => reject(e.target.error);
+            });
+
+            const { result } = renderHook(() => useIndexedDB(dbName, "tags"));
+
+            await waitFor(() => expect(warnSpy).toHaveBeenCalledWith(
+                expect.stringContaining(`"tags"`),
+            ));
+            expect(result.current.isReady).toBe(false);
+
+            blocker.close();
+            await waitFor(() => expect(result.current.isReady).toBe(true));
+            await result.current.set({ id: 1, label: "work" });
+            await expect(result.current.get(1)).resolves.toEqual({ id: 1, label: "work" });
+        });
+
+        it("creates both stores when two hooks mount together under StrictMode (#112)", async () => {
+            const dbName = freshDbName();
+            const { result } = renderHook(() => ({
+                notes: useIndexedDB(dbName, "notes"),
+                tags: useIndexedDB(dbName, "tags"),
+            }), { wrapper: StrictMode });
+            await waitFor(() => {
+                expect(result.current.notes.isReady).toBe(true);
+                expect(result.current.tags.isReady).toBe(true);
+            });
+
+            await result.current.notes.set({ id: 1, text: "note" });
+            await result.current.tags.set({ id: 1, label: "work" });
+
+            await expect(result.current.notes.get(1)).resolves.toEqual({ id: 1, text: "note" });
+            await expect(result.current.tags.get(1)).resolves.toEqual({ id: 1, label: "work" });
         });
     });
 });
