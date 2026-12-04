@@ -171,7 +171,7 @@ describe("Modal", () => {
             expect(onClose).not.toHaveBeenCalled();
         });
 
-        it.fails("closes once per Escape press (#127)", async () => {
+        it("closes once per Escape press (#127)", async () => {
             const onClose = vi.fn();
             render(<Page onClose={onClose} />);
 
@@ -180,7 +180,7 @@ describe("Modal", () => {
             expect(onClose).toHaveBeenCalledTimes(1);
         });
 
-        it.fails("only cancels when the user presses Escape inside the dialog and onCancel is given (#127)", async () => {
+        it("only cancels when the user presses Escape inside the dialog and onCancel is given (#127)", async () => {
             const onClose = vi.fn();
             const onCancel = vi.fn();
             render(<Page onClose={onClose} onCancel={onCancel} />);
@@ -188,6 +188,7 @@ describe("Modal", () => {
             await user.keyboard("{Escape}");
 
             expect(onClose).not.toHaveBeenCalled();
+            expect(onCancel).toHaveBeenCalledTimes(1);
         });
 
         it.fails("ignores Escape while it is closed (#128)", async () => {
