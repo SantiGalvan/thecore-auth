@@ -51,7 +51,7 @@ const auth = useAuth();
 | `isAuthenticated` | `boolean \| null` | `null` durante il controllo iniziale, `true` se autenticato, `false` altrimenti |
 | `setIsAuthenticated` | `(value: boolean) => void` | Imposta direttamente lo stato di autenticazione |
 | `autoLoginError` | `Error \| null` | Valorizzato quando l'auto-login con `backendToken` fallisce |
-| `retryAutoLogin` | `() => void` | Esegue di nuovo l'auto-login senza ricaricare la pagina: azzera `autoLoginError` e invia una nuova richiesta di auto-login. Non fa nulla quando `autoLogin` è disattivato o una richiesta di auto-login è in corso |
+| `retryAutoLogin` | `() => void` | Dopo un auto-login fallito, lo esegue di nuovo senza ricaricare la pagina: azzera `autoLoginError` e invia una nuova richiesta di auto-login. Non fa nulla quando `autoLogin` è disattivato o una richiesta di auto-login è in corso |
 | `login` | `(e?: Event, formData: object) => Promise<void>` | Invia le credenziali; in caso di successo naviga verso `firstPrivatePath` |
 | `logout` | `() => void` | Svuota lo storage e imposta `isAuthenticated` a `false` |
 | `createAxiosInstances` | `(onUnauthorized?, onNotFound?, onGenericError?) => Promise<AxiosInstance>` | Restituisce un'istanza Axios configurata con interceptor sugli errori |
