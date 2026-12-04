@@ -79,6 +79,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-config-package-json-fallback](docs/en/changelog/2026-12-04-0.0.218-fix-config-package-json-fallback.md) — Render the host app with no version when its package.json cannot be read
 - [docs-autologin-fallback-reference](docs/en/changelog/2026-12-04-0.0.218-docs-autologin-fallback-reference.md) — Document what the default autologin fallback shows
 - [fix-config-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-config-auto-id-zero.md) — Keep id 0 and resolve the stored id in ConfigContext setDataWithAutoId
+- [fix-autologin-backend-token-reload](docs/en/changelog/2026-12-04-0.0.218-fix-autologin-backend-token-reload.md) — Backend token not checked as a session token
 
 ## 0.0.217
 
