@@ -11,8 +11,11 @@ const Alert = () => {
 
     const [progress, setProgress] = useState(0);
 
+    // An unknown type falls back to the info look, as the mobile toast does.
+    const type = alertConfig[typeAlert] ? typeAlert : "info";
+
     // Variabili per lo stile dell'Alert
-    const { bgColor, textColor, buttonBg, hoverBg, focusRing, progressColor } = alertConfig[typeAlert];
+    const { bgColor, textColor, buttonBg, hoverBg, focusRing, progressColor } = alertConfig[type];
 
     // UseEffect per rimuovere il messaggio dopo tot secondi, adesso 10sec
     useEffect(() => {
@@ -55,7 +58,7 @@ const Alert = () => {
             </div>
 
             {/* Icona dell'alert */}
-            {getIcon(typeAlert)}
+            {getIcon(type)}
 
             {/* Messaggio dell'alert */}
             <div className="px-4 text-sm font-medium">

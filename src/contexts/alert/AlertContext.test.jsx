@@ -135,14 +135,15 @@ describe("AlertProvider", () => {
             expect(screen.getByRole("alert")).toHaveTextContent("Saved");
         });
 
-        it.fails("still shows the alert for a type it does not know (#126)", async () => {
-            // React logs the render error of the banner.
-            vi.spyOn(console, "error").mockImplementation(() => {});
+        it("shows an alert of a type it does not know with the info look (#126)", async () => {
             render(<CrashGuard><AlertProvider><Page /></AlertProvider></CrashGuard>);
 
             await user.click(screen.getByRole("button", { name: "Raise unknown type" }));
+            const alert = await screen.findByRole("alert");
 
-            expect(await screen.findByRole("alert")).toHaveTextContent("Heads up");
+            expect(alert).toHaveTextContent("Heads up");
+            expect(alert).toHaveClass("bg-info");
+            expect(alert.querySelector("svg")).toBeInTheDocument();
         });
 
         it("is used even with Sileo enabled when the device is a desktop", async () => {
