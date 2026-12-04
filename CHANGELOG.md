@@ -60,6 +60,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-modal-escape-while-closed](docs/en/changelog/2026-12-04-0.0.218-fix-modal-escape-while-closed.md) — Modal ignores Escape while closed
 - [fix-modal-focus-on-open](docs/en/changelog/2026-12-04-0.0.218-fix-modal-focus-on-open.md) — Modal: focus moves into the dialog on open and Tab stays inside it
 - [fix-modal-set-on-cancel](docs/en/changelog/2026-12-04-0.0.218-fix-modal-set-on-cancel.md) — Keep the callback passed to ModalProvider setOnCancel
+- [fix-modal-open-on-cancel](docs/en/changelog/2026-12-04-0.0.218-fix-modal-open-on-cancel.md) — openModal cancels through its onCancel option
 
 ## 0.0.217
 
