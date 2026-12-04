@@ -274,6 +274,8 @@ function Header() {
 | Nome | Tipo | Descrizione |
 |------|------|-------------|
 | `isAuthenticated` | `boolean \| null` | Stato autenticazione (`null` = in caricamento) |
+| `autoLoginError` | `Error \| null` | Valorizzato quando l'auto-login fallisce |
+| `retryAutoLogin()` | `function` | Esegue di nuovo l'auto-login senza ricaricare la pagina, dopo un fallimento |
 | `login(e?, formData)` | `function` | Invia le credenziali di login |
 | `logout()` | `function` | Cancella la sessione e reindirizza al login |
 | `createAxiosInstances(...)` | `function` | Crea un'istanza axios con token Bearer |

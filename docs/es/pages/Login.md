@@ -8,7 +8,7 @@
 
 1. **Ya autenticado** — si hay un token válido e ID de usuario en el almacenamiento, el usuario es navegado inmediatamente a `firstPrivatePath + user.id`.
 2. **Auto-login activo, esperando** — muestra un spinner `Loading` a pantalla completa mientras el flujo de auto-login se ejecuta.
-3. **Auto-login fallido** — renderiza `AutoLoginFallback` (o el `DefaultAutoLoginFallback` integrado) con el error.
+3. **Auto-login fallido** — renderiza `AutoLoginFallback` (o el `DefaultAutoLoginFallback` integrado) con el error y el reintento del auto-login.
 
 El formulario es gestionado por `LoginFormContext`. Los overrides de estilo también se leen desde `LoginFormContext`.
 
@@ -25,7 +25,7 @@ import { Login } from 'thecore-auth';
 | Nombre | Tipo | Por defecto | Requerido | Descripción |
 |--------|------|-------------|-----------|-------------|
 | `Logo` | `React.ComponentType` | `undefined` | No | Componente SVG/imagen renderizado en el área del logo de la tarjeta |
-| `AutoLoginFallback` | `React.ComponentType<{ error: unknown }>` | `DefaultAutoLoginFallback` | No | Componente mostrado cuando falla el auto-login; recibe el error como prop `error` |
+| `AutoLoginFallback` | `React.ComponentType<{ error: unknown, retry: () => void }>` | `DefaultAutoLoginFallback` | No | Componente mostrado cuando falla el auto-login; recibe el error como prop `error` y el reintento del auto-login (`retryAutoLogin` de `useAuth()`) como prop `retry` |
 
 ## Fallback de auto-login por defecto
 
@@ -39,11 +39,11 @@ Cuando el auto-login falla y no se pasa ningún `AutoLoginFallback`, `Login` mue
 | Cualquier otro estado de la respuesta | `Errore <status>.` (p. ej. `Errore 404.`) | `Si è verificato un errore imprevisto.` |
 | Cualquier otro caso, incluida una respuesta correcta sin usuario | `Accesso automatico non riuscito.` | `Si è verificato un errore imprevisto.` |
 
-**Riprova** recarga la página completa, de modo que la app arranca de nuevo desde cero (configuración incluida) y el auto-login se ejecuta otra vez.
+**Riprova** ejecuta el auto-login de nuevo sin recargar la página: `Login` muestra el loader mientras se ejecuta, y después lleva al usuario a la página de destino si tiene éxito, o vuelve a mostrar el fallback con el nuevo error si falla.
 
 El fallback no ofrece ninguna forma de llegar al formulario de credenciales, por diseño: una instalación con auto-login inicia sesión con el token del backend compartido por toda la instalación, por lo que sus usuarios no tienen credenciales propias.
 
-Para un comportamiento distinto (otros textos o layout, otras acciones) pasa tu propio componente mediante `AutoLoginFallback`; recibe el mismo `error`.
+Para un comportamiento distinto (otros textos o layout, otras acciones) pasa tu propio componente mediante `AutoLoginFallback`; recibe el mismo `error`, y `retry` para ejecutar el auto-login de nuevo.
 
 ## Uso
 
@@ -73,6 +73,17 @@ import Logo from './assets/logo.svg?react';
 import MyAutoLoginError from './components/MyAutoLoginError';
 
 <Route index element={<Login Logo={Logo} AutoLoginFallback={MyAutoLoginError} />} />
+```
+
+Un fallback personalizado con su propio botón de reintento:
+
+```jsx
+const MyAutoLoginError = ({ error, retry }) => (
+  <section>
+    <p>Sign-in failed: {error?.message}</p>
+    <button onClick={retry}>Try again</button>
+  </section>
+);
 ```
 
 ## Notas

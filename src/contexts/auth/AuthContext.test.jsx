@@ -867,6 +867,114 @@ describe("AuthProvider - autologin", () => {
     });
 });
 
+describe("AuthProvider - autologin retry (#212)", () => {
+    withFakeClockAndQuietConsole();
+
+    beforeEach(() => {
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+    });
+
+    const failedAutologin = async (get) => {
+        const axios = fakeAxios({ get });
+        const rendered = renderAuth();
+        await advance();
+        return { axios, ...rendered };
+    };
+
+    it("sends one new autologin request and sends the user to their landing page when it succeeds", async () => {
+        const { axios, result } = await failedAutologin(
+            vi.fn().mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: { id: 7 } })
+        );
+        expect(axios.get).toHaveBeenCalledTimes(1);
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(2);
+        expect(axios.get).toHaveBeenLastCalledWith("/heartbeat", {
+            headers: { Authorization: "Bearer installation-backend-token" },
+        });
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(result.current.autoLoginError).toBeNull();
+        expect(fakes.navigate).toHaveBeenCalledWith("/dashboard/7");
+    });
+
+    it("clears the autologin error while the retry runs", async () => {
+        let answer;
+        const { result } = await failedAutologin(
+            vi.fn()
+                .mockRejectedValueOnce(new Error("Network Error"))
+                .mockReturnValue(new Promise((resolve) => { answer = resolve; }))
+        );
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(result.current.autoLoginError).toBeNull();
+        answer({ data: { id: 7 } });
+        await advance();
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("exposes the new error when the retry fails again", async () => {
+        const second = new Error("Request failed with status code 503");
+        const { axios, result } = await failedAutologin(
+            vi.fn().mockRejectedValueOnce(new Error("Network Error")).mockRejectedValueOnce(second)
+        );
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(2);
+        expect(result.current.autoLoginError).toBe(second);
+        expect(result.current.isAuthenticated).toBe(false);
+    });
+
+    it("sends one request when the retry is called twice in a row", async () => {
+        const { axios, result } = await failedAutologin(
+            vi.fn().mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: { id: 7 } })
+        );
+
+        act(() => {
+            result.current.retryAutoLogin();
+            result.current.retryAutoLogin();
+        });
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(2);
+    });
+
+    it("sends no request while an autologin request is pending", async () => {
+        let answer;
+        const axios = fakeAxios({ get: vi.fn().mockReturnValue(new Promise((resolve) => { answer = resolve; })) });
+        const { result } = renderAuth();
+        await advance();
+        expect(axios.get).toHaveBeenCalledTimes(1);
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        answer({ data: { id: 7 } });
+        await advance();
+        expect(axios.get).toHaveBeenCalledTimes(1);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("sends no request when autologin is off", async () => {
+        givenConfig({ autoLogin: false, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        const axios = fakeAxios();
+        const { result } = renderAuth();
+        await advance();
+
+        act(() => result.current.retryAutoLogin());
+        await advance();
+
+        expect(axios.get).not.toHaveBeenCalled();
+        expect(result.current.isAuthenticated).toBe(false);
+    });
+});
+
 describe("AuthProvider - debug logs", () => {
     withFakeClockAndQuietConsole();
 

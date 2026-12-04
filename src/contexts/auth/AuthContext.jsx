@@ -247,6 +247,15 @@ const AuthProvider = ({ children }) => {
         }
     }
 
+    // Autologin retry (#212): clearing the autologin error lets the autologin effect below run
+    // again, so the login page shows the loader until it ends. Does nothing with autologin off
+    // or while an autologin request is pending.
+    const retryAutoLogin = () => {
+        if (!autoLogin || autoLoginPendingRef.current) return;
+
+        setAutoLoginError(null);
+    }
+
     const handleLoad = () => {
 
         // Legge il token corrente dal ref, non dalla closure del render in
@@ -378,6 +387,7 @@ const AuthProvider = ({ children }) => {
         isAuthenticated,
         setIsAuthenticated,
         autoLoginError,
+        retryAutoLogin,
         login,
         logout,
         createAxiosInstances,

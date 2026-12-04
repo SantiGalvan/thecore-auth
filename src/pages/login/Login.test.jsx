@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import Login from "./Login";
 import { LANDING_PAGE_HEADING, USER, renderLoginPage, storeSession } from "../../test/loginPage.jsx";
 
@@ -29,7 +30,7 @@ describe("Login", () => {
     beforeEach(() => {
         localStorage.clear();
         fakes.config = { firstPrivatePath: "/dashboard/", autoLogin: false };
-        fakes.auth = { login: vi.fn(), autoLoginError: null };
+        fakes.auth = { login: vi.fn(), autoLoginError: null, retryAutoLogin: vi.fn() };
     });
 
     it("shows the login form", () => {
@@ -182,6 +183,27 @@ describe("Login", () => {
 
             expect(screen.getByText("Custom fallback: 503")).toBeVisible();
             expect(screen.queryByText("Errore del server.")).not.toBeInTheDocument();
+        });
+
+        it("runs the autologin retry when the user retries from the default autologin fallback (#212)", async () => {
+            fakes.auth.autoLoginError = { request: {} };
+            const user = userEvent.setup();
+            renderLogin();
+
+            await user.click(screen.getByRole("button", { name: "Riprova" }));
+
+            expect(fakes.auth.retryAutoLogin).toHaveBeenCalledOnce();
+        });
+
+        it("gives the host app's autologin fallback the autologin retry (#212)", async () => {
+            fakes.auth.autoLoginError = { request: {} };
+            const AutoLoginFallback = ({ retry }) => <button onClick={retry}>Try again</button>;
+            const user = userEvent.setup();
+            renderLogin({ props: { AutoLoginFallback } });
+
+            await user.click(screen.getByRole("button", { name: "Try again" }));
+
+            expect(fakes.auth.retryAutoLogin).toHaveBeenCalledOnce();
         });
 
         it("ignores an autologin error when autologin is off", () => {

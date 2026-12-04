@@ -251,5 +251,51 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(screen.getByText("Si è verificato un errore imprevisto.")).toBeVisible();
             expect(screen.queryByRole("heading", { name: LANDING_PAGE_HEADING })).not.toBeInTheDocument();
         });
+
+        it("retries autologin in place, showing the loader, when the user clicks Riprova (#212)", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const reload = vi.fn();
+            vi.stubGlobal("location", { ...window.location, reload });
+            let answer;
+            let attempts = 0;
+            backendWithLoginAndHeartbeat({
+                heartbeat: (config) => {
+                    attempts += 1;
+                    if (attempts === 1) throw networkError(config);
+                    return new Promise((resolve) => { answer = () => resolve(respond(config, USER)); });
+                },
+            });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
+
+            await user.click(await screen.findByRole("button", { name: "Riprova" }));
+
+            expect(await screen.findByText("Loading...")).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
+            await waitFor(() => expect(answer).toBeDefined());
+            answer();
+
+            await expectLandingPage();
+            expect(heartbeatCalls()).toHaveLength(2);
+            expect(reload).not.toHaveBeenCalled();
+        });
+
+        it("shows the autologin fallback with the new error when the retry fails again (#212)", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            let attempts = 0;
+            backendWithLoginAndHeartbeat({
+                heartbeat: (config) => {
+                    attempts += 1;
+                    throw attempts === 1 ? networkError(config) : httpError(config, 503);
+                },
+            });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
+
+            await user.click(await screen.findByRole("button", { name: "Riprova" }));
+
+            expect(await screen.findByText("Errore del server.")).toBeVisible();
+            expect(screen.queryByText("Impossibile raggiungere il server.")).not.toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "Riprova" })).toBeVisible();
+            expect(heartbeatCalls()).toHaveLength(2);
+        });
     });
 });

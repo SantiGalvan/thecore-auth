@@ -14,7 +14,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
   const { styleCardForm, styleContainerLogo, styleLogo, overrideStyle, customVersion } = useLoginForm();
   const { firstPrivatePath, version, autoLogin } = useConfig();
   const { token, user } = useAuthStorage();
-  const { autoLoginError } = useAuth();
+  const { autoLoginError, retryAutoLogin } = useAuth();
   useViewportHeight();
 
   const navigate = useNavigate();
@@ -29,7 +29,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
 
   if (autoLogin && autoLoginError) {
     const Fallback = AutoLoginFallback || DefaultAutoLoginFallback;
-    return <Fallback error={autoLoginError} />;
+    return <Fallback error={autoLoginError} retry={retryAutoLogin} />;
   }
 
   if (autoLogin) return <Loading />;

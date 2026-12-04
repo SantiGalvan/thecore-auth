@@ -3,8 +3,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DefaultAutoLoginFallback from "./DefaultAutoLoginFallback";
 
-// Current behavior, intent unclear: #64 (what the autologin fallback shows, and its retry action).
-
 const networkError = { request: {} };
 const httpError = (status) => ({ request: {}, response: { status } });
 
@@ -28,14 +26,16 @@ describe("DefaultAutoLoginFallback", () => {
         expect(screen.getByText(detail)).toBeVisible();
     });
 
-    it("reloads the page when the user retries", async () => {
+    it("runs the autologin retry, without reloading the page, when the user retries (#212)", async () => {
         const reload = vi.fn();
         vi.stubGlobal("location", { ...window.location, reload });
+        const retry = vi.fn();
         const user = userEvent.setup();
-        render(<DefaultAutoLoginFallback error={networkError} />);
+        render(<DefaultAutoLoginFallback error={networkError} retry={retry} />);
 
         await user.click(screen.getByRole("button", { name: "Riprova" }));
 
-        expect(reload).toHaveBeenCalledOnce();
+        expect(retry).toHaveBeenCalledOnce();
+        expect(reload).not.toHaveBeenCalled();
     });
 });
