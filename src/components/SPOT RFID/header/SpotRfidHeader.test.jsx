@@ -26,8 +26,7 @@ vi.mock("../../../contexts/loading/LoadingContext", () => ({
     useLoading: () => ({ isLoading: fakes.isLoading }),
 }));
 
-// The header's buttons carry only an icon and have no accessible name (#161): they are found by
-// their color.
+// Found by color, so the tests for their absence and their naming (#161) do not depend on the name.
 const logoutButton = () => document.querySelector("button.bg-red-600");
 const backButton = () => document.querySelector("button.bg-sky-600");
 
@@ -81,13 +80,12 @@ describe("SPOT RFID Header", () => {
             expect(screen.getByRole("img", { name: "Logo" })).toHaveAttribute("src", "/assets/company.png");
         });
 
-        it("shows the default package logo when the host app passes none", () => {
+        it("shows the default MyTrack logo, named MyTrack, when the host app passes none (#161)", () => {
             renderHeader();
 
-            // The default SVG has no accessible name (#161): it is found as the only graphic of the banner.
-            const banner = screen.getByRole("banner");
-            expect(banner.querySelector("figure svg")).not.toBeNull();
-            expect(screen.queryByRole("img")).not.toBeInTheDocument();
+            const logo = screen.getByRole("img", { name: "MyTrack" });
+            expect(logo.tagName).toBe("svg");
+            expect(screen.getByRole("banner")).toContainElement(logo);
         });
     });
 
@@ -126,10 +124,10 @@ describe("SPOT RFID Header", () => {
             expect(fakes.activeAlert).toHaveBeenCalledWith("info", "Hai effettuato il logout");
         });
 
-        it.fails("names the logout button (#161)", () => {
+        it("names the logout button Logout (#161)", () => {
             renderHeader({ route: "/home/7" });
 
-            expect(logoutButton()).toHaveAccessibleName();
+            expect(screen.getByRole("button", { name: "Logout" })).toBe(logoutButton());
         });
 
         it("has no back button", () => {
@@ -158,10 +156,10 @@ describe("SPOT RFID Header", () => {
             expect(screen.getByRole("heading", { name: "Home page" })).toBeVisible();
         });
 
-        it.fails("names the back button (#161)", () => {
+        it("names the back button Indietro (#161)", () => {
             renderHeader({ route: "/settings" });
 
-            expect(backButton()).toHaveAccessibleName();
+            expect(screen.getByRole("button", { name: "Indietro" })).toBe(backButton());
         });
 
         it("has no logout button", () => {
