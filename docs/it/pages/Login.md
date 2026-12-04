@@ -27,6 +27,24 @@ import { Login } from 'thecore-auth';
 | `Logo` | `React.ComponentType` | `undefined` | No | Componente SVG/immagine renderizzato nell'area logo della card |
 | `AutoLoginFallback` | `React.ComponentType<{ error: unknown }>` | `DefaultAutoLoginFallback` | No | Componente mostrato quando l'auto-login fallisce; riceve l'errore come prop `error` |
 
+## Fallback auto-login predefinito
+
+Quando l'auto-login fallisce e non viene passato alcun `AutoLoginFallback`, `Login` mostra `DefaultAutoLoginFallback`: un messaggio centrato, una riga di dettaglio e un pulsante **Riprova**. Il messaggio e il dettaglio dipendono dalla causa dell'errore:
+
+| Causa | Messaggio | Dettaglio |
+|-------|-----------|-----------|
+| La richiesta non ha ricevuto risposta (rete non raggiungibile) | `Impossibile raggiungere il server.` | `Controlla la connessione di rete e riprova.` |
+| Status della risposta `401` o `403` (token del backend non valido o scaduto) | `Token non valido o scaduto.` | `Le credenziali di accesso automatico non sono più valide.` |
+| Status della risposta `500` o superiore | `Errore del server.` | `Il servizio non è al momento disponibile. Riprova più tardi.` |
+| Qualsiasi altro status della risposta | `Errore <status>.` (es. `Errore 404.`) | `Si è verificato un errore imprevisto.` |
+| Qualsiasi altro caso, inclusa una risposta riuscita senza utente | `Accesso automatico non riuscito.` | `Si è verificato un errore imprevisto.` |
+
+**Riprova** ricarica l'intera pagina, quindi l'app riparte da zero (configurazione inclusa) e l'auto-login viene eseguito di nuovo.
+
+Il fallback non offre alcun modo di raggiungere il form delle credenziali, per scelta di design: un'installazione con auto-login accede con il token del backend condiviso dall'intera installazione, quindi i suoi utenti non hanno credenziali proprie.
+
+Per un comportamento diverso (altri testi o layout, altre azioni) passa il tuo componente tramite `AutoLoginFallback`; riceve lo stesso `error`.
+
 ## Utilizzo
 
 ### Via `PackageRoutes` (standard)

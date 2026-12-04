@@ -27,6 +27,24 @@ import { Login } from 'thecore-auth';
 | `Logo` | `React.ComponentType` | `undefined` | No | SVG/image component rendered in the logo area of the card |
 | `AutoLoginFallback` | `React.ComponentType<{ error: unknown }>` | `DefaultAutoLoginFallback` | No | Component shown when auto-login fails; receives the error as the `error` prop |
 
+## Default auto-login fallback
+
+When auto-login fails and no `AutoLoginFallback` is passed, `Login` shows `DefaultAutoLoginFallback`: a centered message, a detail line, and a **Riprova** button. The message and the detail depend on the cause of the error:
+
+| Cause | Message | Detail |
+|-------|---------|--------|
+| The request got no response (network unreachable) | `Impossibile raggiungere il server.` | `Controlla la connessione di rete e riprova.` |
+| Response status `401` or `403` (backend token invalid or expired) | `Token non valido o scaduto.` | `Le credenziali di accesso automatico non sono più valide.` |
+| Response status `500` or higher | `Errore del server.` | `Il servizio non è al momento disponibile. Riprova più tardi.` |
+| Any other response status | `Errore <status>.` (e.g. `Errore 404.`) | `Si è verificato un errore imprevisto.` |
+| Anything else, including a successful response with no user | `Accesso automatico non riuscito.` | `Si è verificato un errore imprevisto.` |
+
+**Riprova** reloads the whole page, so the app starts again from scratch (configuration included) and auto-login runs once more.
+
+The fallback offers no way to reach the credentials form, by design: an installation with auto-login signs in with the backend token shared by the whole installation, so its users have no credentials of their own.
+
+For a different behavior (other texts or layout, other actions) pass your own component through `AutoLoginFallback`; it receives the same `error`.
+
 ## Usage
 
 ### Via `PackageRoutes` (standard)
