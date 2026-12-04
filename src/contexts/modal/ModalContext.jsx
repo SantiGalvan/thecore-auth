@@ -10,7 +10,7 @@ const ModalProvider = ({ children }) => {
     const [content, setContent] = useState(null);
     const [title, setTitle] = useState("");
     const [onConfirm, setOnConfirm] = useState(null);
-    const [onCancel, setOnCancel] = useState(null);
+    const [cancelCallback, setCancelCallback] = useState(null);
     const [item, setItem] = useState(null);
     const [formId, setFormId] = useState("modal-form");
     const [type, setType] = useState("submit");
@@ -49,6 +49,16 @@ const ModalProvider = ({ children }) => {
         setIsOpen(false);
         setModalData(null);
     };
+
+    //* Stores the cancel callback as given: a plain function is never treated as a React updater.
+    const setOnCancel = (fn) => setCancelCallback(() => fn);
+
+    //* Runs the cancel callback. The older form setOnCancel(() => fn) stores a function that returns
+    //* the real callback: when the stored one returns a function, that function runs too.
+    const onCancel = cancelCallback ? (...args) => {
+        const result = cancelCallback(...args);
+        if (typeof result === "function") result(...args);
+    } : null;
 
     //* Funzione per controllare il cambio degli input
     const handleChange = (e) => {
