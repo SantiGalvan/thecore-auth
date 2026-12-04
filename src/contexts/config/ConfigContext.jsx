@@ -193,9 +193,11 @@ Esempio di config.json:
     // Modifica dati con id automatico
     const setDataWithAutoId = async (dbName, storeName, data) => {
 
-        if (!data.id) data.id = await generateUniqueId(dbName, storeName);
+        // 0 is a valid IndexedDB key: keep it, as useIndexedDB's setWithAutoId does (#94)
+        if (!data.id && data.id !== 0) data.id = await generateUniqueId(dbName, storeName);
 
-        await setDataIndexedDB(dbName, storeName, data);
+        // Resolves the key the record was stored under, so callers need not read it back from data (#94).
+        return setDataIndexedDB(dbName, storeName, data);
     }
 
     // Reads the host app's version from its /package.json. A failed fetch, a non-2xx answer or a body that
