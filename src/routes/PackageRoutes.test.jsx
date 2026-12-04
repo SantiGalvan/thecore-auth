@@ -199,6 +199,13 @@ describe("PackageRoutes", () => {
             expect(screen.getByText("Warehouse header")).toBeVisible();
         });
 
+        it("show the error page without a layout when the host app sets none", () => {
+            renderHostApp({ route: "/unknown-page", props: { globalLayout: "none" } });
+
+            expect(screen.getByRole("heading", { name: "Errore" })).toBeVisible();
+            expect(screen.queryByRole("main")).not.toBeInTheDocument();
+        });
+
         it.each([
             ["public", "publicRoutes"],
             ["private", "privateRoutes"],
