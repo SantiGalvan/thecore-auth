@@ -73,6 +73,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-use-calendar-week-days-local](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-week-days-local.md) — Return the local week of a YYYY-MM-DD day in getWeekDays
 - [fix-config-reader-ipad-hint](docs/en/changelog/2026-12-04-0.0.218-fix-config-reader-ipad-hint.md) — Show the iOS hint on iPads that send a macOS user agent
 - [fix-spot-rfid-header-button-names](docs/en/changelog/2026-12-04-0.0.218-fix-spot-rfid-header-button-names.md) — SPOT RFID Header: name the logout and back buttons and the default logo
+- [fix-multiselect-id-zero-display](docs/en/changelog/2026-12-04-0.0.218-fix-multiselect-id-zero-display.md) — Show the id 0 of a MultiSelect item with no display key
 
 ## 0.0.217
 
