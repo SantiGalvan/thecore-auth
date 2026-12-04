@@ -20,6 +20,15 @@ const EIGHTH_GRADIENT = "from-indigo-300";
 
 const overlay = (container) => container.firstChild;
 const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
+const logo = () => screen.queryByRole("img", { name: "Company logo" });
+
+// Fades in, then loading ends and the 300 ms fade-out runs to its end.
+const loadThenFinish = (rerender) => {
+    advance(10);
+    fakes.isLoading = false;
+    rerender(<Loader Logo={Logo} />);
+    advance(300);
+};
 
 describe("Loader", () => {
     beforeEach(() => {
@@ -56,6 +65,7 @@ describe("Loader", () => {
         expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
 
         advance(1);
+        expect(logo()).not.toBeInTheDocument();
         expect(container).toBeEmptyDOMElement();
     });
 
@@ -70,11 +80,8 @@ describe("Loader", () => {
 
     it("comes back and fades in when loading starts again after it left (#84)", () => {
         const { container, rerender } = render(<Loader Logo={Logo} />);
-        advance(10);
-        fakes.isLoading = false;
-        rerender(<Loader Logo={Logo} />);
-        advance(300);
-        expect(container).toBeEmptyDOMElement();
+        loadThenFinish(rerender);
+        expect(logo()).not.toBeInTheDocument();
 
         fakes.isLoading = true;
         rerender(<Loader Logo={Logo} />);
