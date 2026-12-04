@@ -8,13 +8,14 @@ import { ensureTailwindHidden } from "../../../test/hostPage.js";
 // Auth, alert, config and loading contexts mocked through their hooks (seam S3).
 const fakes = vi.hoisted(() => ({
     logout: null,
+    isCredentialLogin: false,
     activeAlert: null,
     config: {},
     isLoading: false,
 }));
 
 vi.mock("../../../contexts/auth/AuthContext", () => ({
-    useAuth: () => ({ logout: fakes.logout }),
+    useAuth: () => ({ logout: fakes.logout, isCredentialLogin: fakes.isCredentialLogin }),
 }));
 vi.mock("../../../contexts/alert/AlertContext", () => ({
     useAlert: () => ({ activeAlert: fakes.activeAlert }),
@@ -45,6 +46,7 @@ describe("SPOT RFID Header", () => {
 
     beforeEach(() => {
         fakes.logout = vi.fn();
+        fakes.isCredentialLogin = false;
         fakes.activeAlert = vi.fn();
         fakes.isLoading = false;
         fakes.config = {
@@ -141,6 +143,14 @@ describe("SPOT RFID Header", () => {
 
             expect(logoutButton()).toBeNull();
             expect(screen.queryByRole("button")).not.toBeInTheDocument();
+        });
+
+        it("has a logout button for a credential login with autologin (#213)", () => {
+            fakes.config.autoLogin = true;
+            fakes.isCredentialLogin = true;
+            renderHeader({ route: "/home/7" });
+
+            expect(logoutButton()).toBeVisible();
         });
     });
 

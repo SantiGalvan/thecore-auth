@@ -39,6 +39,7 @@ Esempio di config.json:
     },
     "clearLoginFormOnError": "" ,
     "autoLogin": "" ,
+    "autoLoginCredentialFallback": "",
     "backendToken": "",
     "isDebug": "",
     "showHeaderButton": "",

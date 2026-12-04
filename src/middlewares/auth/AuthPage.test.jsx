@@ -82,6 +82,15 @@ describe("AuthPage", () => {
         expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
+    it("sends a user whose credential login ended to the login page with a danger alert when autologin is configured (#213)", () => {
+        fakes.config.autoLogin = true;
+        fakes.auth.isCredentialLogin = true;
+        renderPrivateRoute();
+
+        expect(screen.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
+    });
+
     it("shows the nested route, not its children, to an authenticated user", () => {
         // Current behavior, intent unclear: #119 (README shows
         // <AuthPage><Dashboard /></AuthPage>; the AuthPage reference says it takes no children).
