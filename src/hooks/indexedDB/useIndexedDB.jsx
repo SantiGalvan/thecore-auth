@@ -175,6 +175,9 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
         return () => {
             active = false;
             dbRef.current?.close();
+            // Not ready until the next connection opens: operations reject with "DB non pronto" (#115).
+            dbRef.current = null;
+            setIsReady(false);
         };
     }, [dbName, storeName, version]);
 
