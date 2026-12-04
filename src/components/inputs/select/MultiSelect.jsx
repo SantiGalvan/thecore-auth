@@ -75,7 +75,7 @@ const MultiSelect = ({
         if (typeof displayKey === "string" && item[displayKey]) {
             return item[displayKey];
         }
-        return item.code || item.name || item.label || String(item[idKey] || "");
+        return item.code || item.name || item.label || String(item[idKey] ?? "");
     };
 
     const filteredItems = items?.filter((item) =>

@@ -33,6 +33,7 @@ const Host = ({ onSelection = () => {}, initial = [], ...props }) => {
 
 // The trigger has no role: it is clicked through the text it shows.
 const clickTrigger = (user, text = "Pick people") => user.click(screen.getByText(text));
+const listTexts = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 const tagTexts = () => screen.queryAllByRole("button", { name: "✕" }).map((b) => b.parentElement.textContent.replace("✕", ""));
 
 describe("MultiSelect", () => {
@@ -95,7 +96,7 @@ describe("MultiSelect", () => {
         await clickTrigger(user);
         await user.type(screen.getByPlaceholderText("Cerca..."), "lee");
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ann Lee"]);
+        expect(listTexts()).toEqual(["Ann Lee"]);
     });
 
     it("shows the no-results text when the search matches nothing", async () => {
@@ -148,7 +149,7 @@ describe("MultiSelect", () => {
             onSelection={onSelection} initial={[items[0]]} />);
 
         await clickTrigger(user, "AL");
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ann", "Bob Ray"]);
+        expect(listTexts()).toEqual(["Ann", "Bob Ray"]);
         await user.click(within(screen.getByRole("list")).getByText("Ann"));
 
         expect(onSelection).toHaveBeenLastCalledWith([]);
@@ -161,17 +162,34 @@ describe("MultiSelect", () => {
 
         await clickTrigger(user);
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent))
+        expect(listTexts())
             .toEqual(["C1", "Name 2", "Label 3", "4", "C5"]);
     });
 
-    it.fails("shows the id 0 of an item that has no code, name or label (#164)", async () => {
+    it("shows the id 0 of an item that has no code, name or label, in the list and in its tag (#164)", async () => {
         const user = userEvent.setup();
         render(<Host items={[{ id: 0 }, { id: 1 }]} />);
 
         await clickTrigger(user);
+        expect(listTexts()).toEqual(["0", "1"]);
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["0", "1"]);
+        await user.click(screen.getAllByRole("listitem")[0]);
+        expect(tagTexts()).toEqual(["0"]);
+    });
+
+    it("shows an empty text for an item that has no id, code, name or label", async () => {
+        // The item has no id, so React warns about its missing list key: silenced, not under test.
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        const user = userEvent.setup();
+        render(<Host items={[{ id: 1 }, {}]} />);
+
+        try {
+            await clickTrigger(user);
+
+            expect(listTexts()).toEqual(["1", ""]);
+        } finally {
+            consoleError.mockRestore();
+        }
     });
 
     it("uses a single displayKey when the item has it", async () => {
@@ -180,7 +198,7 @@ describe("MultiSelect", () => {
 
         await clickTrigger(user);
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Lee", "Ray", "Fox"]);
+        expect(listTexts()).toEqual(["Lee", "Ray", "Fox"]);
     });
 
     it("patches the host's filter under its type key in filter-key mode", async () => {
