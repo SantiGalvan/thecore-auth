@@ -4,8 +4,7 @@ import userEvent from "@testing-library/user-event";
 import CalendarExample from "./CalendarExample";
 import { setToday } from "../../test/timeZone.js";
 
-// The date field has no accessible name (#152), so it is found by its type.
-const dateField = () => document.querySelector("input[type='date']");
+const dateField = () => screen.getByLabelText("Data");
 
 describe("CalendarExample", () => {
     let user;
@@ -91,9 +90,13 @@ describe("CalendarExample", () => {
         expect(screen.queryByText(/La data/)).not.toBeInTheDocument();
     });
 
-    it.fails("names the date field Data (#152)", () => {
+    it("names the date field Data, and clicking the label focuses it (#152)", async () => {
         render(<CalendarExample />);
 
-        expect(screen.getByLabelText("Data")).toBe(dateField());
+        const field = screen.getByLabelText("Data");
+        expect(field).toHaveAttribute("type", "date");
+
+        await user.click(screen.getByText("Data"));
+        expect(field).toHaveFocus();
     });
 });
