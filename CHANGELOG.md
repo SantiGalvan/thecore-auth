@@ -62,6 +62,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-modal-set-on-cancel](docs/en/changelog/2026-12-04-0.0.218-fix-modal-set-on-cancel.md) — Keep the callback passed to ModalProvider setOnCancel
 - [fix-modal-open-on-cancel](docs/en/changelog/2026-12-04-0.0.218-fix-modal-open-on-cancel.md) — openModal cancels through its onCancel option
 - [fix-input-style-undefined-class](docs/en/changelog/2026-12-04-0.0.218-fix-input-style-undefined-class.md) — Input and InputLabel no longer add an undefined class when the style prop is omitted
+- [fix-single-select-button-type](docs/en/changelog/2026-12-04-0.0.218-fix-single-select-button-type.md) — Render SingleSelect options with type="button"
 
 ## 0.0.217
 
