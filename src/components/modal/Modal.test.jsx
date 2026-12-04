@@ -167,7 +167,7 @@ describe("Modal", () => {
 
             await user.keyboard("{Escape}");
 
-            expect(onCancel).toHaveBeenCalled();
+            expect(onCancel).toHaveBeenCalledTimes(1);
             expect(onClose).not.toHaveBeenCalled();
         });
 

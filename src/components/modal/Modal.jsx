@@ -20,25 +20,24 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
     const bgOverlay = style.bgOverlay ?? 'bg-black/50';
     const zIndex = style.zIndex ?? "z-50";
 
+    //* Escape and backdrop click share one rule: onCancel replaces onClose when given
+    const dismiss = onCancel || onClose;
+
     //? -------------------------------------- useEffect --------------------------------------------
     //* useEffect per l'apertura della modale
     useEffect(() => {
         if (isOpen) setShow(true);
     }, [isOpen]);
 
-    //* Chiude il componente quando l'utente preme il tasto Escape
-    //* This document listener is the only Escape handler: one press runs onCancel or onClose once.
+    //* The only Escape handler: it sees every press wherever the focus is, and runs dismiss once.
     useEffect(() => {
         const handleEsc = (e) => {
-            if (e.key === 'Escape') {
-                if (onCancel) onCancel()
-                else onClose();
-            }
+            if (e.key === 'Escape') dismiss();
         };
 
         document.addEventListener("keydown", handleEsc);
         return () => document.removeEventListener("keydown", handleEsc);
-    }, [onClose, onCancel]);
+    }, [dismiss]);
 
     //* Quando il modal è aperto, imposta il focus su di esso e ripristina il focus precedente alla chiusura
     useEffect(() => {
@@ -53,7 +52,7 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
     return show ? ReactDOM.createPortal(
         <div
             className={style.overlayStyle || `fixed inset-0 ${zIndex} flex items-center justify-center transition-opacity duration-200 ${isOpen ? `${bgOverlay} opacity-100` : 'opacity-0'}`}
-            onClick={onCancel || onClose}
+            onClick={dismiss}
             onTransitionEnd={handleTransitionEnd}
             role="button"
             tabIndex={0}
