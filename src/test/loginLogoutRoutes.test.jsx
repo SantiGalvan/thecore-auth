@@ -75,11 +75,7 @@ const hostAppWithAdminRoute = async () => {
 const alertMessages = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 
 // Waits until the alert on screen shows `message`.
-const expectAlert = (message) => waitFor(() => {
-    const messages = alertMessages();
-    expect(messages.length).toBeGreaterThan(0);
-    expect(messages.every((shown) => shown === message)).toBe(true);
-});
+const expectAlert = (message) => waitFor(() => expect(alertMessages()).toEqual([message]));
 
 const expectLoginPage = async () => {
     expect(await screen.findByRole("button", { name: "Accedi" })).toBeVisible();
