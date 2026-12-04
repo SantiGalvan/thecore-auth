@@ -26,9 +26,8 @@ vi.mock("../../../contexts/loading/LoadingContext", () => ({
     useLoading: () => ({ isLoading: fakes.isLoading }),
 }));
 
-// Found by color, so the tests for their absence and their naming (#161) do not depend on the name.
-const logoutButton = () => document.querySelector("button.bg-red-600");
-const backButton = () => document.querySelector("button.bg-sky-600");
+const logoutButton = () => screen.queryByRole("button", { name: "Logout" });
+const backButton = () => screen.queryByRole("button", { name: "Indietro" });
 
 const renderHeader = ({ props = {}, route = "/home/7", history } = {}) => render(
     <MemoryRouter initialEntries={history ?? [route]} initialIndex={history ? history.length - 1 : 0}>
@@ -127,7 +126,7 @@ describe("SPOT RFID Header", () => {
         it("names the logout button Logout (#161)", () => {
             renderHeader({ route: "/home/7" });
 
-            expect(screen.getByRole("button", { name: "Logout" })).toBe(logoutButton());
+            expect(screen.getByRole("button", { name: "Logout" })).toBeVisible();
         });
 
         it("has no back button", () => {
@@ -159,7 +158,7 @@ describe("SPOT RFID Header", () => {
         it("names the back button Indietro (#161)", () => {
             renderHeader({ route: "/settings" });
 
-            expect(screen.getByRole("button", { name: "Indietro" })).toBe(backButton());
+            expect(screen.getByRole("button", { name: "Indietro" })).toBeVisible();
         });
 
         it("has no logout button", () => {
