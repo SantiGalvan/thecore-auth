@@ -9,7 +9,7 @@ const Input = (props) => {
         inputChange,
         inputName,
         autoFocus,
-        inputStyle,
+        inputStyle = '',
         overrideStyle,
         disabled
     } = props;

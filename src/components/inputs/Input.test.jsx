@@ -89,7 +89,7 @@ describe("Input", () => {
         expect(screen.getByRole("textbox")).toHaveAttribute("class", "custom");
     });
 
-    it.fails("adds no stray class when inputStyle is omitted (#138)", () => {
+    it("adds no stray class when inputStyle is omitted (#138)", () => {
         render(<Input inputValue="" inputChange={() => {}} />);
 
         expect(screen.getByRole("textbox")).not.toHaveClass("undefined");
