@@ -336,31 +336,32 @@ describe("ConfigProvider IndexedDB helpers", () => {
         await expect(helpers.generateUniqueId(dbName, "orders")).resolves.toBe(NOW + 2);
     });
 
-    // Current behavior, intent unclear: #94 (the generated id is written into the caller's object).
-    it("stores a record without id under a generated id", async () => {
+    // Writing the generated id into the caller's object is intended (#94, as for setWithAutoId in #115).
+    it("stores a record without id under a generated id, written into the caller's object and resolved (#94)", async () => {
         vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
         const order = { total: 120 };
 
-        await helpers.setDataWithAutoId(dbName, "orders", order);
+        await expect(helpers.setDataWithAutoId(dbName, "orders", order)).resolves.toBe(NOW);
 
         expect(order.id).toBe(NOW);
         await expect(helpers.getDataIndexedDB(dbName, "orders", NOW)).resolves.toEqual({ id: NOW, total: 120 });
     });
 
-    it("keeps the id of a record that already has one", async () => {
-        await helpers.setDataWithAutoId(dbName, "orders", { id: 7, total: 120 });
+    it("keeps the id of a record that already has one and resolves it (#94)", async () => {
+        await expect(helpers.setDataWithAutoId(dbName, "orders", { id: 7, total: 120 })).resolves.toBe(7);
 
         await expect(helpers.getDataIndexedDB(dbName, "orders", 7)).resolves.toEqual({ id: 7, total: 120 });
     });
 
-    // Current behavior, intent unclear: #94
-    it("replaces an id of 0 with a generated id", async () => {
+    it("keeps an id of 0, a valid IndexedDB key (#94)", async () => {
         vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+        const order = { id: 0, total: 120 };
 
-        await helpers.setDataWithAutoId(dbName, "orders", { id: 0, total: 120 });
+        await expect(helpers.setDataWithAutoId(dbName, "orders", order)).resolves.toBe(0);
 
-        await expect(helpers.getDataIndexedDB(dbName, "orders", 0)).resolves.toBeUndefined();
-        await expect(helpers.getDataIndexedDB(dbName, "orders", NOW)).resolves.toEqual({ id: NOW, total: 120 });
+        expect(order).toEqual({ id: 0, total: 120 });
+        await expect(helpers.getDataIndexedDB(dbName, "orders", 0)).resolves.toEqual({ id: 0, total: 120 });
+        await expect(helpers.getDataIndexedDB(dbName, "orders", NOW)).resolves.toBeUndefined();
     });
 
     it("writes to a second store of the same database (#91)", async () => {

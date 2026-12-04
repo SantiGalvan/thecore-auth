@@ -70,9 +70,9 @@ Todas las claves de `config.json` están disponibles directamente. Además, `Con
 | `setCurrentDate` | `() => string` | Devuelve fecha/hora actual en formato `"dd/mm/yyyy hh:mm:ss"` |
 | `openIndexedDB` | `(dbName, storeName) => Promise<IDBDatabase>` | Abre (o crea) una base de datos IndexedDB |
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Lee un registro por clave de un store IndexedDB |
-| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<void>` | Escribe un registro en un store IndexedDB (requiere `data.id`) |
+| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Escribe un registro en un store IndexedDB (requiere `data.id`) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Devuelve un ID numérico único no presente aún en el store |
-| `setDataWithAutoId` | `(dbName, storeName, data) => Promise<void>` | Escribe un registro asignando un ID auto-generado si `data.id` falta |
+| `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Escribe un registro asignando un ID numérico único auto-generado si `data.id` falta, y resuelve el ID con el que se guardó el registro. Se conserva un `id` de `0`. El `id` generado también se escribe en el objeto `data` que recibe. |
 
 ### Stores de IndexedDB
 
