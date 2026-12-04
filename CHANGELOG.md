@@ -80,6 +80,7 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-autologin-fallback-reference](docs/en/changelog/2026-12-04-0.0.218-docs-autologin-fallback-reference.md) — Document what the default autologin fallback shows
 - [fix-config-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-config-auto-id-zero.md) — Keep id 0 and resolve the stored id in ConfigContext setDataWithAutoId
 - [fix-autologin-backend-token-reload](docs/en/changelog/2026-12-04-0.0.218-fix-autologin-backend-token-reload.md) — Backend token not checked as a session token
+- [fix-heartbeat-missing-session-token](docs/en/changelog/2026-12-04-0.0.218-fix-heartbeat-missing-session-token.md) — Heartbeat without a session token ends the infinite session
 
 ## 0.0.217
 
