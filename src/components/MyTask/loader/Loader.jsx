@@ -20,7 +20,6 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
         "bg-gradient-to-br from-blue-300 via-cyan-400 to-indigo-400",
         "bg-gradient-to-br from-cyan-200 via-blue-300 to-blue-500",
         "bg-gradient-to-br from-indigo-300 via-blue-400 to-purple-400",
-        ...(moreGradients || [])
     ]
     const defaulGradients = gradients ?? [...baseGradients, ...(moreGradients ?? [])]
 

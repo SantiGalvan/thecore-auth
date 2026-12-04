@@ -121,7 +121,7 @@ describe("Loader", () => {
         });
 
         // With one extra gradient the palette has nine entries: 0.85 picks the eighth built-in one.
-        it.fails("counts each extra gradient once (#125)", () => {
+        it("counts each extra gradient once (#125)", () => {
             Math.random.mockReturnValue(0.85);
             const { container } = render(<Loader Logo={Logo} moreGradients={["bg-extra"]} />);
 
