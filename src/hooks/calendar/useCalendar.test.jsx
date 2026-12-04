@@ -152,13 +152,26 @@ describe("useCalendar", () => {
             ]);
         });
 
-        it.fails("covers the last days of a month that starts on a Sunday (#149)", () => {
+        it("covers the last days of a month that starts on a Sunday (#149)", () => {
             const { result } = renderHook(() => useCalendar(2026));
 
             const weeks = result.current.getWeeksInMonth(1, 2026);
 
             expect(weeks.map((week) => localDay(week[0]))).toEqual([
                 "2026-01-26", "2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23",
+            ]);
+        });
+
+        it("adds no extra week to a month that ends on a Sunday", () => {
+            const { result } = renderHook(() => useCalendar(2027));
+
+            const weeks = result.current.getWeeksInMonth(1, 2027);
+
+            expect(weeks.map((week) => [localDay(week[0]), localDay(week[6])])).toEqual([
+                ["2027-02-01", "2027-02-07"],
+                ["2027-02-08", "2027-02-14"],
+                ["2027-02-15", "2027-02-21"],
+                ["2027-02-22", "2027-02-28"],
             ]);
         });
 
