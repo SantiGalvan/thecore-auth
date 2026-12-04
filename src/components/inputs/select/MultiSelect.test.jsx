@@ -33,6 +33,7 @@ const Host = ({ onSelection = () => {}, initial = [], ...props }) => {
 
 // The trigger has no role: it is clicked through the text it shows.
 const clickTrigger = (user, text = "Pick people") => user.click(screen.getByText(text));
+const listTexts = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 const tagTexts = () => screen.queryAllByRole("button", { name: "✕" }).map((b) => b.parentElement.textContent.replace("✕", ""));
 
 describe("MultiSelect", () => {
@@ -95,7 +96,7 @@ describe("MultiSelect", () => {
         await clickTrigger(user);
         await user.type(screen.getByPlaceholderText("Cerca..."), "lee");
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ann Lee"]);
+        expect(listTexts()).toEqual(["Ann Lee"]);
     });
 
     it("shows the no-results text when the search matches nothing", async () => {
@@ -148,7 +149,7 @@ describe("MultiSelect", () => {
             onSelection={onSelection} initial={[items[0]]} />);
 
         await clickTrigger(user, "AL");
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Ann", "Bob Ray"]);
+        expect(listTexts()).toEqual(["Ann", "Bob Ray"]);
         await user.click(within(screen.getByRole("list")).getByText("Ann"));
 
         expect(onSelection).toHaveBeenLastCalledWith([]);
@@ -161,7 +162,7 @@ describe("MultiSelect", () => {
 
         await clickTrigger(user);
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent))
+        expect(listTexts())
             .toEqual(["C1", "Name 2", "Label 3", "4", "C5"]);
     });
 
@@ -170,7 +171,7 @@ describe("MultiSelect", () => {
         render(<Host items={[{ id: 0 }, { id: 1 }]} />);
 
         await clickTrigger(user);
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["0", "1"]);
+        expect(listTexts()).toEqual(["0", "1"]);
 
         await user.click(screen.getAllByRole("listitem")[0]);
         expect(tagTexts()).toEqual(["0"]);
@@ -182,10 +183,13 @@ describe("MultiSelect", () => {
         const user = userEvent.setup();
         render(<Host items={[{ id: 1 }, {}]} />);
 
-        await clickTrigger(user);
+        try {
+            await clickTrigger(user);
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1", ""]);
-        consoleError.mockRestore();
+            expect(listTexts()).toEqual(["1", ""]);
+        } finally {
+            consoleError.mockRestore();
+        }
     });
 
     it("uses a single displayKey when the item has it", async () => {
@@ -194,7 +198,7 @@ describe("MultiSelect", () => {
 
         await clickTrigger(user);
 
-        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Lee", "Ray", "Fox"]);
+        expect(listTexts()).toEqual(["Lee", "Ray", "Fox"]);
     });
 
     it("patches the host's filter under its type key in filter-key mode", async () => {
