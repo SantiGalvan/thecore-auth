@@ -176,6 +176,18 @@ describe("MultiSelect", () => {
         expect(tagTexts()).toEqual(["0"]);
     });
 
+    it("shows an empty text for an item that has no id, code, name or label", async () => {
+        // The item has no id, so React warns about its missing list key: silenced, not under test.
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        const user = userEvent.setup();
+        render(<Host items={[{ id: 1 }, {}]} />);
+
+        await clickTrigger(user);
+
+        expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1", ""]);
+        consoleError.mockRestore();
+    });
+
     it("uses a single displayKey when the item has it", async () => {
         const user = userEvent.setup();
         render(<Host displayKey="lastName" />);
