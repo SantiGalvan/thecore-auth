@@ -5,7 +5,9 @@ const CalendarExample = () => {
     const [selectedDate, setSelectedDate] = useState("");
     const [checkResult, setCheckResult] = useState(null);
 
-    const { holidays, isHoliday } = useCalendar();
+    // One year for both the heading and the list, so they always agree.
+    const year = new Date().getFullYear();
+    const { holidays, isHoliday } = useCalendar(year);
 
     const checkHoliday = () => {
         if (!selectedDate) return;
@@ -16,7 +18,7 @@ const CalendarExample = () => {
 
     return (
         <div className="mx-auto p-6">
-            <h2 className="text-2xl font-bold mb-4 text-center">🎄 Festività 2026</h2>
+            <h2 className="text-2xl font-bold mb-4 text-center">🎄 Festività {year}</h2>
 
             <div className="flex gap-8 w-full mx-auto flex-col md:flex-row">
 
