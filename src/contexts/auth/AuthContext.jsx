@@ -321,7 +321,9 @@ const AuthProvider = ({ children }) => {
     // UseEffect per la sessione infinita e la sessione con scadenza del Token
     useEffect(() => {
 
-        if (autoLogin) return;
+        // The backend token never expires: only its session skips the timers. A session token
+        // keeps them even when autologin is configured (#99).
+        if (isBackendToken(token)) return;
 
         // Arm the expiring-session timer with the lifetime computed now, not with
         // state that only updates on the next render (#104).

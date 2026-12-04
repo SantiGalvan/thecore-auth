@@ -788,15 +788,69 @@ describe("AuthProvider - autologin", () => {
         expect(result.current.isAuthenticated).toBe(true);
     });
 
-    // Current behavior, intent unclear: #99
-    it("keeps a credential login open past its session token expiry when autologin is configured", async () => {
+    // Only the backend token session skips the session timers; a session token keeps them (#99).
+    it("ends a credential login's expiring session with the session expired alert when autologin is configured (#99)", async () => {
         fakeAxios({ get: vi.fn().mockRejectedValue(new Error("Network Error")), post: loginResponse(300) });
         const { result } = renderAuth();
         await advance();
 
         await act(() => result.current.login(null, {}));
-        await advance(3_600_000);
+        await advance(299_999);
+        expect(result.current.isAuthenticated).toBe(true);
 
+        await advance(1);
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(storedSessionToken()).toBeNull();
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("renews a credential login's infinite session through the heartbeat when autologin is configured (#99)", async () => {
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token", infiniteSession: true, timeDeducted: 60_000 }); // Placeholder, not a credential. secret-check: allow
+        const renewed = sessionTokenExpiringIn(1200);
+        const get = vi.fn()
+            .mockRejectedValueOnce(new Error("Network Error"))
+            .mockResolvedValue({ headers: { token: renewed }, data: { id: 42 } });
+        fakeAxios({ get, post: loginResponse(600) });
+        const { result } = renderAuth();
+        await advance();
+
+        await act(() => result.current.login(null, {}));
+        await advance(539_999);
+        expect(get).toHaveBeenCalledTimes(1);
+
+        await advance(1);
+        expect(get).toHaveBeenCalledTimes(2);
+        expect(get).toHaveBeenLastCalledWith("/heartbeat");
+        expect(storedSessionToken()).toBe(renewed);
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("runs autologin again when a credential login made over an autologin session expires (#99)", async () => {
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }), post: loginResponse(300) });
+        const { result } = renderAuth();
+        await advance();
+        expect(axios.get).toHaveBeenCalledTimes(1);
+
+        await act(() => result.current.login(null, {}));
+        await advance(300_000);
+
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+        expect(axios.get).toHaveBeenCalledTimes(2);
+        expect(storedSessionToken()).toBe("installation-backend-token");
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+
+    it("sends no heartbeat in an autologin session when the infinite session is configured (#99)", async () => {
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token", infiniteSession: true, timeDeducted: 60_000 }); // Placeholder, not a credential. secret-check: allow
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+        const { result } = renderAuth();
+        await advance();
+
+        await advance(24 * 60 * 60 * 1000);
+
+        expect(axios.get).toHaveBeenCalledTimes(1);
         expect(result.current.isAuthenticated).toBe(true);
         expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
