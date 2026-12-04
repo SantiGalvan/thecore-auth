@@ -59,6 +59,6 @@ function AdaptiveLayout({ children }) {
 ## Notas
 
 - El UA se analiza como máximo una vez por carga de página. El resultado se almacena en una variable a nivel de módulo (`cachedDevice`), por lo que llamar a `useDevice` en múltiples componentes es gratuito después de la primera llamada.
-- La detección de iPad incluye un fallback para Safari ≥ 13 en iPadOS, que reporta `MacIntel` como plataforma. El hook comprueba `navigator.platform === "MacIntel" && "ontouchend" in document` para identificar estos dispositivos.
+- La detección de iPad incluye un fallback para Safari ≥ 13 en iPadOS, que reporta `MacIntel` como plataforma. El hook comprueba `navigator.platform === "MacIntel" && "ontouchend" in document` para identificar estos dispositivos, y los reporta como cualquier otro iPad: `model: "iPad"` y `os: "iOS"`, no `"Macintosh"` y `"macOS"` como afirma su user agent.
 - Dado que el resultado está en caché, no cambia de forma reactiva. Si el hook se usa en un contexto de renderizado del lado del servidor, `navigator` / `document` no estarán disponibles y el hook lanzará una excepción.
 - `useMemo` con un array de dependencias vacío se usa para garantizar la estabilidad referencial; el objeto devuelto es siempre la misma referencia en caché.

@@ -64,6 +64,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-input-style-undefined-class](docs/en/changelog/2026-12-04-0.0.218-fix-input-style-undefined-class.md) — Input and InputLabel no longer add an undefined class when the style prop is omitted
 - [fix-single-select-button-type](docs/en/changelog/2026-12-04-0.0.218-fix-single-select-button-type.md) — Render SingleSelect options with type="button"
 - [fix-use-form-reset-initial-values](docs/en/changelog/2026-12-04-0.0.218-fix-use-form-reset-initial-values.md) — useForm resets to the first render's initialValues
+- [fix-use-device-masked-ipad](docs/en/changelog/2026-12-04-0.0.218-fix-use-device-masked-ipad.md) — Report a masked iPad as an iPad on iOS in useDevice
 
 ## 0.0.217
 
