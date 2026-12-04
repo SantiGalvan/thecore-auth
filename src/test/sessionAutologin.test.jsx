@@ -60,7 +60,7 @@ const advanceTime = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const alertMessages = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 
-// Waits until the alert on screen shows `message` (DefaultLayout renders it more than once, #101).
+// Waits until the alert on screen shows `message`.
 const expectAlert = (message) => waitFor(() => {
     const messages = alertMessages();
     expect(messages.length).toBeGreaterThan(0);

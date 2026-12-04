@@ -74,7 +74,7 @@ const hostAppWithAdminRoute = async () => {
 
 const alertMessages = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 
-// Waits until the alert on screen shows `message` (DefaultLayout renders it more than once, #101).
+// Waits until the alert on screen shows `message`.
 const expectAlert = (message) => waitFor(() => {
     const messages = alertMessages();
     expect(messages.length).toBeGreaterThan(0);
@@ -162,7 +162,7 @@ describe("login, logout and route access with the real provider tree", () => {
         await expectLoginPage();
     });
 
-    it.fails("shows a single alert to the user who logs out (#101)", async () => {
+    it("shows a single alert to the user who logs out (#101)", async () => {
         const user = userEvent.setup();
         backendAuthenticates();
         renderAppTree();
