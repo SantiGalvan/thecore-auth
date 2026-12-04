@@ -34,11 +34,10 @@ describe("LogoLoader", () => {
         expect(container.firstChild).not.toHaveClass("h-60");
     });
 
-    it.fails("shows only the spinning ring without a logo, as the docs allow (#123)", () => {
-        // React logs the invalid element type before throwing.
-        vi.spyOn(console, "error").mockImplementation(() => {});
+    it("shows only the spinning ring without a logo, as the docs allow (#123)", () => {
         const { container } = render(<LogoLoader />);
 
         expect(ring(container)).toBeInTheDocument();
+        expect(container.querySelector("figure")).not.toBeInTheDocument();
     });
 });
