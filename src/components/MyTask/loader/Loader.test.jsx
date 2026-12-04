@@ -77,6 +77,13 @@ describe("Loader", () => {
         expect(overlay(container).firstChild).toHaveClass("h-[420px]", "w-[420px]");
     });
 
+    it("shows only the spinning ring without a logo (#123)", () => {
+        const { container } = render(<Loader />);
+
+        expect(container.querySelector("circle")).toBeInTheDocument();
+        expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+    });
+
     it("shows the host app's logo loader in place of the default one", () => {
         render(<Loader Logo={Logo} NewLogoLoader={() => <p>Host logo loader</p>} />);
 
