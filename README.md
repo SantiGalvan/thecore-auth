@@ -74,6 +74,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,
@@ -127,6 +128,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `axiosErrors` | `object` | Custom error messages for 401, 404, and generic errors |
 | `clearLoginFormOnError` | `boolean` | Clear login form fields when an error occurs |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
+| `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
 | `backendToken` | `string` | Token used for auto-login |
 | `isDebug` | `boolean` | Enable debug logging to console |
 | `sileoToastEnabled` | `boolean` | Enable Sileo mobile toast notifications |
@@ -276,6 +278,7 @@ function Header() {
 | `isAuthenticated` | `boolean \| null` | Auth state (`null` = loading) |
 | `autoLoginError` | `Error \| null` | Set when auto-login fails |
 | `retryAutoLogin()` | `function` | Run auto-login again without reloading the page, after it failed |
+| `isCredentialLogin` | `boolean` | With `autoLoginCredentialFallback`, `true` after a login through the form, until the next auto-login retry |
 | `login(e?, formData)` | `function` | Submit login credentials |
 | `logout()` | `function` | Clear session and redirect to login |
 | `createAxiosInstances(...)` | `function` | Create axios instance with Bearer token |
@@ -1137,6 +1140,7 @@ my-app/
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,

@@ -74,5 +74,5 @@ function AppRoutes() {
 ## Notes
 
 - The `isAuthenticated === null` guard prevents a redirect flash while the token is being validated asynchronously on page load.
-- The `danger` alert on unauthorized access is suppressed when `autoLogin` is active in `ConfigContext`, because the auto-login flow handles its own error state.
+- The `danger` alert on unauthorized access is suppressed when `autoLogin` is active in `ConfigContext`, because the auto-login flow handles its own error state. With the credential login fallback, once the user has logged in through the form (`isCredentialLogin` from `useAuth()`), the alert is shown as without auto-login.
 - `AuthPage` does not check admin rights. Use `AuthAdmin` for role-based access control.
