@@ -70,6 +70,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-use-calendar-today-holiday-local](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-today-holiday-local.md) — Answer isTodayHoliday for the user's local day
 - [fix-calendar-example-heading-year](docs/en/changelog/2026-12-04-0.0.218-fix-calendar-example-heading-year.md) — Name the listed year in the CalendarExample heading
 - [fix-calendar-example-date-label](docs/en/changelog/2026-12-04-0.0.218-fix-calendar-example-date-label.md) — Name the CalendarExample date field Data
+- [fix-use-calendar-week-days-local](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-week-days-local.md) — Return the local week of a YYYY-MM-DD day in getWeekDays
 
 ## 0.0.217
 
