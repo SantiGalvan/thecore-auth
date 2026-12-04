@@ -64,7 +64,8 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
 
     //* Inserisce un record assegnando automaticamente un ID se assente
     const setWithAutoId = useCallback(async (data) => {
-        if (!data.id) {
+        // 0 is a valid IndexedDB key: keep it (#114)
+        if (!data.id && data.id !== 0) {
             data.id = await generateUniqueId();
         }
         return set(data);

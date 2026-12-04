@@ -187,10 +187,12 @@ describe("useIndexedDB", () => {
             await expect(result.current.setWithAutoId({ text: "auto" })).resolves.toBe(1002);
         });
 
-        it.fails("keeps an id of 0 (#114)", async () => {
+        it("keeps an id of 0 (#114)", async () => {
             const { result } = await renderOpenDb();
 
             await expect(result.current.setWithAutoId({ id: 0, text: "zero" })).resolves.toBe(0);
+
+            await expect(result.current.get(0)).resolves.toEqual({ id: 0, text: "zero" });
         });
 
         it("writes the generated id into the record it receives", async () => {

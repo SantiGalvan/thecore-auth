@@ -46,6 +46,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-autologin-duplicate-request](docs/en/changelog/2026-12-03-0.0.218-fix-autologin-duplicate-request.md) — Send one autologin request when the provider mounts
 - [fix-indexeddb-second-store](docs/en/changelog/2026-12-03-0.0.218-fix-indexeddb-second-store.md) — Create a missing IndexedDB store in an existing database
 - [fix-indexeddb-hook-second-store](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-hook-second-store.md) — Create every store when useIndexedDB hooks share a database
+- [fix-indexeddb-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-auto-id-zero.md) — Keep an id of 0 in useIndexedDB setWithAutoId
 
 ## 0.0.217
 
