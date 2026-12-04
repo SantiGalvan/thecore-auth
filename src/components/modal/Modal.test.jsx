@@ -22,6 +22,9 @@ const Page = ({ startOpen = true, onClose, ...props }) => {
 const dialog = () => screen.getByRole("dialog");
 // The overlay is a button labeled like the header's close button: it is the one that wraps the dialog.
 const overlay = () => dialog().parentElement;
+const saveButton = () => within(dialog()).getByRole("button", { name: "Salva" });
+// The header's close button shares its name with the overlay: it is the dialog's first button.
+const firstButton = () => within(dialog()).getAllByRole("button")[0];
 
 describe("Modal", () => {
     let user;
@@ -77,21 +80,21 @@ describe("Modal", () => {
 
         it("keeps the focus inside the dialog when the user tabs past its last button", async () => {
             render(<Page />);
-            const confirm = within(dialog()).getByRole("button", { name: "Salva" });
+            const confirm = saveButton();
             confirm.focus();
 
             await user.tab();
 
-            expect(within(dialog()).getAllByRole("button")[0]).toHaveFocus();
+            expect(firstButton()).toHaveFocus();
         });
 
         it("keeps the focus inside the dialog when the user tabs back past its first button", async () => {
             render(<Page />);
-            within(dialog()).getAllByRole("button")[0].focus();
+            firstButton().focus();
 
             await user.tab({ shift: true });
 
-            expect(within(dialog()).getByRole("button", { name: "Salva" })).toHaveFocus();
+            expect(saveButton()).toHaveFocus();
         });
 
         it("keeps the focus inside the dialog when the user tabs back from the dialog itself", async () => {
@@ -100,7 +103,7 @@ describe("Modal", () => {
 
             await user.tab({ shift: true });
 
-            expect(within(dialog()).getByRole("button", { name: "Salva" })).toHaveFocus();
+            expect(saveButton()).toHaveFocus();
         });
 
         it("brings the focus back into the dialog when the user tabs back from the overlay", async () => {
@@ -109,7 +112,7 @@ describe("Modal", () => {
 
             await user.tab({ shift: true });
 
-            expect(within(dialog()).getByRole("button", { name: "Salva" })).toHaveFocus();
+            expect(saveButton()).toHaveFocus();
         });
 
         it("lets Tab move between the dialog's own buttons", async () => {
@@ -120,6 +123,16 @@ describe("Modal", () => {
             await user.tab();
 
             expect(second).toHaveFocus();
+        });
+
+        it("leaves Tab to a modal opened inside another modal", async () => {
+            render(<Page title="Outer"><Modal isOpen title="Inner" onClose={() => {}} /></Page>);
+            const inner = screen.getByRole("heading", { name: "Inner" }).closest("[role=dialog]");
+            within(inner).getAllByRole("button")[0].focus();
+
+            await user.tab({ shift: true });
+
+            expect(within(inner).getByRole("button", { name: "Salva" })).toHaveFocus();
         });
 
         it("keeps the focus on a dialog with nothing to focus inside when the user tabs", async () => {

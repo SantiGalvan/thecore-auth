@@ -4,7 +4,7 @@ import ModalFooter from "./footer/ModalFooter";
 import ModalHeader from "./header/ModalHeader";
 import ModalMain from "./main/ModalMain";
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onConfirm, type = 'submit', style = {}, headerContent, footerContent }) => {
 
@@ -26,19 +26,23 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
     const dismiss = onCancel || onClose;
 
     //* Focus trap: Tab past the last focusable element wraps to the first, Shift+Tab the other way
+    //* React events bubble through portals: a key pressed in a nested modal's portal reaches this
+    //* overlay too, so the DOM check leaves it to that modal's own trap.
     const trapFocus = (e) => {
-        if (e.key !== 'Tab') return;
+        if (e.key !== 'Tab' || !e.currentTarget.contains(e.target)) return;
 
         const panel = modalRef.current;
-        const focusables = [...panel.querySelectorAll(FOCUSABLE)];
+        const focusables = [...panel.querySelectorAll(FOCUSABLE_SELECTOR)];
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const active = document.activeElement;
+        //* The panel itself and the overlay around it come before the first focusable element
+        const atStart = active === first || active === panel || !panel.contains(active);
 
         if (!focusables.length) {
             e.preventDefault();
             panel.focus();
-        } else if (e.shiftKey && (active === first || !panel.contains(active) || active === panel)) {
+        } else if (e.shiftKey && atStart) {
             e.preventDefault();
             last.focus();
         } else if (!e.shiftKey && active === last) {
