@@ -80,7 +80,8 @@ const PackageRoutes = (props) => {
     const iconUpdater = () => {
         const favicon = document.querySelector("link[rel='icon']");
 
-        if (pathImg) favicon.href = pathImg;
+        // A host page without a favicon link keeps its head as it is.
+        if (favicon && pathImg) favicon.href = pathImg;
     }
 
     useEffect(() => {
