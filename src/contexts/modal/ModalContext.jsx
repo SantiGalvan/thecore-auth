@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useState } from "react";
 
 const ModalContext = createContext();
 
@@ -51,17 +51,14 @@ const ModalProvider = ({ children }) => {
     };
 
     //* Stores the cancel callback as given: a plain function is never treated as a React updater.
-    const setOnCancel = useCallback((fn) => setCancelCallback(() => fn), []);
+    const setOnCancel = (fn) => setCancelCallback(() => fn);
 
     //* Runs the cancel callback. The older form setOnCancel(() => fn) stores a function that returns
     //* the real callback: when the stored one returns a function, that function runs too.
-    const onCancel = useMemo(() => {
-        if (!cancelCallback) return null;
-        return (...args) => {
-            const result = cancelCallback(...args);
-            if (typeof result === "function") result(...args);
-        };
-    }, [cancelCallback]);
+    const onCancel = cancelCallback ? (...args) => {
+        const result = cancelCallback(...args);
+        if (typeof result === "function") result(...args);
+    } : null;
 
     //* Funzione per controllare il cambio degli input
     const handleChange = (e) => {
