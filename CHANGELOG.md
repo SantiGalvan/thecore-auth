@@ -49,6 +49,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-indexeddb-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-auto-id-zero.md) — Keep an id of 0 in useIndexedDB setWithAutoId
 - [fix-indexeddb-ready-on-db-change](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-ready-on-db-change.md) — Reset useIndexedDB readiness while a new database opens
 - [fix-default-layout-single-alert](docs/en/changelog/2026-12-04-0.0.218-fix-default-layout-single-alert.md) — Render a single alert in DefaultLayout
+- [fix-use-storage-write-guard](docs/en/changelog/2026-12-04-0.0.218-fix-use-storage-write-guard.md) — useStorage no longer throws when a localStorage write or remove fails
 
 ## 0.0.217
 

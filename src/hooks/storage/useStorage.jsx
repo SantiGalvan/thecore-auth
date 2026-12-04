@@ -26,7 +26,15 @@ const useStorage = (initialValue, itemKey) => {
 
             const newValue = typeof value === "function" ? value(prev) : value;
 
-            localStorage.setItem(itemKey, JSON.stringify(newValue));
+            const serialized = JSON.stringify(newValue);
+
+            // A failed write (storage blocked, quota exceeded) must not break the render:
+            // the new value stays in state, only persistence is lost.
+            try {
+                localStorage.setItem(itemKey, serialized);
+            } catch (error) {
+                console.error("Errore nel salvataggio nel localStorage:", error);
+            }
 
             return newValue;
         });
@@ -37,10 +45,14 @@ const useStorage = (initialValue, itemKey) => {
     // remove(true)    → cancella TUTTO localStorage
     const remove = (clearAll = false) => {
 
-        if (clearAll) {
-            localStorage.clear(); // ⚠️ cancella tutto
-        } else {
-            localStorage.removeItem(itemKey); // ✅ cancella solo questa chiave
+        try {
+            if (clearAll) {
+                localStorage.clear(); // ⚠️ cancella tutto
+            } else {
+                localStorage.removeItem(itemKey); // ✅ cancella solo questa chiave
+            }
+        } catch (error) {
+            console.error("Errore nella rimozione dal localStorage:", error);
         }
 
         // Reset dello stato

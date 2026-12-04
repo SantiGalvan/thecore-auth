@@ -63,5 +63,6 @@ function ThemeToggle() {
 
 - I valori vengono serializzati in JSON prima della memorizzazione e analizzati alla lettura. I valori non serializzabili (es. funzioni, `undefined`) non si preserveranno correttamente.
 - Se `localStorage` non è disponibile (es. navigazione privata con storage bloccato), l'hook registra l'errore e torna a `initialValue` senza lanciare eccezioni.
+- Se una scrittura o una rimozione fallisce (storage bloccato, quota superata), l'hook registra l'errore senza lanciare eccezioni: `changeState` aggiorna comunque lo stato React e `remove` lo reimposta comunque a `initialValue`, ma la modifica non viene persistita.
 - `changeState` accetta una funzione updater `(prev) => newValue`, rendendolo compatibile con pattern che dipendono dallo stato precedente.
 - `remove(true)` chiama `localStorage.clear()`, che rimuove **tutte** le chiavi — non solo quelle gestite da questo hook. Usare con cautela.
