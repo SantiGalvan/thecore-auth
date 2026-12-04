@@ -177,6 +177,7 @@ describe("ModalProvider", () => {
             await user.click(screen.getByRole("button", { name: "Annulla" }));
 
             expect(cancel).toHaveBeenCalledTimes(1);
+            expect(cancel).toHaveBeenCalledWith(expect.objectContaining({ type: "click" }));
             expect(dialog()).toHaveClass("opacity-100");
         });
 
@@ -206,6 +207,7 @@ describe("ModalProvider", () => {
 
             await user.click(screen.getByRole("button", { name: "Annulla" }));
             expect(cancel).toHaveBeenCalledTimes(1);
+            expect(cancel).toHaveBeenCalledWith(expect.objectContaining({ type: "click" }));
         });
 
         it("close again once the cancel callback is removed", async () => {
