@@ -1,7 +1,10 @@
 import { useState } from "react";
 
 const useForm = (initialValues = {}) => {
-    const [values, setValues] = useState(initialValues);
+    // Snapshot of the first render's initialValues: resetForm restores it even when
+    // the host app passes a new object on later renders (#140).
+    const [initialSnapshot] = useState(initialValues);
+    const [values, setValues] = useState(initialSnapshot);
     const [files, setFiles] = useState({});       // per file multipli
     const [previews, setPreviews] = useState({}); // per preview immagini
 
@@ -61,7 +64,7 @@ const useForm = (initialValues = {}) => {
 
     // Reset totale
     const resetForm = () => {
-        setValues(initialValues);
+        setValues(initialSnapshot);
         setFiles({});
         setPreviews({});
     };
