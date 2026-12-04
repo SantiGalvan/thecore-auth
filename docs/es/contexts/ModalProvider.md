@@ -63,5 +63,6 @@ Para los campos de `OpenModalOptions` y ejemplos detallados, ver [docs/modal.md]
 ## Notas
 
 - Todo el estado del modal es reseteado por `closeModal()` — título, contenido, formId, tipo, estilo, item y modalData vuelven a sus valores predeterminados.
+- `openModal({ onCancel })` establece la callback de cancelación solo para ese modal: el siguiente `openModal` sin ella vuelve a la callback de `setOnCancel`, o a `closeModal` si no hay ninguna establecida. Mientras ese modal está abierto, la opción tiene prioridad sobre `setOnCancel`. Como la callback de `setOnCancel`, reemplaza a `closeModal`: llama a `closeModal()` dentro de ella para cerrar el modal.
 - El modal está diseñado para abrirse desde cualquier punto del árbol. No es necesario que el trigger esté cerca del componente modal.
 - Para el desglose completo de las opciones de `openModal` y las variantes del modal, ver [docs/modal.md](../../modal.md).
