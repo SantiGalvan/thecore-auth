@@ -77,6 +77,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-loader-unmount-after-fade](docs/en/changelog/2026-12-04-0.0.218-fix-loader-unmount-after-fade.md) — Loader: remove the overlay from the page after the fade-out
 - [refactor-config-indexeddb-dead-branches](docs/en/changelog/2026-12-04-0.0.218-refactor-config-indexeddb-dead-branches.md) — ConfigContext: remove the unreachable branches of the IndexedDB helpers
 - [fix-config-package-json-fallback](docs/en/changelog/2026-12-04-0.0.218-fix-config-package-json-fallback.md) — Render the host app with no version when its package.json cannot be read
+- [docs-autologin-fallback-reference](docs/en/changelog/2026-12-04-0.0.218-docs-autologin-fallback-reference.md) — Document what the default autologin fallback shows
 
 ## 0.0.217
 

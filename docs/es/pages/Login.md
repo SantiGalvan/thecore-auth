@@ -27,6 +27,24 @@ import { Login } from 'thecore-auth';
 | `Logo` | `React.ComponentType` | `undefined` | No | Componente SVG/imagen renderizado en el área del logo de la tarjeta |
 | `AutoLoginFallback` | `React.ComponentType<{ error: unknown }>` | `DefaultAutoLoginFallback` | No | Componente mostrado cuando falla el auto-login; recibe el error como prop `error` |
 
+## Fallback de auto-login por defecto
+
+Cuando el auto-login falla y no se pasa ningún `AutoLoginFallback`, `Login` muestra `DefaultAutoLoginFallback`: un mensaje centrado, una línea de detalle y un botón **Riprova**. El mensaje y el detalle dependen de la causa del error:
+
+| Causa | Mensaje | Detalle |
+|-------|---------|---------|
+| La petición no recibió respuesta (red inaccesible) | `Impossibile raggiungere il server.` | `Controlla la connessione di rete e riprova.` |
+| Estado de la respuesta `401` o `403` (token del backend no válido o caducado) | `Token non valido o scaduto.` | `Le credenziali di accesso automatico non sono più valide.` |
+| Estado de la respuesta `500` o superior | `Errore del server.` | `Il servizio non è al momento disponibile. Riprova più tardi.` |
+| Cualquier otro estado de la respuesta | `Errore <status>.` (p. ej. `Errore 404.`) | `Si è verificato un errore imprevisto.` |
+| Cualquier otro caso, incluida una respuesta correcta sin usuario | `Accesso automatico non riuscito.` | `Si è verificato un errore imprevisto.` |
+
+**Riprova** recarga la página completa, de modo que la app arranca de nuevo desde cero (configuración incluida) y el auto-login se ejecuta otra vez.
+
+El fallback no ofrece ninguna forma de llegar al formulario de credenciales, por diseño: una instalación con auto-login inicia sesión con el token del backend compartido por toda la instalación, por lo que sus usuarios no tienen credenciales propias.
+
+Para un comportamiento distinto (otros textos o layout, otras acciones) pasa tu propio componente mediante `AutoLoginFallback`; recibe el mismo `error`.
+
 ## Uso
 
 ### Vía `PackageRoutes` (estándar)
