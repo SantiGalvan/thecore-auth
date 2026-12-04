@@ -76,10 +76,12 @@ const useCalendar = (year = new Date().getFullYear(), country = "IT") => {
     // --- Genera tutte le settimane di un mese (array di array di Date) ---
     const getWeeksInMonth = useCallback((month, year = new Date().getFullYear()) => {
         const weeks = [];
-        let date = new Date(year, month, 1);
-        while (date.getMonth() === month) {
-            weeks.push(getWeekDays(date));
-            date.setDate(date.getDate() + 7);
+        const lastDay = new Date(year, month + 1, 0);
+        // Step from the Monday of the 1st's week so the last days of the month are always reached.
+        let monday = getWeekDays(new Date(year, month, 1))[0];
+        while (monday <= lastDay) {
+            weeks.push(getWeekDays(monday));
+            monday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
         }
         return weeks;
     }, [getWeekDays]);
