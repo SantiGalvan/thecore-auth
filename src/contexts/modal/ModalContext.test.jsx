@@ -224,14 +224,50 @@ describe("ModalProvider", () => {
         });
     });
 
-    it.fails("cancels with the onCancel option of openModal, as documented (#131)", async () => {
+    it.each([
+        ["the cancel button", (user) => user.click(within(dialog()).getByRole("button", { name: "Annulla" }))],
+        ["the header's close button", (user) => user.click(within(dialog()).getByRole("button", { name: "Chiudi modale" }))],
+        ["a click outside the dialog", (user) => user.click(dialog().parentElement)],
+        ["Escape", (user) => user.keyboard("{Escape}")],
+    ])("cancels through the onCancel option of openModal and closes, via %s (#131)", async (_how, dismiss) => {
         const onCancel = vi.fn();
         renderPage({ onCancel });
 
         await user.click(screen.getByRole("button", { name: "Open" }));
-        await user.click(screen.getByRole("button", { name: "Annulla" }));
+        await dismiss(user);
 
         expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(dialog()).not.toHaveClass("opacity-100");
+    });
+
+    it("keeps the onCancel option of openModal to the modal it opened (#131)", async () => {
+        const onCancel = vi.fn();
+        renderPage({ onCancel });
+
+        await user.click(screen.getByRole("button", { name: "Open" }));
+        await user.click(screen.getByRole("button", { name: "Close from page" }));
+        await user.click(screen.getByRole("button", { name: "Open plain" }));
+        await user.click(screen.getByRole("button", { name: "Annulla" }));
+
+        expect(onCancel).not.toHaveBeenCalled();
+        expect(dialog()).not.toHaveClass("opacity-100");
+    });
+
+    it("prefers the onCancel option of openModal to the setOnCancel callback (#131)", async () => {
+        const onCancel = vi.fn();
+        const cancel = vi.fn();
+        renderPage({ onCancel, cancel });
+
+        await user.click(screen.getByRole("button", { name: "Set cancel callback as documented" }));
+        await user.click(screen.getByRole("button", { name: "Open" }));
+        await user.click(screen.getByRole("button", { name: "Annulla" }));
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(cancel).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole("button", { name: "Close from page" }));
+        await user.click(screen.getByRole("button", { name: "Open plain" }));
+        await user.click(screen.getByRole("button", { name: "Annulla" }));
+        expect(cancel).toHaveBeenCalledTimes(1);
     });
 
     it("throws when useModal is called outside the provider", () => {
