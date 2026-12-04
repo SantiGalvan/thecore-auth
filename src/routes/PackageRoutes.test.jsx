@@ -44,7 +44,7 @@ const PUBLIC_ROUTES = [{ path: "/about", element: <h1>About us</h1> }];
 const PRIVATE_ROUTES = [{ path: "/reports", element: <h1>Reports</h1> }];
 
 // A host app mounting PackageRoutes with `props`, its own routes, and links to move around.
-const renderHostApp = ({ route = "/", props = {} } = {}) => render(
+const renderHostApp = ({ route = "/", props = {}, publicRoutes = PUBLIC_ROUTES, privateRoutes = PRIVATE_ROUTES } = {}) => render(
     <MemoryRouter initialEntries={[route]}>
         <LoadingProvider>
             <AlertProvider>
@@ -55,7 +55,7 @@ const renderHostApp = ({ route = "/", props = {} } = {}) => render(
                             <Link to="/about">Go to about</Link>
                             <Link to="/unknown-page">Go to an unknown page</Link>
                         </nav>
-                        <RouteProvider publicRoutes={PUBLIC_ROUTES} privateRoutes={PRIVATE_ROUTES}>
+                        <RouteProvider publicRoutes={publicRoutes} privateRoutes={privateRoutes}>
                             <PackageRoutes {...props} />
                         </RouteProvider>
                     </ModalProvider>
@@ -180,13 +180,44 @@ describe("PackageRoutes", () => {
         });
     });
 
-    it.fails("shows the error page on an unknown route (#118)", async () => {
-        const user = userEvent.setup();
-        renderHostApp();
+    describe("unknown routes", () => {
+        it("show the error page (#118)", async () => {
+            const user = userEvent.setup();
+            renderHostApp();
 
-        await user.click(screen.getByRole("link", { name: "Go to an unknown page" }));
+            await user.click(screen.getByRole("link", { name: "Go to an unknown page" }));
 
-        expect(screen.getByRole("heading", { name: "Errore" })).toBeVisible();
+            expect(screen.getByRole("heading", { name: "Errore" })).toBeVisible();
+            expect(screen.getByText("Pagina non trovata")).toBeVisible();
+        });
+
+        it("show the error page to an authenticated user, inside the layout", () => {
+            authenticate();
+            renderHostApp({ route: "/unknown-page", props: { headerComponent: <div>Warehouse header</div> } });
+
+            expect(within(screen.getByRole("main")).getByRole("heading", { name: "Errore" })).toBeVisible();
+            expect(screen.getByText("Warehouse header")).toBeVisible();
+        });
+
+        it("show the error page without a layout when the host app sets none", () => {
+            renderHostApp({ route: "/unknown-page", props: { globalLayout: "none" } });
+
+            expect(screen.getByRole("heading", { name: "Errore" })).toBeVisible();
+            expect(screen.queryByRole("main")).not.toBeInTheDocument();
+        });
+
+        const HOST_CATCH_ALL = [{ path: "*", element: <h1>Host not found</h1> }];
+
+        it.each([
+            ["public", { publicRoutes: HOST_CATCH_ALL }],
+            ["private", { privateRoutes: HOST_CATCH_ALL }],
+        ])("show the host app's own %s catch-all route instead of the error page", (_case, hostRoutes) => {
+            authenticate();
+            renderHostApp({ route: "/unknown-page", ...hostRoutes });
+
+            expect(screen.getByRole("heading", { name: "Host not found" })).toBeVisible();
+            expect(screen.queryByRole("heading", { name: "Errore" })).not.toBeInTheDocument();
+        });
     });
 
     describe("page frame", () => {
