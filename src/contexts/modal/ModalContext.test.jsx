@@ -224,16 +224,20 @@ describe("ModalProvider", () => {
         });
     });
 
-    it("cancels with the onCancel option of openModal, as documented (#131)", async () => {
+    it.each([
+        ["the cancel button", (user) => user.click(within(dialog()).getByRole("button", { name: "Annulla" }))],
+        ["the header's close button", (user) => user.click(within(dialog()).getByRole("button", { name: "Chiudi modale" }))],
+        ["a click outside the dialog", (user) => user.click(dialog().parentElement)],
+        ["Escape", (user) => user.keyboard("{Escape}")],
+    ])("cancels through the onCancel option of openModal and closes, via %s (#131)", async (_how, dismiss) => {
         const onCancel = vi.fn();
         renderPage({ onCancel });
 
         await user.click(screen.getByRole("button", { name: "Open" }));
-        await user.click(screen.getByRole("button", { name: "Annulla" }));
+        await dismiss(user);
 
         expect(onCancel).toHaveBeenCalledTimes(1);
-        expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ type: "click" }));
-        expect(dialog()).toHaveClass("opacity-100");
+        expect(dialog()).not.toHaveClass("opacity-100");
     });
 
     it("keeps the onCancel option of openModal to the modal it opened (#131)", async () => {
