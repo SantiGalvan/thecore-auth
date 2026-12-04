@@ -53,6 +53,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-package-routes-catch-all](docs/en/changelog/2026-12-04-0.0.218-fix-package-routes-catch-all.md) — Show the error page on an unknown route
 - [fix-package-routes-missing-favicon](docs/en/changelog/2026-12-04-0.0.218-fix-package-routes-missing-favicon.md) — PackageRoutes renders without a favicon link on the host page
 - [fix-logo-loader-without-logo](docs/en/changelog/2026-12-04-0.0.218-fix-logo-loader-without-logo.md) — LogoLoader renders only the spinner ring without a Logo
+- [fix-loader-gradient-per-mount](docs/en/changelog/2026-12-04-0.0.218-fix-loader-gradient-per-mount.md) — Loader keeps one gradient per mount
 
 ## 0.0.217
 

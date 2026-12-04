@@ -128,11 +128,15 @@ describe("Loader", () => {
             expect(overlay(container)).toHaveClass(EIGHTH_GRADIENT);
         });
 
-        it.fails("keeps the same gradient while it fades in (#124)", () => {
+        it("keeps the same gradient while it fades in and out (#124)", () => {
             Math.random.mockReturnValueOnce(0).mockReturnValue(0.99);
-            const { container } = render(<Loader Logo={Logo} />);
+            const { container, rerender } = render(<Loader Logo={Logo} />);
 
             advance(10);
+            expect(overlay(container)).toHaveClass(FIRST_GRADIENT);
+
+            fakes.isLoading = false;
+            rerender(<Loader Logo={Logo} />);
             expect(overlay(container)).toHaveClass(FIRST_GRADIENT);
         });
     });

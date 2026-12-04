@@ -24,8 +24,8 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
     ]
     const defaulGradients = gradients ?? [...baseGradients, ...(moreGradients ?? [])]
 
-    // Seleziona un gradient casuale
-    const selectedGradient = defaulGradients[Math.floor(Math.random() * defaulGradients.length)];
+    // Pick the random gradient once per mount: the fade re-renders must not switch it (#124).
+    const [selectedGradient] = useState(() => defaulGradients[Math.floor(Math.random() * defaulGradients.length)]);
     const sizeContainer = containerSize || 'h-[420px] w-[420px]';
 
     useEffect(() => {
