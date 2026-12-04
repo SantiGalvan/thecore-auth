@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { ConfigProvider, useConfig } from "./ConfigContext.jsx";
-import { CONFIG_NOT_FOUND, NOT_JSON, stubFetch } from "../../test/network.js";
+import { CONFIG_NOT_FOUND, PACKAGE_JSON_INVALID, stubFetch } from "../../test/network.js";
 import { version as packageVersion } from "../../../package.json";
 
 // A config.json that skips the package.json fetch.
@@ -189,6 +189,9 @@ describe("ConfigProvider when the host app's package.json cannot be read (#93)",
         warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     });
 
+    const expectPackageJsonWarning = () =>
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("package.json"), expect.anything());
+
     it("renders the host app with no version when the package.json fetch fails", async () => {
         stubFetch({ config: { baseUri: "https://api.example.test" }, packageJson: new TypeError("Failed to fetch") });
 
@@ -196,7 +199,7 @@ describe("ConfigProvider when the host app's package.json cannot be read (#93)",
 
         expect(result.current.baseUri).toBe("https://api.example.test");
         expect(result.current.version).toBeUndefined();
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("package.json"), expect.anything());
+        expectPackageJsonWarning();
     });
 
     it("ignores the version of a package.json that answers 404, even with a JSON body", async () => {
@@ -205,19 +208,21 @@ describe("ConfigProvider when the host app's package.json cannot be read (#93)",
         const result = await renderLoadedConfig();
 
         expect(result.current.version).toBeUndefined();
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("package.json"), expect.anything());
+        expectPackageJsonWarning();
     });
 
     it.each([
-        ["is not JSON", NOT_JSON],
+        ["is not JSON", PACKAGE_JSON_INVALID],
         ["is JSON null", null],
+        ["is a JSON string", "1.2.3"],
+        ["is a JSON array", ["1.2.3"]],
     ])("renders the host app with no version when the package.json body %s", async (_, packageJson) => {
         stubFetch({ config: { baseUri: "" }, packageJson });
 
-        render(<ConfigProvider><p>Host app</p></ConfigProvider>);
+        const result = await renderLoadedConfig();
 
-        expect(await screen.findByText("Host app")).toBeVisible();
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining("package.json"), expect.anything());
+        expect(result.current.version).toBeUndefined();
+        expectPackageJsonWarning();
     });
 });
 

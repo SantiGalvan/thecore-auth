@@ -198,14 +198,15 @@ Esempio di config.json:
         await setDataIndexedDB(dbName, storeName, data);
     }
 
-    // Reads the host app's version from its /package.json. A failed read does not block the host app:
-    // the version stays undefined and a warning says why (#93).
+    // Reads the host app's version from its /package.json. A failed fetch, a non-2xx answer or a body that
+    // is not a JSON object does not block the host app: the version stays undefined and a warning says why (#93).
     const fetchHostAppVersion = async () => {
         try {
             const res = await fetch('/package.json');
             if (!res.ok) throw new Error(`/package.json answered ${res.status}`);
 
             const data = await res.json();
+            if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("/package.json is not a JSON object");
 
             return data.version;
         } catch (err) {
