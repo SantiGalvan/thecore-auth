@@ -124,7 +124,7 @@ describe("useDevice", () => {
         });
     });
 
-    it.fails("reports the iPad model and iOS for an iPad that Safari masks as a Mac (#144)", async () => {
+    it("reports the iPad model and iOS for an iPad that Safari masks as a Mac (#144)", async () => {
         stubBrowser({ userAgent: USER_AGENTS.macSafari, platform: "MacIntel", touch: true });
 
         const { result } = await renderUseDevice();
@@ -132,7 +132,7 @@ describe("useDevice", () => {
         expect(result.current).toMatchObject({ model: "iPad", os: "iOS" });
     });
 
-    it("names the model iPad for a touch Mac platform whose user agent names no device", async () => {
+    it("names the model iPad and iOS for a touch Mac platform whose user agent names no device", async () => {
         // An app's web view on an iPad can send its own user agent, which the parser cannot read.
         stubBrowser({ userAgent: "KioskApp/1.0", platform: "MacIntel", touch: true });
 
@@ -140,6 +140,7 @@ describe("useDevice", () => {
 
         expect(result.current).toMatchObject({
             type: "tablet",
+            os: "iOS",
             model: "iPad",
             isTablet: true,
             isDesktop: false,
