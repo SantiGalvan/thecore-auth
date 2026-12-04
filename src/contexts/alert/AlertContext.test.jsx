@@ -29,6 +29,7 @@ const Page = () => {
             <button onClick={() => activeAlert("success", "Saved")}>Raise success</button>
             <button onClick={() => activeAlert("warning", "Disk almost full")}>Raise warning</button>
             <button onClick={() => activeAlert("notice", "Heads up")}>Raise unknown type</button>
+            <button onClick={() => activeAlert("toString", "Heads up")}>Raise inherited name</button>
             <button onClick={() => activeAlert("success", "Saved on device", "banner")}>Raise banner</button>
             <button onClick={closeAlert}>Close from page</button>
         </>
@@ -135,15 +136,19 @@ describe("AlertProvider", () => {
             expect(screen.getByRole("alert")).toHaveTextContent("Saved");
         });
 
-        it("shows an alert of a type it does not know with the info look (#126)", async () => {
+        // An object's inherited name, like toString, is not an alert type either.
+        it.each(["Raise unknown type", "Raise inherited name"])("shows an alert of a type it does not know with the info look (#126): %s", async (button) => {
             render(<CrashGuard><AlertProvider><Page /></AlertProvider></CrashGuard>);
 
-            await user.click(screen.getByRole("button", { name: "Raise unknown type" }));
-            const alert = await screen.findByRole("alert");
+            await user.click(screen.getByRole("button", { name: "Raise info" }));
+            const infoIcon = (await screen.findByRole("alert")).querySelector("svg").outerHTML;
 
-            expect(alert).toHaveTextContent("Heads up");
+            await user.click(screen.getByRole("button", { name: button }));
+            const alert = await screen.findByText("Heads up").then(() => screen.getByRole("alert"));
+
             expect(alert).toHaveClass("bg-info");
-            expect(alert.querySelector("svg")).toBeInTheDocument();
+            // The icon next to the message is the info one.
+            expect(alert.querySelector("svg").outerHTML).toBe(infoIcon);
         });
 
         it("is used even with Sileo enabled when the device is a desktop", async () => {
