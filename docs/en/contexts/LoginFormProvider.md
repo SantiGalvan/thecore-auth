@@ -4,7 +4,7 @@
 
 ## Overview
 
-`LoginFormProvider` manages the state of the login form: field values, labels, placeholder text, button copy, and card/logo style classes. It wraps `AuthProvider`'s `login` function and optionally clears the form on error based on the `clearLoginFormOnError` config flag. It must be nested inside both `AuthProvider` and `ConfigProvider`.
+`LoginFormProvider` manages the state of the login form: field values, labels, placeholder text, button copy, and card/logo style classes. It wraps `AuthProvider`'s `login` function and clears the form by the login outcome: the password after a successful login, both fields after a failed one when the `clearLoginFormOnError` config flag is on. It must be nested inside both `AuthProvider` and `ConfigProvider`.
 
 ---
 
@@ -87,7 +87,7 @@ const loginForm = useLoginForm();
 | `formData` | `{ email: string, password: string }` | Controlled form values |
 | `setFormData` | `(data: object) => void` | Replace the entire form data object |
 | `changeData` | `(key: string, value: string) => void` | Update a single field in `formData` |
-| `handleLogin` | `(e: FormEvent) => void` | Calls `login(e, formData)` and optionally resets the form |
+| `handleLogin` | `(e: FormEvent) => Promise<void>` | Calls `login(e, formData)` and, once it ends, clears the form by its outcome |
 | `LogoImg` | `any` | Stored value only (default: `undefined`). Neither `Login` nor `SmartLogin` renders it: pass the logo with the page's `Logo` prop |
 | `setLogoImg` | `(value: any) => void` | Set `LogoImg` |
 | `styleCardForm` | `string \| undefined` | Classes added to the form card |
@@ -151,6 +151,6 @@ function CustomLoginPage() {
 ## Notes
 
 - `formData` uses the key `email` for the identifier field even when `type` is set to `'text'` — the key name does not change.
-- `handleLogin` calls `clearLoginFormOnError ? setFormData(initialData) : undefined` after calling `login`. The form reset is unconditional (it runs before the login resolves), because clearing on error alone would require coupling to the auth result.
+- `handleLogin` waits for `login` and clears the form only once its outcome is known: while the login is pending the fields keep what the user typed. A successful login always empties the password and keeps the email, whatever `clearLoginFormOnError` says, so no password stays in the form (the provider usually wraps the whole app and outlives the login page). A failed login empties both fields when `clearLoginFormOnError` is `true`, and keeps them otherwise. `Login` and `SmartLogin` both submit through `handleLogin`.
 - `LoginForm` (the UI component) reads from this context automatically — mount it inside `LoginFormProvider` and it will be wired up with no extra props.
 - `Login` and `SmartLogin` do not wrap `LoginFormProvider`: mount them inside it, or `useLoginForm` throws `Non puoi modificare La login`.

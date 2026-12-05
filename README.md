@@ -126,7 +126,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `timeDeducted` | `number` | Milliseconds to subtract from token expiry for early refresh |
 | `alertTimeout` | `number` | Duration (ms) to show alert notifications |
 | `axiosErrors` | `object` | Custom error messages for 401, 404, and generic errors |
-| `clearLoginFormOnError` | `boolean` | Clear login form fields when an error occurs |
+| `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
 | `backendToken` | `string` | Token used for auto-login |

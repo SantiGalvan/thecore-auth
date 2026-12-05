@@ -90,7 +90,7 @@ import Logo from './assets/logo.svg?react';
 - El logo proviene solo de la prop `Logo`: `LogoImg` de `LoginFormContext` no se renderiza.
 - `SmartLogin` llama a `useViewportHeight()` para gestionar el problema `100vh` de los navegadores móviles.
 - En orientación portrait (detectada mediante `useOrientation`), `logoPosition` se sobreescribe a `'top'` automáticamente.
-- `clearLoginFormOnError` en `ConfigContext`: cuando es `true`, el campo de contraseña se vacía en cada intento de login fallido.
+- `clearLoginFormOnError` en `ConfigContext`: cuando es `true`, ambos campos se vacían tras un intento de login fallido. Un login correcto siempre vacía la contraseña. El formulario se envía mediante `useLoginForm().handleLogin`, así que las reglas son las mismas que en `Login`.
 - Los overrides de estilo (`overrideStyle` de `LoginFormContext`) se aplican a `cardForm`, `containerLogo`, `logo`, `form`, `title`, `containerEmail`, `containerPassword`, `containerButton` y `button`.
 - El overlay de fondo y `backgroundSrc` se renderizan en un `div` separado (`.lp-bg`) para evitar re-renders del formulario durante el scroll o actualizaciones de paralaje.
 - `SmartLogin` no soporta `autoLogin` ni `AutoLoginFallback`. Usa `Login` cuando se requiere auto-login.
