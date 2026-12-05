@@ -17,7 +17,7 @@ When `type === 'delete'`, the entire `<main>` is suppressed — delete modals co
 |---|---|---|---|---|
 | `type` | `string` | — | ✅ | Modal type: `'submit'` \| `'delete'` \| `'custom'`. When `'delete'`, nothing is rendered |
 | `children` | `ReactNode` | `undefined` | — | Content rendered inside the scrollable `<main>` area |
-| `item` | `object` | `undefined` | — | Unused: accepted for compatibility (`Modal` passes it), it has no effect on what renders |
+| `item` | `object` | `undefined` | — | Passed by `Modal`, ignored: it has no effect on what renders |
 | `overrideStyle` | `string` | `undefined` | — | Replaces the default class string (`my-8 max-h-[600px] overflow-y-auto overflow-x-hidden`) when provided |
 
 ## Notes

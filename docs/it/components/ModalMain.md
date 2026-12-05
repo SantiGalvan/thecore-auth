@@ -16,7 +16,7 @@ Quando `type === 'delete'`, l'intero `<main>` viene soppresso — i modali di el
 |---|---|---|---|---|
 | `type` | `string` | — | ✅ | Tipo di modale: `'submit'` \| `'delete'` \| `'custom'`. Quando è `'delete'`, non viene renderizzato nulla |
 | `children` | `ReactNode` | `undefined` | — | Contenuto renderizzato all'interno dell'area `<main>` scorrevole |
-| `item` | `object` | `undefined` | — | Non usato: accettato per compatibilità (`Modal` lo passa), non ha effetto su ciò che viene renderizzato |
+| `item` | `object` | `undefined` | — | Passato da `Modal`, ignorato: non ha effetto su ciò che viene renderizzato |
 | `overrideStyle` | `string` | `undefined` | — | Sostituisce la stringa di classi predefinita (`my-8 max-h-[600px] overflow-y-auto overflow-x-hidden`) quando fornita |
 
 ## Note
