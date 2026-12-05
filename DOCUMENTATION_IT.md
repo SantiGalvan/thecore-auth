@@ -417,26 +417,27 @@ import { LoginFormProvider } from 'thecore-auth';
   title="Accedi al tuo account"
   label="Indirizzo email"
   buttonText="Entra"
-  LogoImg={MioLogo}
 >
   {/* children */}
 </LoginFormProvider>
 ```
 
-**Props del provider:**
+**Props del provider** (tutte facoltative; ognuna imposta solo il valore iniziale, per cambiarlo in seguito usa i setter di `useLoginForm`):
 
 | Prop | Tipo | Default | Descrizione |
 |------|------|---------|-------------|
-| `title` | `string` | `'Accedi'` | Titolo del form |
+| `title` | `string` | `'Accedi'` | Titolo della card del form |
 | `label` | `string` | `'Email'` | Etichetta del campo email |
-| `type` | `string` | `'email'` | Tipo del campo email |
-| `placeholder` | `string` | — | Placeholder del campo email |
+| `type` | `string` | `'email'` | Tipo di input del campo email |
+| `placeholder` | `string` | `'example@example.it'` | Placeholder del campo email |
 | `buttonText` | `string` | `'Accedi'` | Testo del pulsante di invio |
-| `LogoImg` | `ReactNode` | — | Componente logo |
-| `styleCardForm` | `object` | — | Stili del contenitore card |
-| `styleLogo` | `object` | — | Stili del logo |
-| `overrideStyle` | `object` | — | Override CSS completo |
-| `customVersion` | `string` | — | Stringa di versione personalizzata |
+| `styleCardForm` | `string` | — | Classi aggiunte alla card |
+| `styleContainerLogo` | `string` | — | Classi aggiunte al contenitore del logo |
+| `styleLogo` | `string` | — | Classi aggiunte al logo |
+| `overrideStyle` | `object` | `{}` | Stringhe di classi per slot che sostituiscono quelle predefinite |
+| `customVersion` | `string` | `null` | Versione mostrata al posto di quella dell'app |
+
+Il logo si passa alla prop `Logo` della pagina. `Login` e `SmartLogin` vanno montati dentro `LoginFormProvider`.
 
 ---
 
