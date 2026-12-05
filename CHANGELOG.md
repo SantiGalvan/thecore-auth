@@ -94,6 +94,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-use-toast-promise-string-messages](docs/en/changelog/2026-12-05-0.0.218-fix-use-toast-promise-string-messages.md) — useToast promise accepts plain string messages
 - [refactor-modal-main-dead-delete-error](docs/en/changelog/2026-12-05-0.0.218-refactor-modal-main-dead-delete-error.md) — ModalMain: remove the unreachable missing-item error
 - [fix-loading-timer-latest-deadline](docs/en/changelog/2026-12-05-0.0.218-fix-loading-timer-latest-deadline.md) — LoadingProvider: an earlier showLoadingFor timer no longer hides a later loading early
+- [fix-inputs-accessibility](docs/en/changelog/2026-12-05-0.0.218-fix-inputs-accessibility.md) — Accessible SwitchRadio, SingleSelect and MultiSelect
 
 ## 0.0.217
 
