@@ -4,7 +4,7 @@
 
 ## Descripción general
 
-`LoginFormProvider` gestiona el estado del formulario de login: valores de campos, etiquetas, placeholder, texto del botón, imagen de logo y estilos de la card/logo. Envuelve la función `login` de `AuthProvider` y, opcionalmente, limpia el formulario en caso de error según el flag `clearLoginFormOnError` en config. Debe anidarse dentro de `AuthProvider` y `ConfigProvider`.
+`LoginFormProvider` gestiona el estado del formulario de login: valores de campos, etiquetas, placeholder, texto del botón y clases de estilo de la card/logo. Envuelve la función `login` de `AuthProvider` y, opcionalmente, limpia el formulario en caso de error según el flag `clearLoginFormOnError` en config. Debe anidarse dentro de `AuthProvider` y `ConfigProvider`.
 
 ---
 
@@ -38,6 +38,31 @@ function App() {
 }
 ```
 
+### Props del provider
+
+Todas las props son opcionales y establecen solo el **valor inicial** del estado correspondiente de `useLoginForm`. Una prop modificada después del montaje no se aplica: usa los setters de `useLoginForm` para cambiar un valor más tarde.
+
+```jsx
+<LoginFormProvider title="Sign in" label="Username" type="text" buttonText="Log in">
+  {/* página de login */}
+</LoginFormProvider>
+```
+
+| Prop | Tipo | Por defecto | Descripción |
+|---|---|---|---|
+| `title` | `string` | `'Accedi'` | Título de la card del formulario |
+| `label` | `string` | `'Email'` | Etiqueta del campo identificador |
+| `type` | `string` | `'email'` | Tipo de input del campo identificador |
+| `placeholder` | `string` | `'example@example.it'` | Placeholder del campo identificador |
+| `buttonText` | `string` | `'Accedi'` | Texto del botón de envío |
+| `styleCardForm` | `string` | — | Clases añadidas a la card del formulario |
+| `styleContainerLogo` | `string` | — | Clases añadidas al contenedor del logo |
+| `styleLogo` | `string` | — | Clases añadidas al logo |
+| `overrideStyle` | `object` | `{}` | Cadenas de clases por slot que reemplazan las predeterminadas |
+| `customVersion` | `string` | `null` | Versión mostrada en lugar de la versión de la app |
+
+El logo no es una prop del provider: pásalo a la página con su prop `Logo` (`Login`, `SmartLogin`).
+
 ---
 
 ## API del hook
@@ -62,16 +87,16 @@ const loginForm = useLoginForm();
 | `setFormData` | `(data: object) => void` | Reemplaza el objeto formData completo |
 | `changeData` | `(key: string, value: string) => void` | Actualiza un único campo en `formData` |
 | `handleLogin` | `(e: FormEvent) => void` | Llama a `login(e, formData)` y opcionalmente resetea el formulario |
-| `LogoImg` | `ReactElement \| undefined` | Componente logo renderizado sobre la card del formulario |
-| `setLogoImg` | `(component: ReactElement) => void` | Establece la imagen/componente logo |
-| `styleCardForm` | `object \| undefined` | Sobreescrituras de estilo para el contenedor de la card del formulario |
-| `setStyleCardForm` | `(style: object) => void` | Establece los estilos de la card del formulario |
-| `styleContainerLogo` | `object \| undefined` | Sobreescrituras de estilo para el contenedor del logo |
-| `setStyleContainerLogo` | `(style: object) => void` | Establece los estilos del contenedor del logo |
-| `styleLogo` | `object \| undefined` | Sobreescrituras de estilo para el elemento logo |
-| `setStyleLogo` | `(style: object) => void` | Establece los estilos del elemento logo |
-| `overrideStyle` | `object` | Objeto de sobreescritura global de estilos (por defecto: `{}`) |
-| `setOverrideStyle` | `(style: object) => void` | Establece las sobreescrituras globales de estilos |
+| `LogoImg` | `any` | Solo valor almacenado (por defecto: `undefined`). Ni `Login` ni `SmartLogin` lo renderizan: pasa el logo con la prop `Logo` de la página |
+| `setLogoImg` | `(value: any) => void` | Establece `LogoImg` |
+| `styleCardForm` | `string \| undefined` | Clases añadidas a la card del formulario |
+| `setStyleCardForm` | `(classes: string) => void` | Establece las clases de la card del formulario |
+| `styleContainerLogo` | `string \| undefined` | Clases añadidas al contenedor del logo |
+| `setStyleContainerLogo` | `(classes: string) => void` | Establece las clases del contenedor del logo |
+| `styleLogo` | `string \| undefined` | Clases añadidas al logo |
+| `setStyleLogo` | `(classes: string) => void` | Establece las clases del logo |
+| `overrideStyle` | `object` | Cadenas de clases por slot que reemplazan las clases predeterminadas (por defecto: `{}`); claves de slot en la documentación de `Login`, `SmartLogin` y `LoginForm` |
+| `setOverrideStyle` | `(style: object) => void` | Establece las sobreescrituras de clases por slot |
 | `customVersion` | `string \| null` | Cadena de versión personalizada mostrada en la card (por defecto: `null`, muestra la versión del paquete) |
 | `setCustomVersion` | `(version: string \| null) => void` | Sobreescribe la cadena de versión mostrada |
 
@@ -82,7 +107,6 @@ const loginForm = useLoginForm();
 ```jsx
 import { useLoginForm } from 'thecore-auth';
 import { useEffect } from 'react';
-import MyLogo from './MyLogo';
 
 function CustomLoginPage() {
   const {
@@ -90,7 +114,6 @@ function CustomLoginPage() {
     setLabel,
     setPlaceholder,
     setButtonText,
-    setLogoImg,
     handleLogin,
     formData,
     changeData,
@@ -102,11 +125,11 @@ function CustomLoginPage() {
     setLabel('Nombre de usuario');
     setPlaceholder('tu.usuario');
     setButtonText('Iniciar sesión');
-    setLogoImg(<MyLogo />);
   }, []);
 
   return (
     <form onSubmit={handleLogin}>
+      <label>{/* etiqueta renderizada por LoginForm */}</label>
       <input
         value={formData.email}
         onChange={e => changeData('email', e.target.value)}
@@ -127,6 +150,6 @@ function CustomLoginPage() {
 ## Notas
 
 - `formData` usa la clave `email` para el campo identificador incluso cuando `type` se establece a `'text'` — el nombre de la clave no cambia.
-- `handleLogin` llama a `clearLoginFormOnError ? setFormData(initialData) : undefined` después de llamar a `login`. El reseteo del formulario es incondicional (ocurre antes de que el login se resuelva).
+- `handleLogin` llama a `clearLoginFormOnError ? setFormData(initialData) : undefined` después de llamar a `login`. El reseteo del formulario es incondicional (ocurre antes de que el login se resuelva), porque borrarlo solo en caso de error requeriría acoplarlo al resultado de la autenticación.
 - `LoginForm` (el componente UI) lee de este contexto automáticamente — montarlo dentro de `LoginFormProvider` es suficiente sin props adicionales.
-- `SmartLogin` incluye `LoginFormProvider` internamente; no es necesario añadirlo manualmente al usar `SmartLogin`.
+- `Login` y `SmartLogin` no envuelven `LoginFormProvider`: móntalos dentro de él, o `useLoginForm` lanza `Non puoi modificare La login`.

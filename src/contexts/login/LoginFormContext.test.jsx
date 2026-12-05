@@ -89,18 +89,55 @@ describe("LoginFormProvider / useLoginForm", () => {
         });
     });
 
-    it("ignores customizations passed as provider props", () => {
-        // Current behavior, intent unclear: #108 (the README documents these props).
-        const Logo = () => null;
+    it("starts with the customizations passed as provider props (#108)", () => {
         const wrapper = ({ children }) => (
-            <LoginFormProvider title="Sign in" label="Username" buttonText="Log in" LogoImg={Logo}>
+            <LoginFormProvider
+                title="Sign in"
+                label="Username"
+                type="text"
+                placeholder="your.username"
+                buttonText="Log in"
+                styleCardForm="card"
+                styleContainerLogo="logo-box"
+                styleLogo="logo"
+                overrideStyle={{ form: "my-form" }}
+                customVersion="v9"
+            >
                 {children}
             </LoginFormProvider>
         );
 
         const { result } = renderHook(() => useLoginForm(), { wrapper });
 
-        expect(result.current).toMatchObject({ title: "Accedi", label: "Email", buttonText: "Accedi" });
+        expect(result.current).toMatchObject({
+            title: "Sign in",
+            label: "Username",
+            type: "text",
+            placeholder: "your.username",
+            buttonText: "Log in",
+            styleCardForm: "card",
+            styleContainerLogo: "logo-box",
+            styleLogo: "logo",
+            overrideStyle: { form: "my-form" },
+            customVersion: "v9",
+        });
+    });
+
+    it("lets a setter replace a customization passed as a provider prop (#108)", () => {
+        const wrapper = ({ children }) => <LoginFormProvider title="Sign in">{children}</LoginFormProvider>;
+        const { result } = renderHook(() => useLoginForm(), { wrapper });
+
+        act(() => result.current.setTitle("Welcome"));
+
+        expect(result.current.title).toBe("Welcome");
+    });
+
+    it("does not take LogoImg as a provider prop (#108: the page Logo prop shows the logo)", () => {
+        const Logo = () => null;
+        const wrapper = ({ children }) => <LoginFormProvider LogoImg={Logo}>{children}</LoginFormProvider>;
+
+        const { result } = renderHook(() => useLoginForm(), { wrapper });
+
         expect(result.current.LogoImg).toBeUndefined();
     });
 

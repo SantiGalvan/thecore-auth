@@ -20,9 +20,10 @@ const HostCustomization = ({ customize }) => {
     return null;
 };
 
-// Renders `ui` inside the real LoginFormProvider; `customize` receives useLoginForm's value.
-export const renderInLoginForm = (ui, { customize } = {}) => render(
-    <LoginFormProvider>
+// Renders `ui` inside the real LoginFormProvider, which gets `providerProps`; `customize` receives
+// useLoginForm's value.
+export const renderInLoginForm = (ui, { customize, providerProps } = {}) => render(
+    <LoginFormProvider {...providerProps}>
         {customize && <HostCustomization customize={customize} />}
         {ui}
     </LoginFormProvider>

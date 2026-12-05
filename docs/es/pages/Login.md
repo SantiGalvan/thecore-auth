@@ -100,5 +100,7 @@ const MyAutoLoginError = ({ error, retry }) => (
 
 - La insignia de versión (arriba a la izquierda) se muestra cuando `version` o `customVersion` está establecido en `LoginFormContext`.
 - El layout y las clases de estilo pueden ser sobreescritas mediante `overrideStyle` de `LoginFormContext` (claves: `container`, `cardForm`, `containerLogo`, `logo`).
+- `Login` debe montarse dentro de `LoginFormProvider` (no envuelve ninguno por sí misma); fuera de él la página lanza `Non puoi modificare La login`.
+- El logo proviene solo de la prop `Logo`: `LogoImg` de `LoginFormContext` no se renderiza.
 - `Login` llama a `useViewportHeight()` para corregir el problema `100vh` en navegadores móviles.
 - `DefaultAutoLoginFallback` es un componente interno y no se exporta desde el paquete.

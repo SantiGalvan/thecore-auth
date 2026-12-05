@@ -3,7 +3,21 @@ import { useAuth, useConfig } from "../..";
 
 const LoginFormContext = createContext();
 
-const LoginFormProvider = ({ children }) => {
+// Every prop except children is only the initial value of its state (#108): a later change of the
+// prop is not synced, the useLoginForm setters are how a host app changes it after mount.
+const LoginFormProvider = ({
+    children,
+    title: initialTitle = 'Accedi',
+    label: initialLabel = 'Email',
+    type: initialType = 'email',
+    placeholder: initialPlaceholder = 'example@example.it',
+    buttonText: initialButtonText = 'Accedi',
+    styleCardForm: initialStyleCardForm,
+    styleContainerLogo: initialStyleContainerLogo,
+    styleLogo: initialStyleLogo,
+    overrideStyle: initialOverrideStyle = {},
+    customVersion: initialCustomVersion = null,
+}) => {
 
     const { login } = useAuth();
     const { clearLoginFormOnError } = useConfig();
@@ -14,11 +28,11 @@ const LoginFormProvider = ({ children }) => {
     }
 
     // Variabili form
-    const [title, setTitle] = useState('Accedi');
-    const [label, setLabel] = useState('Email');
-    const [type, setType] = useState('email');
-    const [placeholder, setPlaceholder] = useState('example@example.it');
-    const [buttonText, setButtonText] = useState('Accedi');
+    const [title, setTitle] = useState(initialTitle);
+    const [label, setLabel] = useState(initialLabel);
+    const [type, setType] = useState(initialType);
+    const [placeholder, setPlaceholder] = useState(initialPlaceholder);
+    const [buttonText, setButtonText] = useState(initialButtonText);
 
     // Data del form
     const [formData, setFormData] = useState(initialData);
@@ -27,15 +41,15 @@ const LoginFormProvider = ({ children }) => {
     const [LogoImg, setLogoImg] = useState();
 
     // Style della card del logo e del form
-    const [styleCardForm, setStyleCardForm] = useState();
-    const [styleContainerLogo, setStyleContainerLogo] = useState();
-    const [styleLogo, setStyleLogo] = useState();
+    const [styleCardForm, setStyleCardForm] = useState(initialStyleCardForm);
+    const [styleContainerLogo, setStyleContainerLogo] = useState(initialStyleContainerLogo);
+    const [styleLogo, setStyleLogo] = useState(initialStyleLogo);
 
     // Override dello style
-    const [overrideStyle, setOverrideStyle] = useState({});
+    const [overrideStyle, setOverrideStyle] = useState(initialOverrideStyle);
 
     // Override della versione
-    const [customVersion, setCustomVersion] = useState(null);
+    const [customVersion, setCustomVersion] = useState(initialCustomVersion);
 
     const changeData = (key, value) => {
         setFormData(curr => ({ ...curr, [key]: value }));

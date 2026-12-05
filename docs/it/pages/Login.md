@@ -100,5 +100,7 @@ const MyAutoLoginError = ({ error, retry }) => (
 
 - Il badge versione (in alto a sinistra) viene mostrato quando `version` o `customVersion` è impostato in `LoginFormContext`.
 - Layout e classi di stile possono essere sovrascritti tramite `overrideStyle` di `LoginFormContext` (chiavi: `container`, `cardForm`, `containerLogo`, `logo`).
+- `Login` deve essere montato dentro `LoginFormProvider` (non ne avvolge uno da sé); fuori da esso la pagina lancia `Non puoi modificare La login`.
+- Il logo proviene solo dalla prop `Logo`: `LogoImg` di `LoginFormContext` non viene renderizzato.
 - `Login` chiama `useViewportHeight()` per correggere il problema `100vh` sui browser mobile.
 - `DefaultAutoLoginFallback` è un componente interno e non viene esportato dal pacchetto.

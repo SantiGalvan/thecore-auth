@@ -417,26 +417,27 @@ import { LoginFormProvider } from 'thecore-auth';
   title="Iniciar sesión"
   label="Dirección de email"
   buttonText="Entrar"
-  LogoImg={MiLogo}
 >
   {/* children */}
 </LoginFormProvider>
 ```
 
-**Props del provider:**
+**Props del provider** (todas opcionales; cada una establece solo el valor inicial, cámbialo después con los setters de `useLoginForm`):
 
 | Prop | Tipo | Default | Descripción |
 |------|------|---------|-------------|
 | `title` | `string` | `'Accedi'` | Título de la tarjeta del formulario |
 | `label` | `string` | `'Email'` | Etiqueta del campo email |
 | `type` | `string` | `'email'` | Tipo de input del campo email |
-| `placeholder` | `string` | — | Placeholder del campo email |
+| `placeholder` | `string` | `'example@example.it'` | Placeholder del campo email |
 | `buttonText` | `string` | `'Accedi'` | Texto del botón de envío |
-| `LogoImg` | `ReactNode` | — | Componente de logo |
-| `styleCardForm` | `object` | — | Estilos del contenedor de la tarjeta |
-| `styleLogo` | `object` | — | Estilos del logo |
-| `overrideStyle` | `object` | — | Objeto de override CSS |
-| `customVersion` | `string` | — | Cadena de versión personalizada |
+| `styleCardForm` | `string` | — | Clases añadidas a la tarjeta |
+| `styleContainerLogo` | `string` | — | Clases añadidas al contenedor del logo |
+| `styleLogo` | `string` | — | Clases añadidas al logo |
+| `overrideStyle` | `object` | `{}` | Cadenas de clases por slot que sustituyen a las predeterminadas |
+| `customVersion` | `string` | `null` | Versión mostrada en lugar de la versión de la app |
+
+El logo se pasa a la prop `Logo` de la página. `Login` y `SmartLogin` deben montarse dentro de `LoginFormProvider`.
 
 ---
 

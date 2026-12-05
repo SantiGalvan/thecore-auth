@@ -21,7 +21,8 @@ vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
 
 const Logo = (props) => <svg {...props} />;
 
-const renderSmartLogin = ({ props = {}, customize } = {}) => renderLoginPage(<SmartLogin {...props} />, { customize });
+const renderSmartLogin = ({ props = {}, customize, providerProps } = {}) =>
+    renderLoginPage(<SmartLogin {...props} />, { customize, providerProps });
 
 // A login the test settles when it wants: the page waits for it.
 const pendingLogin = () => {
@@ -381,8 +382,20 @@ describe("SmartLogin", () => {
         });
     });
 
+    it("shows the login form copy and classes passed as LoginFormProvider props (#108)", () => {
+        renderSmartLogin({
+            props: { Logo },
+            providerProps: { title: "Sign in", placeholder: "your.username", buttonText: "Log in", styleCardForm: "my-card" },
+        });
+
+        expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
+        expect(screen.getByPlaceholderText("your.username")).toBeVisible();
+        expect(screen.getByRole("button", { name: "Log in" })).toBeVisible();
+        expect(card()).toHaveClass("my-card");
+    });
+
     it("throws outside a LoginFormProvider", () => {
-        // Current behavior, intent unclear: #108 (the docs say SmartLogin wraps the provider itself).
+        // Intended (#108): like Login, SmartLogin must be mounted inside a LoginFormProvider.
         vi.spyOn(console, "error").mockImplementation(() => {});
 
         expect(() => render(<MemoryRouter><SmartLogin /></MemoryRouter>)).toThrow("Non puoi modificare La login");
