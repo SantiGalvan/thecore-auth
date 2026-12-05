@@ -324,6 +324,22 @@ describe("AuthProvider - login with credentials", () => {
         expect(fakes.navigate).not.toHaveBeenCalled();
     });
 
+    it("tells the caller whether the login authenticated the user (#109)", async () => {
+        const post = vi.fn()
+            .mockResolvedValueOnce({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } })
+            .mockRejectedValueOnce(new Error("Request failed with status code 401"))
+            .mockResolvedValueOnce({ headers: {}, data: { id: 42 } });
+        fakeAxios({ post });
+        const { result } = renderAuth();
+        const outcomes = [];
+
+        for (let i = 0; i < 3; i++) {
+            await act(async () => { outcomes.push(await result.current.login(null, {})); });
+        }
+
+        expect(outcomes).toEqual([true, false, false]);
+    });
+
     it("gives the axios instance the alert and a 401 handler that logs the user out", async () => {
         fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();
