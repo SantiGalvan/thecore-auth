@@ -28,7 +28,7 @@ const renderSmartLogin = ({ props = {}, customize, providerProps } = {}) =>
 const pendingLogin = () => {
     let settle;
     fakes.login.mockImplementation(() => new Promise((resolve) => { settle = resolve; }));
-    return () => act(async () => settle());
+    return (isLoggedIn) => act(async () => settle(isLoggedIn));
 };
 
 const page = () => screen.getByRole("main", { name: "Pagina di accesso" });
@@ -48,7 +48,7 @@ describe("SmartLogin", () => {
         setViewport(1024, 768);
         fakes.config = { firstPrivatePath: "/dashboard/", clearLoginFormOnError: false };
         fakes.login.mockReset();
-        fakes.login.mockResolvedValue(undefined);
+        fakes.login.mockResolvedValue(false);
     });
 
     afterEach(() => {
@@ -109,7 +109,7 @@ describe("SmartLogin", () => {
 
             await user.click(screen.getByRole("button", { name: "Accedi" }));
 
-            expect(fakes.login).toHaveBeenCalledExactlyOnceWith(null, CREDENTIALS);
+            expect(fakes.login).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: "submit" }), CREDENTIALS);
         });
 
         it("locks the form while the login runs and unlocks it when it ends", async () => {
@@ -161,10 +161,11 @@ describe("SmartLogin", () => {
             await user.click(screen.getByRole("button", { name: "Accedi" }));
 
             expect(fakes.login).toHaveBeenCalledTimes(2);
-            expect(fakes.login).toHaveBeenLastCalledWith(null, CREDENTIALS);
+            expect(fakes.login).toHaveBeenLastCalledWith(expect.anything(), CREDENTIALS);
         });
 
-        it("keeps the credentials typed after a login when clearLoginFormOnError is off", async () => {
+        it("keeps the credentials typed after a failed login when clearLoginFormOnError is off", async () => {
+            fakes.login.mockResolvedValue(false);
             const user = userEvent.setup();
             renderSmartLogin();
             await typeCredentials(user);
@@ -176,8 +177,8 @@ describe("SmartLogin", () => {
             expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
         });
 
-        it("empties only the password once a login ends when clearLoginFormOnError is on", async () => {
-            // Current behavior, intent unclear: #109 (Login empties both fields).
+        it("empties both fields once a login fails when clearLoginFormOnError is on", async () => {
+            // Intended (#109): same as Login, and only once the outcome is known.
             fakes.config.clearLoginFormOnError = true;
             const settleLogin = pendingLogin();
             const user = userEvent.setup();
@@ -185,8 +186,23 @@ describe("SmartLogin", () => {
             await typeCredentials(user);
 
             await user.click(screen.getByRole("button", { name: "Accedi" }));
+            expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
             expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
-            await settleLogin();
+            await settleLogin(false);
+
+            expect(screen.getByLabelText("Email")).toHaveValue("");
+            expect(screen.getByLabelText("Password")).toHaveValue("");
+        });
+
+        it.each([false, true])("empties only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
+            // Intended (#109).
+            fakes.config.clearLoginFormOnError = clearLoginFormOnError;
+            fakes.login.mockResolvedValue(true);
+            const user = userEvent.setup();
+            renderSmartLogin();
+            await typeCredentials(user);
+
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
 
             expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
             expect(screen.getByLabelText("Password")).toHaveValue("");

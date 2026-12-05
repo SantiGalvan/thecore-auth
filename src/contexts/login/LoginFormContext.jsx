@@ -55,9 +55,12 @@ const LoginFormProvider = ({
         setFormData(curr => ({ ...curr, [key]: value }));
     }
 
-    const handleLogin = e => {
-        login(e, formData);
-        if (clearLoginFormOnError) setFormData(initialData);
+    // Clears the form once the login outcome is known (#109): a successful login always empties the
+    // password, a failed one empties both fields when clearLoginFormOnError is on.
+    const handleLogin = async e => {
+        const isLoggedIn = await login(e, formData);
+        if (isLoggedIn) setFormData(curr => ({ ...curr, password: '' }));
+        else if (clearLoginFormOnError) setFormData(initialData);
     }
 
     const value = {

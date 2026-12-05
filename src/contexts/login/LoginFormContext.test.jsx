@@ -157,36 +157,60 @@ describe("LoginFormProvider / useLoginForm", () => {
         expect(result.current.formData).toEqual(CREDENTIALS);
     });
 
-    it("logs in with the submitted form and the values typed", () => {
+    it("logs in with the submitted form and the values typed", async () => {
         const { result } = renderUseLoginForm();
         fillCredentials(result);
         const event = submitEvent();
 
-        act(() => result.current.handleLogin(event));
+        await act(() => result.current.handleLogin(event));
 
         expect(fakes.login).toHaveBeenCalledExactlyOnceWith(event, CREDENTIALS);
     });
 
-    it("keeps the fields after a login when clearLoginFormOnError is off", () => {
-        const { result } = renderUseLoginForm();
-        fillCredentials(result);
-
-        act(() => result.current.handleLogin(submitEvent()));
-
-        expect(result.current.formData).toEqual(CREDENTIALS);
-    });
-
-    it("clears the fields on every login, before its outcome is known, when clearLoginFormOnError is on", () => {
-        // Current behavior, intent unclear: #109 (the README says the fields clear on error).
+    it("keeps the fields while the login is pending, even when clearLoginFormOnError is on", () => {
+        // Intended (#109): the form clears only once the outcome of the login is known.
         fakes.config = { clearLoginFormOnError: true };
-        // A login that never settles: the fields are cleared anyway.
         fakes.login.mockReturnValue(new Promise(() => {}));
         const { result } = renderUseLoginForm();
         fillCredentials(result);
 
-        act(() => result.current.handleLogin(submitEvent()));
+        act(() => { result.current.handleLogin(submitEvent()); });
+
+        expect(result.current.formData).toEqual(CREDENTIALS);
+    });
+
+    it("keeps the fields after a failed login when clearLoginFormOnError is off", async () => {
+        fakes.login.mockResolvedValue(false);
+        const { result } = renderUseLoginForm();
+        fillCredentials(result);
+
+        await act(() => result.current.handleLogin(submitEvent()));
+
+        expect(result.current.formData).toEqual(CREDENTIALS);
+    });
+
+    it("clears both fields after a failed login when clearLoginFormOnError is on", async () => {
+        // Intended (#109).
+        fakes.config = { clearLoginFormOnError: true };
+        fakes.login.mockResolvedValue(false);
+        const { result } = renderUseLoginForm();
+        fillCredentials(result);
+
+        await act(() => result.current.handleLogin(submitEvent()));
 
         expect(result.current.formData).toEqual({ email: "", password: "" });
+    });
+
+    it.each([false, true])("clears only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
+        // Intended (#109): no password stays in the form after the user is authenticated.
+        fakes.config = { clearLoginFormOnError };
+        fakes.login.mockResolvedValue(true);
+        const { result } = renderUseLoginForm();
+        fillCredentials(result);
+
+        await act(() => result.current.handleLogin(submitEvent()));
+
+        expect(result.current.formData).toEqual({ email: CREDENTIALS.email, password: "" });
     });
 
     it("throws outside a LoginFormProvider", () => {
