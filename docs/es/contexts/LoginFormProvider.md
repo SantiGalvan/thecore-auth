@@ -150,6 +150,6 @@ function CustomLoginPage() {
 ## Notas
 
 - `formData` usa la clave `email` para el campo identificador incluso cuando `type` se establece a `'text'` — el nombre de la clave no cambia.
-- `handleLogin` llama a `clearLoginFormOnError ? setFormData(initialData) : undefined` después de llamar a `login`. El reseteo del formulario es incondicional (ocurre antes de que el login se resuelva).
+- `handleLogin` llama a `clearLoginFormOnError ? setFormData(initialData) : undefined` después de llamar a `login`. El reseteo del formulario es incondicional (ocurre antes de que el login se resuelva), porque borrarlo solo en caso de error requeriría acoplarlo al resultado de la autenticación.
 - `LoginForm` (el componente UI) lee de este contexto automáticamente — montarlo dentro de `LoginFormProvider` es suficiente sin props adicionales.
 - `Login` y `SmartLogin` no envuelven `LoginFormProvider`: móntalos dentro de él, o `useLoginForm` lanza `Non puoi modificare La login`.
