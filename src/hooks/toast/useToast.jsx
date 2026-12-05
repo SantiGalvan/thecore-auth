@@ -10,7 +10,20 @@ const useToast = () => {
 
   const warning = (title, description) => sileo.warning({ title, description });
 
-  const promise = (promise, messages) => sileo.promise(promise, messages);
+  // Sileo only reads option objects: a plain string message becomes the toast title.
+  const toOptions = (message) => typeof message === "string" ? { title: message } : message;
+
+  // success/error may also be functions of the outcome: their result follows the same rule.
+  const toOutcomeOptions = (message) => typeof message === "function"
+    ? (outcome) => toOptions(message(outcome))
+    : toOptions(message);
+
+  const promise = (promise, messages) => sileo.promise(promise, {
+    ...messages,
+    loading: toOptions(messages.loading),
+    success: toOutcomeOptions(messages.success),
+    error: toOutcomeOptions(messages.error),
+  });
 
   return {
     success,
