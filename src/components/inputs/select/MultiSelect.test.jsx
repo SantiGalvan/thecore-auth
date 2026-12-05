@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import MultiSelect from "./MultiSelect";
@@ -236,6 +236,16 @@ describe("MultiSelect", () => {
     });
 
     describe("keyboard and assistive technology (#141)", () => {
+        // jsdom has no layout, so it lacks scrollIntoView, which the highlighted option calls.
+        const scrollIntoView = vi.fn();
+        beforeEach(() => {
+            scrollIntoView.mockReset();
+            Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: scrollIntoView });
+        });
+        afterEach(() => {
+            delete Element.prototype.scrollIntoView;
+        });
+
         it("is reached with Tab, named by its label, and opened with Enter", async () => {
             // Intended (#141): the trigger is a labelled combobox the keyboard can open.
             const user = userEvent.setup();
@@ -274,19 +284,22 @@ describe("MultiSelect", () => {
             expect(screen.getByRole("combobox")).toHaveFocus();
         });
 
-        it("removes a tag with Enter on its ✕ button without opening the list", async () => {
-            const user = userEvent.setup();
-            const onSelection = vi.fn();
-            render(<Host onSelection={onSelection} initial={[PEOPLE[0], PEOPLE[1]]} />);
+        it.each([["Enter", "{Enter}"], ["Space", " "]])(
+            "removes a tag with %s on its ✕ button without opening the list, and focuses the trigger",
+            async (_, key) => {
+                const user = userEvent.setup();
+                const onSelection = vi.fn();
+                render(<Host onSelection={onSelection} initial={[PEOPLE[0], PEOPLE[1]]} />);
 
-            await user.tab();
-            await user.tab();
-            expect(screen.getAllByRole("button", { name: "✕" })[0]).toHaveFocus();
-            await user.keyboard("{Enter}");
+                await user.tab();
+                await user.tab();
+                expect(screen.getAllByRole("button", { name: "✕" })[0]).toHaveFocus();
+                await user.keyboard(key);
 
-            expect(onSelection).toHaveBeenLastCalledWith([PEOPLE[1]]);
-            expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-        });
+                expect(onSelection).toHaveBeenLastCalledWith([PEOPLE[1]]);
+                expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+                expect(screen.getByRole("combobox")).toHaveFocus();
+            });
 
         it("closes with Escape from the search and gives focus back to the trigger", async () => {
             const user = userEvent.setup();
@@ -422,19 +435,74 @@ describe("MultiSelect", () => {
 
         it("scrolls the highlighted option into view", async () => {
             const user = userEvent.setup();
-            // jsdom has no layout, so it lacks scrollIntoView: stubbed for this test only.
-            const scrollIntoView = vi.fn();
-            Element.prototype.scrollIntoView = scrollIntoView;
             render(<Host />);
 
-            try {
-                await user.tab();
-                await user.keyboard("{Enter}{ArrowDown}{ArrowDown}");
+            await user.tab();
+            await user.keyboard("{Enter}{ArrowDown}{ArrowDown}");
 
-                expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest" });
-                expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole("option", { name: "BR" }));
+            expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest" });
+            expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole("option", { name: "BR" }));
+        });
+
+        it("keeps no highlight on a list the search emptied, even after ArrowUp", async () => {
+            const user = userEvent.setup();
+            render(<Host />);
+
+            await user.tab();
+            await user.keyboard("{Enter}zzz{ArrowUp}");
+
+            expect(screen.getByPlaceholderText("Cerca...")).not.toHaveAttribute("aria-activedescendant");
+        });
+
+        it("drops a highlight whose option left the items while the list is open", async () => {
+            const user = userEvent.setup();
+            const onSelection = vi.fn();
+            const { rerender } = render(<Host onSelection={onSelection} />);
+
+            await user.tab();
+            await user.keyboard("{Enter}{ArrowDown}{ArrowDown}{ArrowDown}");
+            rerender(<Host onSelection={onSelection} items={PEOPLE.slice(0, 2)} />);
+
+            const search = screen.getByPlaceholderText("Cerca...");
+            expect(search).not.toHaveAttribute("aria-activedescendant");
+            await user.keyboard("{Enter}");
+            expect(onSelection).not.toHaveBeenCalled();
+
+            await user.keyboard("{ArrowUp}");
+            expect(search).toHaveAttribute("aria-activedescendant", screen.getByRole("option", { name: "AL" }).id);
+        });
+
+        it("keeps the focus in the search when an option is clicked, so the keyboard goes on working", async () => {
+            const user = userEvent.setup();
+            const onSelection = vi.fn();
+            render(<Host onSelection={onSelection} />);
+
+            await clickTrigger(user);
+            await user.click(screen.getByRole("option", { name: "AL" }));
+
+            expect(screen.getByPlaceholderText("Cerca...")).toHaveFocus();
+            await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+            expect(onSelection).toHaveBeenLastCalledWith([PEOPLE[0], PEOPLE[1]]);
+        });
+
+        it("closes with Escape from a tag's ✕ button and keeps that Escape from an enclosing Modal", async () => {
+            const user = userEvent.setup();
+            const onDocumentEscape = vi.fn();
+            const listener = (e) => e.key === "Escape" && onDocumentEscape();
+            document.addEventListener("keydown", listener);
+            render(<Host initial={[PEOPLE[0]]} />);
+
+            try {
+                await clickTrigger(user, "AL");
+                await user.tab({ shift: true });
+                expect(screen.getByRole("button", { name: "✕" })).toHaveFocus();
+                await user.keyboard("{Escape}");
+
+                expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+                expect(screen.getByRole("combobox")).toHaveFocus();
+                expect(onDocumentEscape).not.toHaveBeenCalled();
             } finally {
-                delete Element.prototype.scrollIntoView;
+                document.removeEventListener("keydown", listener);
             }
         });
 

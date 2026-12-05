@@ -58,9 +58,9 @@ const MultiSelect = ({
 
     useClickOutside(containerRef, () => setOpen(false));
 
-    // Keep the highlighted option visible inside the scrollable list (jsdom lacks scrollIntoView).
+    // Keep the highlighted option visible inside the scrollable list.
     useEffect(() => {
-        activeOptionRef.current?.scrollIntoView?.({ block: "nearest" });
+        activeOptionRef.current?.scrollIntoView({ block: "nearest" });
     }, [activeIndex]);
 
     const openList = () => {
@@ -109,16 +109,16 @@ const MultiSelect = ({
 
     const isSelected = (item) => value.some((s) => s[idKey] === item[idKey]);
 
+    // A highlight past the end of the list (the items shrank while open) counts as none.
+    const highlighted = activeIndex < filteredItems.length ? activeIndex : -1;
+    const labelledBy = label ? labelId : undefined;
+
     const handleTriggerKeyDown = (e) => {
         // Keys pressed on a tag's remove button belong to that button.
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
             e.preventDefault();
             openList();
-        } else if (e.key === "Escape" && open) {
-            // Escape closes only the list: an enclosing Modal, listening on document, stays open.
-            e.stopPropagation();
-            setOpen(false);
         }
     };
 
@@ -126,14 +126,20 @@ const MultiSelect = ({
         const last = filteredItems.length - 1;
         if (e.key === "ArrowDown") {
             e.preventDefault();
-            setActiveIndex((i) => Math.min(i + 1, last));
+            setActiveIndex(Math.min(highlighted + 1, last));
         } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            setActiveIndex((i) => Math.max(i - 1, 0));
-        } else if (e.key === "Enter" && filteredItems[activeIndex]) {
+            setActiveIndex(Math.max(highlighted - 1, 0));
+        } else if (e.key === "Enter" && highlighted >= 0) {
             e.preventDefault();
-            toggleOption(filteredItems[activeIndex]);
-        } else if (e.key === "Escape") {
+            toggleOption(filteredItems[highlighted]);
+        }
+    };
+
+    // Escape anywhere inside an open list closes it. It stops here, so an enclosing Modal,
+    // which closes on an Escape reaching document, stays open.
+    const handleKeyDown = (e) => {
+        if (e.key === "Escape" && open) {
             e.stopPropagation();
             closeList();
         }
@@ -146,7 +152,7 @@ const MultiSelect = ({
     };
 
     return (
-        <div ref={containerRef} className={cx.container} onBlur={handleBlur}>
+        <div ref={containerRef} className={cx.container} onBlur={handleBlur} onKeyDown={handleKeyDown}>
 
             {label && <div id={labelId} className={cx.label}>{label}</div>}
 
@@ -158,7 +164,7 @@ const MultiSelect = ({
                 aria-expanded={open}
                 aria-haspopup="listbox"
                 aria-controls={open ? listboxId : undefined}
-                aria-labelledby={label ? labelId : undefined}
+                aria-labelledby={labelledBy}
                 className={cx.trigger}
                 onClick={() => (open ? setOpen(false) : openList())}
                 onKeyDown={handleTriggerKeyDown}
@@ -173,6 +179,8 @@ const MultiSelect = ({
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     toggleOption(item);
+                                    // The button unmounts with its tag: keep the focus in the component.
+                                    triggerRef.current.focus();
                                 }}
                             >
                                 ✕
@@ -198,7 +206,7 @@ const MultiSelect = ({
                         }}
                         onKeyDown={handleSearchKeyDown}
                         aria-controls={listboxId}
-                        aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
+                        aria-activedescendant={highlighted >= 0 ? optionId(highlighted) : undefined}
                         placeholder={searchPlaceholder}
                         className={cx.searchInput}
                         autoFocus
@@ -207,23 +215,28 @@ const MultiSelect = ({
                         id={listboxId}
                         role="listbox"
                         aria-multiselectable="true"
-                        aria-labelledby={label ? labelId : undefined}
+                        aria-labelledby={labelledBy}
                         className={cx.list}
                     >
                         {filteredItems.length > 0 ? (
-                            filteredItems.map((item, index) => (
-                                <li
-                                    key={item[idKey]}
-                                    id={optionId(index)}
-                                    ref={index === activeIndex ? activeOptionRef : undefined}
-                                    role="option"
-                                    aria-selected={isSelected(item)}
-                                    onClick={() => toggleOption(item)}
-                                    className={`${cx.listItem} ${isSelected(item) ? cx.listItemSelected : ""}${index === activeIndex ? ` ${cx.listItemActive}` : ""}`}
-                                >
-                                    {getDisplayText(item)}
-                                </li>
-                            ))
+                            filteredItems.map((item, index) => {
+                                const isActive = index === highlighted;
+                                return (
+                                    <li
+                                        key={item[idKey]}
+                                        id={optionId(index)}
+                                        ref={isActive ? activeOptionRef : undefined}
+                                        role="option"
+                                        aria-selected={isSelected(item)}
+                                        // Options take no focus: keep it in the search so the keyboard goes on working.
+                                        onMouseDown={(e) => e.preventDefault()}
+                                        onClick={() => toggleOption(item)}
+                                        className={`${cx.listItem} ${isSelected(item) ? cx.listItemSelected : ""}${isActive ? ` ${cx.listItemActive}` : ""}`}
+                                    >
+                                        {getDisplayText(item)}
+                                    </li>
+                                );
+                            })
                         ) : (
                             <li role="presentation" className={cx.noResults}>{noResultsText}</li>
                         )}
