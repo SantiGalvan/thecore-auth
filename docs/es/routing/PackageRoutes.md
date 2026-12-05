@@ -25,7 +25,7 @@ import { PackageRoutes } from 'thecore-auth';
 | Nombre | Tipo | Por defecto | Requerido | Descripción |
 |--------|------|-------------|-----------|-------------|
 | `logoImg` | `React.ComponentType` | SVG integrado | No | Logo SVG renderizado en la página de login |
-| `pathImg` | `string` | Icono MyWarehouse del paquete (incluido como data URI) | No | Ruta escrita en `<link rel="icon">` al montar; se omite cuando la página host no tiene ese link |
+| `pathImg` | `string` | Icono MyWarehouse del paquete (incluido como data URI) | No | URL escrita en `<link rel="icon">` al montar; se omite cuando la página host no tiene ese link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Componente renderizado en la primera ruta privada |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override del shell de layout. Pasa `'none'` para eliminarlo |
 | `isMain` | `boolean` | `true` | No | Reenviado a `DefaultLayout`. Envuelve el outlet en `<main>` cuando es `true` |

@@ -25,7 +25,7 @@ import { PackageRoutes } from 'thecore-auth';
 | Name | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `logoImg` | `React.ComponentType` | built-in SVG | No | SVG logo rendered on the login page |
-| `pathImg` | `string` | Package's MyWarehouse icon (bundled as a data URI) | No | Path written to `<link rel="icon">` on mount; skipped when the host page has no such link |
+| `pathImg` | `string` | Package's MyWarehouse icon (bundled as a data URI) | No | URL written to `<link rel="icon">` on mount; skipped when the host page has no such link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Component rendered at the first private route |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override the layout shell. Pass `'none'` to remove it entirely |
 | `isMain` | `boolean` | `true` | No | Forwarded to `DefaultLayout`. Wraps the outlet in `<main>` when `true` |
