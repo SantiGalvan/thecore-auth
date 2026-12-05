@@ -51,6 +51,11 @@ const ModalProvider = ({ children }) => {
         setStyle({});
         setIsOpen(false);
         setModalData(null);
+        //* Header, footer and the setOnCancel callback belong to the modal they were set for:
+        //* the next modal starts with the defaults unless the page sets them again.
+        setHeaderContent(null);
+        setFooterContent(null);
+        setCancelCallback(null);
     };
 
     //* Stores the cancel callback as given: a plain function is never treated as a React updater.
