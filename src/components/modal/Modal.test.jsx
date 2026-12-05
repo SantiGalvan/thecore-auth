@@ -334,6 +334,13 @@ describe("Modal", () => {
             expect(screen.getByRole("heading", { name: "Delete all drafts" })).toBeInTheDocument();
         });
 
+        it("shows no body when it has no item (#135)", () => {
+            render(<Page type="delete" title="Delete all drafts"><p>Body</p></Page>);
+
+            expect(screen.queryByText("Body")).not.toBeInTheDocument();
+            expect(within(dialog()).queryByRole("main")).not.toBeInTheDocument();
+        });
+
         it("confirms, then closes, with the delete button", async () => {
             const calls = [];
             render(<Page type="delete" item={{ name: "Invoice 42" }}
