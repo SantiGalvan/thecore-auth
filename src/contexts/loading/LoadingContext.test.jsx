@@ -14,6 +14,7 @@ const Page = ({ duration, props }) => {
             <button onClick={() => setIsLoading(false)}>Stop loading</button>
             <button onClick={() => showLoadingFor(duration, props)}>Load briefly</button>
             <button onClick={() => showLoadingFor(2000, { text: "Long job" })}>Load longer</button>
+            <button onClick={() => showLoadingFor(100, { text: "Quick job" })}>Load quickly</button>
             <button onClick={() => setLoadingComponent(<p>Please wait</p>)}>Use custom loader</button>
         </>
     );
@@ -113,7 +114,7 @@ describe("LoadingProvider", () => {
             expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
         });
 
-        it("hides a later, longer loading when the earlier one's time is up", async () => {
+        it("keeps a later, longer loading until its own time is up", async () => {
             const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
             renderPage({ duration: 500, props: { text: "Syncing" } });
 
@@ -122,10 +123,81 @@ describe("LoadingProvider", () => {
             await user.click(screen.getByRole("button", { name: "Load longer" }));
             expect(screen.getByText("Long job")).toBeInTheDocument();
 
-            // Current behavior, intent unclear: #136 — the first timer ends the second loading.
+            // Intended (#136): the earlier timer no longer ends the later loading; the latest deadline wins.
             act(() => vi.advanceTimersByTime(400));
+            expect(screen.getByText("Long job")).toBeInTheDocument();
+
+            act(() => vi.advanceTimersByTime(1600));
             expect(screen.queryByText("Long job")).not.toBeInTheDocument();
         });
+
+        it("does not cut an earlier, longer loading short when a shorter one starts", async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderPage();
+
+            await user.click(screen.getByRole("button", { name: "Load longer" }));
+            act(() => vi.advanceTimersByTime(200));
+            await user.click(screen.getByRole("button", { name: "Load quickly" }));
+            expect(screen.getByText("Quick job")).toBeInTheDocument();
+
+            // Intended (#136): the shorter call shows its props but keeps the earlier, later deadline.
+            act(() => vi.advanceTimersByTime(200));
+            expect(screen.getByText("Quick job")).toBeInTheDocument();
+
+            act(() => vi.advanceTimersByTime(1600));
+            expect(screen.queryByText("Quick job")).not.toBeInTheDocument();
+        });
+
+        it("leaves a loading started by hand on after an earlier timer's time is up", async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderPage({ duration: 500, props: { text: "Syncing" } });
+
+            await user.click(screen.getByRole("button", { name: "Load briefly" }));
+            act(() => vi.advanceTimersByTime(200));
+            await user.click(screen.getByRole("button", { name: "Start loading" }));
+
+            // Intended (#136): setIsLoading cancels the pending timer; the page now drives the overlay.
+            act(() => vi.advanceTimersByTime(400));
+            expect(screen.getByText("Syncing")).toBeInTheDocument();
+
+            await user.click(screen.getByRole("button", { name: "Stop loading" }));
+            expect(screen.queryByText("Syncing")).not.toBeInTheDocument();
+        });
+
+        it("does not let a timer stopped by hand hide a loading started afterwards", async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderPage({ duration: 500, props: { text: "Syncing" } });
+
+            await user.click(screen.getByRole("button", { name: "Load briefly" }));
+            await user.click(screen.getByRole("button", { name: "Stop loading" }));
+            expect(screen.queryByText("Syncing")).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole("button", { name: "Start loading" }));
+
+            // Intended (#136): the timer cancelled by setIsLoading(false) never fires.
+            act(() => vi.advanceTimersByTime(600));
+            expect(screen.getByText("Syncing")).toBeInTheDocument();
+        });
+
+        it("leaves no timer behind when the provider unmounts", async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            const { unmount } = renderPage({ duration: 500 });
+
+            await user.click(screen.getByRole("button", { name: "Load briefly" }));
+            unmount();
+
+            expect(vi.getTimerCount()).toBe(0);
+        });
+    });
+
+    it("keeps the same setIsLoading across re-renders and accepts an updater function", () => {
+        const { result } = renderHook(() => useLoading(), { wrapper: LoadingProvider });
+        const first = result.current.setIsLoading;
+
+        act(() => result.current.setIsLoading((current) => !current));
+
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.setIsLoading).toBe(first);
     });
 
     it("throws when useLoading is called outside the provider", () => {
