@@ -93,15 +93,33 @@ describe("useStorage", () => {
             );
         });
 
-        it("returns a new setter on every render", () => {
-            // Current behavior, intent unclear: #116
+        it("keeps the setter and remove across renders, like useState's setter", () => {
+            // Intended (#116): host apps list them as effect dependencies without re-running effects.
             const { result, rerender } = renderHook(() => useStorage(0, "counter"));
             const [, firstSetter, firstRemove] = result.current;
 
             rerender();
 
-            expect(result.current[1]).not.toBe(firstSetter);
-            expect(result.current[2]).not.toBe(firstRemove);
+            expect(result.current[1]).toBe(firstSetter);
+            expect(result.current[2]).toBe(firstRemove);
+        });
+
+        it("writes to and removes the new key after the key changes", () => {
+            // Intended (#116): the stable functions follow the current key.
+            const { result, rerender } = renderHook(({ itemKey }) => useStorage(0, itemKey), {
+                initialProps: { itemKey: "first" },
+            });
+
+            rerender({ itemKey: "second" });
+            act(() => result.current[1](5));
+
+            expect(localStorage.getItem("second")).toBe("5");
+            expect(localStorage.getItem("first")).toBe("0");
+
+            act(() => result.current[2]());
+
+            expect(localStorage.getItem("second")).toBeNull();
+            expect(localStorage.getItem("first")).toBe("0");
         });
 
         it("keeps the written value across a remount", () => {
@@ -126,6 +144,20 @@ describe("useStorage", () => {
             expect(result.current[0]).toBe("light");
             expect(localStorage.getItem("theme")).toBeNull();
             expect(localStorage.getItem("other")).toBe("1");
+        });
+
+        it("resets to the latest initial value while staying the same function", () => {
+            // Intended (#116): an inline initial value neither changes remove nor goes stale.
+            const { result, rerender } = renderHook(({ initial }) => useStorage(initial, "list"), {
+                initialProps: { initial: ["a"] },
+            });
+            const firstRemove = result.current[2];
+
+            rerender({ initial: ["b"] });
+            act(() => result.current[2]());
+
+            expect(result.current[2]).toBe(firstRemove);
+            expect(result.current[0]).toEqual(["b"]);
         });
 
         it("clears the whole localStorage when called with true", () => {

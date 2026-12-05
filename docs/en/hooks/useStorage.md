@@ -65,4 +65,5 @@ function ThemeToggle() {
 - If `localStorage` is unavailable (e.g. private browsing with storage blocked), the hook logs the error and falls back to `initialValue` without throwing.
 - If a write or a removal fails (storage blocked, quota exceeded), the hook logs the error without throwing: `changeState` still updates the React state and `remove` still resets it to `initialValue`, but the change is not persisted.
 - `changeState` accepts an updater function `(prev) => newValue`, making it compatible with patterns that depend on the previous state.
+- `changeState` and `remove` keep the same identity across renders, like `useState`'s setter, so they can be listed as effect or `useCallback` dependencies without re-running them. They change only when `itemKey` changes, and then act on the new key. `remove` always resets to the latest `initialValue` passed to the hook.
 - `remove(true)` calls `localStorage.clear()`, which removes **all** keys — not just those managed by this hook. Use with caution.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 const useStorage = (initialValue, itemKey) => {
 
@@ -20,8 +20,16 @@ const useStorage = (initialValue, itemKey) => {
         }
     });
 
+    // remove() resets to the latest initialValue without depending on it: an inline
+    // object/array initialValue would otherwise give remove a new identity on every render.
+    const initialValueRef = useRef(initialValue);
+    useLayoutEffect(() => {
+        initialValueRef.current = initialValue;
+    });
+
     // ✅ Aggiorna stato + localStorage
-    const changeState = (value) => {
+    // Stable across renders like useState's setter (#116): it changes only with itemKey.
+    const changeState = useCallback((value) => {
         setState((prev) => {
 
             const newValue = typeof value === "function" ? value(prev) : value;
@@ -38,12 +46,12 @@ const useStorage = (initialValue, itemKey) => {
 
             return newValue;
         });
-    };
+    }, [itemKey]);
 
     // ✅ Remove avanzato
     // remove()        → cancella solo itemKey
     // remove(true)    → cancella TUTTO localStorage
-    const remove = (clearAll = false) => {
+    const remove = useCallback((clearAll = false) => {
 
         try {
             if (clearAll) {
@@ -56,8 +64,8 @@ const useStorage = (initialValue, itemKey) => {
         }
 
         // Reset dello stato
-        setState(initialValue);
-    };
+        setState(initialValueRef.current);
+    }, [itemKey]);
 
     return [state, changeState, remove];
 };
