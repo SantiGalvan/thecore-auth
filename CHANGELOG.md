@@ -93,6 +93,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-modal-close-resets-custom-slots](docs/en/changelog/2026-12-05-0.0.218-fix-modal-close-resets-custom-slots.md) — ModalProvider: closeModal resets the custom header, footer and cancel callback
 - [fix-use-toast-promise-string-messages](docs/en/changelog/2026-12-05-0.0.218-fix-use-toast-promise-string-messages.md) — useToast promise accepts plain string messages
 - [refactor-modal-main-dead-delete-error](docs/en/changelog/2026-12-05-0.0.218-refactor-modal-main-dead-delete-error.md) — ModalMain: remove the unreachable missing-item error
+- [fix-loading-timer-latest-deadline](docs/en/changelog/2026-12-05-0.0.218-fix-loading-timer-latest-deadline.md) — LoadingProvider: an earlier showLoadingFor timer no longer hides a later loading early
 
 ## 0.0.217
 

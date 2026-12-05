@@ -40,12 +40,12 @@ const loading = useLoading();
 | Value | Type | Description |
 |---|---|---|
 | `isLoading` | `boolean` | Whether the loading overlay is currently active |
-| `setIsLoading` | `(value: boolean) => void` | Directly set the loading state |
+| `setIsLoading` | `(value: boolean \| (prev: boolean) => boolean) => void` | Directly set the loading state; cancels a pending `showLoadingFor` timer |
 | `loadingProps` | `object` | Props passed to the current loading component |
 | `setLoadingProps` | `(props: object) => void` | Update the loading component's props |
 | `loadingComponent` | `ReactElement \| undefined` | The component currently rendered as the loader |
 | `setLoadingComponent` | `(component: ReactElement) => void` | Replace the loader component at runtime |
-| `showLoadingFor` | `(duration?: number, props?: object) => void` | Show the loader for `duration` ms (default: 2000), then hide automatically |
+| `showLoadingFor` | `(duration?: number, props?: object) => void` | Show the loader for `duration` ms (default: 2000), then hide automatically; overlapping calls keep it until the latest deadline |
 
 ---
 
@@ -85,6 +85,10 @@ function SaveButton({ onSave }) {
 
 ## Notes
 
-- `showLoadingFor` uses `setTimeout` internally: after `duration` ms, `setIsLoading(false)` is called unconditionally. If you also call `setIsLoading(false)` manually before the timer fires, the timer will still fire but has no visible effect.
+- `showLoadingFor` hides the loader through a single internal timer, and it never hides it early:
+  - **Overlapping calls: the latest deadline wins.** Each call keeps the loader on for at least its own `duration`. A second call that ends later moves the hide to its own deadline; a second call that ends sooner shows its `props` but leaves the earlier, later deadline in place.
+  - **`setIsLoading` takes over.** Any `setIsLoading` call (`true`, `false` or an updater function) cancels a pending `showLoadingFor` timer, so the loader then stays as you set it until you change it again. A `showLoadingFor` called afterwards starts a new timer and hides the loader at its own deadline.
+  - The timer is cleared when `LoadingProvider` unmounts.
+- `setIsLoading` keeps the same identity across renders, like a `useState` setter, so it is safe in effect dependency lists.
 - `loadingProps` is reset to `{}` on each `showLoadingFor` call (or to the `props` argument if provided).
 - The `LoadingProvider` accepts `children` and `defaultComponent` as props. `defaultComponent` sets the initial value of `loadingComponent` state.
