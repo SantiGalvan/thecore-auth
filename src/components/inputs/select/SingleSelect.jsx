@@ -9,6 +9,7 @@ const SingleSelect = ({ options = [], value, onChange }) => {
                         key={option}
                         type="button"
                         onClick={() => onChange(option)}
+                        aria-pressed={isActive}
                         className={`p-4 border text-center rounded-xl text-xs font-black uppercase tracking-tighter transition-all shadow-sm
                             ${isActive
                                 ? 'bg-blue-500 text-white border-blue-500'
