@@ -92,7 +92,7 @@ describe("AuthPage", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
     });
 
-    it("shows its children, in place of the nested route, to an authenticated user", () => {
+    it("shows its children, in place of the nested route, to an authenticated user (#119)", () => {
         // Intended (#119): children given → AuthPage renders them, as in the README's
         // <AuthPage><Dashboard /></AuthPage>; without children it falls back to <Outlet />.
         fakes.auth.isAuthenticated = true;
