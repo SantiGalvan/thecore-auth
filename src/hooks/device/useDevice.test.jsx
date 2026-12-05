@@ -201,7 +201,7 @@ describe("useDevice", () => {
     });
 
     it("reports a game console by its own type, and as a desktop because it is neither mobile nor tablet", async () => {
-        // Intended (#145)
+        // Intended (#145): any device that is neither mobile nor tablet counts as a desktop, not only smart TVs.
         stubBrowser({ userAgent: USER_AGENTS.playStation, platform: "PlayStation 5" });
 
         const { result } = await renderUseDevice();
