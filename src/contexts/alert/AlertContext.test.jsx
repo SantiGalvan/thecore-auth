@@ -124,16 +124,24 @@ describe("AlertProvider", () => {
             expect(screen.getByRole("alert")).toHaveTextContent("Save failed");
         });
 
-        it("reopens the last alert when closeAlert is called with no alert shown", async () => {
+        it("keeps the last alert closed when closeAlert is called with no alert shown", async () => {
             renderPage();
 
             await user.click(screen.getByRole("button", { name: "Raise success" }));
             await screen.findByRole("alert");
             await user.click(screen.getByRole("button", { name: "Close" }));
 
-            // Current behavior, intent unclear: #132 — closeAlert toggles the banner.
+            // Intended (#132): closeAlert always hides the banner, it does not toggle it.
             await user.click(screen.getByRole("button", { name: "Close from page" }));
-            expect(screen.getByRole("alert")).toHaveTextContent("Saved");
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("shows no alert when closeAlert is called before any alert was raised", async () => {
+            renderPage();
+
+            // Intended (#132): no empty banner appears.
+            await user.click(screen.getByRole("button", { name: "Close from page" }));
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
 
         // An object's inherited name, like toString, is not an alert type either.
