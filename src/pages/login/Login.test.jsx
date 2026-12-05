@@ -24,7 +24,8 @@ vi.mock("../../contexts/loading/LoadingContext.jsx", () => ({
 
 const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
 
-const renderLogin = ({ props = {}, customize } = {}) => renderLoginPage(<Login {...props} />, { customize });
+const renderLogin = ({ props = {}, customize, providerProps } = {}) =>
+    renderLoginPage(<Login {...props} />, { customize, providerProps });
 
 describe("Login", () => {
     beforeEach(() => {
@@ -49,8 +50,17 @@ describe("Login", () => {
         expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
     });
 
+    it("shows the login form copy passed as LoginFormProvider props (#108)", () => {
+        renderLogin({ providerProps: { title: "Sign in", label: "Username", buttonText: "Log in", customVersion: "v9" } });
+
+        expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
+        expect(screen.getByLabelText("Username")).toBeVisible();
+        expect(screen.getByRole("button", { name: "Log in" })).toBeVisible();
+        expect(screen.getByText("v9")).toBeVisible();
+    });
+
     it("does not show a logo set with setLogoImg", async () => {
-        // Current behavior, intent unclear: #108 (the docs say LogoImg is rendered).
+        // Intended (#108): the page shows only its Logo prop; LogoImg is not rendered.
         const customized = vi.fn();
         renderLogin({ customize: ({ setLogoImg }) => { setLogoImg(() => Logo); customized(); } });
 
