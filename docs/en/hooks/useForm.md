@@ -28,7 +28,7 @@ import { useForm } from 'thecore-auth';
 | `previews` | `object` | Map of field name → `string[]` of object URLs for previewing images. |
 | `addFiles` | `(field: string, fileList: FileList \| File[]) => void` | Appends new files to an existing list without replacing previous ones. |
 | `replaceFiles` | `(field: string, fileList: FileList \| File[]) => void` | Replaces the entire file list for a field. |
-| `removeFile` | `(field: string, index: number) => void` | Removes a single file and its preview by index. |
+| `removeFile` | `(field: string, index: number) => void` | Removes a single file and its preview by index. On a field that has no files it does nothing (no error, `files` and `previews` unchanged). |
 | `setValues` | `React.Dispatch` | Direct state setter for `values` — use for bulk updates. |
 | `resetForm` | `() => void` | Resets `values` to `initialValues` and clears all files and previews. |
 

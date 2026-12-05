@@ -24,7 +24,17 @@ This hook accepts no parameters.
 | `error` | `(title: string, description?: string) => void` | Shows a red error toast. |
 | `info` | `(title: string, description?: string) => void` | Shows a blue info toast. |
 | `warning` | `(title: string, description?: string) => void` | Shows an orange warning toast. |
-| `promise` | `(promise: Promise, messages: SileoPromiseMessages) => void` | Shows a loading toast that transitions to success or error based on the promise outcome. |
+| `promise` | `(promise: Promise, messages: object) => Promise` | Shows a loading toast that transitions to success or error based on the promise outcome. Returns the promise Sileo returns, which settles with the original outcome. |
+
+### `promise` messages
+
+| Key | Accepted values |
+|-----|-----------------|
+| `loading` | A string (the toast title) or a Sileo `{ title, icon }` object. |
+| `success` | A string, a Sileo options object (`{ title, description, ... }`), or a function `(data) => string \| object`. |
+| `error` | A string, a Sileo options object, or a function `(err) => string \| object`. |
+
+A plain string, also when a function returns one, becomes the toast title (`'Saved'` is the same as `{ title: 'Saved' }`). Other keys of `messages` (`action`, `position`) go to Sileo unchanged.
 
 ## Usage
 
@@ -72,5 +82,5 @@ function DeleteButton({ onDelete }) {
 ## Notes
 
 - Sileo must be configured in the application root (e.g. `<SileoProvider />`) for toasts to render. `useToast` only wraps the imperative API — it does not mount the container.
-- The `promise` method reflects the `sileo.promise` signature. Refer to the Sileo documentation for the exact shape of the `messages` argument.
+- The `promise` method wraps `sileo.promise`: objects and functions follow the Sileo documentation, and `useToast` additionally turns plain strings into `{ title }` (Sileo alone ignores them).
 - All returned functions are recreated on every render (no `useCallback`). If you pass them as props or use them in `useEffect` dependencies, memoize at the call site if needed.

@@ -1,6 +1,8 @@
 import { useRef } from "react";
 
-const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+// iPadOS 13+ Safari sends a macOS user agent by default: a touch screen tells that iPad from a Mac.
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 const ConfigFileReaderAllBrowser = ({ show, isConfigPage, handleFileChange }) => {
 

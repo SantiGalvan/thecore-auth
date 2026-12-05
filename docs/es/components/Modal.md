@@ -54,6 +54,7 @@ Hay tres modos de comportamiento disponibles a través de la prop `type`:
 
 - `Modal` utiliza `ReactDOM.createPortal` para renderizar en `document.body`, por lo que no se ve afectado por el contexto de apilamiento `overflow` o `z-index` de los elementos ancestros.
 - Al abrirse, el foco se mueve al panel del modal y se restaura al elemento previamente enfocado al cerrarse.
-- Si se proporcionan tanto `onCancel` como `onClose`, `onCancel` se invoca primero para ESC y las acciones del fondo/botón del encabezado; `onClose` sigue utilizándose internamente tras la confirmación de eliminación.
+- Si se proporcionan tanto `onCancel` como `onClose`, `onCancel` se invoca en lugar de `onClose` para ESC y las acciones del fondo/botón del encabezado; `onClose` sigue utilizándose internamente tras la confirmación de eliminación.
+- ESC solo se gestiona mientras `isOpen` es `true`: un modal montado pero cerrado (como en `DefaultLayout`) lo ignora.
 - `headerContent` y `footerContent` son vías de escape — se recomienda usar sobreescrituras de `style` para la personalización visual.
 - La API completa de `useModal` (openModal, closeModal, referencia de style) está documentada en [`docs/modal.md`](../modal.md).

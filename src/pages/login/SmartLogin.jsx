@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { useLoginForm } from "../../contexts/login/LoginFormContext";
 import { useConfig } from "../../contexts/config/ConfigContext";
-import { useAuth } from "../../contexts/auth/AuthContext";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 import { useViewportHeight } from "../../hooks/viewport/useViewportHeight";
 import { useOrientation } from "../../hooks/orientation/useOrientation";
@@ -41,6 +40,7 @@ const SmartLogin = ({
     buttonText,
     formData,
     changeData,
+    handleLogin,
     styleCardForm,
     styleContainerLogo,
     styleLogo,
@@ -48,8 +48,7 @@ const SmartLogin = ({
     customVersion,
   } = useLoginForm();
 
-  const { firstPrivatePath, version, clearLoginFormOnError } = useConfig();
-  const { login } = useAuth();
+  const { firstPrivatePath, version } = useConfig();
   const { token, user } = useAuthStorage();
   const navigate = useNavigate();
   const orientation = useOrientation();
@@ -68,10 +67,10 @@ const SmartLogin = ({
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      await login(null, formData);
+      // Same login and form clearing as Login (#109).
+      await handleLogin(e);
     } finally {
       setIsSubmitting(false);
-      if (clearLoginFormOnError) changeData("password", "");
     }
   };
 

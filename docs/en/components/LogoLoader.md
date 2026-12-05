@@ -64,6 +64,6 @@ function SplashScreen() {
 ## Notes
 
 - The SVG ring uses `strokeDasharray="280"` and `strokeDashoffset="210"` to render an arc rather than a full circle.
-- The `Logo` component is rendered inside a `<figure>` with `rounded-full overflow-hidden`, so rectangular logos will be cropped to a circle.
+- When given, the `Logo` component is rendered inside a `<figure>` with `rounded-full overflow-hidden`, so rectangular logos will be cropped to a circle. Without `Logo`, no `<figure>` is rendered and only the spinning ring is shown.
 - Import `loader.css` (or ensure the host app imports `thecore-auth`'s CSS bundle) for the `animate-spin-slow` class to take effect.
 - When used inside `Loader`, the `sizeContainer` is controlled by `Loader`'s `containerSize` prop.

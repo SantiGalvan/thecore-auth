@@ -60,4 +60,5 @@ function SessionPanel() {
 
 - `token` e `user` vengono inizializzati da `localStorage` al primo render, quindi la sessione sopravvive ai refresh di pagina.
 - `storageLogout` chiama `removeToken()` e `removeUser()` individualmente; **non** chiama `localStorage.clear()`, quindi le chiavi non correlate vengono preservate.
+- `setToken`, `setUser` e `storageLogout` mantengono la stessa identità tra un render e l'altro, come il setter di `useState`, quindi possono essere elencati tra le dipendenze di effect o `useCallback` senza farli rieseguire.
 - Preferire il consumo dello stato di autenticazione tramite `useAuth` (l'hook `AuthContext`) piuttosto che chiamare direttamente `useAuthStorage` — `AuthProvider` gestisce già questi valori per te.

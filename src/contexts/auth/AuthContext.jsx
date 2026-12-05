@@ -9,12 +9,16 @@ import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
 
 const AuthContext = createContext();
 
+// Alerts for a session that ended and for a corrupt or exp-less token (#105).
+const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
+const INVALID_TOKEN_MESSAGE = 'Token non valido';
+
 const AuthProvider = ({ children }) => {
 
-    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
+    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
     const { setShowAlert, activeAlert } = useAlert();
-    const { token, setToken, setUser, storageLogout } = useAuthStorage();
+    const { token, user, setToken, setUser, storageLogout } = useAuthStorage();
 
     const navigate = useNavigate();
 
@@ -24,9 +28,28 @@ const AuthProvider = ({ children }) => {
     // riaggancia mai: legge il token da questo ref, sempre aggiornato, invece
     // che dalla variabile `token` chiusa nella closure del primo render.
     const tokenRef = useRef(token);
-    const [sessionTimeout, setSessionTimeout] = useState();
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [autoLoginError, setAutoLoginError] = useState(null);
+    // True while an autologin request started by the effect below is pending (#96).
+    // A ref, not isLoggingIn: it must not add a render or change what the context exposes.
+    const autoLoginPendingRef = useRef(false);
+
+    // After autologin the accessToken slot holds the backend token: the axios interceptor
+    // sends it with every request. It is not a JWT and never expires, so the session token
+    // checks must not run on it (#97).
+    const isBackendToken = (credential) => Boolean(autoLogin && backendToken && credential === backendToken);
+
+    // A page reload after autologin: the stored backend token and user restore the session,
+    // so autologin does not run again and the user stays on the reloaded page (#97).
+    const hasBackendSession = isBackendToken(token) && user != null;
+
+    // Credential login fallback (#213): with autologin on, a failed autologin leaves the login form.
+    const hasCredentialFallback = Boolean(autoLogin && autoLoginCredentialFallback);
+
+    // True once a user of a credential login fallback logs in through the form, or reloads with a
+    // stored session token, until the next autologin retry. While true the session behaves as with
+    // autologin off: autologin does not run on its own, not even after the session ends.
+    const [isCredentialLogin, setIsCredentialLogin] = useState(() => Boolean(hasCredentialFallback && token && !isBackendToken(token)));
 
     const createAxiosInstances = async (onUnauthorized = logout, onNotFound, onGenericError) => {
 
@@ -72,14 +95,20 @@ const AuthProvider = ({ children }) => {
                 setUser(user);
                 setToken(dataToken);
                 setIsAuthenticated(true);
+                if (hasCredentialFallback) setIsCredentialLogin(true);
                 navigate(`${firstPrivatePath}${user.id}`);
 
+                return true;
+
             }
+
+            return false;
 
         } catch (err) {
 
             console.error(err);
             setIsLoading(false);
+            return false;
 
         } finally {
 
@@ -107,6 +136,15 @@ const AuthProvider = ({ children }) => {
             const res = await axiosInstance.get(`${heartbeatEndpoint}`);
 
             const newToken = res.headers.token;
+
+            // A renewal without a session token cannot keep the session alive:
+            // storing it would leave "undefined" in storage and stop the heartbeat.
+            if (!newToken) {
+                logout();
+                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
+                return;
+            }
+
             setToken(newToken);
 
             if (isDebug) console.log('[Auth]: Nuovo token: ', newToken, 'Data:', setCurrentDate());
@@ -120,11 +158,14 @@ const AuthProvider = ({ children }) => {
         }
     }
 
-    const getTokenExpiry = (tokenToCheck) => {
+    // Returns the milliseconds the session token has left, or undefined when it is
+    // missing, expired or invalid (logging the user out with an alert if there is one).
+    // Internal: getTokenExpiry exposes the time to renewal, the expiring-session
+    // timer uses the remaining lifetime itself.
+    const checkRemainingLifetime = (tokenToCheck) => {
         const checkToken = tokenToCheck || token;
 
-        if (!checkToken) return;
-        const message = 'Token non valido';
+        if (!checkToken || isBackendToken(checkToken)) return;
 
         try {
             const decoded = jwt_decode(checkToken);
@@ -132,7 +173,7 @@ const AuthProvider = ({ children }) => {
             if (!decoded.exp) {
                 if (tokenLog) console.warn('[Auth]: Token senza data di scadenza, eseguo logout.');
                 logout();
-                activeAlert('danger', message);
+                activeAlert('danger', INVALID_TOKEN_MESSAGE);
                 return;
             }
 
@@ -143,14 +184,12 @@ const AuthProvider = ({ children }) => {
             if (totalTime <= 0) {
                 if (tokenLog) console.warn('[Auth]: Token scaduto, eseguo logout.');
                 logout();
-                activeAlert('danger', message);
+                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
                 return;
             }
 
             // Imposta i timer per la sessione
-            setSessionTimeout(totalTime);
-            setTimeoutToken(totalTime - timeDeducted);
-            const timer = totalTime - timeDeducted;
+            setTimeoutToken(toRenewalDelay(totalTime));
 
             // Log leggibile con minuti e secondi
             if (tokenLog) {
@@ -162,17 +201,23 @@ const AuthProvider = ({ children }) => {
                 console.log('[Auth]: Token:', token);
             }
 
-            return timer;
+            return totalTime;
 
         } catch (error) {
             if (tokenLog) console.error('[Auth]: Errore nella decodifica del token:', error);
             logout();
-            activeAlert('danger', message);
+            activeAlert('danger', INVALID_TOKEN_MESSAGE);
         }
     };
 
+    // Time to renewal: the remaining lifetime minus the renewal lead time.
+    const toRenewalDelay = (remainingLifetime) => remainingLifetime && remainingLifetime - timeDeducted;
+
+    const getTokenExpiry = (tokenToCheck) => toRenewalDelay(checkRemainingLifetime(tokenToCheck));
+
     const checkTokenValidity = (token) => {
         if (!token) return false;
+        if (isBackendToken(token)) return true;
 
         try {
             const decoded = jwt_decode(token);
@@ -216,6 +261,17 @@ const AuthProvider = ({ children }) => {
         }
     }
 
+    // Autologin retry (#212): clearing the autologin error (and, with a credential login fallback,
+    // the credential login, #213) lets the autologin effect below run again, so the login page
+    // shows the loader until it ends. Does nothing with autologin off, while an autologin
+    // request is pending, or while the user is authenticated (a credential login stays one).
+    const retryAutoLogin = () => {
+        if (!autoLogin || autoLoginPendingRef.current || isAuthenticated) return;
+
+        setAutoLoginError(null);
+        setIsCredentialLogin(false);
+    }
+
     const handleLoad = () => {
 
         // Legge il token corrente dal ref, non dalla closure del render in
@@ -243,7 +299,9 @@ const AuthProvider = ({ children }) => {
     // useEffect per il controllo del Token
     useEffect(() => {
 
-        if (!checkTokenValidity(token)) {
+        const isStoredSessionValid = isBackendToken(token) ? hasBackendSession : checkTokenValidity(token);
+
+        if (!isStoredSessionValid) {
             logout();
             return;
         }
@@ -254,11 +312,22 @@ const AuthProvider = ({ children }) => {
 
     // Effettua automaticamente il login con il backendToken se l'utente non è autenticato. Evita richieste duplicate controllando che non sia già in corso un login manuale.
     useEffect(() => {
-        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError) {
+        // Also skips while an autologin request is pending: the mount-time token
+        // check turning isAuthenticated from null to false must not send another.
+        if (autoLoginPendingRef.current) return;
+
+        // On the first check (isAuthenticated still null) a stored backend session needs no
+        // autologin; later, a host app setting isAuthenticated to false still triggers one (#97).
+        const restoresBackendSession = isAuthenticated === null && hasBackendSession;
+
+        if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession && !isCredentialLogin) {
             if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
-            fetchUser(backendToken);
+            autoLoginPendingRef.current = true;
+            fetchUser(backendToken).finally(() => {
+                autoLoginPendingRef.current = false;
+            });
         }
-    }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError]);
+    }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError, isCredentialLogin]);
 
     // Esegue il controllo del token e aggiorna i timer al reload della pagina.
     useEffect(() => {
@@ -277,9 +346,14 @@ const AuthProvider = ({ children }) => {
     // UseEffect per la sessione infinita e la sessione con scadenza del Token
     useEffect(() => {
 
-        if (autoLogin) return;
+        // The backend token never expires: only its session skips the timers. A session token
+        // keeps them even when autologin is configured (#99).
+        if (isBackendToken(token)) return;
 
-        const timer = getTokenExpiry(token);
+        // Arm the expiring-session timer with the lifetime computed now, not with
+        // state that only updates on the next render (#104).
+        const remainingLifetime = checkRemainingLifetime(token);
+        const timer = toRenewalDelay(remainingLifetime);
 
         const intervalTime = timerInfiniteSession || timer;
         if (tokenLog) console.log('[Auth]: intervallo per il prossimo token:', intervalTime);
@@ -299,7 +373,7 @@ const AuthProvider = ({ children }) => {
 
         // Sessione con scadenza del singolo Token
         let expirySession;
-        if (!infiniteSession && token) {
+        if (!infiniteSession && remainingLifetime) {
 
             if (tokenLog) console.log('[Auth]: Entrato dentro il timer della sessione con scadenza del token');
 
@@ -308,9 +382,9 @@ const AuthProvider = ({ children }) => {
                 logout();
 
                 // Alert
-                activeAlert('danger', 'Sessione scaduta');
+                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
 
-            }, sessionTimeout);
+            }, remainingLifetime);
         }
 
         return () => {
@@ -329,6 +403,8 @@ const AuthProvider = ({ children }) => {
         isAuthenticated,
         setIsAuthenticated,
         autoLoginError,
+        retryAutoLogin,
+        isCredentialLogin,
         login,
         logout,
         createAxiosInstances,

@@ -4,7 +4,7 @@
 
 ## Overview
 
-`Loader` is a full-screen animated overlay shown during initial app load. It reads `isLoading` from `LoadingContext` and `customLoginTimeout` from `ConfigContext`. The overlay fades in when loading starts and fades out (300 ms) when loading ends. A random gradient is picked from a built-in palette on each mount; the palette can be replaced or extended via props.
+`Loader` is a full-screen animated overlay shown during initial app load. It reads `isLoading` from `LoadingContext` and `customLoginTimeout` from `ConfigContext`. The overlay fades in when loading starts and fades out (300 ms) when loading ends; once the fade-out is over, the overlay is removed from the page, so it no longer covers it. While nothing is loading, `Loader` renders nothing. A random gradient is picked from a built-in palette on each mount; the palette can be replaced or extended via props.
 
 ## Import
 
@@ -81,6 +81,7 @@ function CustomSpinner() {
 ## Notes
 
 - The gradient is chosen randomly at mount time using `Math.random()` — each page refresh may display a different gradient.
-- The fade-out duration (300 ms) is hardcoded; adjust via `overlayStyle` if you need a different transition length.
+- The fade-out duration (300 ms) is hardcoded: the overlay is removed from the page 300 ms after loading ends, whatever transition `overlayStyle` sets. A longer transition in `overlayStyle` is cut off at 300 ms; a shorter one ends before the overlay is removed.
+- Since `Loader` renders nothing while nothing is loading, it can stay mounted at the app root, with no `isLoading && <Loader />` guard; a guard removes it at once, without the fade-out.
 - `Loader` is designed for the initial authentication/login loading flow. For in-page spinners, use `Loading` or `LoadingComponent` instead.
 - `customLoginTimeout` from `ConfigContext` is listed as an effect dependency to allow the host app to reset the loader cycle; it does not directly control the timeout.

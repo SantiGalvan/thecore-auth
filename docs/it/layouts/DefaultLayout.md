@@ -68,5 +68,5 @@ const MyLayout = (
 
 - L'esclusione delle rotte usa `matchPath` di React Router — pattern come `'/report/:id'` e `'/admin/*'` sono entrambi validi.
 - Quando `isMain` è `false`, l'outlet viene renderizzato come frammento semplice (senza wrapper `<main>` e senza comportamento hidden-during-loading). Usalo per dashboard che gestiscono il proprio stato di caricamento.
-- Il componente `Alert` viene renderizzato due volte quando `isMain` è `true`: una volta fuori da `<main>` (sempre visibile) e una volta dentro. Solo quello esterno è visibile durante il caricamento.
+- Il componente `Alert` viene renderizzato una sola volta, fuori da `<main>`: ogni `activeAlert` mostra un solo alert, che resta visibile anche quando il caricamento nasconde `<main>`.
 - La posizione dei toast di Sileo è `"bottom-right"` di default se `sileoToastConfig.position` non è impostato nella config.

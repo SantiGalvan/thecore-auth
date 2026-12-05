@@ -46,7 +46,8 @@ export function useUserActivity() {
         return visibilityState === "visible" && hasFocus;
     }, [visibilityState, hasFocus]);
 
-    return {
+    // Same object until a value changes, so ConfigProvider's context value stays stable across re-renders.
+    return useMemo(() => ({
         visibilityState,
         isVisible: visibilityState === "visible",
         isHidden: visibilityState === "hidden",
@@ -54,5 +55,5 @@ export function useUserActivity() {
         isActive,
         isFromBFCache,
         isPageHidden
-    };
+    }), [visibilityState, hasFocus, isActive, isFromBFCache, isPageHidden]);
 }

@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useCalendar } from "../../hooks/calendar/useCalendar";
 
 const CalendarExample = () => {
     const [selectedDate, setSelectedDate] = useState("");
     const [checkResult, setCheckResult] = useState(null);
+    // Ties the "Data" label to the date field; unique even if the component renders twice.
+    const dateFieldId = useId();
 
-    const { holidays, isHoliday } = useCalendar();
+    // One year for both the heading and the list, so they always agree.
+    const year = new Date().getFullYear();
+    const { holidays, isHoliday } = useCalendar(year);
 
     const checkHoliday = () => {
         if (!selectedDate) return;
@@ -16,7 +20,7 @@ const CalendarExample = () => {
 
     return (
         <div className="mx-auto p-6">
-            <h2 className="text-2xl font-bold mb-4 text-center">🎄 Festività 2026</h2>
+            <h2 className="text-2xl font-bold mb-4 text-center">🎄 Festività {year}</h2>
 
             <div className="flex gap-8 w-full mx-auto flex-col md:flex-row">
 
@@ -40,8 +44,9 @@ const CalendarExample = () => {
                     <h3 className="text-lg font-semibold mb-3">Controlla una data</h3>
                     <div className="flex flex-col sm:flex-row sm:items-end gap-4">
                         <div className="flex flex-col">
-                            <label className="mb-1 font-medium">Data</label>
+                            <label htmlFor={dateFieldId} className="mb-1 font-medium">Data</label>
                             <input
+                                id={dateFieldId}
                                 type="date"
                                 value={selectedDate}
                                 onChange={(e) => setSelectedDate(e.target.value)}

@@ -86,9 +86,11 @@ import Logo from './assets/logo.svg?react';
 
 ## Notes
 
+- `SmartLogin` must be mounted inside `LoginFormProvider` (it does not wrap one itself); outside it the page throws `Non puoi modificare La login`.
+- The logo comes only from the `Logo` prop: `LogoImg` from `LoginFormContext` is not rendered.
 - `SmartLogin` calls `useViewportHeight()` to handle the mobile browser `100vh` issue.
 - On portrait orientation (detected via `useOrientation`), `logoPosition` is overridden to `'top'` automatically.
-- `clearLoginFormOnError` in `ConfigContext`: when `true`, the password field is cleared on every failed login attempt.
+- `clearLoginFormOnError` in `ConfigContext`: when `true`, both fields are cleared after a failed login attempt. A successful login always clears the password. The form is submitted through `useLoginForm().handleLogin`, so the rules are the same as on `Login`.
 - Style overrides (`overrideStyle` from `LoginFormContext`) apply to `cardForm`, `containerLogo`, `logo`, `form`, `title`, `containerEmail`, `containerPassword`, `containerButton`, and `button`.
 - Background overlay and `backgroundSrc` are rendered in a separate `div` (`.lp-bg`) to avoid re-rendering the form on scroll or parallax updates.
 - `SmartLogin` does not support `autoLogin` or `AutoLoginFallback`. Use `Login` when auto-login is required.

@@ -84,5 +84,5 @@ export default function LoginPage() {
 ## Note
 
 - `overrideStyle` accetta le seguenti chiavi slot: `form`, `title`, `containerEmail`, `containerPassword`, `containerButton`, `button`. Quando una chiave è impostata, l'intera stringa di classi predefinita per quello slot viene sostituita (non mergiata).
-- Il componente è tipicamente usato all'interno delle pagine `Login` o `SmartLogin`, che già lo avvolgono in `LoginFormProvider`.
+- Il componente è renderizzato dalla pagina `Login`. Né esso né `Login` avvolgono `LoginFormProvider`: montali dentro uno.
 - Il campo password è sempre di tipo `password` e non è configurabile tramite context.

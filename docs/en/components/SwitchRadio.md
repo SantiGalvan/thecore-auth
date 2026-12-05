@@ -24,6 +24,7 @@ import { SwitchRadio } from 'thecore-auth';
 | `value` | `boolean` | — | No | Controlled on/off state. When provided the component is in controlled mode. |
 | `defaultValue` | `boolean` | `false` | No | Initial state for uncontrolled mode. Re-seeded whenever it changes (only in uncontrolled mode). |
 | `onChange` | `(next: boolean) => void` | — | No | Called with the new boolean value after every toggle, in both controlled and uncontrolled modes. |
+| `...rest` | any `<button>` attribute | — | No | Every other prop (`aria-label`, `aria-labelledby`, `id`, `title`, `data-*`, `disabled`, …) is forwarded to the `<button>`. `type`, `onClick`, `className` and `aria-pressed` stay the component's own and cannot be overridden. |
 
 ## CSS Variables
 
@@ -46,6 +47,7 @@ function NotificationSettings() {
       <SwitchRadio
         value={enabled}
         onChange={setEnabled}
+        aria-label="Email notifications"
       />
       <span className="text-sm text-slate-500">{enabled ? 'On' : 'Off'}</span>
     </div>
@@ -63,6 +65,7 @@ function FeatureFlag() {
     <div className="flex items-center gap-3">
       <span className="text-sm font-medium">Beta features</span>
       <SwitchRadio
+        aria-label="Beta features"
         defaultValue={true}
         onChange={(next) => console.log('beta:', next)}
       />
@@ -73,7 +76,7 @@ function FeatureFlag() {
 
 ## Notes
 
-- The button renders with `aria-pressed` reflecting the current on/off state, ensuring screen reader compatibility.
+- The button renders with `aria-pressed` reflecting the current on/off state. It has no visible text, so give it an accessible name: `aria-label`, or `aria-labelledby` pointing at the id of a visible label. Without one, a screen reader announces only "button, pressed".
 - In uncontrolled mode, if the parent changes `defaultValue` the internal state re-syncs (via `useEffect`). This is intentional for cases where the default is loaded asynchronously (e.g., from an API).
 - In controlled mode the parent is solely responsible for updating `value`; the component itself never mutates the prop.
 - The component does not expose a `name`/`value` pair compatible with native form serialization — wire `onChange` to a hidden input if form submission is required.

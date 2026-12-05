@@ -16,11 +16,11 @@ Cuando `type === 'delete'`, el `<main>` completo se suprime — los modales de e
 |---|---|---|---|---|
 | `type` | `string` | — | ✅ | Tipo del modal: `'submit'` \| `'delete'` \| `'custom'`. Cuando es `'delete'`, no se renderiza nada |
 | `children` | `ReactNode` | `undefined` | — | Contenido renderizado dentro del área `<main>` desplazable |
-| `item` | `object` | `undefined` | — | Elemento sobre el que se actúa; cuando `type === 'delete'` e `item` está ausente, se muestra un mensaje de error en lugar de `children` |
+| `item` | `object` | `undefined` | — | Lo pasa `Modal`, se ignora: no tiene efecto en lo que se renderiza |
 | `overrideStyle` | `string` | `undefined` | — | Reemplaza la cadena de clases por defecto (`my-8 max-h-[600px] overflow-y-auto overflow-x-hidden`) cuando se proporciona |
 
 ## Notas
 
 - La altura máxima por defecto es `600px`; se puede cambiar con `overrideStyle` (mediante `style.overrideStyle` en `Modal`).
-- El estado de error interno (`type === 'delete'` sin `item`) es una comprobación defensiva que no es visible en el uso normal — `Modal` siempre proporciona `item` para los modales de eliminación.
+- Un modal de eliminación sin `item` es válido: `ModalMain` no renderiza nada, como en todo modal de eliminación, y `ModalHeader` muestra el título en lugar del nombre del elemento.
 - La API completa de `useModal` está documentada en [`docs/modal.md`](../modal.md).

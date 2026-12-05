@@ -16,15 +16,20 @@ const getDevice = () => {
     (/iPad/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && "ontouchend" in document));
 
+  const isMobile = device.type === "mobile";
+  const isTablet = device.type === "tablet" || isIPad;
+
   cachedDevice = {
     type: device.type || (isIPad ? "tablet" : "desktop"),
-    os: os.name,
+    // A masked iPad sends a Mac user agent, which the parser reads as "Macintosh" on "macOS".
+    os: isIPad ? "iOS" : os.name,
     browser: browser.name,
     vendor: device.vendor || null,
-    model: device.model || (isIPad ? "iPad" : null),
-    isMobile: device.type === "mobile",
-    isTablet: device.type === "tablet" || isIPad,
-    isDesktop: !device.type && !isIPad,
+    model: isIPad ? "iPad" : device.model || null,
+    isMobile,
+    isTablet,
+    // Smart TVs, consoles, wearables, XR and embedded devices keep their own `type`, but count as desktops.
+    isDesktop: !isMobile && !isTablet,
     isIPhone: device.model === "iPhone",
     isIPad: isIPad,
     isAndroid: os.name === "Android",

@@ -4,7 +4,7 @@
 
 ## Overview
 
-Un dropdown con ricerca e selezione multipla. Gli elementi selezionati appaiono come tag rimovibili all'interno del trigger. Cliccando il trigger si apre un dropdown con un input di ricerca e un elenco scorrevole. Cliccando un elemento si attiva/disattiva la sua selezione; cliccando fuori si chiude il dropdown (`useClickOutside`).
+Un dropdown con ricerca e selezione multipla. Gli elementi selezionati appaiono come tag rimovibili all'interno del trigger. Cliccando il trigger si apre un dropdown con un input di ricerca e un elenco scorrevole. Cliccando un elemento si attiva/disattiva la sua selezione; cliccando fuori si chiude il dropdown (`useClickOutside`). Può essere usato interamente da tastiera ed espone il proprio stato alle tecnologie assistive (vedere **Keyboard and accessibility**).
 
 Supporta due modalità di selezione:
 - **Modalità diretta** — `updateFilter` riceve direttamente il nuovo `Array` di elementi selezionati.
@@ -22,7 +22,7 @@ import { MultiSelect } from 'thecore-auth';
 |---|---|---|---|---|
 | `items` | `object[]` | — | Yes | Elenco completo delle opzioni da visualizzare. Ogni elemento deve avere una proprietà `idKey` univoca. |
 | `value` | `object[]` | `[]` | No | Elementi attualmente selezionati. Deve essere un sottoinsieme di `items`. |
-| `label` | `string` | — | No | Etichetta intestazione renderizzata sopra il trigger. |
+| `label` | `string` | — | No | Etichetta intestazione renderizzata sopra il trigger. È anche il nome accessibile del trigger e dell'elenco. |
 | `placeholder` | `string` | — | No | Testo segnaposto mostrato all'interno del trigger quando nulla è selezionato. |
 | `displayKey` | `string \| string[]` | — | No | Chiave/i di ogni elemento usata per costruire la stringa di visualizzazione. Accetta una singola chiave o un array di chiavi unite da uno spazio. Torna a `code`, `name`, `label` o `idKey` se omesso. |
 | `valueKey` | `string` | — | No | Chiave usata per renderizzare l'etichetta del tag (sovrascrive `displayKey` all'interno dei tag). |
@@ -41,7 +41,7 @@ Tutte le chiavi sono opzionali. Le chiavi non specificate tornano ai valori pred
 |---|---|
 | `container` | `<div>` più esterno |
 | `label` | `<div>` dell'etichetta intestazione |
-| `trigger` | `<div>` trigger cliccabile |
+| `trigger` | `<div>` trigger (`role="combobox"`, focalizzabile) |
 | `placeholder` | `<span>` del segnaposto |
 | `tag` | Ogni `<span>` del tag dell'elemento selezionato |
 | `tagButton` | Pulsante di rimozione all'interno di ogni tag |
@@ -51,7 +51,28 @@ Tutte le chiavi sono opzionali. Le chiavi non specificate tornano ai valori pred
 | `list` | `<ul>` |
 | `listItem` | Ogni `<li>` |
 | `listItemSelected` | Aggiunto al `<li>` quando l'elemento è selezionato |
+| `listItemActive` | Aggiunto al `<li>` mentre è evidenziato da tastiera (predefinito `ring-2 ring-inset ring-blue-400`) |
 | `noResults` | `<li>` "Nessun risultato" |
+
+## Keyboard and accessibility
+
+Il trigger è una combobox WAI-ARIA e l'elenco una listbox a selezione multipla.
+
+| Where the focus is | Key | Effect |
+|---|---|---|
+| Trigger | `Enter`, `Space`, `ArrowDown` | Apre l'elenco; il focus si sposta sull'input di ricerca. |
+| Input di ricerca | `ArrowDown` / `ArrowUp` | Sposta l'evidenziazione tra le opzioni filtrate; si ferma alla prima e all'ultima. |
+| Input di ricerca | `Enter` | Attiva/disattiva l'opzione evidenziata (non succede nulla se nessuna opzione è evidenziata). |
+| Ovunque al suo interno (elenco aperto) | `Escape` | Chiude l'elenco e restituisce il focus al trigger. |
+| Pulsante ✕ di un tag | `Enter`, `Space` | Rimuove quel tag e sposta il focus sul trigger; l'elenco non si apre. |
+| Ovunque al suo interno | `Tab` fuori dal componente | Chiude l'elenco, come un clic all'esterno. |
+
+- ARIA: il trigger ha `role="combobox"`, `aria-expanded`, `aria-haspopup="listbox"` e, quando è aperto, `aria-controls`; l'elenco è `role="listbox"` con `aria-multiselectable="true"`; ogni opzione è `role="option"` con `aria-selected`; l'input di ricerca punta all'opzione evidenziata con `aria-activedescendant`. La riga "nessun risultato" non è un'opzione.
+- `label` dà il nome al trigger e all'elenco (`aria-labelledby`). Senza `label` non hanno un nome accessibile.
+- L'evidenziazione parte vuota ogni volta che l'elenco si apre e quando cambia il testo di ricerca, e viene scartata se la sua opzione esce da `items`; l'opzione evidenziata viene portata in vista con lo scorrimento.
+- Cliccando un'opzione il focus resta nell'input di ricerca, così mouse e tastiera possono essere usati insieme.
+- Mentre l'elenco è aperto, `Escape` chiude solo l'elenco: non raggiunge un `Modal` che lo contiene, il quale si chiude con `Escape` solo quando l'elenco è già chiuso.
+- I test dell'app host che interrogavano l'elenco con i ruoli `list`/`listitem` devono usare `listbox`/`option`.
 
 ## CSS Variables
 

@@ -1,6 +1,23 @@
 import { useEffect, useState, useCallback } from "react";
 import Holidays from "date-holidays";
 
+const YYYY_MM_DD = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// A "YYYY-MM-DD" string is that day in the user's time zone, not UTC midnight
+// as new Date() would parse it. Any other input, and a string that is not a
+// real day (e.g. "2026-13-45"), keeps the Date constructor.
+const toLocalDay = (date) => {
+    const match = typeof date === "string" && YYYY_MM_DD.exec(date);
+    if (!match) return new Date(date);
+
+    const [, year, month, day] = match.map(Number);
+    const local = new Date(0);
+    local.setFullYear(year, month - 1, day); // setFullYear keeps years below 100 as written
+    local.setHours(0, 0, 0, 0);
+    const isRealDay = local.getMonth() === month - 1 && local.getDate() === day;
+    return isRealDay ? local : new Date(date);
+};
+
 const useCalendar = (year = new Date().getFullYear(), country = "IT") => {
     const [holidays, setHolidays] = useState([]);
     const [holidayMap, setHolidayMap] = useState(new Map());
@@ -32,8 +49,7 @@ const useCalendar = (year = new Date().getFullYear(), country = "IT") => {
 
     // --- Controllo se oggi è festivo ---
     const isTodayHoliday = useCallback(() => {
-        const todayStr = new Date().toISOString().split("T")[0];
-        return holidayMap.has(todayStr);
+        return holidayMap.has(formatDateKey(new Date()));
     }, [holidayMap]);
 
     // --- Controllo se un giorno qualsiasi è festivo ---
@@ -60,7 +76,7 @@ const useCalendar = (year = new Date().getFullYear(), country = "IT") => {
 
     // --- Genera tutti i giorni di una settimana data (array di Date) ---
     const getWeekDays = useCallback((date) => {
-        const d = new Date(date);
+        const d = toLocalDay(date);
         const dayOfWeek = d.getDay(); // 0 = domenica, 1 = lunedì
         const monday = new Date(d);
         monday.setDate(d.getDate() - ((dayOfWeek + 6) % 7)); // trova lunedì
@@ -76,10 +92,12 @@ const useCalendar = (year = new Date().getFullYear(), country = "IT") => {
     // --- Genera tutte le settimane di un mese (array di array di Date) ---
     const getWeeksInMonth = useCallback((month, year = new Date().getFullYear()) => {
         const weeks = [];
-        let date = new Date(year, month, 1);
-        while (date.getMonth() === month) {
-            weeks.push(getWeekDays(date));
-            date.setDate(date.getDate() + 7);
+        const lastDay = new Date(year, month + 1, 0);
+        // Step from the Monday of the 1st's week so the last days of the month are always reached.
+        let monday = getWeekDays(new Date(year, month, 1))[0];
+        while (monday <= lastDay) {
+            weeks.push(getWeekDays(monday));
+            monday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
         }
         return weeks;
     }, [getWeekDays]);

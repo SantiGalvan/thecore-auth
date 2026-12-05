@@ -45,6 +45,7 @@ function App() {
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "showHeaderButton": true,
@@ -64,15 +65,31 @@ Tutte le chiavi di `config.json` sono disponibili direttamente. In aggiunta, `Co
 
 | Valore | Tipo | Descrizione |
 |---|---|---|
-| `version` | `string` | Versione del pacchetto letta da `package.json` (o `/package.json` in produzione) |
+| `version` | `string \| undefined` | Versione del pacchetto letta da `package.json` (o `/package.json` in produzione); `undefined` quando il `/package.json` dell'app host non è leggibile |
 | `sessionKey` | `string \| null` | Chiave di sessione univoca memorizzata in `sessionStorage`; `null` se `hasSessionKey` è falsy |
 | `activity` | `object` | Segnali di attività utente dall'hook interno `useUserActivity` |
 | `setCurrentDate` | `() => string` | Restituisce data/ora corrente nel formato `"dd/mm/yyyy hh:mm:ss"` |
 | `openIndexedDB` | `(dbName, storeName) => Promise<IDBDatabase>` | Apre (o crea) un database IndexedDB |
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Legge un record per chiave da uno store IndexedDB |
-| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<void>` | Scrive un record in uno store IndexedDB (richiede `data.id`) |
+| `setDataIndexedDB` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Scrive un record in uno store IndexedDB (richiede `data.id`) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Restituisce un ID numerico univoco non ancora presente nello store |
-| `setDataWithAutoId` | `(dbName, storeName, data) => Promise<void>` | Scrive un record assegnando un ID auto-generato se `data.id` è mancante |
+| `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Scrive un record assegnando un ID numerico univoco auto-generato se `data.id` è mancante, e restituisce l'ID con cui il record è stato salvato. Un `id` pari a `0` viene mantenuto. L'`id` generato viene scritto anche nell'oggetto `data` ricevuto. |
+
+### Store IndexedDB
+
+Ogni helper che accetta uno `storeName` crea quello store (key path `id`) al primo utilizzo, anche
+quando il database esiste già con altri store. IndexedDB aggiunge uno store solo tramite un upgrade
+di versione, quindi gli helper aprono il database alla sua versione corrente e, quando lo store
+manca, incrementano la versione di uno.
+
+- `getDataIndexedDB` e `setDataIndexedDB` chiudono la propria connessione al termine della
+  transazione.
+- La connessione restituita da `openIndexedDB` resta aperta finché non si chiama `db.close()`. Si
+  chiude da sola quando una chiamata successiva aggiunge uno store allo stesso database, quindi non
+  va conservata tra chiamate di questo tipo.
+- Se un'altra connessione al database non si chiude su `versionchange` (per esempio una aperta da
+  `useIndexedDB` sullo stesso database, o da un'altra scheda), l'aggiunta di uno store viene
+  rifiutata con una `DOMException` di nome `BlockedError` invece di restare in attesa.
 
 ---
 
@@ -112,5 +129,5 @@ function ApiExample() {
 
 - `ConfigProvider` renderizza `ErrorPage` (non `null`) finché la configurazione non è caricata. I figli non vengono mai montati con un oggetto config vuoto.
 - `fetchConfig` è protetto da un flag `useRef` che garantisce l'esecuzione esattamente una volta, anche in React Strict Mode.
-- In sviluppo (`isDevelopment: true` nella config), la versione è letta da `package.json` a build time. In produzione viene recuperata da `/package.json` a runtime.
+- In sviluppo (`isDevelopment: true` nella config), la versione è letta da `package.json` a build time. In produzione viene recuperata da `/package.json` a runtime. Se il fetch fallisce, risponde con uno stato non 2xx o restituisce un body che non è un oggetto JSON, l'app host viene comunque renderizzata: `version` è `undefined` (quindi il badge di versione del login è nascosto a meno che `customVersion` sia impostato) e un warning in console segnala che il `package.json` dell'app host non è stato letto.
 - `hasSessionKey: true` + stringa `appKey` opzionale genera un UUID prefissato memorizzato in `sessionStorage`. La chiave persiste per tutta la durata del tab del browser.

@@ -1,4 +1,4 @@
-const DefaultAutoLoginFallback = ({ error }) => {
+const DefaultAutoLoginFallback = ({ error, retry }) => {
 
     let message = "Accesso automatico non riuscito.";
     let detail = "Si è verificato un errore imprevisto.";
@@ -23,7 +23,7 @@ const DefaultAutoLoginFallback = ({ error }) => {
                 <p className="text-sm opacity-70">{detail}</p>
                 <button
                     className="mt-4 px-6 py-2 rounded bg-primary text-white hover:opacity-80 transition-opacity"
-                    onClick={() => window.location.reload()}
+                    onClick={retry}
                 >
                     Riprova
                 </button>

@@ -74,6 +74,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,
@@ -125,8 +126,9 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `timeDeducted` | `number` | Milliseconds to subtract from token expiry for early refresh |
 | `alertTimeout` | `number` | Duration (ms) to show alert notifications |
 | `axiosErrors` | `object` | Custom error messages for 401, 404, and generic errors |
-| `clearLoginFormOnError` | `boolean` | Clear login form fields when an error occurs |
+| `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
+| `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
 | `backendToken` | `string` | Token used for auto-login |
 | `isDebug` | `boolean` | Enable debug logging to console |
 | `sileoToastEnabled` | `boolean` | Enable Sileo mobile toast notifications |
@@ -274,6 +276,9 @@ function Header() {
 | Name | Type | Description |
 |------|------|-------------|
 | `isAuthenticated` | `boolean \| null` | Auth state (`null` = loading) |
+| `autoLoginError` | `Error \| null` | Set when auto-login fails |
+| `retryAutoLogin()` | `function` | Run auto-login again without reloading the page, after it failed |
+| `isCredentialLogin` | `boolean` | With `autoLoginCredentialFallback`, `true` after a login through the form, until the next auto-login retry |
 | `login(e?, formData)` | `function` | Submit login credentials |
 | `logout()` | `function` | Clear session and redirect to login |
 | `createAxiosInstances(...)` | `function` | Create axios instance with Bearer token |
@@ -412,26 +417,27 @@ import { LoginFormProvider } from 'thecore-auth';
   title="Sign In"
   label="Email address"
   buttonText="Log in"
-  LogoImg={MyLogo}
 >
   {/* children */}
 </LoginFormProvider>
 ```
 
-**Provider props:**
+**Provider props** (all optional; each sets only the initial value, change it later with the `useLoginForm` setters):
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `title` | `string` | `'Accedi'` | Form card title |
 | `label` | `string` | `'Email'` | Email field label |
 | `type` | `string` | `'email'` | Email field input type |
-| `placeholder` | `string` | — | Email field placeholder |
+| `placeholder` | `string` | `'example@example.it'` | Email field placeholder |
 | `buttonText` | `string` | `'Accedi'` | Submit button text |
-| `LogoImg` | `ReactNode` | — | Logo component |
-| `styleCardForm` | `object` | — | Card container styles |
-| `styleLogo` | `object` | — | Logo styles |
-| `overrideStyle` | `object` | — | CSS override object |
-| `customVersion` | `string` | — | Custom version string |
+| `styleCardForm` | `string` | — | Classes added to the card |
+| `styleContainerLogo` | `string` | — | Classes added to the logo container |
+| `styleLogo` | `string` | — | Classes added to the logo |
+| `overrideStyle` | `object` | `{}` | Per-slot class strings that replace the defaults |
+| `customVersion` | `string` | `null` | Version shown in place of the app version |
+
+The logo goes to the page's `Logo` prop. `Login` and `SmartLogin` must be mounted inside `LoginFormProvider`.
 
 ---
 
@@ -655,7 +661,7 @@ A toggle switch (controlled or uncontrolled).
 ```jsx
 import { SwitchRadio } from 'thecore-auth';
 
-<SwitchRadio value={active} onChange={(val) => setActive(val)} />
+<SwitchRadio value={active} onChange={(val) => setActive(val)} aria-label="Notifications" />
 ```
 
 ---
@@ -845,14 +851,14 @@ const { isMobile, isDesktop, os, browser } = useDevice();
 
 | Returned value | Type | Description |
 |----------------|------|-------------|
-| `type` | `string` | `'mobile'`, `'tablet'`, or `'desktop'` |
+| `type` | `string` | `'mobile'`, `'tablet'`, or `'desktop'`, or the parser's other device type (`'smarttv'`, `'console'`, `'wearable'`, `'xr'`, `'embedded'`) |
 | `os` | `string` | Operating system name |
 | `browser` | `string` | Browser name |
 | `vendor` | `string` | Device manufacturer |
 | `model` | `string` | Device model |
 | `isMobile` | `boolean` | — |
 | `isTablet` | `boolean` | — |
-| `isDesktop` | `boolean` | — |
+| `isDesktop` | `boolean` | `true` when neither mobile nor tablet (smart TVs, consoles, etc. included) |
 | `isIPhone` | `boolean` | — |
 | `isIPad` | `boolean` | — |
 | `isAndroid` | `boolean` | — |
@@ -1135,6 +1141,7 @@ my-app/
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,

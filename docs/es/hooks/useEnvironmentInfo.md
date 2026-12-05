@@ -44,7 +44,7 @@ Este hook no acepta parámetros. Debe usarse dentro de un árbol `ConfigProvider
 | `language` | `string` | `navigator.language`, releído en `languagechange`. |
 | `languages` | `string[]` | `navigator.languages`, releído en `languagechange`. |
 | `timeZone` | `string` | `Intl.DateTimeFormat().resolvedOptions().timeZone`, recalculado junto con `language`. |
-| `locale` | `object` | `{ numberingSystem, calendar }` de `Intl.Locale(language).maximize()`, recalculado junto con `language`. |
+| `locale` | `object` | `{ numberingSystem, calendar }`: los valores predeterminados del idioma, de `Intl.DateTimeFormat(language).resolvedOptions()` (p. ej. `{ numberingSystem: "arab", calendar: "gregory" }` para `ar-EG`), recalculado junto con `language`. Ambos `undefined` cuando el navegador no informa ningún idioma. |
 | `devicePixelRatio` | `number` | `window.devicePixelRatio`, releído en `resize`. |
 | `orientation` | `object` | `{ type, angle }` de `window.screen.orientation`, releído en su evento `change`. |
 | `isOnline` | `boolean` | `navigator.onLine`, releído en `online`/`offline`. |

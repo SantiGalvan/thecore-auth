@@ -17,10 +17,12 @@ const LogoLoader = ({ sizeContainer, Logo, spinnerColor }) => {
                 />
             </svg>
 
-            {/* LOGO */}
-            <figure className="h-full w-full rounded-full overflow-hidden relative">
-                <Logo className="h-full w-full" />
-            </figure>
+            {/* LOGO: optional, without it only the ring is shown */}
+            {Logo && (
+                <figure className="h-full w-full rounded-full overflow-hidden relative">
+                    <Logo className="h-full w-full" />
+                </figure>
+            )}
         </div>
     )
 }

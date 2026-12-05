@@ -51,12 +51,14 @@ const auth = useAuth();
 | `isAuthenticated` | `boolean \| null` | `null` during initial check, `true` when authenticated, `false` otherwise |
 | `setIsAuthenticated` | `(value: boolean) => void` | Override authentication state directly |
 | `autoLoginError` | `Error \| null` | Set when auto-login with `backendToken` fails |
-| `login` | `(e?: Event, formData: object) => Promise<void>` | Submit credentials; navigates to `firstPrivatePath` on success |
+| `retryAutoLogin` | `() => void` | After a failed auto-login, runs it again without reloading the page: clears `autoLoginError` (and `isCredentialLogin`) and sends a new auto-login request. Does nothing when `autoLogin` is off, an auto-login request is pending, or the user is authenticated |
+| `isCredentialLogin` | `boolean` | With `autoLogin` and `autoLoginCredentialFallback` on: `true` once the user logs in through the form, or reloads with a stored session token, until the next `retryAutoLogin()`. Always `false` otherwise |
+| `login` | `(e?: Event, formData: object) => Promise<boolean>` | Submit credentials; navigates to `firstPrivatePath` on success. Resolves `true` when the user was authenticated, `false` when the request failed or the response carried no session token; it never rejects |
 | `logout` | `() => void` | Clears storage and sets `isAuthenticated` to `false` |
 | `createAxiosInstances` | `(onUnauthorized?, onNotFound?, onGenericError?) => Promise<AxiosInstance>` | Returns a configured Axios instance with error interceptors |
 | `fetchHeartbeat` | `() => Promise<void>` | Calls the heartbeat endpoint and refreshes the token |
-| `getTokenExpiry` | `(token?: string) => number \| undefined` | Decodes the JWT and returns milliseconds until expiry minus `timeDeducted` |
-| `checkTokenValidity` | `(token: string) => boolean` | Returns `true` if the token is present and not expired |
+| `getTokenExpiry` | `(token?: string) => number \| undefined` | Decodes the JWT and returns milliseconds until expiry minus `timeDeducted`; `undefined` for the backend token when `autoLogin` is on (it never expires) |
+| `checkTokenValidity` | `(token: string) => boolean` | Returns `true` if the token is present and not expired; always `true` for the backend token when `autoLogin` is on |
 | `fetchUser` | `(token: string) => Promise<void>` | Fetches user data with the provided token (used for auto-login) |
 | `handleLoad` | `() => void` | Validates the stored token on page reload |
 
@@ -96,6 +98,10 @@ function Dashboard() {
 
 - `isAuthenticated` starts as `null` (not `false`) to distinguish "not yet checked" from "checked and unauthenticated". Guard against `null` before rendering protected UI.
 - Auto-login is triggered when `autoLogin: true` in `config.json` and `isAuthenticated` is `false`. The `backendToken` must be set in config.
-- When `infiniteSession: true`, `fetchHeartbeat` is called on an interval before the token expires to obtain a fresh token without re-login.
-- When `autoLoginError` is set (auto-login failed), the auto-login effect will not retry — render `DefaultAutoLoginFallback` or a custom fallback page.
+- After a successful auto-login, the `backendToken` is stored in `localStorage` under `accessToken`, the same key a credential login uses for the session token: the Axios instance sends it as `Authorization: Bearer …` with every request. It is not a JWT and has no expiry, so `getTokenExpiry` and `checkTokenValidity` never log the user out because of it.
+- With auto-login on, only the session opened with the `backendToken` skips the session timers (no expiry, no heartbeat). A session opened with a session token, e.g. by a `login()` with credentials, keeps them as without auto-login: an expiring session ends with the danger alert "Sessione scaduta" when the session token expires, and with `infiniteSession: true` the heartbeat renews it. When it ends, auto-login runs again, unless an earlier auto-login failed (`autoLoginError` is set) and was not retried.
+- On a page reload with auto-login on, if `localStorage` still holds the configured `backendToken` and the user, the session is restored: no new auto-login request, and the user stays on the reloaded page. If the user is missing, or the stored token differs from the configured `backendToken` (e.g. it was changed in `config.json`), auto-login runs again and sends the user to the landing page.
+- When `infiniteSession: true`, `fetchHeartbeat` is called on an interval before the token expires to obtain a fresh token without re-login. If the heartbeat fails, the user is logged out. If it succeeds but its response carries no `token` header, the user is logged out too, with the danger alert "Sessione scaduta".
+- When `autoLoginError` is set (auto-login failed), the auto-login effect does not retry by itself: `Login` renders `DefaultAutoLoginFallback` or a custom fallback page. `retryAutoLogin()` clears the error and runs auto-login again: `Login` shows the loader while it runs, then the landing page on success, or the fallback with the new error on failure.
+- **Credential login fallback** (`autoLogin: true` and `autoLoginCredentialFallback: true`): when auto-login fails, `Login` shows the login form plus an auto-login retry button instead of the fallback. A session opened through the form (`isCredentialLogin` is `true`) behaves as without auto-login: session timers and heartbeat per config, a page reload with a valid stored session token keeps the user on the page without auto-login, and when the session ends (logout, expiry, 401) the user gets the login form with the retry button and auto-login does not run by itself. A session opened with the `backendToken` behaves as without the option. With the key absent or `false`, nothing changes.
 - `createAxiosInstances` accepts optional callbacks: `onUnauthorized` defaults to `logout`.

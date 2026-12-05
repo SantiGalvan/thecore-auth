@@ -1,7 +1,10 @@
 import { useState } from "react";
 
 const useForm = (initialValues = {}) => {
-    const [values, setValues] = useState(initialValues);
+    // Snapshot of the first render's initialValues: resetForm restores it even when
+    // the host app passes a new object on later renders (#140).
+    const [initialSnapshot] = useState(initialValues);
+    const [values, setValues] = useState(initialSnapshot);
     const [files, setFiles] = useState({});       // per file multipli
     const [previews, setPreviews] = useState({}); // per preview immagini
 
@@ -47,21 +50,24 @@ const useForm = (initialValues = {}) => {
         }));
     };
 
-    // Rimuove un singolo file dalla lista
+    // Removes a single file and its preview by index.
+    // A field that has no files is left alone: returning prev makes the call a no-op (#142).
+    const removeAt = (field, index) => prev => {
+        if (!prev[field]) return prev;
+        return {
+            ...prev,
+            [field]: prev[field].filter((_, i) => i !== index)
+        };
+    };
+
     const removeFile = (field, index) => {
-        setFiles(prev => ({
-            ...prev,
-            [field]: prev[field].filter((_, i) => i !== index)
-        }));
-        setPreviews(prev => ({
-            ...prev,
-            [field]: prev[field].filter((_, i) => i !== index)
-        }));
+        setFiles(removeAt(field, index));
+        setPreviews(removeAt(field, index));
     };
 
     // Reset totale
     const resetForm = () => {
-        setValues(initialValues);
+        setValues(initialSnapshot);
         setFiles({});
         setPreviews({});
     };

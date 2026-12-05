@@ -5,16 +5,17 @@ import { useAlert } from '../../contexts/alert/AlertContext';
 import { useConfig } from '../../contexts/config/ConfigContext';
 import { useAuthStorage } from '../../hooks/auth/useAuthStorage';
 
-const AuthPage = () => {
+const AuthPage = ({ children }) => {
 
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isCredentialLogin } = useAuth();
   const { activeAlert } = useAlert();
   const { autoLogin } = useConfig();
   const { token } = useAuthStorage();
 
   useEffect(() => {
 
-    if (!isAuthenticated && !token && !autoLogin) {
+    // A credential login (#213) is guarded as with autologin off.
+    if (!isAuthenticated && !token && (!autoLogin || isCredentialLogin)) {
 
       activeAlert('danger', 'Non sei autorizzato');
 
@@ -28,7 +29,8 @@ const AuthPage = () => {
     return null;
   }
 
-  return isAuthenticated ? <Outlet /> : <Navigate to="/" replace />
+  // Children given (e.g. <AuthPage><Dashboard /></AuthPage>) win over the nested route (#119).
+  return isAuthenticated ? (children ?? <Outlet />) : <Navigate to="/" replace />
 
 };
 
