@@ -10,7 +10,8 @@ const ModalProvider = ({ children }) => {
     const [content, setContent] = useState(null);
     const [title, setTitle] = useState("");
     const [onConfirm, setOnConfirm] = useState(null);
-    const [onCancel, setOnCancel] = useState(null);
+    const [cancelCallback, setCancelCallback] = useState(null);
+    const [optionCancelCallback, setOptionCancelCallback] = useState(null);
     const [item, setItem] = useState(null);
     const [formId, setFormId] = useState("modal-form");
     const [type, setType] = useState("submit");
@@ -25,11 +26,12 @@ const ModalProvider = ({ children }) => {
     //? ------------------------------------- Funzioni ----------------------------------------------
 
     //* Funzione per aprire la modale
-    const openModal = ({ modalData = {}, component = null, title = "", onConfirm = null, type = "submit", formId = "modal-form", item = null, style = {} } = {}) => {
+    const openModal = ({ modalData = {}, component = null, title = "", onConfirm = null, onCancel = null, type = "submit", formId = "modal-form", item = null, style = {} } = {}) => {
         setModalData(modalData);
         setContent(() => component);
         setTitle(title);
         setOnConfirm(() => onConfirm);
+        setOptionCancelCallback(() => onCancel);
         setType(type);
         setFormId(formId);
         setItem(item);
@@ -42,13 +44,34 @@ const ModalProvider = ({ children }) => {
         setContent(null);
         setTitle("");
         setOnConfirm(null);
+        setOptionCancelCallback(null);
         setType("submit");
         setFormId("modal-form");
         setItem(null);
         setStyle({});
         setIsOpen(false);
         setModalData(null);
+        //* Header, footer and the setOnCancel callback belong to the modal they were set for:
+        //* the next modal starts with the defaults unless the page sets them again.
+        setHeaderContent(null);
+        setFooterContent(null);
+        setCancelCallback(null);
     };
+
+    //* Stores the cancel callback as given: a plain function is never treated as a React updater.
+    const setOnCancel = (fn) => setCancelCallback(() => fn);
+
+    //* The onCancel option of openModal holds for that modal only and wins over setOnCancel. Like the
+    //* onConfirm option, it closes the modal once it has run.
+    //* Otherwise this runs the setOnCancel callback. The older form setOnCancel(() => fn) stores a
+    //* function that returns the real callback: when the stored one returns a function, it runs too.
+    const onCancel = optionCancelCallback ? (...args) => {
+        optionCancelCallback(...args);
+        closeModal();
+    } : cancelCallback ? (...args) => {
+        const result = cancelCallback(...args);
+        if (typeof result === "function") result(...args);
+    } : null;
 
     //* Funzione per controllare il cambio degli input
     const handleChange = (e) => {

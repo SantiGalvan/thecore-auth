@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const SwitchRadio = ({ value, defaultValue = false, onChange }) => {
+const SwitchRadio = ({ value, defaultValue = false, onChange, ...rest }) => {
   // Determina se il componente è controllato dal genitore
   const isControlled = value !== undefined;
 
@@ -25,6 +25,9 @@ const SwitchRadio = ({ value, defaultValue = false, onChange }) => {
 
   return (
     <button
+      // Extra props (aria-label, id, data-*…) let a host app name the switch;
+      // spread first so the props below, which make it a switch, always win.
+      {...rest}
       type="button"
       onClick={toggle}
       className={`w-14 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${

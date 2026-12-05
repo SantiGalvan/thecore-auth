@@ -64,7 +64,7 @@ function ConfigPage({ isReady }) {
 
 ## Notes
 
-- The iOS detection (`/iPad|iPhone|iPod/.test(navigator.userAgent)`) runs at module evaluation time, not inside the component — it is not reactive to user-agent changes during the session.
+- The iOS detection (`/iPad|iPhone|iPod/` in `navigator.userAgent`, or a `Macintosh` user agent with `navigator.maxTouchPoints > 1` — the iPad in desktop mode that iPadOS 13+ Safari uses by default) runs at module evaluation time, not inside the component — it is not reactive to user-agent changes during the session.
 - The hidden `<input type="file">` accepts only `.json` files (`accept=".json"`). The file-type restriction is enforced by the browser UI; `handleFileChange` should still validate the file contents.
 - Use this component instead of [`ConfigFileReader`](./ConfigFileReader.md) when no native WebView bridge is available.
 - The animation behavior is identical to `ConfigFileReader`: active only when `isConfigPage={true}`.

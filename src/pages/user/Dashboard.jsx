@@ -23,8 +23,11 @@ const Dashboard = () => {
 
     const showPromiseToast = (customPromise, messages) => {
         return promise(customPromise, {
+            // fetchUsers, the only caller, always passes loading and success: these defaults cannot be shown (#158).
+            /* v8 ignore start -- @preserve */
             loading: { title: messages.loading || "Caricamento..." },
             success: { title: messages.success || "Fatto!" },
+            /* v8 ignore stop -- @preserve */
             error: { title: messages.error || "Errore!" },
         });
     };
@@ -164,7 +167,7 @@ const Dashboard = () => {
 
                     <div className="flex items-center gap-4 my-4">
                         <span>Desktop</span>
-                        <SwitchRadio value={isMobile} onChange={handleToggle} />
+                        <SwitchRadio value={isMobile} onChange={handleToggle} aria-label="Modalità mobile" />
                         <span>Mobile</span>
                     </div>
                 </div>

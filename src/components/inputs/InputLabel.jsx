@@ -1,4 +1,4 @@
-const InputLabel = ({ label, labelId, labelStyle, overrideStyle }) => {
+const InputLabel = ({ label, labelId, labelStyle = '', overrideStyle }) => {
     return (
         <label
             htmlFor={labelId}

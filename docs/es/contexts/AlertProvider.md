@@ -46,7 +46,7 @@ const alert = useAlert();
 | `setMessageAlert` | `(message: string) => void` | Sobreescribe el mensaje directamente |
 | `alertConfig` | `Record<string, object>` | Mapas de clases Tailwind para cada tipo de alerta (colores, hover, ring, progress) |
 | `getIcon` | `(type: string) => ReactElement` | Devuelve el componente icono para el tipo de alerta dado |
-| `closeAlert` | `() => void` | Alterna `showAlert` para cerrar el banner |
+| `closeAlert` | `() => void` | Oculta el banner de alerta (establece `showAlert` a `false`) |
 | `activeAlert` | `(type, message, customType?) => void` | Activa una alerta — usa toast Sileo en móvil/tablet, banner en escritorio |
 
 ### Parámetros de `activeAlert`
@@ -87,4 +87,4 @@ function DeleteButton({ onDelete }) {
 - En móvil y tablet, cuando `sileoToastEnabled: true`, `activeAlert` envía un toast Sileo y retorna inmediatamente — `showAlert` nunca se establece a `true` en este flujo.
 - `customDeviceType` en config sobreescribe el tipo de dispositivo detectado automáticamente. Útil para forzar comportamiento de escritorio en entornos híbridos.
 - `activeAlert` resetea `showAlert` a `false` antes de establecer la nueva alerta (mediante un `setTimeout` de 50 ms) para forzar un re-render incluso cuando el mismo mensaje se activa dos veces seguidas.
-- `closeAlert` alterna el valor (no establece incondicionalmente a `false`) — evitar llamarlo cuando `showAlert` ya es `false`.
+- `closeAlert` siempre establece `showAlert` a `false`: llamarlo cuando no hay ninguna alerta visible no hace nada.

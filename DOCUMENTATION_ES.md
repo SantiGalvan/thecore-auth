@@ -74,6 +74,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,
@@ -125,8 +126,9 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `timeDeducted` | `number` | Milisegundos a restar a la expiración del token para el refresco anticipado |
 | `alertTimeout` | `number` | Duración (ms) de las notificaciones de alerta |
 | `axiosErrors` | `object` | Mensajes de error personalizados para 401, 404 y errores genéricos |
-| `clearLoginFormOnError` | `boolean` | Limpia los campos del formulario de login cuando ocurre un error |
+| `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
+| `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
 | `backendToken` | `string` | Token usado para el auto-login |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
 | `sileoToastEnabled` | `boolean` | Habilita las notificaciones toast Sileo para móvil |
@@ -274,6 +276,9 @@ function Header() {
 | Nombre | Tipo | Descripción |
 |--------|------|-------------|
 | `isAuthenticated` | `boolean \| null` | Estado de autenticación (`null` = cargando) |
+| `autoLoginError` | `Error \| null` | Se establece cuando el auto-login falla |
+| `retryAutoLogin()` | `function` | Ejecuta el auto-login de nuevo sin recargar la página, tras un fallo |
+| `isCredentialLogin` | `boolean` | Con `autoLoginCredentialFallback`, `true` tras un login mediante el formulario, hasta el siguiente reintento de auto-login |
 | `login(e?, formData)` | `function` | Envía las credenciales de login |
 | `logout()` | `function` | Limpia la sesión y redirige al login |
 | `createAxiosInstances(...)` | `function` | Crea una instancia axios con token Bearer |
@@ -412,26 +417,27 @@ import { LoginFormProvider } from 'thecore-auth';
   title="Iniciar sesión"
   label="Dirección de email"
   buttonText="Entrar"
-  LogoImg={MiLogo}
 >
   {/* children */}
 </LoginFormProvider>
 ```
 
-**Props del provider:**
+**Props del provider** (todas opcionales; cada una establece solo el valor inicial, cámbialo después con los setters de `useLoginForm`):
 
 | Prop | Tipo | Default | Descripción |
 |------|------|---------|-------------|
 | `title` | `string` | `'Accedi'` | Título de la tarjeta del formulario |
 | `label` | `string` | `'Email'` | Etiqueta del campo email |
 | `type` | `string` | `'email'` | Tipo de input del campo email |
-| `placeholder` | `string` | — | Placeholder del campo email |
+| `placeholder` | `string` | `'example@example.it'` | Placeholder del campo email |
 | `buttonText` | `string` | `'Accedi'` | Texto del botón de envío |
-| `LogoImg` | `ReactNode` | — | Componente de logo |
-| `styleCardForm` | `object` | — | Estilos del contenedor de la tarjeta |
-| `styleLogo` | `object` | — | Estilos del logo |
-| `overrideStyle` | `object` | — | Objeto de override CSS |
-| `customVersion` | `string` | — | Cadena de versión personalizada |
+| `styleCardForm` | `string` | — | Clases añadidas a la tarjeta |
+| `styleContainerLogo` | `string` | — | Clases añadidas al contenedor del logo |
+| `styleLogo` | `string` | — | Clases añadidas al logo |
+| `overrideStyle` | `object` | `{}` | Cadenas de clases por slot que sustituyen a las predeterminadas |
+| `customVersion` | `string` | `null` | Versión mostrada en lugar de la versión de la app |
+
+El logo se pasa a la prop `Logo` de la página. `Login` y `SmartLogin` deben montarse dentro de `LoginFormProvider`.
 
 ---
 
@@ -657,7 +663,7 @@ Toggle switch (controlado o no controlado).
 ```jsx
 import { SwitchRadio } from 'thecore-auth';
 
-<SwitchRadio value={activo} onChange={(val) => setActivo(val)} />
+<SwitchRadio value={activo} onChange={(val) => setActivo(val)} aria-label="Notificaciones" />
 ```
 
 ---
@@ -1137,6 +1143,7 @@ my-app/
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,

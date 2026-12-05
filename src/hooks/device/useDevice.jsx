@@ -18,10 +18,11 @@ const getDevice = () => {
 
   cachedDevice = {
     type: device.type || (isIPad ? "tablet" : "desktop"),
-    os: os.name,
+    // A masked iPad sends a Mac user agent, which the parser reads as "Macintosh" on "macOS".
+    os: isIPad ? "iOS" : os.name,
     browser: browser.name,
     vendor: device.vendor || null,
-    model: device.model || (isIPad ? "iPad" : null),
+    model: isIPad ? "iPad" : device.model || null,
     isMobile: device.type === "mobile",
     isTablet: device.type === "tablet" || isIPad,
     isDesktop: !device.type && !isIPad,

@@ -4,11 +4,12 @@
 
 ## Descripción general
 
-`Login` es la página de login estándar. Renderiza un layout de tarjeta con el logo en un lado y `LoginForm` en el otro. Gestiona automáticamente tres escenarios:
+`Login` es la página de login estándar. Renderiza un layout de tarjeta con el logo en un lado y `LoginForm` en el otro. Gestiona automáticamente cuatro escenarios:
 
 1. **Ya autenticado** — si hay un token válido e ID de usuario en el almacenamiento, el usuario es navegado inmediatamente a `firstPrivatePath + user.id`.
 2. **Auto-login activo, esperando** — muestra un spinner `Loading` a pantalla completa mientras el flujo de auto-login se ejecuta.
-3. **Auto-login fallido** — renderiza `AutoLoginFallback` (o el `DefaultAutoLoginFallback` integrado) con el error.
+3. **Auto-login fallido** — renderiza `AutoLoginFallback` (o el `DefaultAutoLoginFallback` integrado) con el error y el reintento del auto-login.
+4. **Fallback de login con credenciales** — con `autoLoginCredentialFallback: true` en `config.json`, un auto-login fallido (o un login con credenciales que terminó) renderiza la página de login normal más un botón **Riprova accesso automatico** en lugar del fallback; véase [Fallback de login con credenciales](#fallback-de-login-con-credenciales).
 
 El formulario es gestionado por `LoginFormContext`. Los overrides de estilo también se leen desde `LoginFormContext`.
 
@@ -25,7 +26,34 @@ import { Login } from 'thecore-auth';
 | Nombre | Tipo | Por defecto | Requerido | Descripción |
 |--------|------|-------------|-----------|-------------|
 | `Logo` | `React.ComponentType` | `undefined` | No | Componente SVG/imagen renderizado en el área del logo de la tarjeta |
-| `AutoLoginFallback` | `React.ComponentType<{ error: unknown }>` | `DefaultAutoLoginFallback` | No | Componente mostrado cuando falla el auto-login; recibe el error como prop `error` |
+| `AutoLoginFallback` | `React.ComponentType<{ error: unknown, retry: () => void }>` | `DefaultAutoLoginFallback` | No | Componente mostrado cuando falla el auto-login; recibe el error como prop `error` y el reintento del auto-login (`retryAutoLogin` de `useAuth()`) como prop `retry` |
+
+## Fallback de auto-login por defecto
+
+Cuando el auto-login falla y no se pasa ningún `AutoLoginFallback`, `Login` muestra `DefaultAutoLoginFallback`: un mensaje centrado, una línea de detalle y un botón **Riprova**. El mensaje y el detalle dependen de la causa del error:
+
+| Causa | Mensaje | Detalle |
+|-------|---------|---------|
+| La petición no recibió respuesta (red inaccesible) | `Impossibile raggiungere il server.` | `Controlla la connessione di rete e riprova.` |
+| Estado de la respuesta `401` o `403` (token del backend no válido o caducado) | `Token non valido o scaduto.` | `Le credenziali di accesso automatico non sono più valide.` |
+| Estado de la respuesta `500` o superior | `Errore del server.` | `Il servizio non è al momento disponibile. Riprova più tardi.` |
+| Cualquier otro estado de la respuesta | `Errore <status>.` (p. ej. `Errore 404.`) | `Si è verificato un errore imprevisto.` |
+| Cualquier otro caso, incluida una respuesta correcta sin usuario | `Accesso automatico non riuscito.` | `Si è verificato un errore imprevisto.` |
+
+**Riprova** ejecuta el auto-login de nuevo sin recargar la página: `Login` muestra el loader mientras se ejecuta, y después lleva al usuario a la página de destino si tiene éxito, o vuelve a mostrar el fallback con el nuevo error si falla.
+
+El fallback no ofrece ninguna forma de llegar al formulario de credenciales, por diseño: una instalación con auto-login inicia sesión con el token del backend compartido por toda la instalación, por lo que sus usuarios no tienen credenciales propias. Una instalación cuyos usuarios también tienen credenciales activa en su lugar el [fallback de login con credenciales](#fallback-de-login-con-credenciales).
+
+Para un comportamiento distinto (otros textos o layout, otras acciones) pasa tu propio componente mediante `AutoLoginFallback`; recibe el mismo `error`, y `retry` para ejecutar el auto-login de nuevo.
+
+## Fallback de login con credenciales
+
+Con `autoLogin: true` y `autoLoginCredentialFallback: true` en `config.json`, un auto-login fallido no renderiza `AutoLoginFallback`: `Login` muestra la página de login normal (formulario, logo, versión, estilos) y, al final, un botón **Riprova accesso automatico**. La página no muestra ningún mensaje de error; el error queda en la consola y en `autoLoginError`.
+
+- **Riprova accesso automatico** ejecuta `retryAutoLogin()`: el loader mientras se ejecuta, y después la página de aterrizaje si tiene éxito, o de nuevo la página de login con el botón si falla.
+- Un login a través del formulario se comporta como en una instalación sin auto-login. Cuando esa sesión termina (logout, expiración, 401) el usuario vuelve a esta página y el auto-login no se ejecuta por sí solo: solo el botón lo inicia.
+
+`autoLoginCredentialFallback` se ignora cuando `autoLogin` está desactivado; ausente o `false`, la página se comporta como se describe arriba (escenarios 2 y 3).
 
 ## Uso
 
@@ -57,9 +85,22 @@ import MyAutoLoginError from './components/MyAutoLoginError';
 <Route index element={<Login Logo={Logo} AutoLoginFallback={MyAutoLoginError} />} />
 ```
 
+Un fallback personalizado con su propio botón de reintento:
+
+```jsx
+const MyAutoLoginError = ({ error, retry }) => (
+  <section>
+    <p>Sign-in failed: {error?.message}</p>
+    <button onClick={retry}>Try again</button>
+  </section>
+);
+```
+
 ## Notas
 
 - La insignia de versión (arriba a la izquierda) se muestra cuando `version` o `customVersion` está establecido en `LoginFormContext`.
 - El layout y las clases de estilo pueden ser sobreescritas mediante `overrideStyle` de `LoginFormContext` (claves: `container`, `cardForm`, `containerLogo`, `logo`).
+- `Login` debe montarse dentro de `LoginFormProvider` (no envuelve ninguno por sí misma); fuera de él la página lanza `Non puoi modificare La login`.
+- El logo proviene solo de la prop `Logo`: `LogoImg` de `LoginFormContext` no se renderiza.
 - `Login` llama a `useViewportHeight()` para corregir el problema `100vh` en navegadores móviles.
 - `DefaultAutoLoginFallback` es un componente interno y no se exporta desde el paquete.

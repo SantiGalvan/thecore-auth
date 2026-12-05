@@ -7,10 +7,10 @@
 `AuthPage` è un middleware guard per le rotte. Protegge le rotte private verificando lo stato di autenticazione da `AuthContext`:
 
 - Se il controllo di autenticazione è ancora in corso (`isAuthenticated === null`), non renderizza nulla e attende.
-- Se l'utente è autenticato, renderizza l'outlet annidato (`<Outlet />`).
+- Se l'utente è autenticato, renderizza i suoi `children` se presenti, altrimenti l'outlet annidato (`<Outlet />`).
 - Se l'utente non è autenticato, reindirizza a `"/"` (pagina di login) e mostra un alert `danger` — a meno che non sia configurato l'auto-login.
 
-`AuthPage` non accetta figli; si affida a `<Outlet />` di React Router per renderizzare la rotta figlia corrispondente.
+Usalo come rotta di layout (`<Route element={<AuthPage />}>`, che renderizza la rotta figlia corrispondente tramite `<Outlet />`) oppure come wrapper (`<AuthPage><Dashboard /></AuthPage>`, che renderizza i `children`).
 
 ## Import
 
@@ -22,7 +22,9 @@ import { AuthPage } from 'thecore-auth';
 
 ## Props
 
-`AuthPage` non accetta props.
+| Prop | Tipo | Default | Descrizione |
+|------|------|---------|-------------|
+| `children` | `ReactNode` | — | Contenuto mostrato a un utente autenticato. Se `undefined` o `null`, `AuthPage` renderizza invece `<Outlet />`. Non viene mai mostrato mentre il controllo di autenticazione è in corso né a un utente non autenticato. |
 
 ## Utilizzo
 
@@ -71,8 +73,16 @@ function AppRoutes() {
 
 `PackageRoutes` gestisce questo automaticamente tramite le props `privateProvider` e `customProvider`.
 
+### Come wrapper
+
+```jsx
+<Route path="/dashboard/:id" element={<AuthPage><Dashboard /></AuthPage>} />
+```
+
+Quando vengono passati i `children`, questi prendono il posto di qualsiasi rotta annidata: usa l'una o l'altra forma sulla stessa rotta.
+
 ## Note
 
 - La guardia `isAuthenticated === null` previene un flash di redirect mentre il token viene validato in modo asincrono al caricamento della pagina.
-- L'alert `danger` per accesso non autorizzato viene soppresso quando `autoLogin` è attivo in `ConfigContext`, perché il flusso di auto-login gestisce il proprio stato di errore.
+- L'alert `danger` per accesso non autorizzato viene soppresso quando `autoLogin` è attivo in `ConfigContext`, perché il flusso di auto-login gestisce il proprio stato di errore. Con il fallback con login da credenziali, una volta che l'utente ha effettuato l'accesso tramite il form (`isCredentialLogin` da `useAuth()`), l'alert viene mostrato come senza auto-login.
 - `AuthPage` non verifica i diritti di amministratore. Usa `AuthAdmin` per il controllo degli accessi basato su ruolo.

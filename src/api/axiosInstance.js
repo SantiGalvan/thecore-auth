@@ -46,7 +46,7 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
                             onNotFound?.(error);
                             break;
                         default:
-                            alert?.('danger',`${defaultMessage} ${error.response.status || ''} ${error.response.data.error || ''}`);
+                            alert?.('danger',`${defaultMessage} ${error.response.status || ''} ${error.response.data?.error || ''}`);
                             onGenericError?.(error);
                     }
 

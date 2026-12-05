@@ -92,7 +92,8 @@ Call `closeModal()` to dismiss the modal and reset all its state:
 
 ```js
 closeModal();
-// Resets: content, title, onConfirm, type, formId, item, style, modalData
+// Resets: content, title, onConfirm, onCancel, type, formId, item, style, modalData,
+//   headerContent, footerContent, setOnCancel callback
 ```
 
 ---
