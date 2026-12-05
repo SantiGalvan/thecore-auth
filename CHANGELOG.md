@@ -86,6 +86,7 @@ of every entry lives under `docs/it/changelog/`.
 - [feature-autologin-credential-fallback](docs/en/changelog/2026-12-04-0.0.218-feature-autologin-credential-fallback.md) — Credential login fallback when autologin fails
 - [fix-login-form-provider-props](docs/en/changelog/2026-12-05-0.0.218-fix-login-form-provider-props.md) — LoginFormProvider applies its documented props as initial values
 - [fix-clear-login-form-on-error](docs/en/changelog/2026-12-05-0.0.218-fix-clear-login-form-on-error.md) — Clear the login form by the login outcome on Login and Smart login
+- [fix-stable-storage-setters](docs/en/changelog/2026-12-05-0.0.218-fix-stable-storage-setters.md) — Stable useStorage setter and remove
 
 ## 0.0.217
 
