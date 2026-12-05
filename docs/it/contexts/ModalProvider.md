@@ -50,11 +50,11 @@ const modal = useModal();
 | `handleChange` | `(e: ChangeEvent) => void` | Handler generico per i cambiamenti degli input in `modalData` |
 | `handleSubmit` | `(e: FormEvent) => void` | Chiama `onConfirm(modalData)` poi chiude la modale |
 | `headerContent` | `ReactElement \| null` | Slot header personalizzato (sostituisce il `ModalHeader` predefinito) |
-| `setHeaderContent` | `(element: ReactElement) => void` | Imposta un componente header personalizzato |
+| `setHeaderContent` | `(element: ReactElement) => void` | Imposta un componente header personalizzato per la modale fino alla sua chiusura |
 | `footerContent` | `ReactElement \| null` | Slot footer personalizzato (sostituisce il `ModalFooter` predefinito) |
-| `setFooterContent` | `(element: ReactElement) => void` | Imposta un componente footer personalizzato |
+| `setFooterContent` | `(element: ReactElement) => void` | Imposta un componente footer personalizzato per la modale fino alla sua chiusura |
 | `onCancel` | `() => void \| null` | Callback chiamata alla cancellazione |
-| `setOnCancel` | `(fn: () => void) => void` | Imposta la callback di cancellazione |
+| `setOnCancel` | `(fn: () => void) => void` | Imposta la callback di cancellazione per la modale fino alla sua chiusura |
 
 Per i campi di `OpenModalOptions` ed esempi dettagliati, vedere [docs/modal.md](../../modal.md).
 
@@ -62,7 +62,8 @@ Per i campi di `OpenModalOptions` ed esempi dettagliati, vedere [docs/modal.md](
 
 ## Note
 
-- Tutto lo stato della modale viene resettato da `closeModal()` — titolo, contenuto, formId, tipo, stile, item e modalData tornano ai valori predefiniti.
-- `openModal({ onCancel })` imposta la callback di cancellazione solo per quella modale: il successivo `openModal` senza di essa torna alla callback di `setOnCancel`, oppure a `closeModal` se non ne è impostata nessuna. Finché quella modale è aperta, l'opzione ha la precedenza su `setOnCancel`. Come l'opzione `onConfirm`, chiude la modale dopo essere stata eseguita; per mantenere la modale aperta all'annullamento, usare invece `setOnCancel`.
+- Tutto lo stato della modale viene resettato da `closeModal()` — titolo, contenuto, formId, tipo, stile, item, modalData, header e footer personalizzati e la callback di `setOnCancel` tornano ai valori predefiniti.
+- `setHeaderContent`, `setFooterContent` e `setOnCancel` si applicano alla modale fino alla sua chiusura: chiamarli prima di ogni `openModal` che ne ha bisogno. Una modale aperta senza di essi mostra i `ModalHeader` e `ModalFooter` predefiniti, e il suo pulsante di annullamento la chiude.
+- `openModal({ onCancel })` imposta la callback di cancellazione solo per quella modale: il successivo `openModal` senza di essa torna a `closeModal`, oppure alla callback di `setOnCancel` se ne viene impostata di nuovo una prima di esso. Finché quella modale è aperta, l'opzione ha la precedenza su `setOnCancel`. Come l'opzione `onConfirm`, chiude la modale dopo essere stata eseguita; per mantenere la modale aperta all'annullamento, usare invece `setOnCancel`.
 - La modale è progettata per essere aperta da qualsiasi punto dell'albero. Non è necessario che il trigger sia vicino al componente modale.
 - Per la descrizione completa delle opzioni di `openModal` e delle varianti della modale, vedere [docs/modal.md](../../modal.md).
