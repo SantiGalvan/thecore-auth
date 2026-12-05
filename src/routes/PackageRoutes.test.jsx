@@ -231,16 +231,27 @@ describe("PackageRoutes", () => {
             expect(document.title).toBe("Warehouse");
         });
 
-        it.each([
-            ["the host app's icon", { pathImg: "/assets/warehouse.svg" }, "/assets/warehouse.svg"],
-            // Current behavior, intent unclear: #121 (the default path exists only in this repo).
-            ["the package icon by default", {}, "./src/assets/MyWarehouse.svg"],
-        ])("sets the favicon to %s", (_case, props, expected) => {
+        it("sets the favicon to the host app's icon", () => {
             const favicon = ensureFavicon();
             favicon.removeAttribute("href");
-            renderHostApp({ props });
+            renderHostApp({ props: { pathImg: "/assets/warehouse.svg" } });
 
-            expect(favicon.getAttribute("href")).toBe(expected);
+            expect(favicon.getAttribute("href")).toBe("/assets/warehouse.svg");
+        });
+
+        // Intended (#121): with no pathImg the favicon is the package's own icon, embedded in the
+        // href itself, so it shows in a host app that has no copy of the package's source files.
+        it("sets the favicon to the package's bundled icon by default (#121)", () => {
+            const favicon = ensureFavicon();
+            favicon.removeAttribute("href");
+            renderHostApp();
+
+            const href = favicon.getAttribute("href");
+            expect(href).toMatch(/^data:image\/svg\+xml,/);
+            const svg = decodeURIComponent(href.slice("data:image/svg+xml,".length));
+            // The MyWarehouse icon's own root attributes.
+            expect(svg).toMatch(/^<svg /);
+            expect(svg).toMatch(/viewBox=["']0 0 108\.413 108\.413["']/);
         });
 
         it("keeps the host page's favicon when the host app passes an empty pathImg", () => {
