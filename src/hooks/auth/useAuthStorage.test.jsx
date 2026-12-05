@@ -56,4 +56,16 @@ describe("useAuthStorage", () => {
         expect(localStorage.getItem("user")).toBeNull();
         expect(localStorage.getItem("sessionKey")).toBe("kept");
     });
+
+    it("keeps setToken, setUser and storageLogout across renders", () => {
+        // Intended (#116): stable like useState's setter, so host apps can list them as dependencies.
+        const { result, rerender } = renderHook(() => useAuthStorage());
+        const { setToken, setUser, storageLogout } = result.current;
+
+        rerender();
+
+        expect(result.current.setToken).toBe(setToken);
+        expect(result.current.setUser).toBe(setUser);
+        expect(result.current.storageLogout).toBe(storageLogout);
+    });
 });
