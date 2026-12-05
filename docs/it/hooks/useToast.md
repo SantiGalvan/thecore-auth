@@ -24,7 +24,17 @@ Questo hook non accetta parametri.
 | `error` | `(title: string, description?: string) => void` | Mostra un toast rosso di errore. |
 | `info` | `(title: string, description?: string) => void` | Mostra un toast blu informativo. |
 | `warning` | `(title: string, description?: string) => void` | Mostra un toast arancione di avviso. |
-| `promise` | `(promise: Promise, messages: SileoPromiseMessages) => void` | Mostra un toast di caricamento che passa a successo o errore in base all'esito della promise. |
+| `promise` | `(promise: Promise, messages: ToastPromiseMessages) => Promise` | Mostra un toast di caricamento che passa a successo o errore in base all'esito della promise. Restituisce la promise restituita da Sileo, che si risolve con l'esito originale. |
+
+### Messaggi di `promise`
+
+| Chiave | Valori accettati |
+|--------|------------------|
+| `loading` | Una stringa (il titolo del toast) o un oggetto Sileo `{ title, icon }`. |
+| `success` | Una stringa, un oggetto di opzioni Sileo (`{ title, description, ... }`) o una funzione `(data) => string \| object`. |
+| `error` | Una stringa, un oggetto di opzioni Sileo o una funzione `(err) => string \| object`. |
+
+Una stringa semplice, anche quando è restituita da una funzione, diventa il titolo del toast (`'Saved'` equivale a `{ title: 'Saved' }`). Le altre chiavi di `messages` (`action`, `position`) vengono passate a Sileo invariate.
 
 ## Utilizzo
 
@@ -72,5 +82,5 @@ function DeleteButton({ onDelete }) {
 ## Note
 
 - Sileo deve essere configurato nella root dell'applicazione (es. `<SileoProvider />`) per visualizzare i toast. `useToast` racchiude solo l'API imperativa — non monta il container.
-- Il metodo `promise` rispecchia la firma di `sileo.promise`. Consultare la documentazione di Sileo per la forma esatta dell'argomento `messages`.
+- Il metodo `promise` racchiude `sileo.promise`: oggetti e funzioni seguono la documentazione di Sileo, e `useToast` trasforma inoltre le stringhe semplici in `{ title }` (Sileo da solo le ignora).
 - Tutte le funzioni restituite vengono ricreate ad ogni render (nessun `useCallback`). Se vengono passate come props o usate nelle dipendenze di `useEffect`, memorizzare con useCallback al punto di chiamata se necessario.
