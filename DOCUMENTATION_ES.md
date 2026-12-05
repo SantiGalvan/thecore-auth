@@ -663,7 +663,7 @@ Toggle switch (controlado o no controlado).
 ```jsx
 import { SwitchRadio } from 'thecore-auth';
 
-<SwitchRadio value={activo} onChange={(val) => setActivo(val)} />
+<SwitchRadio value={activo} onChange={(val) => setActivo(val)} aria-label="Notificaciones" />
 ```
 
 ---

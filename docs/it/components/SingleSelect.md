@@ -52,6 +52,7 @@ function RolePicker() {
 ## Notes
 
 - Tutti i pulsanti vengono renderizzati con `type="button"` per evitare la sottomissione accidentale del form.
+- Ogni pulsante ha `aria-pressed`: `true` sull'opzione selezionata, `false` sulle altre, così le tecnologie assistive annunciano quale opzione è selezionata. Ogni opzione è un tab stop a sé.
 - Il controllo dello stato attivo è un confronto di uguaglianza stretta (`value === option`) — i valori devono essere univoci all'interno di `options`.
 - Le etichette vengono renderizzate in maiuscolo tramite `uppercase tracking-tighter` — la visualizzazione è sempre la stringa grezza da `options`; non esiste una mappatura separata `label`/`value`. Se è necessario separare le etichette di visualizzazione dai valori interni, derivare `options` da un array mappato e convertire in `onChange`.
 - Non viene applicato alcun contenitore di scorrimento — per insiemi di opzioni grandi considerare `MultiSelect`.

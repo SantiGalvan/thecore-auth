@@ -661,7 +661,7 @@ A toggle switch (controlled or uncontrolled).
 ```jsx
 import { SwitchRadio } from 'thecore-auth';
 
-<SwitchRadio value={active} onChange={(val) => setActive(val)} />
+<SwitchRadio value={active} onChange={(val) => setActive(val)} aria-label="Notifications" />
 ```
 
 ---
