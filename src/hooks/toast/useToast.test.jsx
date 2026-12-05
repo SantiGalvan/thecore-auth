@@ -17,6 +17,20 @@ const MESSAGES = {
 // How the test settles the promise the page shows: reset before each test.
 const settle = {};
 
+// A promise the test settles through `settle`.
+const pendingPromise = () => new Promise((resolve, reject) => {
+    settle.resolve = resolve;
+    settle.reject = reject;
+});
+
+// Renders the toaster and returns a getter for the hook a host app component would hold.
+const renderHookWithToaster = () => {
+    let toast;
+    const Probe = () => { toast = useToast(); return <Toaster />; };
+    render(<Probe />);
+    return () => toast;
+};
+
 // A host app page giving feedback through the hook.
 const Page = ({ onPromise }) => {
     const toast = useToast();
@@ -27,10 +41,7 @@ const Page = ({ onPromise }) => {
             <button onClick={() => toast.error("Delete failed", "The item could not be removed.")}>Error</button>
             <button onClick={() => toast.info("Heads up", "A new version is out.")}>Info</button>
             <button onClick={() => toast.warning("Careful", "Disk almost full.")}>Warning</button>
-            <button onClick={() => onPromise(toast.promise(new Promise((resolve, reject) => {
-                settle.resolve = resolve;
-                settle.reject = reject;
-            }), MESSAGES))}>Save</button>
+            <button onClick={() => onPromise(toast.promise(pendingPromise(), MESSAGES))}>Save</button>
         </>
     );
 };
@@ -98,12 +109,10 @@ describe("useToast", () => {
         });
 
         it("shows a plain string pending message as the toast title", async () => {
-            let toast;
-            const Probe = () => { toast = useToast(); return <Toaster />; };
-            render(<Probe />);
+            const toast = renderHookWithToaster();
 
             // Intended (#134): a plain string message is the toast title, as in the README example.
-            act(() => { toast.promise(new Promise(() => {}), { ...MESSAGES, loading: "Saving..." }); });
+            act(() => { toast().promise(new Promise(() => {}), { ...MESSAGES, loading: "Saving..." }); });
 
             expect(await screen.findByText("Saving...")).toBeInTheDocument();
             expect(toastOf("Saving...")).toHaveAttribute("data-state", "loading");
@@ -113,17 +122,12 @@ describe("useToast", () => {
             ["success", (s) => s.resolve("ok"), "Done!"],
             ["error", (s) => s.reject(new Error("offline")), "Failed"],
         ])("shows a plain string %s message as the final toast title", async (state, finish, title) => {
-            let toast;
+            const toast = renderHookWithToaster();
             let returned;
-            const Probe = () => { toast = useToast(); return <Toaster />; };
-            render(<Probe />);
 
             // Intended (#134): the README example passes strings for every message.
             act(() => {
-                returned = toast.promise(new Promise((resolve, reject) => {
-                    settle.resolve = resolve;
-                    settle.reject = reject;
-                }), { loading: "Loading...", success: "Done!", error: "Failed" });
+                returned = toast().promise(pendingPromise(), { loading: "Loading...", success: "Done!", error: "Failed" });
                 returned.catch(() => {});
             });
             expect(await screen.findByText("Loading...")).toBeInTheDocument();
@@ -138,16 +142,11 @@ describe("useToast", () => {
             ["success", (s) => s.resolve("report.pdf"), "Saved report.pdf"],
             ["error", (s) => s.reject(new Error("offline")), "Not saved: offline"],
         ])("shows the string returned by the %s function as the final toast title", async (state, finish, title) => {
-            let toast;
-            const Probe = () => { toast = useToast(); return <Toaster />; };
-            render(<Probe />);
+            const toast = renderHookWithToaster();
 
             // Intended (#134): the outcome reaches the function, its string becomes the title.
             act(() => {
-                toast.promise(new Promise((resolve, reject) => {
-                    settle.resolve = resolve;
-                    settle.reject = reject;
-                }), {
+                toast().promise(pendingPromise(), {
                     loading: "Saving...",
                     success: (name) => `Saved ${name}`,
                     error: (err) => `Not saved: ${err.message}`,
@@ -162,12 +161,10 @@ describe("useToast", () => {
         });
 
         it("still shows the object a success function returns", async () => {
-            let toast;
-            const Probe = () => { toast = useToast(); return <Toaster />; };
-            render(<Probe />);
+            const toast = renderHookWithToaster();
 
             act(() => {
-                toast.promise(new Promise((resolve) => { settle.resolve = resolve; }), {
+                toast().promise(pendingPromise(), {
                     ...MESSAGES,
                     success: (name) => ({ title: "Saved", description: `${name} is on the server.` }),
                 });
