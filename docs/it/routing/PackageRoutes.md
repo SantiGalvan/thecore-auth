@@ -25,7 +25,7 @@ import { PackageRoutes } from 'thecore-auth';
 | Nome | Tipo | Default | Richiesto | Descrizione |
 |------|------|---------|-----------|-------------|
 | `logoImg` | `React.ComponentType` | SVG integrato | No | Logo SVG renderizzato nella pagina di login |
-| `pathImg` | `string` | `'./src/assets/MyWarehouse.svg'` | No | Percorso scritto su `<link rel="icon">` al mount; saltato quando la pagina host non ha tale link |
+| `pathImg` | `string` | Icona MyWarehouse del pacchetto (inclusa come data URI) | No | URL scritto su `<link rel="icon">` al mount; saltato quando la pagina host non ha tale link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Componente renderizzato alla prima rotta privata |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override dello shell di layout. Passa `'none'` per rimuoverlo |
 | `isMain` | `boolean` | `true` | No | Passato a `DefaultLayout`. Avvolge l'outlet in `<main>` se `true` |
@@ -92,6 +92,6 @@ L'ordine di annidamento per le rotte private è:
 - `PackageRoutes` deve essere renderizzato all'interno di un `<BrowserRouter>` React Router (o equivalente) e all'interno dello stack di contesti di `thecore-auth` (vedi `ConfigProvider`, `AuthProvider`, ecc.).
 - L'albero delle rotte pubbliche è radicato a `"/"`. Quello privato è radicato a `firstPrivatePath` (da `ConfigContext`) con il segmento `:id` finale.
 - Un URL che non corrisponde a nessuna rotta mostra `ErrorPage` con il messaggio "Pagina non trovata", all'interno del layout, a qualsiasi utente, autenticato o meno. Una rotta `"*"` propria dell'app host, pubblica o privata, ha la precedenza.
-- Il favicon viene aggiornato solo se l'`index.html` della pagina host dichiara un `<link rel="icon">`; in sua assenza le rotte vengono renderizzate normalmente e nessun link viene aggiunto. Un `pathImg` vuoto mantiene il favicon della pagina host.
+- Il favicon viene aggiornato solo se l'`index.html` della pagina host dichiara un `<link rel="icon">`; in sua assenza le rotte vengono renderizzate normalmente e nessun link viene aggiunto. Un `pathImg` vuoto mantiene il favicon della pagina host. Senza `pathImg`, il favicon è l'icona MyWarehouse del pacchetto, incorporata nel bundle come data URI: l'app host non ha bisogno di una copia del file.
 - Per usare `SmartLogin` al posto di `Login` sulla rotta index, scambia la riga commentata nel sorgente del componente — oppure fornisci una rotta pubblica custom via `RouteContext`.
 - `globalLayout="none"` disabilita `Loading`, `Alert`, `Modal` e `Toaster` a meno che non li cablii tu stesso.

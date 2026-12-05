@@ -4,6 +4,8 @@ import Login from "../pages/login/Login";
 import AuthPage from "../middlewares/auth/AuthPage";
 import Dashboard from "../pages/user/Dashboard";
 import Logo from '../assets/MyWarehouse.svg?react';
+// Inlined as a data URI, so the default favicon needs no file in the host app's build (#121).
+import defaultFavicon from '../assets/MyWarehouse.svg?url&inline';
 import React, { useEffect, useMemo } from "react";
 import { useRoutesInjection } from "../contexts/route/RouteContext";
 import { useConfig } from "../contexts/config/ConfigContext";
@@ -18,7 +20,7 @@ const PackageRoutes = (props) => {
 
     const {
         logoImg = Logo,
-        pathImg = './src/assets/MyWarehouse.svg',
+        pathImg = defaultFavicon,
         firstPrivateElement = <Dashboard />,
         globalLayout,
         isMain,
