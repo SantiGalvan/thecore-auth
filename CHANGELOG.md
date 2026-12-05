@@ -89,6 +89,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-stable-storage-setters](docs/en/changelog/2026-12-05-0.0.218-fix-stable-storage-setters.md) — Stable useStorage setter and remove, and stable useAuthStorage functions
 - [fix-authpage-children](docs/en/changelog/2026-12-05-0.0.218-fix-authpage-children.md) — AuthPage renders its children, falling back to the outlet
 - [fix-packageroutes-default-favicon](docs/en/changelog/2026-12-05-0.0.218-fix-packageroutes-default-favicon.md) — Bundle the default PackageRoutes favicon
+- [fix-alertprovider-closealert-hides](docs/en/changelog/2026-12-05-0.0.218-fix-alertprovider-closealert-hides.md) — AlertProvider: closeAlert always hides the alert banner
 
 ## 0.0.217
 
