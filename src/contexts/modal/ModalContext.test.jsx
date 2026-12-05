@@ -201,6 +201,21 @@ describe("ModalProvider", () => {
             expect(dialog()).not.toHaveClass("opacity-100");
         });
 
+        it("are gone from the next modal after a save (#133)", async () => {
+            const onConfirm = vi.fn();
+            renderPage({ title: "Edit user", component: <UserForm />, onConfirm });
+
+            await user.click(screen.getByRole("button", { name: "Use custom header" }));
+            await user.click(screen.getByRole("button", { name: "Open" }));
+            await user.click(within(dialog()).getByRole("button", { name: "Salva" }));
+            expect(onConfirm).toHaveBeenCalledTimes(1);
+            await user.click(screen.getByRole("button", { name: "Open" }));
+
+            // Intended (#133): a save closes the modal like closeModal does, so the header goes too.
+            expect(within(dialog()).getByRole("heading", { name: "Edit user" })).toBeInTheDocument();
+            expect(within(dialog()).queryByRole("heading", { name: "Custom header" })).not.toBeInTheDocument();
+        });
+
         it("can be set again for the next modal after a close (#133)", async () => {
             const cancel = vi.fn();
             renderPage({ cancel });
@@ -284,7 +299,7 @@ describe("ModalProvider", () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(cancel).not.toHaveBeenCalled();
 
-        // The option closed the modal, and a close clears the setOnCancel callback too (#133).
+        // Intended (#133): the option closed the modal, and a close clears the setOnCancel callback too.
         await user.click(screen.getByRole("button", { name: "Open plain" }));
         await user.click(screen.getByRole("button", { name: "Annulla" }));
         expect(cancel).not.toHaveBeenCalled();
