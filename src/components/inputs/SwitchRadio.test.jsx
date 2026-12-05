@@ -73,10 +73,27 @@ describe("SwitchRadio", () => {
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    it("has no accessible name a host app could set", () => {
-        // Current behavior, intent unclear: #141
-        render(<SwitchRadio />);
+    it("forwards extra props to its button, so a host app can name it (#141)", () => {
+        // Intended (#141): props other than value/defaultValue/onChange land on the button.
+        render(<SwitchRadio aria-label="Email notifications" id="notifications" data-testid="switch" />);
 
-        expect(screen.getByRole("button")).toHaveAccessibleName("");
+        const toggle = screen.getByRole("button", { name: "Email notifications" });
+        expect(toggle).toHaveAttribute("id", "notifications");
+        expect(toggle).toHaveAttribute("data-testid", "switch");
+    });
+
+    it("keeps its own type, state and toggle over forwarded props (#141)", async () => {
+        // Intended (#141): forwarded props cannot override what makes it a switch.
+        const user = userEvent.setup();
+        const onClick = vi.fn();
+        render(<SwitchRadio aria-label="Beta" type="submit" aria-pressed="mixed" className="x" onClick={onClick} />);
+
+        const toggle = screen.getByRole("button", { name: "Beta" });
+        expect(toggle).toHaveAttribute("type", "button");
+        expect(toggle).toHaveAttribute("aria-pressed", "false");
+        expect(toggle).not.toHaveClass("x");
+
+        await user.click(toggle);
+        expect(toggle).toHaveAttribute("aria-pressed", "true");
     });
 });

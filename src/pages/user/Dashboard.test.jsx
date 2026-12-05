@@ -159,7 +159,7 @@ describe("Dashboard", () => {
             ["Warning", "Attenzione", "Questo è un toast di avviso!", "warning"],
         ])("%s shows a toast once switched to mobile", async (button, title, description, state) => {
             renderDashboard();
-            const modeSwitch = screen.getByRole("button", { pressed: false });
+            const modeSwitch = screen.getByRole("button", { name: "Modalità mobile", pressed: false });
 
             await user.click(modeSwitch);
             await user.click(screen.getByRole("button", { name: button }));
@@ -174,7 +174,7 @@ describe("Dashboard", () => {
 
         it("goes back to alerts when switched back to desktop", async () => {
             renderDashboard();
-            const modeSwitch = screen.getByRole("button", { pressed: false });
+            const modeSwitch = screen.getByRole("button", { name: "Modalità mobile", pressed: false });
 
             await user.click(modeSwitch);
             await user.click(modeSwitch);
