@@ -246,9 +246,10 @@ describe("PackageRoutes", () => {
             favicon.removeAttribute("href");
             renderHostApp();
 
+            const SVG_DATA_URI = "data:image/svg+xml,";
             const href = favicon.getAttribute("href");
-            expect(href).toMatch(/^data:image\/svg\+xml,/);
-            const svg = decodeURIComponent(href.slice("data:image/svg+xml,".length));
+            expect(href.startsWith(SVG_DATA_URI)).toBe(true);
+            const svg = decodeURIComponent(href.slice(SVG_DATA_URI.length));
             // The MyWarehouse icon's own root attributes.
             expect(svg).toMatch(/^<svg /);
             expect(svg).toMatch(/viewBox=["']0 0 108\.413 108\.413["']/);
