@@ -52,6 +52,7 @@ function RolePicker() {
 ## Notes
 
 - Todos los botones se renderizan con `type="button"` para evitar el envío accidental del formulario.
+- Cada botón tiene `aria-pressed`: `true` en la opción seleccionada, `false` en las demás, de modo que las tecnologías de asistencia anuncian qué opción está seleccionada. Cada opción es una parada de Tab propia.
 - La comprobación del estado activo es una comparación de igualdad estricta (`value === option`) — los valores deben ser únicos dentro de `options`.
 - Las etiquetas se renderizan en mayúsculas mediante `uppercase tracking-tighter` — la visualización siempre es la cadena sin procesar de `options`; no existe una asignación separada de `label`/`value`. Si necesitas separar las etiquetas de visualización de los valores internos, deriva `options` de un array mapeado y convierte en `onChange`.
 - No se aplica ningún contenedor de desplazamiento — para conjuntos de opciones grandes considera usar `MultiSelect` en su lugar.

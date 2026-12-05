@@ -52,6 +52,7 @@ function RolePicker() {
 ## Notes
 
 - All buttons render with `type="button"` to avoid accidental form submission.
+- Each button has `aria-pressed`: `true` on the selected option, `false` on the others, so assistive technology announces which option is selected. Each option is its own Tab stop.
 - The active state check is a strict equality comparison (`value === option`) — values must be unique within `options`.
 - Labels are rendered in uppercase via `uppercase tracking-tighter` — the display is always the raw string from `options`; there is no separate `label`/`value` mapping. If you need to separate display labels from internal values, derive `options` from a mapped array and convert on `onChange`.
 - No scroll container is applied — for large option sets consider `MultiSelect` instead.

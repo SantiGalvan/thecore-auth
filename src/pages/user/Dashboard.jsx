@@ -167,7 +167,7 @@ const Dashboard = () => {
 
                     <div className="flex items-center gap-4 my-4">
                         <span>Desktop</span>
-                        <SwitchRadio value={isMobile} onChange={handleToggle} />
+                        <SwitchRadio value={isMobile} onChange={handleToggle} aria-label="Modalità mobile" />
                         <span>Mobile</span>
                     </div>
                 </div>

@@ -47,6 +47,18 @@ describe("SingleSelect", () => {
         expect(screen.getByRole("button", { name: "Morning" })).not.toHaveClass("bg-blue-500");
     });
 
+    it("tells assistive technology which option is selected (#141)", async () => {
+        const user = userEvent.setup();
+        render(<Host />);
+        expect(screen.getByRole("button", { name: "Morning", pressed: true })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Evening", pressed: false })).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Evening" }));
+
+        expect(screen.getByRole("button", { name: "Morning", pressed: false })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Evening", pressed: true })).toBeInTheDocument();
+    });
+
     it("does not submit the form it sits in (#139)", async () => {
         const user = userEvent.setup();
         const onSubmit = vi.fn((e) => e.preventDefault());
