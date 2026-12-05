@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FaChevronDown } from "react-icons/fa";
 import { useClickOutside } from "../../../hooks/ui/useClickOutside";
 
@@ -17,6 +17,7 @@ const DEFAULT_CLASSNAMES = {
     list: "max-h-40 overflow-auto",
     listItem: "px-3 py-2 cursor-pointer hover:bg-blue-50",
     listItemSelected: "bg-blue-100",
+    listItemActive: "ring-2 ring-inset ring-blue-400",
     noResults: "px-3 py-2 text-gray-500 text-sm",
 };
 
@@ -41,12 +42,36 @@ const MultiSelect = ({
 
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
+    // Index, in the filtered list, of the option highlighted from the keyboard (-1 = none).
+    const [activeIndex, setActiveIndex] = useState(-1);
 
     const containerRef = useRef(null);
+    const triggerRef = useRef(null);
+    const activeOptionRef = useRef(null);
+
+    const id = useId();
+    const labelId = `${id}-label`;
+    const listboxId = `${id}-listbox`;
+    const optionId = (index) => `${id}-option-${index}`;
 
     const cx = { ...DEFAULT_CLASSNAMES, ...classNames };
 
     useClickOutside(containerRef, () => setOpen(false));
+
+    // Keep the highlighted option visible inside the scrollable list (jsdom lacks scrollIntoView).
+    useEffect(() => {
+        activeOptionRef.current?.scrollIntoView?.({ block: "nearest" });
+    }, [activeIndex]);
+
+    const openList = () => {
+        setActiveIndex(-1);
+        setOpen(true);
+    };
+
+    const closeList = () => {
+        setOpen(false);
+        triggerRef.current.focus();
+    };
 
     const toggleOption = (option) => {
         if (type) {
@@ -80,15 +105,64 @@ const MultiSelect = ({
 
     const filteredItems = items?.filter((item) =>
         getDisplayText(item).toLowerCase().includes(search.toLowerCase())
-    );
+    ) ?? EMPTY_ARRAY;
+
+    const isSelected = (item) => value.some((s) => s[idKey] === item[idKey]);
+
+    const handleTriggerKeyDown = (e) => {
+        // Keys pressed on a tag's remove button belong to that button.
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+            e.preventDefault();
+            openList();
+        } else if (e.key === "Escape" && open) {
+            // Escape closes only the list: an enclosing Modal, listening on document, stays open.
+            e.stopPropagation();
+            setOpen(false);
+        }
+    };
+
+    const handleSearchKeyDown = (e) => {
+        const last = filteredItems.length - 1;
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActiveIndex((i) => Math.min(i + 1, last));
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActiveIndex((i) => Math.max(i - 1, 0));
+        } else if (e.key === "Enter" && filteredItems[activeIndex]) {
+            e.preventDefault();
+            toggleOption(filteredItems[activeIndex]);
+        } else if (e.key === "Escape") {
+            e.stopPropagation();
+            closeList();
+        }
+    };
+
+    // Tabbing out closes the list, like a click outside. A null relatedTarget means focus went
+    // nowhere (e.g. a click on an option, which is not focusable), so the list stays open.
+    const handleBlur = (e) => {
+        if (e.relatedTarget && !containerRef.current.contains(e.relatedTarget)) setOpen(false);
+    };
 
     return (
-        <div ref={containerRef} className={cx.container}>
+        <div ref={containerRef} className={cx.container} onBlur={handleBlur}>
 
-            {label && <div className={cx.label}>{label}</div>}
+            {label && <div id={labelId} className={cx.label}>{label}</div>}
 
             {/* Trigger */}
-            <div className={cx.trigger} onClick={() => setOpen(!open)}>
+            <div
+                ref={triggerRef}
+                role="combobox"
+                tabIndex={0}
+                aria-expanded={open}
+                aria-haspopup="listbox"
+                aria-controls={open ? listboxId : undefined}
+                aria-labelledby={label ? labelId : undefined}
+                className={cx.trigger}
+                onClick={() => (open ? setOpen(false) : openList())}
+                onKeyDown={handleTriggerKeyDown}
+            >
                 {value.length > 0 ? (
                     value.map((item) => (
                         <span key={item[idKey]} className={cx.tag}>
@@ -118,24 +192,40 @@ const MultiSelect = ({
                     <input
                         type="text"
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={(e) => {
+                            setSearch(e.target.value);
+                            setActiveIndex(-1);
+                        }}
+                        onKeyDown={handleSearchKeyDown}
+                        aria-controls={listboxId}
+                        aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
                         placeholder={searchPlaceholder}
                         className={cx.searchInput}
                         autoFocus
                     />
-                    <ul className={cx.list}>
-                        {filteredItems?.length > 0 ? (
-                            filteredItems.map((item) => (
+                    <ul
+                        id={listboxId}
+                        role="listbox"
+                        aria-multiselectable="true"
+                        aria-labelledby={label ? labelId : undefined}
+                        className={cx.list}
+                    >
+                        {filteredItems.length > 0 ? (
+                            filteredItems.map((item, index) => (
                                 <li
                                     key={item[idKey]}
+                                    id={optionId(index)}
+                                    ref={index === activeIndex ? activeOptionRef : undefined}
+                                    role="option"
+                                    aria-selected={isSelected(item)}
                                     onClick={() => toggleOption(item)}
-                                    className={`${cx.listItem} ${value.some((s) => s[idKey] === item[idKey]) ? cx.listItemSelected : ""}`}
+                                    className={`${cx.listItem} ${isSelected(item) ? cx.listItemSelected : ""}${index === activeIndex ? ` ${cx.listItemActive}` : ""}`}
                                 >
                                     {getDisplayText(item)}
                                 </li>
                             ))
                         ) : (
-                            <li className={cx.noResults}>{noResultsText}</li>
+                            <li role="presentation" className={cx.noResults}>{noResultsText}</li>
                         )}
                     </ul>
                 </div>
