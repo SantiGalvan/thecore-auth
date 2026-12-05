@@ -9,7 +9,7 @@
 - Se l'utente è assente o `user.admin` è falso, mostra un alert `warning` e reindirizza a `location.state?.from` (la pagina precedente) o a `"/"` (login).
 - Se `user.admin` è truthy, renderizza i `children`.
 
-A differenza di `AuthPage` (che usa `<Outlet />`), `AuthAdmin` è un componente wrapper — renderizza direttamente i `children`.
+`AuthAdmin` è un componente wrapper — renderizza direttamente i `children`. Anche `AuthPage` renderizza i propri `children`, ma ripiega su `<Outlet />` quando non ne ha, quindi funziona anche come rotta di layout.
 
 ## Import
 

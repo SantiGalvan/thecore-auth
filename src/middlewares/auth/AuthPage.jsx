@@ -5,7 +5,7 @@ import { useAlert } from '../../contexts/alert/AlertContext';
 import { useConfig } from '../../contexts/config/ConfigContext';
 import { useAuthStorage } from '../../hooks/auth/useAuthStorage';
 
-const AuthPage = () => {
+const AuthPage = ({ children }) => {
 
   const { isAuthenticated, isCredentialLogin } = useAuth();
   const { activeAlert } = useAlert();
@@ -29,7 +29,8 @@ const AuthPage = () => {
     return null;
   }
 
-  return isAuthenticated ? <Outlet /> : <Navigate to="/" replace />
+  // Children given (e.g. <AuthPage><Dashboard /></AuthPage>) win over the nested route (#119).
+  return isAuthenticated ? (children ?? <Outlet />) : <Navigate to="/" replace />
 
 };
 

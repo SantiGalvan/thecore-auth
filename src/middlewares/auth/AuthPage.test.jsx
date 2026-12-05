@@ -25,6 +25,7 @@ vi.mock("../../contexts/alert/AlertContext", () => ({
 
 const LOGIN_HEADING = "Login page";
 const PRIVATE_HEADING = "Private page";
+const WRAPPED_HEADING = "Wrapped page";
 
 // AuthPage guarding a private route, as PackageRoutes and the docs wire it.
 const renderPrivateRoute = ({ element = <AuthPage /> } = {}) => render(
@@ -91,13 +92,28 @@ describe("AuthPage", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
     });
 
-    it("shows the nested route, not its children, to an authenticated user", () => {
-        // Current behavior, intent unclear: #119 (README shows
-        // <AuthPage><Dashboard /></AuthPage>; the AuthPage reference says it takes no children).
+    it("shows its children, in place of the nested route, to an authenticated user (#119)", () => {
+        // Intended (#119): children given → AuthPage renders them, as in the README's
+        // <AuthPage><Dashboard /></AuthPage>; without children it falls back to <Outlet />.
         fakes.auth.isAuthenticated = true;
-        renderPrivateRoute({ element: <AuthPage><h1>Wrapped child</h1></AuthPage> });
+        renderPrivateRoute({ element: <AuthPage><h1>{WRAPPED_HEADING}</h1></AuthPage> });
 
-        expect(screen.getByRole("heading", { name: PRIVATE_HEADING })).toBeVisible();
-        expect(screen.queryByRole("heading", { name: "Wrapped child" })).not.toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: WRAPPED_HEADING })).toBeVisible();
+        expect(screen.queryByRole("heading", { name: PRIVATE_HEADING })).not.toBeInTheDocument();
+    });
+
+    it("sends a user who is not authenticated to the login page without showing its children (#119)", () => {
+        renderPrivateRoute({ element: <AuthPage><h1>{WRAPPED_HEADING}</h1></AuthPage> });
+
+        expect(screen.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
+        expect(screen.queryByRole("heading", { name: WRAPPED_HEADING })).not.toBeInTheDocument();
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
+    });
+
+    it("shows nothing, not even its children, while the authentication check is pending (#119)", () => {
+        fakes.auth.isAuthenticated = null;
+        renderPrivateRoute({ element: <AuthPage><h1>{WRAPPED_HEADING}</h1></AuthPage> });
+
+        expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     });
 });
