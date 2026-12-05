@@ -24,7 +24,7 @@ Questo hook non accetta parametri.
 | `error` | `(title: string, description?: string) => void` | Mostra un toast rosso di errore. |
 | `info` | `(title: string, description?: string) => void` | Mostra un toast blu informativo. |
 | `warning` | `(title: string, description?: string) => void` | Mostra un toast arancione di avviso. |
-| `promise` | `(promise: Promise, messages: ToastPromiseMessages) => Promise` | Mostra un toast di caricamento che passa a successo o errore in base all'esito della promise. Restituisce la promise restituita da Sileo, che si risolve con l'esito originale. |
+| `promise` | `(promise: Promise, messages: object) => Promise` | Mostra un toast di caricamento che passa a successo o errore in base all'esito della promise. Restituisce la promise restituita da Sileo, che si risolve con l'esito originale. |
 
 ### Messaggi di `promise`
 

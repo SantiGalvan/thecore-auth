@@ -24,7 +24,7 @@ This hook accepts no parameters.
 | `error` | `(title: string, description?: string) => void` | Shows a red error toast. |
 | `info` | `(title: string, description?: string) => void` | Shows a blue info toast. |
 | `warning` | `(title: string, description?: string) => void` | Shows an orange warning toast. |
-| `promise` | `(promise: Promise, messages: ToastPromiseMessages) => Promise` | Shows a loading toast that transitions to success or error based on the promise outcome. Returns the promise Sileo returns, which settles with the original outcome. |
+| `promise` | `(promise: Promise, messages: object) => Promise` | Shows a loading toast that transitions to success or error based on the promise outcome. Returns the promise Sileo returns, which settles with the original outcome. |
 
 ### `promise` messages
 
