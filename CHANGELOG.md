@@ -96,6 +96,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-loading-timer-latest-deadline](docs/en/changelog/2026-12-05-0.0.218-fix-loading-timer-latest-deadline.md) — LoadingProvider: an earlier showLoadingFor timer no longer hides a later loading early
 - [fix-inputs-accessibility](docs/en/changelog/2026-12-05-0.0.218-fix-inputs-accessibility.md) — Accessible SwitchRadio, SingleSelect and MultiSelect
 - [fix-useform-remove-file-empty-field](docs/en/changelog/2026-12-05-0.0.218-fix-useform-remove-file-empty-field.md) — useForm: removeFile is a no-op on a field that has no files
+- [fix-usedevice-isdesktop-other-devices](docs/en/changelog/2026-12-05-0.0.218-fix-usedevice-isdesktop-other-devices.md) — useDevice: isDesktop for devices that are neither mobile nor tablet
 
 ## 0.0.217
 

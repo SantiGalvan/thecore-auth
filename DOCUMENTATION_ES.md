@@ -853,14 +853,14 @@ const { isMobile, isDesktop, os, browser } = useDevice();
 
 | Valor devuelto | Tipo | Descripción |
 |----------------|------|-------------|
-| `type` | `string` | `'mobile'`, `'tablet'` o `'desktop'` |
+| `type` | `string` | `'mobile'`, `'tablet'` o `'desktop'`, o el otro tipo de dispositivo del parser (`'smarttv'`, `'console'`, `'wearable'`, `'xr'`, `'embedded'`) |
 | `os` | `string` | Nombre del sistema operativo |
 | `browser` | `string` | Nombre del navegador |
 | `vendor` | `string` | Fabricante del dispositivo |
 | `model` | `string` | Modelo del dispositivo |
 | `isMobile` | `boolean` | — |
 | `isTablet` | `boolean` | — |
-| `isDesktop` | `boolean` | — |
+| `isDesktop` | `boolean` | `true` cuando no es ni móvil ni tablet (incluidos smart TVs, consolas, etc.) |
 | `isIPhone` | `boolean` | — |
 | `isIPad` | `boolean` | — |
 | `isAndroid` | `boolean` | — |

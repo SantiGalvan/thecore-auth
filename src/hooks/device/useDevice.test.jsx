@@ -10,6 +10,7 @@ const USER_AGENTS = {
     androidTablet: "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     smartTv: "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36",
+    playStation: "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",
 };
 
 // jsdom exposes touch events on document; a desktop browser does not.
@@ -185,8 +186,8 @@ describe("useDevice", () => {
         });
     });
 
-    it("reports a smart TV by its own type, as neither mobile, tablet nor desktop", async () => {
-        // Current behavior, intent unclear: #145
+    it("reports a smart TV by its own type, and as a desktop because it is neither mobile nor tablet", async () => {
+        // Intended (#145): `type` keeps the real device type, `isDesktop` means neither mobile nor tablet.
         stubBrowser({ userAgent: USER_AGENTS.smartTv, platform: "Linux armv7l" });
 
         const { result } = await renderUseDevice();
@@ -195,7 +196,23 @@ describe("useDevice", () => {
             type: "smarttv",
             isMobile: false,
             isTablet: false,
-            isDesktop: false,
+            isDesktop: true,
+        });
+    });
+
+    it("reports a game console by its own type, and as a desktop because it is neither mobile nor tablet", async () => {
+        // Intended (#145): any device that is neither mobile nor tablet counts as a desktop, not only smart TVs.
+        stubBrowser({ userAgent: USER_AGENTS.playStation, platform: "PlayStation 5" });
+
+        const { result } = await renderUseDevice();
+
+        expect(result.current).toMatchObject({
+            type: "console",
+            vendor: "Sony",
+            model: "PlayStation 5",
+            isMobile: false,
+            isTablet: false,
+            isDesktop: true,
         });
     });
 
