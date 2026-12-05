@@ -4,7 +4,7 @@
 
 ## Overview
 
-`LoginFormProvider` manages the state of the login form: field values, labels, placeholder text, button copy, logo image, and card/logo styles. It wraps `AuthProvider`'s `login` function and optionally clears the form on error based on the `clearLoginFormOnError` config flag. It must be nested inside both `AuthProvider` and `ConfigProvider`.
+`LoginFormProvider` manages the state of the login form: field values, labels, placeholder text, button copy, and card/logo style classes. It wraps `AuthProvider`'s `login` function and optionally clears the form on error based on the `clearLoginFormOnError` config flag. It must be nested inside both `AuthProvider` and `ConfigProvider`.
 
 ---
 
@@ -38,6 +38,32 @@ function App() {
 }
 ```
 
+### Provider props
+
+Every prop is optional and sets only the **initial value** of the matching `useLoginForm` state. A
+prop changed after mount is not applied: use the setters of `useLoginForm` to change a value later.
+
+```jsx
+<LoginFormProvider title="Sign in" label="Username" type="text" buttonText="Log in">
+  {/* login page */}
+</LoginFormProvider>
+```
+
+| Prop | Type | Default | Description |
+|---|---|---|---|
+| `title` | `string` | `'Accedi'` | Form card title |
+| `label` | `string` | `'Email'` | Identifier field label |
+| `type` | `string` | `'email'` | Identifier field input type |
+| `placeholder` | `string` | `'example@example.it'` | Identifier field placeholder |
+| `buttonText` | `string` | `'Accedi'` | Submit button text |
+| `styleCardForm` | `string` | — | Classes added to the form card |
+| `styleContainerLogo` | `string` | — | Classes added to the logo container |
+| `styleLogo` | `string` | — | Classes added to the logo |
+| `overrideStyle` | `object` | `{}` | Per-slot class strings that replace the defaults |
+| `customVersion` | `string` | `null` | Version shown in place of the app version |
+
+The logo is not a provider prop: pass it to the page with its `Logo` prop (`Login`, `SmartLogin`).
+
 ---
 
 ## Hook API
@@ -62,16 +88,16 @@ const loginForm = useLoginForm();
 | `setFormData` | `(data: object) => void` | Replace the entire form data object |
 | `changeData` | `(key: string, value: string) => void` | Update a single field in `formData` |
 | `handleLogin` | `(e: FormEvent) => void` | Calls `login(e, formData)` and optionally resets the form |
-| `LogoImg` | `ReactElement \| undefined` | Logo component rendered above the form card |
-| `setLogoImg` | `(component: ReactElement) => void` | Set the logo image/component |
-| `styleCardForm` | `object \| undefined` | Style overrides for the form card container |
-| `setStyleCardForm` | `(style: object) => void` | Set form card styles |
-| `styleContainerLogo` | `object \| undefined` | Style overrides for the logo container |
-| `setStyleContainerLogo` | `(style: object) => void` | Set logo container styles |
-| `styleLogo` | `object \| undefined` | Style overrides for the logo element |
-| `setStyleLogo` | `(style: object) => void` | Set logo element styles |
-| `overrideStyle` | `object` | Global style override object (default: `{}`) |
-| `setOverrideStyle` | `(style: object) => void` | Set global style overrides |
+| `LogoImg` | `any` | Stored value only (default: `undefined`). Neither `Login` nor `SmartLogin` renders it: pass the logo with the page's `Logo` prop |
+| `setLogoImg` | `(value: any) => void` | Set `LogoImg` |
+| `styleCardForm` | `string \| undefined` | Classes added to the form card |
+| `setStyleCardForm` | `(classes: string) => void` | Set the form card classes |
+| `styleContainerLogo` | `string \| undefined` | Classes added to the logo container |
+| `setStyleContainerLogo` | `(classes: string) => void` | Set the logo container classes |
+| `styleLogo` | `string \| undefined` | Classes added to the logo |
+| `setStyleLogo` | `(classes: string) => void` | Set the logo classes |
+| `overrideStyle` | `object` | Per-slot class strings that replace the default classes (default: `{}`); slot keys in the `Login`, `SmartLogin` and `LoginForm` docs |
+| `setOverrideStyle` | `(style: object) => void` | Set the per-slot class overrides |
 | `customVersion` | `string \| null` | Custom version string displayed in the login card (default: `null`, shows package version) |
 | `setCustomVersion` | `(version: string \| null) => void` | Override the displayed version string |
 
@@ -82,7 +108,6 @@ const loginForm = useLoginForm();
 ```jsx
 import { useLoginForm } from 'thecore-auth';
 import { useEffect } from 'react';
-import MyLogo from './MyLogo';
 
 function CustomLoginPage() {
   const {
@@ -90,7 +115,6 @@ function CustomLoginPage() {
     setLabel,
     setPlaceholder,
     setButtonText,
-    setLogoImg,
     handleLogin,
     formData,
     changeData,
@@ -102,7 +126,6 @@ function CustomLoginPage() {
     setLabel('Username');
     setPlaceholder('your.username');
     setButtonText('Sign in');
-    setLogoImg(<MyLogo />);
   }, []);
 
   return (
@@ -130,4 +153,4 @@ function CustomLoginPage() {
 - `formData` uses the key `email` for the identifier field even when `type` is set to `'text'` — the key name does not change.
 - `handleLogin` calls `clearLoginFormOnError ? setFormData(initialData) : undefined` after calling `login`. The form reset is unconditional (it runs before the login resolves), because clearing on error alone would require coupling to the auth result.
 - `LoginForm` (the UI component) reads from this context automatically — mount it inside `LoginFormProvider` and it will be wired up with no extra props.
-- `SmartLogin` wraps `LoginFormProvider` internally; you do not need to add it yourself when using `SmartLogin`.
+- `Login` and `SmartLogin` do not wrap `LoginFormProvider`: mount them inside it, or `useLoginForm` throws `Non puoi modificare La login`.

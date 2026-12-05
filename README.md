@@ -417,26 +417,27 @@ import { LoginFormProvider } from 'thecore-auth';
   title="Sign In"
   label="Email address"
   buttonText="Log in"
-  LogoImg={MyLogo}
 >
   {/* children */}
 </LoginFormProvider>
 ```
 
-**Provider props:**
+**Provider props** (all optional; each sets only the initial value, change it later with the `useLoginForm` setters):
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `title` | `string` | `'Accedi'` | Form card title |
 | `label` | `string` | `'Email'` | Email field label |
 | `type` | `string` | `'email'` | Email field input type |
-| `placeholder` | `string` | — | Email field placeholder |
+| `placeholder` | `string` | `'example@example.it'` | Email field placeholder |
 | `buttonText` | `string` | `'Accedi'` | Submit button text |
-| `LogoImg` | `ReactNode` | — | Logo component |
-| `styleCardForm` | `object` | — | Card container styles |
-| `styleLogo` | `object` | — | Logo styles |
-| `overrideStyle` | `object` | — | CSS override object |
-| `customVersion` | `string` | — | Custom version string |
+| `styleCardForm` | `string` | — | Classes added to the card |
+| `styleContainerLogo` | `string` | — | Classes added to the logo container |
+| `styleLogo` | `string` | — | Classes added to the logo |
+| `overrideStyle` | `object` | `{}` | Per-slot class strings that replace the defaults |
+| `customVersion` | `string` | `null` | Version shown in place of the app version |
+
+The logo goes to the page's `Logo` prop. `Login` and `SmartLogin` must be mounted inside `LoginFormProvider`.
 
 ---
 

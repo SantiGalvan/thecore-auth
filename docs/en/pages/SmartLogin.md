@@ -86,6 +86,8 @@ import Logo from './assets/logo.svg?react';
 
 ## Notes
 
+- `SmartLogin` must be mounted inside `LoginFormProvider` (it does not wrap one itself); outside it the page throws `Non puoi modificare La login`.
+- The logo comes only from the `Logo` prop: `LogoImg` from `LoginFormContext` is not rendered.
 - `SmartLogin` calls `useViewportHeight()` to handle the mobile browser `100vh` issue.
 - On portrait orientation (detected via `useOrientation`), `logoPosition` is overridden to `'top'` automatically.
 - `clearLoginFormOnError` in `ConfigContext`: when `true`, the password field is cleared on every failed login attempt.
