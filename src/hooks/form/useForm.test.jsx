@@ -115,12 +115,23 @@ describe("useForm", () => {
         expect(result.current.values).toEqual({ name: "Ann" });
     });
 
-    it("throws when removing a file from a field that has none", () => {
-        // Current behavior, intent unclear: #142
-        vi.spyOn(console, "error").mockImplementation(() => {});
+    it("ignores removing a file from a field that has none (#142)", () => {
+        // Intended (#142): a no-op that leaves files and previews unchanged, no empty key added.
         const { result } = renderHook(() => useForm());
 
-        expect(() => act(() => result.current.removeFile("photos", 0))).toThrow(TypeError);
-        console.error.mockRestore();
+        act(() => result.current.removeFile("photos", 0));
+
+        expect(result.current.files).toEqual({});
+        expect(result.current.previews).toEqual({});
+    });
+
+    it("keeps other fields' files when removing from a field that has none (#142)", () => {
+        const { result } = renderHook(() => useForm());
+
+        act(() => result.current.addFiles("photos", [photo]));
+        act(() => result.current.removeFile("documents", 0));
+
+        expect(result.current.files).toEqual({ photos: [photo] });
+        expect(result.current.previews).toEqual({ photos: ["blob:photo.png"] });
     });
 });
