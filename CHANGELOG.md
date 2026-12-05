@@ -90,6 +90,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-authpage-children](docs/en/changelog/2026-12-05-0.0.218-fix-authpage-children.md) — AuthPage renders its children, falling back to the outlet
 - [fix-packageroutes-default-favicon](docs/en/changelog/2026-12-05-0.0.218-fix-packageroutes-default-favicon.md) — Bundle the default PackageRoutes favicon
 - [fix-alertprovider-closealert-hides](docs/en/changelog/2026-12-05-0.0.218-fix-alertprovider-closealert-hides.md) — AlertProvider: closeAlert always hides the alert banner
+- [fix-modal-close-resets-custom-slots](docs/en/changelog/2026-12-05-0.0.218-fix-modal-close-resets-custom-slots.md) — ModalProvider: closeModal resets the custom header, footer and cancel callback
 
 ## 0.0.217
 
