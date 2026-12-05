@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 
 const LoadingContext = createContext();
 
+const NO_TIMER = { id: null, deadline: 0 };
+
 const LoadingProvider = ({ children, defaultComponent }) => {
 
     const [isLoading, setLoadingState] = useState(false);
@@ -10,11 +12,11 @@ const LoadingProvider = ({ children, defaultComponent }) => {
 
     // One pending hide timer at most: overlapping showLoadingFor calls keep the overlay
     // until the furthest deadline, so an earlier call never hides a later one early (#136).
-    const hideTimer = useRef({ id: null, deadline: 0 });
+    const hideTimer = useRef(NO_TIMER);
 
     const cancelHideTimer = useCallback(() => {
         clearTimeout(hideTimer.current.id);
-        hideTimer.current = { id: null, deadline: 0 };
+        hideTimer.current = NO_TIMER;
     }, []);
 
     useEffect(() => cancelHideTimer, [cancelHideTimer]);
@@ -31,12 +33,12 @@ const LoadingProvider = ({ children, defaultComponent }) => {
         setLoadingState(true);
 
         const deadline = Date.now() + duration;
-        if (hideTimer.current.id !== null && deadline <= hideTimer.current.deadline) return;
+        if (hideTimer.current !== NO_TIMER && deadline <= hideTimer.current.deadline) return;
 
-        clearTimeout(hideTimer.current.id);
+        cancelHideTimer();
         hideTimer.current = {
             id: setTimeout(() => {
-                hideTimer.current = { id: null, deadline: 0 };
+                hideTimer.current = NO_TIMER;
                 setLoadingState(false);
             }, duration),
             deadline,

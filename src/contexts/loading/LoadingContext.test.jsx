@@ -79,7 +79,7 @@ describe("LoadingProvider", () => {
         beforeEach(() => {
             // The faked clock still runs in real time, so Testing Library and user-event keep working;
             // the checks before the deadline leave a margin for that drift.
-            vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout"] });
+            vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "Date"] });
         });
 
         afterEach(() => {
@@ -148,6 +148,22 @@ describe("LoadingProvider", () => {
             expect(screen.queryByText("Quick job")).not.toBeInTheDocument();
         });
 
+        it("moves the end to a shorter loading that starts late enough to end last", async () => {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+            renderPage({ duration: 500, props: { text: "Syncing" } });
+
+            await user.click(screen.getByRole("button", { name: "Load longer" }));
+            act(() => vi.advanceTimersByTime(1950));
+            await user.click(screen.getByRole("button", { name: "Load briefly" }));
+
+            // Intended (#136): 1950 + 500 ends after 2000, so the later deadline wins.
+            act(() => vi.advanceTimersByTime(250));
+            expect(screen.getByText("Syncing")).toBeInTheDocument();
+
+            act(() => vi.advanceTimersByTime(250));
+            expect(screen.queryByText("Syncing")).not.toBeInTheDocument();
+        });
+
         it("leaves a loading started by hand on after an earlier timer's time is up", async () => {
             const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
             renderPage({ duration: 500, props: { text: "Syncing" } });
@@ -190,14 +206,21 @@ describe("LoadingProvider", () => {
         });
     });
 
-    it("keeps the same setIsLoading across re-renders and accepts an updater function", () => {
+    it("keeps the same setIsLoading across re-renders", () => {
         const { result } = renderHook(() => useLoading(), { wrapper: LoadingProvider });
         const first = result.current.setIsLoading;
+
+        act(() => result.current.setIsLoading(true));
+
+        expect(result.current.setIsLoading).toBe(first);
+    });
+
+    it("accepts an updater function in setIsLoading", () => {
+        const { result } = renderHook(() => useLoading(), { wrapper: LoadingProvider });
 
         act(() => result.current.setIsLoading((current) => !current));
 
         expect(result.current.isLoading).toBe(true);
-        expect(result.current.setIsLoading).toBe(first);
     });
 
     it("throws when useLoading is called outside the provider", () => {
