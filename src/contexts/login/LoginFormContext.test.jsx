@@ -190,7 +190,7 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("clears both fields after a failed login when clearLoginFormOnError is on", async () => {
-        // Intended (#109).
+        // Intended (#109): a failed login empties both fields when the host app asks for it.
         fakes.config = { clearLoginFormOnError: true };
         fakes.login.mockResolvedValue(false);
         const { result } = renderUseLoginForm();
@@ -202,7 +202,7 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it.each([false, true])("clears only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
-        // Intended (#109): no password stays in the form after the user is authenticated.
+        // Intended (#109): no password stays in the form once the user is authenticated.
         fakes.config = { clearLoginFormOnError };
         fakes.login.mockResolvedValue(true);
         const { result } = renderUseLoginForm();

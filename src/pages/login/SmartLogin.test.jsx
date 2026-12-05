@@ -161,7 +161,7 @@ describe("SmartLogin", () => {
             await user.click(screen.getByRole("button", { name: "Accedi" }));
 
             expect(fakes.login).toHaveBeenCalledTimes(2);
-            expect(fakes.login).toHaveBeenLastCalledWith(expect.anything(), CREDENTIALS);
+            expect(fakes.login).toHaveBeenLastCalledWith(expect.objectContaining({ type: "submit" }), CREDENTIALS);
         });
 
         it("keeps the credentials typed after a failed login when clearLoginFormOnError is off", async () => {
@@ -195,7 +195,7 @@ describe("SmartLogin", () => {
         });
 
         it.each([false, true])("empties only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
-            // Intended (#109).
+            // Intended (#109): no password stays in the form once the user is authenticated.
             fakes.config.clearLoginFormOnError = clearLoginFormOnError;
             fakes.login.mockResolvedValue(true);
             const user = userEvent.setup();
