@@ -53,7 +53,7 @@ const auth = useAuth();
 | `autoLoginError` | `Error \| null` | Valorizzato quando l'auto-login con `backendToken` fallisce |
 | `retryAutoLogin` | `() => void` | Dopo un auto-login fallito, lo esegue di nuovo senza ricaricare la pagina: azzera `autoLoginError` (e `isCredentialLogin`) e invia una nuova richiesta di auto-login. Non fa nulla quando `autoLogin` è disattivato, una richiesta di auto-login è in corso o l'utente è autenticato |
 | `isCredentialLogin` | `boolean` | Con `autoLogin` e `autoLoginCredentialFallback` attivi: `true` dopo che l'utente accede tramite il form, o ricarica la pagina con un token di sessione memorizzato, fino al successivo `retryAutoLogin()`. Altrimenti sempre `false` |
-| `login` | `(e?: Event, formData: object) => Promise<void>` | Invia le credenziali; in caso di successo naviga verso `firstPrivatePath` |
+| `login` | `(e?: Event, formData: object) => Promise<boolean>` | Invia le credenziali; in caso di successo naviga verso `firstPrivatePath`. Si risolve con `true` quando l'utente è stato autenticato, con `false` quando la richiesta è fallita o la risposta non conteneva un token di sessione; la promise non viene mai rifiutata |
 | `logout` | `() => void` | Svuota lo storage e imposta `isAuthenticated` a `false` |
 | `createAxiosInstances` | `(onUnauthorized?, onNotFound?, onGenericError?) => Promise<AxiosInstance>` | Restituisce un'istanza Axios configurata con interceptor sugli errori |
 | `fetchHeartbeat` | `() => Promise<void>` | Chiama l'endpoint heartbeat e aggiorna il token |

@@ -98,12 +98,17 @@ const AuthProvider = ({ children }) => {
                 if (hasCredentialFallback) setIsCredentialLogin(true);
                 navigate(`${firstPrivatePath}${user.id}`);
 
+                return true;
+
             }
+
+            return false;
 
         } catch (err) {
 
             console.error(err);
             setIsLoading(false);
+            return false;
 
         } finally {
 

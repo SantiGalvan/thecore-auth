@@ -53,7 +53,7 @@ const auth = useAuth();
 | `autoLoginError` | `Error \| null` | Set when auto-login with `backendToken` fails |
 | `retryAutoLogin` | `() => void` | After a failed auto-login, runs it again without reloading the page: clears `autoLoginError` (and `isCredentialLogin`) and sends a new auto-login request. Does nothing when `autoLogin` is off, an auto-login request is pending, or the user is authenticated |
 | `isCredentialLogin` | `boolean` | With `autoLogin` and `autoLoginCredentialFallback` on: `true` once the user logs in through the form, or reloads with a stored session token, until the next `retryAutoLogin()`. Always `false` otherwise |
-| `login` | `(e?: Event, formData: object) => Promise<void>` | Submit credentials; navigates to `firstPrivatePath` on success |
+| `login` | `(e?: Event, formData: object) => Promise<boolean>` | Submit credentials; navigates to `firstPrivatePath` on success. Resolves `true` when the user was authenticated, `false` when the request failed or the response carried no session token; it never rejects |
 | `logout` | `() => void` | Clears storage and sets `isAuthenticated` to `false` |
 | `createAxiosInstances` | `(onUnauthorized?, onNotFound?, onGenericError?) => Promise<AxiosInstance>` | Returns a configured Axios instance with error interceptors |
 | `fetchHeartbeat` | `() => Promise<void>` | Calls the heartbeat endpoint and refreshes the token |

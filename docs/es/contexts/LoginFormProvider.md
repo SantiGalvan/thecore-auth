@@ -4,7 +4,7 @@
 
 ## Descripción general
 
-`LoginFormProvider` gestiona el estado del formulario de login: valores de campos, etiquetas, placeholder, texto del botón y clases de estilo de la card/logo. Envuelve la función `login` de `AuthProvider` y, opcionalmente, limpia el formulario en caso de error según el flag `clearLoginFormOnError` en config. Debe anidarse dentro de `AuthProvider` y `ConfigProvider`.
+`LoginFormProvider` gestiona el estado del formulario de login: valores de campos, etiquetas, placeholder, texto del botón y clases de estilo de la card/logo. Envuelve la función `login` de `AuthProvider` y limpia el formulario según el resultado del login: la contraseña tras un login correcto, ambos campos tras uno fallido cuando el flag `clearLoginFormOnError` de config está activo. Debe anidarse dentro de `AuthProvider` y `ConfigProvider`.
 
 ---
 
@@ -86,7 +86,7 @@ const loginForm = useLoginForm();
 | `formData` | `{ email: string, password: string }` | Valores controlados del formulario |
 | `setFormData` | `(data: object) => void` | Reemplaza el objeto formData completo |
 | `changeData` | `(key: string, value: string) => void` | Actualiza un único campo en `formData` |
-| `handleLogin` | `(e: FormEvent) => void` | Llama a `login(e, formData)` y opcionalmente resetea el formulario |
+| `handleLogin` | `(e: FormEvent) => Promise<void>` | Llama a `login(e, formData)` y, al terminar, limpia el formulario según su resultado |
 | `LogoImg` | `any` | Solo valor almacenado (por defecto: `undefined`). Ni `Login` ni `SmartLogin` lo renderizan: pasa el logo con la prop `Logo` de la página |
 | `setLogoImg` | `(value: any) => void` | Establece `LogoImg` |
 | `styleCardForm` | `string \| undefined` | Clases añadidas a la card del formulario |
@@ -150,6 +150,6 @@ function CustomLoginPage() {
 ## Notas
 
 - `formData` usa la clave `email` para el campo identificador incluso cuando `type` se establece a `'text'` — el nombre de la clave no cambia.
-- `handleLogin` llama a `clearLoginFormOnError ? setFormData(initialData) : undefined` después de llamar a `login`. El reseteo del formulario es incondicional (ocurre antes de que el login se resuelva), porque borrarlo solo en caso de error requeriría acoplarlo al resultado de la autenticación.
+- `handleLogin` espera a `login` y limpia el formulario solo cuando su resultado es conocido: mientras el login está pendiente, los campos conservan lo que el usuario escribió. Un login correcto siempre vacía la contraseña y conserva el email, diga lo que diga `clearLoginFormOnError`, de modo que ninguna contraseña queda en el formulario (el provider suele envolver toda la app y sobrevive a la página de login). Un login fallido vacía ambos campos cuando `clearLoginFormOnError` es `true`, y los conserva en caso contrario. `Login` y `SmartLogin` envían ambos mediante `handleLogin`.
 - `LoginForm` (el componente UI) lee de este contexto automáticamente — montarlo dentro de `LoginFormProvider` es suficiente sin props adicionales.
 - `Login` y `SmartLogin` no envuelven `LoginFormProvider`: móntalos dentro de él, o `useLoginForm` lanza `Non puoi modificare La login`.

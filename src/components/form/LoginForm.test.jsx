@@ -20,6 +20,12 @@ vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
 
 const renderLoginForm = (options) => renderInLoginForm(<LoginForm />, options);
 
+// A login that ends with `isLoggedIn` as its outcome, as the real one does.
+const loginEndingWith = (isLoggedIn) => fakes.login.mockImplementation(async (event) => {
+    event.preventDefault();
+    return isLoggedIn;
+});
+
 describe("LoginForm", () => {
     beforeEach(() => {
         fakes.config = { clearLoginFormOnError: false };
@@ -60,7 +66,8 @@ describe("LoginForm", () => {
         expect(fakes.login).toHaveBeenCalledExactlyOnceWith(expect.anything(), CREDENTIALS);
     });
 
-    it("keeps the credentials typed after a login when clearLoginFormOnError is off", async () => {
+    it("keeps the credentials typed after a failed login when clearLoginFormOnError is off", async () => {
+        loginEndingWith(false);
         const user = userEvent.setup();
         renderLoginForm();
         await typeCredentials(user);
@@ -72,17 +79,48 @@ describe("LoginForm", () => {
         expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
     });
 
-    it("empties the fields after a login when clearLoginFormOnError is on", async () => {
-        // Current behavior, intent unclear: #109 (both fields, on every login).
+    it("keeps the credentials typed while the login is pending when clearLoginFormOnError is on", async () => {
+        // Intended (#109): the fields clear only once the outcome of the login is known.
         fakes.config = { clearLoginFormOnError: true };
+        fakes.login.mockImplementation((event) => {
+            event.preventDefault();
+            return new Promise(() => {});
+        });
         const user = userEvent.setup();
         renderLoginForm();
         await typeCredentials(user);
 
         await user.click(screen.getByRole("button", { name: "Accedi" }));
 
-        expect(fakes.login).toHaveBeenCalledOnce();
+        expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
+        expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
+    });
+
+    it("empties both fields after a failed login when clearLoginFormOnError is on", async () => {
+        // Intended (#109): a failed login empties both fields when the host app asks for it.
+        fakes.config = { clearLoginFormOnError: true };
+        loginEndingWith(false);
+        const user = userEvent.setup();
+        renderLoginForm();
+        await typeCredentials(user);
+
+        await user.click(screen.getByRole("button", { name: "Accedi" }));
+
         expect(screen.getByLabelText("Email")).toHaveValue("");
+        expect(screen.getByLabelText("Password")).toHaveValue("");
+    });
+
+    it.each([false, true])("empties only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
+        // Intended (#109): no password stays in the form once the user is authenticated.
+        fakes.config = { clearLoginFormOnError };
+        loginEndingWith(true);
+        const user = userEvent.setup();
+        renderLoginForm();
+        await typeCredentials(user);
+
+        await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+        expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
         expect(screen.getByLabelText("Password")).toHaveValue("");
     });
 

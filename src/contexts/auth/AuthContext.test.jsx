@@ -324,6 +324,20 @@ describe("AuthProvider - login with credentials", () => {
         expect(fakes.navigate).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ["true when the user is authenticated", () => Promise.resolve({ headers: { token: sessionTokenExpiringIn(3600) }, data: { id: 42 } }), true],
+        ["false when the request fails", () => Promise.reject(new Error("Request failed with status code 401")), false],
+        ["false when the response carries no session token", () => Promise.resolve({ headers: {}, data: { id: 42 } }), false],
+    ])("resolves %s (#109)", async (_, answer, isLoggedIn) => {
+        fakeAxios({ post: vi.fn(answer) });
+        const { result } = renderAuth();
+        let outcome;
+
+        await act(async () => { outcome = await result.current.login(null, {}); });
+
+        expect(outcome).toBe(isLoggedIn);
+    });
+
     it("gives the axios instance the alert and a 401 handler that logs the user out", async () => {
         fakeAxios({ post: loginResponse() });
         const { result } = renderAuth();

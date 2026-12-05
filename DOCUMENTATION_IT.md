@@ -126,7 +126,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `timeDeducted` | `number` | Millisecondi da sottrarre alla scadenza del token per il refresh anticipato |
 | `alertTimeout` | `number` | Durata (ms) della visualizzazione degli alert |
 | `axiosErrors` | `object` | Messaggi di errore personalizzati per 401, 404 ed errori generici |
-| `clearLoginFormOnError` | `boolean` | Pulisce i campi del form di login in caso di errore |
+| `clearLoginFormOnError` | `boolean` | Svuota entrambi i campi del form di login (email e password) dopo un login fallito. Un login riuscito svuota sempre la password |
 | `autoLogin` | `boolean` | Abilita il login automatico machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` attivo, un auto-login fallito mostra il form di login più un pulsante per ritentare l'auto-login al posto del fallback dell'auto-login (default `false`, ignorato quando `autoLogin` è disattivato) |
 | `backendToken` | `string` | Token usato per l'auto-login |
