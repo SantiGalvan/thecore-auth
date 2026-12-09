@@ -38,7 +38,7 @@ describe("fetchAxiosConfig", () => {
         const first = { alert: vi.fn(), unauthorized: vi.fn(), notFound: vi.fn(), generic: vi.fn() };
         const second = { alert: vi.fn(), unauthorized: vi.fn(), notFound: vi.fn(), generic: vi.fn() };
 
-        await fetchAxiosConfig(first.alert, first.unauthorized, first.notFound, first.generic);
+        const firstInstance = await fetchAxiosConfig(first.alert, first.unauthorized, first.notFound, first.generic);
         const axios = await fetchAxiosConfig(second.alert, second.unauthorized, second.notFound, second.generic);
 
         await expect(axios.get("/a", { adapter: respondWith(401) })).rejects.toBeInstanceOf(AxiosError);
@@ -54,6 +54,11 @@ describe("fetchAxiosConfig", () => {
         expect(first.notFound).not.toHaveBeenCalled();
         expect(first.generic).not.toHaveBeenCalled();
         expect(first.alert).not.toHaveBeenCalled();
+
+        await expect(firstInstance.get("/d", { adapter: respondWith(401) })).rejects.toBeInstanceOf(AxiosError);
+
+        expect(first.unauthorized).toHaveBeenCalledTimes(1);
+        expect(second.unauthorized).toHaveBeenCalledTimes(1);
     });
 
     it("fetches /config.json once when several calls run concurrently", async () => {
@@ -101,5 +106,17 @@ describe("fetchAxiosConfig", () => {
         await axios.get("/after-login", { adapter: captureHeaders });
 
         expect(sentHeaders).toEqual([undefined, "Bearer jwt-123"]);
+    });
+
+    it("fetches /config.json again on the next call after a load without axiosErrors", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        fetch.mockResolvedValueOnce({ json: async () => ({ error: "Service unavailable" }) });
+        const fetchAxiosConfig = await loadModule();
+
+        await expect(fetchAxiosConfig()).resolves.toBeUndefined();
+        const axios = await fetchAxiosConfig();
+
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(axios.defaults.baseURL).toBe("https://api.example.test");
     });
 });

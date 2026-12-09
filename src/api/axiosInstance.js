@@ -9,6 +9,12 @@ const loadConfig = () => {
     if (!configPromise) {
         configPromise = fetch('/config.json')
             .then(res => res.json())
+            .then((data) => {
+                // A config without axiosErrors is a failed load too: reject so
+                // it is not cached and the next call fetches the file again.
+                const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
+                return { baseURL: data.baseUri, unauthorized, notFound, defaultMessage };
+            })
             .catch((err) => {
                 configPromise = undefined;
                 throw err;
@@ -22,9 +28,7 @@ const loadConfig = () => {
 // callbacks of the caller that requested it, not those of the first caller.
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError) => {
     try {
-        const data = await loadConfig();
-        const baseURL = data.baseUri;
-        const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
+        const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();
 
         const instance = axios.create({
             baseURL
