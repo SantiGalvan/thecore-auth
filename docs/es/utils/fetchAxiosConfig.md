@@ -4,9 +4,9 @@
 
 ## Descripción general
 
-`fetchAxiosConfig` es una factory asíncrona que crea y almacena en caché una instancia [Axios](https://axios-http.com/) preconfigurada. Lee `baseURL` y los mensajes de error desde `/config.json`, inyecta automáticamente el token JWT de acceso desde `localStorage` en cada petición y gestiona los errores HTTP `401`, `404` y genéricos a través de un único response interceptor.
+`fetchAxiosConfig` es una factory asíncrona que crea una instancia [Axios](https://axios-http.com/) preconfigurada. Lee `baseURL` y los mensajes de error desde `/config.json`, inyecta automáticamente el token JWT de acceso desde `localStorage` en cada petición y gestiona los errores HTTP `401`, `404` y genéricos a través de un único response interceptor.
 
-La instancia es un singleton: llamar a `fetchAxiosConfig` varias veces siempre devuelve la misma instancia Axios sin volver a leer la configuración ni registrar los interceptores de nuevo.
+`/config.json` se carga una sola vez por página, incluso cuando varias llamadas se ejecutan al mismo tiempo. Cada llamada devuelve una nueva instancia Axios cuyo response interceptor ejecuta las callbacks pasadas a **esa** llamada, de modo que páginas distintas (o un `AuthProvider` remontado) tienen su propia gestión de errores.
 
 ## Importación
 
@@ -18,7 +18,7 @@ import { fetchAxiosConfig } from 'thecore-auth';
 
 ### `fetchAxiosConfig(alert, onUnauthorized, onNotFound, onGenericError)`
 
-Crea (o devuelve de la caché) la instancia Axios configurada para la aplicación actual.
+Crea una instancia Axios configurada para la aplicación actual, vinculada a las callbacks pasadas a esta llamada.
 
 | Nombre | Tipo | Descripción |
 |--------|------|-------------|
@@ -27,7 +27,7 @@ Crea (o devuelve de la caché) la instancia Axios configurada para la aplicació
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Llamado cuando se recibe una respuesta `404`. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Llamado para cualquier otro estado de error HTTP. |
 
-**Devuelve:** `Promise<AxiosInstance>` — la instancia Axios singleton configurada.
+**Devuelve:** `Promise<AxiosInstance>` — una instancia Axios configurada para este llamante (`undefined` si `/config.json` no puede cargarse).
 
 **Estructura del archivo de config** (`/config.json`):
 
@@ -111,7 +111,7 @@ function UserProfile() {
 
 ## Notas
 
-- **Patrón singleton**: la instancia se crea una sola vez por carga de página. Si necesitas distintos `baseURL` o interceptores para diferentes servicios, ten en cuenta que la implementación actual usa una única variable a nivel de módulo: todos los llamantes comparten la misma instancia.
+- **Una instancia por llamada, config cargada una sola vez**: `/config.json` se obtiene una vez por carga de página y lo comparten todas las llamadas; si la carga falla, la siguiente llamada lo obtiene de nuevo. Cada llamada devuelve su propia instancia, por lo que los interceptores o valores por defecto que añadas a una instancia no afectan a las demás: conserva una referencia a la instancia que configuraste. Las callbacks de una instancia son las pasadas al crearla; una instancia conservada de antes del remontaje de un `AuthProvider` sigue llamando al `logout` del proveedor antiguo, así que tras un remontaje pide una nueva a `createAxiosInstances`.
 - **Fuente del token**: el token se lee desde `localStorage` en cada petición (dentro del request interceptor), por lo que los refresh del token se reflejan automáticamente sin recrear la instancia.
 - **Errores de configuración**: si `/config.json` no puede obtenerse o analizarse, la factory registra el error en consola y devuelve `undefined`. En los llamantes, verifica el valor devuelto antes de usarlo.
 - **Todos los parámetros callback son opcionales**: pasa `undefined` para los manejadores que no necesites. El interceptor usa optional chaining (`?.`) para todas las callbacks.
