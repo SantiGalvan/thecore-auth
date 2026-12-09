@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.219
+
+- [fix-export-css-subpath](docs/en/changelog/2026-12-09-0.0.219-fix-export-css-subpath.md) — export the documented CSS subpath `thecore-auth/dist/thecore-auth.css` from `package.json` exports
+
 ## 0.0.218
 
 - [setup-matt-pocock-skills-scaffold](docs/en/changelog/2026-12-02-0.0.218-setup-matt-pocock-skills-scaffold.md) — scaffold the per-repo config the matt-pocock engineering skills assume: GitHub issue tracker, default triage label vocabulary, and single-context domain docs
@@ -97,6 +101,9 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-inputs-accessibility](docs/en/changelog/2026-12-05-0.0.218-fix-inputs-accessibility.md) — Accessible SwitchRadio, SingleSelect and MultiSelect
 - [fix-useform-remove-file-empty-field](docs/en/changelog/2026-12-05-0.0.218-fix-useform-remove-file-empty-field.md) — useForm: removeFile is a no-op on a field that has no files
 - [fix-usedevice-isdesktop-other-devices](docs/en/changelog/2026-12-05-0.0.218-fix-usedevice-isdesktop-other-devices.md) — useDevice: isDesktop for devices that are neither mobile nor tablet
+- [fix-session-timer-armed-on-mount](docs/en/changelog/2026-12-09-0.0.218-fix-session-timer-armed-on-mount.md) — Arm the expiring-session timer with the computed session length on main
+- [fix-axios-callbacks-per-caller](docs/en/changelog/2026-12-09-0.0.218-fix-axios-callbacks-per-caller.md) — Axios error callbacks bound to each caller, config loaded once
+- [fix-externalize-bundle-deps](docs/en/changelog/2026-12-09-0.0.218-fix-externalize-bundle-deps.md) — Build: externalize every dependency of the library and build host apps in production mode
 
 ## 0.0.217
 

@@ -1,7 +1,7 @@
 {
   "name": "thecore-auth",
   "private": false,
-  "version": "0.0.218",
+  "version": "0.0.219",
   "type": "module",
   "main": "dist/thecore-auth.cjs.js",
   "style": "dist/thecore-auth.css",
@@ -13,7 +13,8 @@
     ".": {
       "import": "./dist/thecore-auth.esm.js",
       "require": "./dist/thecore-auth.cjs.js"
-    }
+    },
+    "./dist/thecore-auth.css": "./dist/thecore-auth.css"
   },
   "scripts": {
     "dev": "vite --host",

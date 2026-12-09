@@ -445,6 +445,40 @@ describe("AuthProvider - session token expiry", () => {
         expect(result.current.getTokenExpiry(sessionTokenExpiringIn(600))).toBe(540_000);
     });
 
+    it("getTokenExpiry returns nothing and ends the session with the session expired alert for an expired session token (#105, #230)", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderAuth();
+
+        let expiry;
+        act(() => { expiry = result.current.getTokenExpiry(sessionTokenExpiringIn(-1)); });
+
+        expect(expiry).toBeUndefined();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("getTokenExpiry returns nothing and keeps the session when there is no session token at all (#230)", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderAuth();
+        act(() => result.current.logout());
+        fakes.activeAlert.mockClear();
+
+        expect(result.current.getTokenExpiry()).toBeUndefined();
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("getTokenExpiry returns nothing and ends the session with an alert for an invalid session token (#230)", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderAuth();
+
+        let expiry;
+        act(() => { expiry = result.current.getTokenExpiry("not-a-jwt"); });
+
+        expect(expiry).toBeUndefined();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+    });
+
     it("logs how long the session token is still valid when tokenLog is on", () => {
         givenConfig({ tokenLog: true });
         const log = vi.spyOn(console, "log").mockImplementation(() => {});

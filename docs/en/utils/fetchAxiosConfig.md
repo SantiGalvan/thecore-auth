@@ -4,9 +4,9 @@
 
 ## Overview
 
-`fetchAxiosConfig` is an async factory that creates and caches a pre-configured [Axios](https://axios-http.com/) instance. It reads `baseURL` and error messages from `/config.json`, automatically injects the JWT access token from `localStorage` into every request, and handles `401`, `404`, and generic HTTP errors through a unified response interceptor.
+`fetchAxiosConfig` is an async factory that creates a pre-configured [Axios](https://axios-http.com/) instance. It reads `baseURL` and error messages from `/config.json`, automatically injects the JWT access token from `localStorage` into every request, and handles `401`, `404`, and generic HTTP errors through a unified response interceptor.
 
-The instance is a singleton: calling `fetchAxiosConfig` multiple times always returns the same Axios instance without re-reading the config or re-registering interceptors.
+`/config.json` is loaded only once per page, even when several calls run at the same time. Each call returns a new Axios instance whose response interceptor runs the callbacks passed to **that** call, so different pages (or a remounted `AuthProvider`) get their own error handling.
 
 ## Import
 
@@ -18,7 +18,7 @@ import { fetchAxiosConfig } from 'thecore-auth';
 
 ### `fetchAxiosConfig(alert, onUnauthorized, onNotFound, onGenericError)`
 
-Creates (or returns the cached) Axios instance configured for the current application.
+Creates an Axios instance configured for the current application, bound to the callbacks passed to this call.
 
 | Name | Type | Description |
 |------|------|-------------|
@@ -27,7 +27,7 @@ Creates (or returns the cached) Axios instance configured for the current applic
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Called when a `404` response is received. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Called for any other HTTP error status. |
 
-**Returns:** `Promise<AxiosInstance>` — the configured singleton Axios instance.
+**Returns:** `Promise<AxiosInstance>` — a configured Axios instance for this caller (`undefined` if `/config.json` cannot be loaded).
 
 **Config file shape** (`/config.json`):
 
@@ -111,7 +111,7 @@ function UserProfile() {
 
 ## Notes
 
-- **Singleton pattern**: the instance is created only once per page load. If you need different base URLs or interceptors for different services, call `fetchAxiosConfig` in separate modules — but note the current implementation uses a single module-level variable, so all callers share the same instance.
+- **One instance per call, config loaded once**: `/config.json` is fetched once per page load and shared by every call; if the load fails, the next call fetches it again. Each call returns its own instance, so interceptors or defaults you add to one instance do not affect the others: keep a reference to the instance you configured. The callbacks of an instance are the ones passed when it was created; an instance kept from before an `AuthProvider` remount still calls the old provider's `logout`, so ask `createAxiosInstances` for a new one after a remount.
 - **Token source**: the token is read from `localStorage` on every request (inside the request interceptor), so token refreshes are reflected automatically without re-creating the instance.
 - **Config errors**: if `/config.json` cannot be fetched or parsed, the factory logs the error to the console and returns `undefined`. Guard against this in callers by checking the return value before use.
 - **All callback parameters are optional**: pass `undefined` for any handler you do not need. The interceptor uses optional chaining (`?.`) for all callbacks.

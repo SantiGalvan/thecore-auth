@@ -19,7 +19,7 @@ const stubConfigFetch = (config = CONFIG) => stubFetch({ config });
 const failWith = (status, data = {}) =>
     fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, status, data); });
 
-// The instance is cached at module level: re-import a fresh module for every test.
+// config.json is cached at module level: re-import a fresh module for every test.
 const loadFetchAxiosConfig = async () => {
     vi.resetModules();
     return (await import("./axiosInstance.js")).fetchAxiosConfig;
@@ -59,6 +59,19 @@ describe("fetchAxiosConfig", () => {
         await instance.get("users/");
 
         expect(fakeAdapter.mock.calls[0][0].headers.Authorization).toBe("Bearer session-token");
+    });
+
+    it("reads the session token at request time, not when the instance is created", async () => {
+        stubConfigFetch();
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig();
+
+        await instance.get("before-login");
+        localStorage.setItem("accessToken", JSON.stringify("session-token"));
+        await instance.get("after-login");
+
+        expect(fakeAdapter.mock.calls.map(([config]) => config.headers.Authorization))
+            .toEqual([undefined, "Bearer session-token"]);
     });
 
     it("sends no Authorization header when there is no session token", async () => {
@@ -202,30 +215,53 @@ describe("fetchAxiosConfig", () => {
         await expect(instance.get("c")).rejects.toMatchObject({ response: { status: 500 } });
     });
 
-    it("creates the instance once and reuses it without fetching config.json again", async () => {
+    it("fetches config.json once across sequential calls", async () => {
         const fetchMock = stubConfigFetch();
         const fetchAxiosConfig = await loadFetchAxiosConfig();
 
-        const first = await fetchAxiosConfig();
-        const second = await fetchAxiosConfig();
+        await fetchAxiosConfig();
+        await fetchAxiosConfig();
 
-        expect(second).toBe(first);
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps the callbacks of the first call: later callbacks are ignored", async () => {
-        stubConfigFetch();
-        const firstAlert = vi.fn();
-        const laterAlert = vi.fn();
+    it("fetches config.json once when several calls run concurrently (#231)", async () => {
+        const fetchMock = stubConfigFetch();
         const fetchAxiosConfig = await loadFetchAxiosConfig();
-        await fetchAxiosConfig(firstAlert);
-        const instance = await fetchAxiosConfig(laterAlert);
+
+        const instances = await Promise.all([fetchAxiosConfig(), fetchAxiosConfig(), fetchAxiosConfig()]);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        instances.forEach((instance) => expect(instance.defaults.baseURL).toBe(CONFIG.baseUri));
+    });
+
+    it("runs the callbacks of the call that returned the instance, not the first caller's (#231)", async () => {
+        stubConfigFetch();
+        const first = { alert: vi.fn(), onUnauthorized: vi.fn(), onNotFound: vi.fn(), onGenericError: vi.fn() };
+        const second = { alert: vi.fn(), onUnauthorized: vi.fn(), onNotFound: vi.fn(), onGenericError: vi.fn() };
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const firstInstance = await fetchAxiosConfig(first.alert, first.onUnauthorized, first.onNotFound, first.onGenericError);
+        const instance = await fetchAxiosConfig(second.alert, second.onUnauthorized, second.onNotFound, second.onGenericError);
+        failWith(401);
         failWith(404);
+        failWith(500);
 
-        await expect(instance.get("users/1")).rejects.toMatchObject({ response: { status: 404 } });
+        await expect(instance.get("a")).rejects.toMatchObject({ response: { status: 401 } });
+        await expect(instance.get("b")).rejects.toMatchObject({ response: { status: 404 } });
+        await expect(instance.get("c")).rejects.toMatchObject({ response: { status: 500 } });
 
-        expect(firstAlert).toHaveBeenCalledWith("danger", "Not found message");
-        expect(laterAlert).not.toHaveBeenCalled();
+        expect(second.onUnauthorized).toHaveBeenCalledTimes(1);
+        expect(second.onNotFound).toHaveBeenCalledTimes(1);
+        expect(second.onGenericError).toHaveBeenCalledTimes(1);
+        expect(second.alert).toHaveBeenCalledWith("danger", "Unauthorized message");
+        expect(second.alert).toHaveBeenCalledWith("danger", "Not found message");
+        Object.values(first).forEach((callback) => expect(callback).not.toHaveBeenCalled());
+
+        failWith(401);
+        await expect(firstInstance.get("d")).rejects.toMatchObject({ response: { status: 401 } });
+
+        expect(first.onUnauthorized).toHaveBeenCalledTimes(1);
+        expect(second.onUnauthorized).toHaveBeenCalledTimes(1);
     });
 
     it("returns undefined and logs the error when config.json cannot be read", async () => {
@@ -249,5 +285,18 @@ describe("fetchAxiosConfig", () => {
 
         expect(instance).toBeDefined();
         expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("fetches config.json again on the next call after a load without axiosErrors (#231)", async () => {
+        const fetchMock = stubConfigFetch();
+        fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ error: "Service unavailable" }) });
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+
+        await expect(fetchAxiosConfig()).resolves.toBeUndefined();
+        const instance = await fetchAxiosConfig();
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(instance.defaults.baseURL).toBe(CONFIG.baseUri);
     });
 });

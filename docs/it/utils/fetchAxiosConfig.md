@@ -4,9 +4,9 @@
 
 ## Panoramica
 
-`fetchAxiosConfig` è una factory asincrona che crea e memorizza nella cache un'istanza [Axios](https://axios-http.com/) preconfigurata. Legge `baseURL` e i messaggi di errore da `/config.json`, inietta automaticamente il token JWT di accesso da `localStorage` in ogni richiesta e gestisce gli errori HTTP `401`, `404` e generici tramite un unico response interceptor.
+`fetchAxiosConfig` è una factory asincrona che crea un'istanza [Axios](https://axios-http.com/) preconfigurata. Legge `baseURL` e i messaggi di errore da `/config.json`, inietta automaticamente il token JWT di accesso da `localStorage` in ogni richiesta e gestisce gli errori HTTP `401`, `404` e generici tramite un unico response interceptor.
 
-L'istanza è un singleton: chiamare `fetchAxiosConfig` più volte restituisce sempre la stessa istanza Axios senza rileggere la configurazione né registrare nuovamente gli interceptor.
+`/config.json` viene caricato una sola volta per pagina, anche quando più chiamate partono contemporaneamente. Ogni chiamata restituisce una nuova istanza Axios il cui response interceptor esegue le callback passate a **quella** chiamata, così pagine diverse (o un `AuthProvider` rimontato) hanno una propria gestione degli errori.
 
 ## Import
 
@@ -18,7 +18,7 @@ import { fetchAxiosConfig } from 'thecore-auth';
 
 ### `fetchAxiosConfig(alert, onUnauthorized, onNotFound, onGenericError)`
 
-Crea (o restituisce dalla cache) l'istanza Axios configurata per l'applicazione corrente.
+Crea un'istanza Axios configurata per l'applicazione corrente, legata alle callback passate a questa chiamata.
 
 | Nome | Tipo | Descrizione |
 |------|------|-------------|
@@ -27,7 +27,7 @@ Crea (o restituisce dalla cache) l'istanza Axios configurata per l'applicazione 
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Chiamato quando si riceve una risposta `404`. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Chiamato per qualsiasi altro stato di errore HTTP. |
 
-**Restituisce:** `Promise<AxiosInstance>` — l'istanza Axios singleton configurata.
+**Restituisce:** `Promise<AxiosInstance>` — un'istanza Axios configurata per questo chiamante (`undefined` se `/config.json` non può essere caricato).
 
 **Struttura del file di config** (`/config.json`):
 
@@ -111,7 +111,7 @@ function UserProfile() {
 
 ## Note
 
-- **Pattern singleton**: l'istanza viene creata una sola volta per caricamento della pagina. Se hai bisogno di `baseURL` o interceptor diversi per servizi differenti, tieni presente che l'implementazione attuale usa una singola variabile a livello di modulo: tutti i chiamanti condividono la stessa istanza.
+- **Un'istanza per chiamata, config caricata una sola volta**: `/config.json` viene recuperato una volta per caricamento della pagina e condiviso da tutte le chiamate; se il caricamento fallisce, la chiamata successiva lo recupera di nuovo. Ogni chiamata restituisce una propria istanza, quindi gli interceptor o i default aggiunti a un'istanza non influenzano le altre: conserva un riferimento all'istanza che hai configurato. Le callback di un'istanza sono quelle passate alla sua creazione; un'istanza conservata da prima del remount di un `AuthProvider` richiama ancora il `logout` del vecchio provider, quindi dopo un remount chiedi una nuova istanza a `createAxiosInstances`.
 - **Sorgente del token**: il token viene letto da `localStorage` ad ogni richiesta (dentro il request interceptor), quindi i refresh del token si riflettono automaticamente senza ricreare l'istanza.
 - **Errori di configurazione**: se `/config.json` non può essere recuperato o analizzato, la factory registra l'errore in console e restituisce `undefined`. Nei chiamanti, verifica il valore restituito prima di usarlo.
 - **Tutti i parametri callback sono opzionali**: passa `undefined` per i gestori non necessari. L'interceptor usa l'optional chaining (`?.`) per tutte le callback.
