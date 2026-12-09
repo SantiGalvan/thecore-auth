@@ -287,6 +287,26 @@ function Header() {
 
 **Rinnovo del token dalla risposta** (`renewTokenFromResponse: true`): ogni risposta 2xx di un'istanza creata da `createAxiosInstances` che porta un nuovo token di sessione nell'header `Token` sostituisce il token corrente, e il logout della sessione in scadenza si sposta alla scadenza del nuovo token. Le risposte vengono ignorate quando non è memorizzato alcun token di sessione, con l'autologin, e quando l'header contiene il token corrente o non è un JWT con un `exp` futuro. Il backend deve esporre l'header tramite CORS (`Access-Control-Expose-Headers: Token`), altrimenti il browser lo nasconde e nulla viene rinnovato. Le istanze create direttamente con `fetchAxiosConfig` rinnovano solo se passi `{ onTokenRenewed }` come quinto argomento ([riferimento](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/utils/fetchAxiosConfig.md)).
 
+**Testi degli errori axios da codice** (prop `getAxiosErrorMessage`): passa una funzione ad `AuthProvider` per decidere il testo di ogni alert di errore axios, ad esempio dal tuo livello di i18n. Riceve lo status e l'errore axios completo (i codici di errore nel body sono raggiungibili) e viene eseguita al momento dell'alert, quindi un cambio di lingua si vede nell'alert successivo. Vale anche per le richieste del pacchetto stesso (login, heartbeat, autologin).
+
+```jsx
+<AuthProvider
+  getAxiosErrorMessage={(status, error) => {
+    if (status === 401) return t('errors.sessionExpired');
+    if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
+    return undefined;
+  }}
+>
+```
+
+| Valore restituito | Alert |
+|---|---|
+| Stringa non vuota | Mostrata così com'è, senza il suffisso dello status |
+| `undefined` | Il testo di `config.json` (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
+| `null` o `''` | Nessun alert; `onUnauthorized` / `onNotFound` / `onGenericError` vengono comunque eseguiti |
+
+Senza la prop, gli alert non cambiano. Le istanze create direttamente con `fetchAxiosConfig` accettano la stessa funzione come `{ getErrorMessage }` nel quinto argomento.
+
 ---
 
 ### LoadingProvider / useLoading
