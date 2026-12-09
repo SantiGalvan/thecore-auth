@@ -51,11 +51,11 @@ describe("Dashboard", () => {
         vi.restoreAllMocks();
     });
 
-    it("shows the user's email and the calendar example", () => {
+    it("shows the user's email and no holiday calendar (#237)", () => {
         renderDashboard();
 
         expect(screen.getByRole("heading", { level: 1, name: `Email: ${USER.email}` })).toBeVisible();
-        expect(screen.getByRole("heading", { name: /Festività/ })).toBeVisible();
+        expect(screen.queryByRole("heading", { name: /Festività/ })).not.toBeInTheDocument();
     });
 
     it("logs the user out with an info alert", async () => {

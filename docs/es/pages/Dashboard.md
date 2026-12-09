@@ -10,7 +10,6 @@
 - Notificaciones alert y toast (success, error, info, warning, basadas en promesas)
 - Switch de modo de notificación Desktop / Mobile mediante `SwitchRadio`
 - Llamada API autenticada (obtiene la lista de usuarios via `usersEndpoint` de la config)
-- Ejemplo de integración de calendario
 
 **Este componente no está destinado a uso en producción.** Reemplázalo con tu propia página de inicio autenticada mediante la prop `firstPrivateElement` en `PackageRoutes`.
 

@@ -14,7 +14,7 @@ It ships ready-to-use:
 - JWT login / logout with automatic token refresh
 - Context providers for auth, loading, alerts, modals, forms, and routing
 - A set of UI components (login form, modal, inputs, loaders, alerts)
-- Utility hooks for device detection, form management, calendar, IndexedDB, and more
+- Utility hooks for device detection, form management, IndexedDB, and more
 - Re-exports of the most common React Router APIs so you only import from one place
 
 ---
@@ -989,35 +989,6 @@ toast.promise(fetchData(), {
   error: 'Failed'
 });
 ```
-
----
-
-### useCalendar
-
-[→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/hooks/useCalendar.md)
-
-Calendar utilities with public holiday detection.
-
-```jsx
-import { useCalendar } from 'thecore-auth';
-
-const { isTodayHoliday, isHoliday, getDaysInMonth } = useCalendar(2025, 'IT');
-
-const isHol = isTodayHoliday();
-const days = getDaysInMonth(0, 2025); // January 2025
-```
-
-| Returned value | Description |
-|----------------|-------------|
-| `holidays` | Array of holiday objects |
-| `holidayMap` | Map for O(1) holiday lookup |
-| `isTodayHoliday()` | `true` if today is a holiday |
-| `isHoliday(date)` | `true` if the given date is a holiday |
-| `getWeekDays(date)` | 7-day week starting from Monday |
-| `getWeeksInMonth(month, year)` | Weeks in the given month |
-| `getDaysInMonth(month, year)` | All days in the given month |
-| `getDaysInMonths(start, year, n)` | Days across `n` months from `start` |
-| `getDaysInYear(year)` | All days in the given year |
 
 ---
 
