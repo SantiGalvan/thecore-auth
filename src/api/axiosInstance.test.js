@@ -10,11 +10,11 @@ const appConfig = {
     },
 };
 
-const respondWith = (status) => (config) =>
+const respondWith = (status, data = {}) => (config) =>
     Promise.reject(
         new AxiosError("Request failed", "ERR_BAD_RESPONSE", config, null, {
             status,
-            data: {},
+            data,
             headers: {},
             config,
         })
@@ -206,14 +206,10 @@ describe("fetchAxiosConfig", () => {
         const fetchAxiosConfig = await loadModule();
         const alert = vi.fn();
         const axios = await fetchAxiosConfig(alert, vi.fn(), vi.fn(), vi.fn(), { getErrorMessage: () => undefined });
-        const respondWithBody = (config) =>
-            Promise.reject(new AxiosError("Request failed", "ERR_BAD_RESPONSE", config, null, {
-                status: 500, data: { error: "boom" }, headers: {}, config,
-            }));
 
         await axios.get("/a", { adapter: respondWith(401) }).catch(() => {});
         await axios.get("/b", { adapter: respondWith(404) }).catch(() => {});
-        await axios.get("/c", { adapter: respondWithBody }).catch(() => {});
+        await axios.get("/c", { adapter: respondWith(500, { error: "boom" }) }).catch(() => {});
 
         expect(alert.mock.calls).toEqual([
             ["danger", "Session expired"],
