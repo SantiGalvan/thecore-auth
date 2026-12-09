@@ -1,5 +1,36 @@
 # Release Notes
 
+## [0.0.220] — 2026-12-09
+
+### ⚠️ Breaking
+- **The holiday calendar is gone.** `useCalendar`, `CalendarExample` (and its spot on the default
+  `Dashboard`) and the `date-holidays` dependency are removed (ADR 0003): no company project used
+  them, and every host app was installing and bundling ~675 kB for them. If you used `useCalendar`,
+  run `npm install date-holidays` and call the library directly (migration in the changelog entry).
+
+### Added
+- **Session token renewal from responses.** With the new config key `renewTokenFromResponse: true`
+  (off by default), every successful response that carries a new session token in the `Token`
+  header replaces the current one, and the expiring-session logout moves to the new token's expiry:
+  the session lasts as long as the user keeps working. Never applies to autologin. The backend must
+  expose the header through CORS (`Access-Control-Expose-Headers: Token`). See ADR 0005.
+- **Axios error texts from code.** The new optional `AuthProvider` prop
+  `getAxiosErrorMessage(status, error)` decides the text of each axios error alert, so host apps
+  can use their own i18n and backend error codes: a string is shown as is, `undefined` keeps the
+  `config.json` text, `null` or `''` hides the alert. Without the prop nothing changes.
+- `fetchAxiosConfig` takes an optional fifth argument `{ onTokenRenewed, getErrorMessage }`, so
+  instances created without `AuthProvider` get both features; four-argument calls are unchanged.
+
+### Fixed
+- **The documented CSS import works.** `import 'thecore-auth/dist/thecore-auth.css'` failed to
+  build because `package.json` `exports` listed only `"."`; the CSS subpath is now exported.
+
+### Details
+- [Remove the holiday calendar](../changelog/2026-12-09-0.0.219-refactor-remove-holiday-calendar.md)
+- [Response token renewal](../changelog/2026-12-09-0.0.219-feature-response-token-renewal.md)
+- [Axios error texts from code](../changelog/2026-12-09-0.0.219-feature-axios-error-texts.md)
+- [CSS subpath export](../changelog/2026-12-09-0.0.219-fix-export-css-subpath.md)
+
 ## [0.0.219] — 2026-12-09
 
 ### Fixed
