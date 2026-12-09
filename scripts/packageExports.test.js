@@ -13,22 +13,25 @@ const distFiles = ['thecore-auth.esm.js', 'thecore-auth.cjs.js', 'thecore-auth.c
 let root;
 let pkgDir;
 
+// How Node resolves a specifier under each export condition.
+const resolvers = {
+  import: (specifier) => ['--input-type=module', '-e', `console.log(import.meta.resolve(${JSON.stringify(specifier)}))`],
+  require: (specifier) => ['-e', `console.log(require.resolve(${JSON.stringify(specifier)}))`],
+};
+
 const resolveWith = (condition, specifier) => {
-  const script = condition === 'import'
-    ? `console.log(import.meta.resolve(${JSON.stringify(specifier)}))`
-    : `console.log(require.resolve(${JSON.stringify(specifier)}))`;
-  const args = condition === 'import' ? ['--input-type=module', '-e', script] : ['-e', script];
+  const args = resolvers[condition](specifier);
   const out = execFileSync(process.execPath, args, { cwd: root, encoding: 'utf8' }).trim();
   return out.startsWith('file://') ? realpathSync(new URL(out)) : realpathSync(out);
 };
 
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), 'thecore-auth-exports-'));
-  pkgDir = join(root, 'node_modules', 'thecore-auth');
-  mkdirSync(join(pkgDir, 'dist'), { recursive: true });
-  writeFileSync(join(pkgDir, 'package.json'), pkgJson);
-  distFiles.forEach((file) => writeFileSync(join(pkgDir, 'dist', file), ''));
-  pkgDir = realpathSync(pkgDir);
+  const installDir = join(root, 'node_modules', 'thecore-auth');
+  mkdirSync(join(installDir, 'dist'), { recursive: true });
+  writeFileSync(join(installDir, 'package.json'), pkgJson);
+  distFiles.forEach((file) => writeFileSync(join(installDir, 'dist', file), ''));
+  pkgDir = realpathSync(installDir);
 });
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
