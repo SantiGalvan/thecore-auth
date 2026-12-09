@@ -30,6 +30,7 @@ Esempio di config.json:
     ],
     "infiniteSession": "" ,
     "timeDeducted": "" ,
+    "renewTokenFromResponse": false,
     "alertTimeout": "",
     "axiosTimeout": "" ,
     "axiosErrors": {

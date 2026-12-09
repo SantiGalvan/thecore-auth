@@ -26,7 +26,14 @@ const loadConfig = () => {
 
 // Every call gets its own axios instance, so the response interceptor runs the
 // callbacks of the caller that requested it, not those of the first caller.
-const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError) => {
+// options.onTokenRenewed(token): called with the `Token` header of every 2xx
+// response that carries one (response token renewal, ADR 0005). Whether the
+// token is actually adopted is the callback's decision.
+// options.getErrorMessage(status, error): decides the alert text of each error
+// response, called at alert time. A non-empty string is shown verbatim;
+// undefined falls back to the config.json text; null or '' shows no alert.
+// The callbacks, the 401 token removal and the rejection happen either way.
+const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
         const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();
 
@@ -49,23 +56,40 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
         );
 
         instance.interceptors.response.use(
-            response => response,
+            (response) => {
+                const onTokenRenewed = options?.onTokenRenewed;
+                const isSuccess = response.status >= 200 && response.status < 300;
+                const renewedToken = response.headers?.get?.('token');
+
+                if (onTokenRenewed && isSuccess && renewedToken) {
+                    onTokenRenewed(renewedToken);
+                }
+
+                return response;
+            },
             (error) => {
 
                 if (error.response) {
 
-                    switch (error.response.status) {
+                    const { status } = error.response;
+                    const showAlert = (configText) => {
+                        const text = options?.getErrorMessage?.(status, error);
+                        if (text === undefined) alert?.('danger', configText);
+                        else if (text) alert?.('danger', text);
+                    };
+
+                    switch (status) {
                         case 401:
                             localStorage.removeItem('accessToken');
-                            alert?.('danger', unauthorized);
+                            showAlert(unauthorized);
                             onUnauthorized?.();
                             break;
                         case 404:
-                            alert?.('danger', notFound);
+                            showAlert(notFound);
                             onNotFound?.(error);
                             break;
                         default:
-                            alert?.('danger',`${defaultMessage} ${error.response.status || ''} ${error.response.data.error || ''}`);
+                            showAlert(`${defaultMessage} ${status || ''} ${error.response.data.error || ''}`);
                             onGenericError?.(error);
                     }
 

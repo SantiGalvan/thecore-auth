@@ -1,0 +1,239 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import axios, { AxiosError } from "axios";
+import { AuthProvider, useAuth } from "./AuthContext";
+
+// Response token renewal (ADR 0005), exercised through AuthProvider with the
+// real axios module and real JWTs: only the network adapter is stubbed.
+
+vi.mock("react-router-dom", () => ({
+    useNavigate: () => vi.fn(),
+}));
+
+const { config, defaultConfig } = vi.hoisted(() => {
+    const defaultConfig = {
+        heartbeatEndpoint: "/heartbeat",
+        firstPrivatePath: "/dashboard/",
+        infiniteSession: false,
+        timeDeducted: 0,
+        authenticatedEndpoint: "/login",
+        autoLogin: false,
+        setCurrentDate: vi.fn(),
+        isDebug: false,
+        backendToken: null,
+        useCustomLoginTimeout: false,
+        stopLoaderOnFinish: true,
+        customLoginTimeout: 0,
+        tokenLog: false,
+        timerInfiniteSession: undefined,
+        renewTokenFromResponse: true,
+    };
+    return { config: { ...defaultConfig }, defaultConfig };
+});
+
+vi.mock("../config/ConfigContext.jsx", () => ({
+    useConfig: () => config,
+}));
+
+vi.mock("../loading/LoadingContext.jsx", () => ({
+    useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
+}));
+
+const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
+
+vi.mock("../alert/AlertContext.jsx", () => ({
+    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
+}));
+
+const appConfig = {
+    baseUri: "https://api.example.test",
+    axiosErrors: { unauthorized: "Session expired", notFound: "Not found", defaultMessage: "Error" },
+};
+
+const base64Url = (value) =>
+    btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+const makeJwt = (payload) => `${base64Url({ alg: "HS256", typ: "JWT" })}.${base64Url(payload)}.signature`;
+
+const nowInSeconds = () => Math.floor(Date.now() / 1000);
+
+// A session token expiring `seconds` from now.
+const tokenExpiringIn = (seconds) => makeJwt({ sub: "42", exp: nowInSeconds() + seconds });
+
+const MINUTE = 60 * 1000;
+
+const storedToken = () => JSON.parse(localStorage.getItem("accessToken"));
+
+// Every request goes through this adapter: `nextResponse` decides what the
+// backend answers, `requestedUrls` records what was asked.
+let nextResponse;
+let requestedUrls;
+
+const stubAdapter = (requestConfig) => {
+    requestedUrls.push(requestConfig.url);
+    const { status = 200, headers = {}, data = {} } = nextResponse(requestConfig);
+    const response = { status, data, headers, config: requestConfig };
+
+    if (status >= 200 && status < 300) return Promise.resolve(response);
+    return Promise.reject(new AxiosError("Request failed", "ERR_BAD_RESPONSE", requestConfig, null, response));
+};
+
+const renderAuth = () => renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+const requestWith = async (auth, response) => {
+    nextResponse = () => response;
+    const instance = await act(() => auth.result.current.createAxiosInstances());
+    await act(async () => {
+        await instance.get("/reservations").catch(() => {});
+    });
+};
+
+describe("AuthProvider - response token renewal", () => {
+    let originalAdapter;
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+        Object.keys(config).forEach((key) => delete config[key]);
+        Object.assign(config, defaultConfig);
+        activeAlert.mockClear();
+        localStorage.clear();
+        requestedUrls = [];
+        nextResponse = () => ({});
+        originalAdapter = axios.defaults.adapter;
+        axios.defaults.adapter = stubAdapter;
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
+    });
+
+    afterEach(() => {
+        axios.defaults.adapter = originalAdapter;
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it("moves the expiring-session logout to the exp of the token a response carries, without a heartbeat", async () => {
+        const firstToken = tokenExpiringIn(60);
+        const renewedToken = tokenExpiringIn(60 * 60);
+        localStorage.setItem("accessToken", JSON.stringify(firstToken));
+        const auth = renderAuth();
+
+        await requestWith(auth, { headers: { Token: renewedToken } });
+        await act(async () => vi.advanceTimersByTime(2 * MINUTE));
+
+        expect(auth.result.current.isAuthenticated).toBe(true);
+        expect(storedToken()).toBe(renewedToken);
+        expect(activeAlert).not.toHaveBeenCalledWith("danger", "Sessione scaduta");
+
+        await act(async () => vi.advanceTimersByTime(60 * MINUTE));
+
+        expect(auth.result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+        expect(requestedUrls).not.toContain("/heartbeat");
+    });
+
+    it.each([
+        ["has no Token header", () => ({ headers: {} })],
+        ["carries the current token", (current) => ({ headers: { Token: current } })],
+        ["carries a token that is not a JWT", () => ({ headers: { Token: "not-a-jwt" } })], // secret-check: allow (fake test token)
+        ["carries a JWT without exp", () => ({ headers: { Token: makeJwt({ sub: "42" }) } })],
+        ["carries an already expired JWT", () => ({ headers: { Token: makeJwt({ sub: "42", exp: nowInSeconds() - 10 }) } })],
+        ["is not 2xx", () => ({ status: 500, headers: { Token: tokenExpiringIn(60 * 60) } })],
+    ])("keeps the current session token when the response %s", async (_, buildResponse) => {
+        const firstToken = tokenExpiringIn(60);
+        localStorage.setItem("accessToken", JSON.stringify(firstToken));
+        const auth = renderAuth();
+
+        await requestWith(auth, buildResponse(firstToken));
+
+        expect(storedToken()).toBe(firstToken);
+        expect(auth.result.current.isAuthenticated).toBe(true);
+
+        await act(async () => vi.advanceTimersByTime(2 * MINUTE));
+
+        expect(auth.result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("warns about an unusable token only when tokenLog is on", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+
+        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (fake test token)
+        expect(warn).not.toHaveBeenCalled();
+
+        config.tokenLog = true;
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        auth.rerender();
+        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (fake test token)
+        expect(warn).toHaveBeenCalled();
+    });
+
+    it("does not store a token when no session token is stored", async () => {
+        const auth = renderAuth();
+
+        await requestWith(auth, { headers: { Token: tokenExpiringIn(60 * 60) } });
+
+        expect(storedToken()).toBeNull();
+        expect(auth.result.current.isAuthenticated).toBe(false);
+    });
+
+    it("does not store a token from a response that arrives after a logout", async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+        const instance = await act(() => auth.result.current.createAxiosInstances());
+
+        act(() => auth.result.current.logout());
+        nextResponse = () => ({ headers: { Token: tokenExpiringIn(60 * 60) } });
+        await act(async () => {
+            await instance.get("/reservations");
+        });
+
+        expect(storedToken()).toBeNull();
+        expect(auth.result.current.isAuthenticated).toBe(false);
+    });
+
+    it("never replaces the backend token of an autologin installation", async () => {
+        config.autoLogin = true;
+        config.backendToken = "backend-token"; // secret-check: allow (fake test token)
+        nextResponse = (requestConfig) =>
+            requestConfig.url === "/heartbeat" ? { data: { id: 7 } } : {};
+        const auth = renderAuth();
+        await act(async () => {});
+        expect(storedToken()).toBe("backend-token");
+
+        await requestWith(auth, { headers: { Token: tokenExpiringIn(60 * 60) } });
+
+        expect(storedToken()).toBe("backend-token");
+        expect(auth.result.current.isAuthenticated).toBe(true);
+    });
+
+    it.each([
+        ["absent", undefined],
+        ["false", false],
+    ])("keeps today's behaviour when renewTokenFromResponse is %s", async (_, value) => {
+        config.renewTokenFromResponse = value;
+        const firstToken = tokenExpiringIn(60);
+        localStorage.setItem("accessToken", JSON.stringify(firstToken));
+        const auth = renderAuth();
+
+        await requestWith(auth, { headers: { Token: tokenExpiringIn(60 * 60) } });
+
+        expect(storedToken()).toBe(firstToken);
+
+        await act(async () => vi.advanceTimersByTime(2 * MINUTE));
+
+        expect(auth.result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("still logs out on a 401", async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+
+        await requestWith(auth, { status: 401, headers: { Token: tokenExpiringIn(60 * 60) } });
+
+        expect(auth.result.current.isAuthenticated).toBe(false);
+        expect(storedToken()).toBeNull();
+    });
+});

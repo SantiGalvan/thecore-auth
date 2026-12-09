@@ -36,6 +36,7 @@ function App() {
   "firstPrivateTitle": "Dashboard",
   "infiniteSession": true,
   "timeDeducted": 30000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 5000,
   "axiosTimeout": 10000,
   "axiosErrors": {
@@ -113,4 +114,5 @@ function ApiExample() {
 - `ConfigProvider` renderizza `ErrorPage` (non `null`) finché la configurazione non è caricata. I figli non vengono mai montati con un oggetto config vuoto.
 - `fetchConfig` è protetto da un flag `useRef` che garantisce l'esecuzione esattamente una volta, anche in React Strict Mode.
 - In sviluppo (`isDevelopment: true` nella config), la versione è letta da `package.json` a build time. In produzione viene recuperata da `/package.json` a runtime.
+- `renewTokenFromResponse` (opzionale, `false` se assente): quando è `true`, `AuthProvider` rinnova il token di sessione dall'header `Token` di ogni risposta riuscita. Vedi [AuthProvider](./AuthProvider.md).
 - `hasSessionKey: true` + stringa `appKey` opzionale genera un UUID prefissato memorizzato in `sessionStorage`. La chiave persiste per tutta la durata del tab del browser.

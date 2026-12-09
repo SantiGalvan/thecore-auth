@@ -38,6 +38,23 @@ function App() {
 }
 ```
 
+### Props
+
+| Prop | Tipo | Descrizione |
+|---|---|---|
+| `children` | `ReactNode` | La tua app |
+| `getAxiosErrorMessage` | `(status: number, error: AxiosError) => string \| null \| undefined` | Opzionale. Decide il testo di ogni alert di errore axios, comprese le richieste del pacchetto stesso (login, heartbeat, autologin). Una stringa non vuota viene mostrata così com'è; `undefined` mantiene il testo di `config.json` per quello status; `null` o `''` non mostra alcun alert. Senza la prop, gli alert non cambiano |
+
+```jsx
+<AuthProvider
+  getAxiosErrorMessage={(status, error) =>
+    status === 401 ? t('errors.sessionExpired') : undefined
+  }
+>
+  {/* la tua app */}
+</AuthProvider>
+```
+
 ---
 
 ## API dell'hook
@@ -99,3 +116,5 @@ function Dashboard() {
 - Quando `infiniteSession: true`, `fetchHeartbeat` viene chiamato a intervalli prima della scadenza del token per ottenerne uno nuovo senza re-login.
 - Quando `autoLoginError` è valorizzato (auto-login fallito), l'effetto di auto-login non ritenta — renderizzare `DefaultAutoLoginFallback` o una pagina di fallback personalizzata.
 - `createAxiosInstances` accetta callback opzionali: `onUnauthorized` ha come default `logout`.
+- **Rinnovo del token dalla risposta** (`renewTokenFromResponse: true` in `config.json`, disattivato di default): ogni risposta 2xx di un'istanza creata da `createAxiosInstances` che porta un nuovo token di sessione nell'header `Token` sostituisce il token corrente tramite lo stesso setter usato da `login()`, quindi stato di autenticazione, `localStorage` e timer della sessione in scadenza lo seguono: la sessione dura finché l'utente continua a usare l'app. Funziona con entrambi i tipi di sessione; con `infiniteSession: true` ogni rinnovo riarma anche l'intervallo dell'heartbeat. L'header viene ignorato quando non è memorizzato alcun token di sessione (la risposta di `login()`, le risposte che arrivano dopo un logout), con l'autologin (il backend token non viene mai sostituito), quando contiene il token corrente e quando non è un JWT decodificabile con un `exp` futuro (nessun logout; un warning in console solo con `tokenLog: true`). Un `401` esegue comunque il logout. Il backend deve esporre l'header tramite CORS (`Access-Control-Expose-Headers: Token`), altrimenti il browser lo nasconde e nulla viene rinnovato.
+- **Testi degli errori axios da codice** (prop `getAxiosErrorMessage`): chiamata con lo status e l'errore axios completo ogni volta che un'istanza creata da `createAxiosInstances` mostra un alert di errore, quindi un cambio di lingua a runtime si vede nell'alert successivo, anche su un'istanza creata prima. Il valore restituito è il testo dell'alert così com'è (senza suffisso dello status); `undefined` ripiega sul testo di `config.json` (`unauthorized` per `401`, `notFound` per `404`, `defaultMessage` + status + `data.error` negli altri casi); `null` o `''` non mostra alcun alert. In ogni caso `onUnauthorized` / `onNotFound` / `onGenericError` vengono eseguiti, un `401` rimuove comunque il token e la promise viene comunque rigettata.

@@ -66,6 +66,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   "defaultTitle": "Mi App",
   "infiniteSession": false,
   "timeDeducted": 60000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 4000,
   "axiosErrors": {
     "unauthorized": "Sesión expirada. Por favor, inicia sesión de nuevo.",
@@ -123,6 +124,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `firstPrivateTitle` | `string` | Título de la primera página privada |
 | `infiniteSession` | `boolean` | Si es `true`, la sesión nunca expira |
 | `timeDeducted` | `number` | Milisegundos a restar a la expiración del token para el refresco anticipado |
+| `renewTokenFromResponse` | `boolean` | Si es `true`, cada respuesta correcta (2xx) que lleve un nuevo token de sesión en el header `Token` sustituye al actual, de modo que la sesión dura mientras el usuario siga usando la app. Si falta o es `false`, está desactivado. Nunca se aplica al autologin |
 | `alertTimeout` | `number` | Duración (ms) de las notificaciones de alerta |
 | `axiosErrors` | `object` | Mensajes de error personalizados para 401, 404 y errores genéricos |
 | `clearLoginFormOnError` | `boolean` | Limpia los campos del formulario de login cuando ocurre un error |
@@ -282,6 +284,28 @@ function Header() {
 | `checkTokenValidity(token)` | `function` | Devuelve `true` si el token sigue siendo válido |
 | `timeoutToken` | `number` | Ms hasta el próximo refresco del token |
 | `sessionTimeout` | `number` | Ms hasta que expire la sesión |
+
+**Renovación del token desde la respuesta** (`renewTokenFromResponse: true`): cada respuesta 2xx de una instancia creada por `createAxiosInstances` que lleve un nuevo token de sesión en el header `Token` sustituye al token actual, y el logout de la sesión a punto de expirar pasa a la expiración del nuevo token. Las respuestas se ignoran cuando no hay ningún token de sesión almacenado, con autologin, y cuando el header contiene el token actual o no es un JWT con un `exp` futuro. El backend debe exponer el header mediante CORS (`Access-Control-Expose-Headers: Token`); de lo contrario el navegador lo oculta y no se renueva nada. Las instancias creadas directamente con `fetchAxiosConfig` solo renuevan si pasas `{ onTokenRenewed }` como quinto argumento ([referencia](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/utils/fetchAxiosConfig.md)).
+
+**Textos de error de axios desde código** (prop `getAxiosErrorMessage`): pasa una función a `AuthProvider` para decidir el texto de cada alerta de error de axios, por ejemplo desde tu capa de i18n. Recibe el estado y el error completo de axios (los códigos de error del cuerpo son accesibles) y se ejecuta en el momento de la alerta, de modo que un cambio de idioma se refleja en la siguiente alerta. Se aplica también a las peticiones del propio paquete (login, heartbeat, autologin).
+
+```jsx
+<AuthProvider
+  getAxiosErrorMessage={(status, error) => {
+    if (status === 401) return t('errors.sessionExpired');
+    if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
+    return undefined;
+  }}
+>
+```
+
+| Valor devuelto | Alerta |
+|---|---|
+| Cadena no vacía | Se muestra tal cual, sin el sufijo del estado |
+| `undefined` | El texto de `config.json` (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
+| `null` o `''` | Ninguna alerta; `onUnauthorized` / `onNotFound` / `onGenericError` se ejecutan igualmente |
+
+Sin la prop, las alertas no cambian. Las instancias creadas directamente con `fetchAxiosConfig` reciben la misma función como `{ getErrorMessage }` en su quinto argumento.
 
 ---
 
@@ -1100,6 +1124,7 @@ my-app/
   "defaultTitle": "Mi App",
   "infiniteSession": false,
   "timeDeducted": 60000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 4000,
   "axiosErrors": {
     "unauthorized": "Tu sesión ha expirado.",
