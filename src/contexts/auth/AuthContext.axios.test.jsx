@@ -130,4 +130,34 @@ describe("AuthProvider - getAxiosErrorMessage", () => {
 
         expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired");
     });
+
+    it.each([null, ""])("shows no alert when the prop returns %j, and still logs out on a 401", async (silent) => {
+        const wrapper = ({ children }) => (
+            <AuthProvider getAxiosErrorMessage={() => silent}>{children}</AuthProvider>
+        );
+        const { result } = renderHook(() => useAuth(), { wrapper });
+        const axios = await act(() => result.current.createAxiosInstances());
+
+        await act(async () => {
+            await expect(axios.get("/reservations", { adapter: respondUnauthorized })).rejects.toBeInstanceOf(AxiosError);
+        });
+
+        expect(activeAlert).not.toHaveBeenCalled();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+
+    it("shows the config.json text when the prop returns undefined", async () => {
+        const wrapper = ({ children }) => (
+            <AuthProvider getAxiosErrorMessage={() => undefined}>{children}</AuthProvider>
+        );
+        const { result } = renderHook(() => useAuth(), { wrapper });
+        const axios = await act(() => result.current.createAxiosInstances());
+
+        await act(async () => {
+            await axios.get("/reservations", { adapter: respondUnauthorized }).catch(() => {});
+        });
+
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired");
+    });
 });
