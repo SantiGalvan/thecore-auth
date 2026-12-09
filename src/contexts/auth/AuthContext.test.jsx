@@ -149,6 +149,9 @@ describe("AuthProvider - expiring session timer (#230)", () => {
         localStorage.clear();
         activeAlert.mockClear();
         Object.assign(config, defaultConfig);
+        // Pin the clock on a whole second, so a token's lifetime is exact between building and decoding it.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-12-09T09:00:00.000Z"));
         jwt_decode.mockImplementation((token) => {
             const match = /^session-token-exp-(\d+)$/.exec(token);
             if (!match) throw new Error(`unexpected token passed to jwt_decode: ${token}`);
@@ -231,6 +234,28 @@ describe("AuthProvider - expiring session timer (#230)", () => {
 
         let expiry;
         act(() => { expiry = result.current.getTokenExpiry(sessionTokenExpiringIn(-1)); });
+
+        expect(expiry).toBeUndefined();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+    });
+
+    it("getTokenExpiry returns nothing and keeps the session when there is no session token at all", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+        act(() => result.current.logout());
+        activeAlert.mockClear();
+
+        expect(result.current.getTokenExpiry()).toBeUndefined();
+        expect(activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("getTokenExpiry returns nothing and ends the session with an alert for an invalid session token", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+        let expiry;
+        act(() => { expiry = result.current.getTokenExpiry("not-a-jwt"); });
 
         expect(expiry).toBeUndefined();
         expect(result.current.isAuthenticated).toBe(false);
