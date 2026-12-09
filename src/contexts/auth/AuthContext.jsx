@@ -9,7 +9,7 @@ import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
 
 const AuthContext = createContext();
 
-const AuthProvider = ({ children }) => {
+const AuthProvider = ({ children, getAxiosErrorMessage }) => {
 
     const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
@@ -26,6 +26,12 @@ const AuthProvider = ({ children }) => {
     const tokenRef = useRef(token);
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [autoLoginError, setAutoLoginError] = useState(null);
+    // Axios error texts from code: instances read the latest prop through this
+    // ref at alert time, so a language change shows up in the next alert even
+    // on an instance created before it.
+    const getAxiosErrorMessageRef = useRef(getAxiosErrorMessage);
+    getAxiosErrorMessageRef.current = getAxiosErrorMessage;
+    const getErrorMessage = (status, error) => getAxiosErrorMessageRef.current?.(status, error);
 
     // Response token renewal (ADR 0005): adopts the session token a successful
     // response carries through the same setter login() uses, so state,
@@ -64,7 +70,8 @@ const AuthProvider = ({ children }) => {
 
     const createAxiosInstances = async (onUnauthorized = logout, onNotFound, onGenericError) => {
 
-        const options = renewTokenFromResponse ? { onTokenRenewed: renewSessionToken } : undefined;
+        const options = { getErrorMessage };
+        if (renewTokenFromResponse) options.onTokenRenewed = renewSessionToken;
 
         const axios = await fetchAxiosConfig(activeAlert, onUnauthorized, onNotFound, onGenericError, options);
 
