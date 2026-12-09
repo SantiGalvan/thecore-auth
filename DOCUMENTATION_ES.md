@@ -14,7 +14,7 @@ Incluye listo para usar:
 - Login / logout con JWT y refresco automático del token
 - Context providers para autenticación, loading, alertas, modales, formularios y routing
 - Componentes UI (formulario de login, modal, inputs, loaders, alertas)
-- Hooks de utilidad para detección de dispositivo, gestión de formularios, calendario, IndexedDB y más
+- Hooks de utilidad para detección de dispositivo, gestión de formularios, IndexedDB y más
 - Re-exports de las APIs más comunes de React Router, para importar todo desde un único lugar
 
 ---
@@ -991,35 +991,6 @@ toast.promise(fetchData(), {
   error: 'Fallido'
 });
 ```
-
----
-
-### useCalendar
-
-[→ Referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/hooks/useCalendar.md)
-
-Utilidades de calendario con detección de días festivos.
-
-```jsx
-import { useCalendar } from 'thecore-auth';
-
-const { isTodayHoliday, isHoliday, getDaysInMonth } = useCalendar(2025, 'IT');
-
-const esFestivo = isTodayHoliday();
-const dias = getDaysInMonth(0, 2025); // Enero 2025
-```
-
-| Valor devuelto | Descripción |
-|----------------|-------------|
-| `holidays` | Array de objetos de festivos |
-| `holidayMap` | Map para búsqueda O(1) de festivos |
-| `isTodayHoliday()` | `true` si hoy es festivo |
-| `isHoliday(date)` | `true` si la fecha dada es festiva |
-| `getWeekDays(date)` | 7 días de la semana empezando por el lunes |
-| `getWeeksInMonth(month, year)` | Semanas en el mes indicado |
-| `getDaysInMonth(month, year)` | Todos los días del mes indicado |
-| `getDaysInMonths(start, year, n)` | Días a lo largo de `n` meses desde `start` |
-| `getDaysInYear(year)` | Todos los días del año indicado |
 
 ---
 

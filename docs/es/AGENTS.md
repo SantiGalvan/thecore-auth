@@ -237,7 +237,6 @@ uno** — contiene los pasos, el merge gate y las reglas de cierre de issue/Odoo
 - **Auth**: JWT mediante `jwt-decode`
 - **Notificaciones**: Sileo (toasts optimizados para móvil)
 - **Detección de dispositivo**: `ua-parser-js`
-- **Calendario/festivos**: `date-holidays`
 - **Assets SVG**: `vite-plugin-svgr` (importa archivos `.svg` como componentes React)
 - **Lint**: ESLint 9
 - **Tests**: Vitest + React Testing Library
