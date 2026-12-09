@@ -95,7 +95,8 @@ STEP 2 ─ Si può chiarire tutto in conversazione?
           NO → /prototype (usa e getta) → /handoff → torna allo STEP 1
 
 STEP 3 ─ Build multi-sessione? (> 1 issue, > 1 componente, stima > 2h)
-          SÌ → /to-spec → /to-tickets, poi una NUOVA sessione per issue con /implement
+          SÌ → /to-spec → /to-tickets (apre l'epic, §2.10), poi una NUOVA sessione per
+                issue con /implement
           NO → /implement nella stessa finestra di contesto
 
 STEP 4 ─ Git workflow (§2): issue + task Odoo, feature branch, commit atomici, PR draft, stop.
@@ -130,7 +131,8 @@ Tra un task e l'altro: `/improve-codebase-architecture`. Ogni opportunità trova
 ### 2.1 Regola zero
 
 Ogni modifica, per quanto piccola, vive su un **feature branch** creato da `main` e arriva su `main`
-solo tramite una PR draft (§2.7). Controlla `git branch --show-current` prima di toccare qualsiasi file.
+solo tramite una PR draft (§2.7); un ticket di una spec multi-ticket arriva su `main` tramite il
+suo epic (§2.10). Controlla `git branch --show-current` prima di toccare qualsiasi file.
 
 ### 2.2 Naming dei branch
 
@@ -179,7 +181,8 @@ chiedergli:
   all'utente Odooly autenticato, nella colonna dello sprint corrente (mai Backlog). Una modifica
   `trivial` ha solo il task principale.
 - Alla chiusura di un task principale, crea anche il suo subtask nel container aperto
-  `THECORE-AUTH: Release X.Y.Z`.
+  `THECORE-AUTH: Release X.Y.Z`. Il task principale di un epic si chiude solo dopo che il maintainer
+  ha fatto il merge dell'epic in `main`.
 - `~/.odooly/odooly.ini` contiene le credenziali: usalo solo come argomento `-c`, non stamparne,
   richiederne o copiarne mai il contenuto.
 
@@ -187,7 +190,9 @@ chiedergli:
 
 - PR verso `main`, aperta come **draft**, con `Closes #<issue>` e i link al task/subtask Odoo nella
   descrizione.
-- Dopo averla aperta, restituisci l'URL all'utente e fermati. Il merge è sempre una decisione umana.
+- Dopo averla aperta, restituisci l'URL all'utente e fermati. Il merge in `main` è sempre una decisione umana.
+- Flusso epic (§2.10): la PR di un ticket ha come target il suo epic, si apre ready, e l'agente ne fa
+  il merge quando il merge gate è verde; la PR dell'epic verso `main` segue le regole sopra.
 
 ### 2.8 Comandi VIETATI (senza esplicita approvazione umana)
 
@@ -209,6 +214,15 @@ Prima di ogni push: esegui `npm run changelog -- "<Title>" --issue N --odoo N` p
 scheletri EN + IT in `docs/en/changelog/` e `docs/it/changelog/` e la riga di indice in
 `CHANGELOG.md`, poi scrivi le sezioni di contenuto. **Leggi `docs/agents/changelog.md` prima di
 scrivere la entry** — contiene il comando, il template e le regole di naming.
+
+### 2.10 Flusso epic (spec multi-ticket)
+
+Quando `/to-tickets` pubblica più di un ticket, la spec vive su un branch **epic**
+`epic/<descrizione-breve-kebab-case>` creato da `main`: ogni branch di ticket parte dall'epic, viene
+ribasato su di esso e ne viene fatto il merge nell'epic dall'agente dietro un merge gate (`npm test`,
+`npm run lint`, coverage, `/code-review`). L'epic arriva su `main` con una sola PR draft di cui solo
+il maintainer fa il merge. **Leggi `docs/agents/epic-flow.md` quando apri un epic o inizi un ticket di
+un epic** — contiene i passaggi, il merge gate e le regole di chiusura di issue/Odoo.
 
 ---
 
@@ -308,7 +322,8 @@ linguaggio di dominio.
 
 ## 7. CHECKLIST PRE-PUSH
 
-- [ ] Su un feature branch, ribasato su `origin/main` (§2.1, §2.3)
+- [ ] Su un feature branch, ribasato su `origin/main`, o sul suo epic per un ticket di un epic (§2.1,
+      §2.3, §2.10)
 - [ ] Workflow seguito: grilling → spec/implement → `/tdd`, test che passano; per `trivial`,
       conferma del maintainer + `npm test` e `npm run lint` verdi (§1)
 - [ ] Conventional Commits; codice, commenti e commit in inglese (§2.4, §4)
@@ -318,4 +333,5 @@ linguaggio di dominio.
 - [ ] Documentazione aggiornata: README + IT + ES se cambiano API pubblica/props/hook/config;
       AGENTS.md (solo EN) se cambiano le convenzioni; ADR EN + IT se c'è una decisione
       architetturale (§4, §6)
-- [ ] PR draft verso `main` con `Closes #<issue>` (§2.7)
+- [ ] PR draft verso `main` con `Closes #<issue>` (§2.7) oppure, per un ticket di un epic, PR verso
+      l'epic con l'output del merge gate (§2.10)
