@@ -26,7 +26,7 @@ Crea una instancia Axios configurada para la aplicación actual, vinculada a las
 | `onUnauthorized` | `() => void` \| `undefined` | Llamado cuando se recibe una respuesta `401`. Úsalo para redirigir al usuario a la página de login. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Llamado cuando se recibe una respuesta `404`. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Llamado para cualquier otro estado de error HTTP. |
-| `options` | `{ onTokenRenewed?: (token: string) => void }` \| `undefined` | Opcional. `onTokenRenewed` se llama con el valor del header `Token` de cada respuesta 2xx que lo incluya. Llamada con cuatro argumentos, la función se comporta como antes. |
+| `options` | `{ onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined }` \| `undefined` | Opcional. `onTokenRenewed` se llama con el valor del header `Token` de cada respuesta 2xx que lo incluya. `getErrorMessage` decide el texto de la alerta de cada respuesta de error (ver más abajo). Llamada con cuatro argumentos, la función se comporta como antes. |
 
 **Devuelve:** `Promise<AxiosInstance>` — una instancia Axios configurada para este llamante (`undefined` si `/config.json` no puede cargarse).
 
@@ -58,6 +58,26 @@ Crea una instancia Axios configurada para la aplicación actual, vinculada a las
 | Otros errores | Llama a `alert('danger', defaultMessage + status + data.error)`, llama a `onGenericError(error)` |
 
 Todos los casos de error rechazan de nuevo la promise, de modo que el `.catch()` / `try-catch` del llamante sigue ejecutándose.
+
+**Textos de error desde código** (`options.getErrorMessage`): si se proporciona, se llama con el estado y el error completo de axios (de modo que los códigos de error del cuerpo de la respuesta son accesibles) en el momento de cada alerta de error, y su valor devuelto decide el texto:
+
+| Valor devuelto | Alerta |
+|----------------|--------|
+| Cadena no vacía | Se muestra tal cual, sin el sufijo del estado |
+| `undefined` | El texto de `config.json` de la tabla anterior para ese estado |
+| `null` o `''` | Ninguna alerta |
+
+Las callbacks, la eliminación del token en el `401` y el rechazo ocurren en todos los casos.
+
+```js
+const axios = await fetchAxiosConfig(alert, onUnauthorized, undefined, undefined, {
+  getErrorMessage: (status, error) => {
+    if (status === 401) return t('errors.sessionExpired');
+    if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
+    return undefined; // keep the config.json text
+  },
+});
+```
 
 ```js
 const axios = await fetchAxiosConfig(
@@ -117,5 +137,6 @@ function UserProfile() {
 - **Fuente del token**: el token se lee desde `localStorage` en cada petición (dentro del request interceptor), por lo que los refresh del token se reflejan automáticamente sin recrear la instancia.
 - **Errores de configuración**: si `/config.json` no puede obtenerse o analizarse, la factory registra el error en consola y devuelve `undefined`. En los llamantes, verifica el valor devuelto antes de usarlo.
 - **Renovación del token**: `onTokenRenewed` solo informa del header; decidir si se adopta el token corresponde a la callback. `AuthProvider` pasa la suya cuando `renewTokenFromResponse` es `true` (ver [AuthProvider](../contexts/AuthProvider.md)). El backend debe exponer el header mediante CORS (`Access-Control-Expose-Headers: Token`); de lo contrario el navegador lo oculta y no se renueva nada.
+- **Textos de error**: `AuthProvider` pasa su prop `getAxiosErrorMessage` como `getErrorMessage` a cada instancia que crea, incluidas sus propias peticiones (ver [AuthProvider](../contexts/AuthProvider.md)).
 - **Todos los parámetros callback son opcionales**: pasa `undefined` para los manejadores que no necesites. El interceptor usa optional chaining (`?.`) para todas las callbacks.
 - La factory depende de `/config.json` servido en la raíz del servidor dev/prod. En los tests, mockea `fetch` o proporciona un archivo de config local.

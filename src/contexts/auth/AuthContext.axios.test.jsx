@@ -33,8 +33,10 @@ vi.mock("../loading/LoadingContext.jsx", () => ({
     useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
 }));
 
+const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
+
 vi.mock("../alert/AlertContext.jsx", () => ({
-    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert: vi.fn() }),
+    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
 }));
 
 vi.mock("jwt-decode", () => ({
@@ -84,5 +86,78 @@ describe("AuthProvider - createAxiosInstances after a remount", () => {
 
         expect(secondMount.result.current.isAuthenticated).toBe(false);
         expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+});
+
+describe("AuthProvider - getAxiosErrorMessage", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        localStorage.setItem("accessToken", JSON.stringify("valid-token"));
+        activeAlert.mockClear();
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("shows the text of the prop passed at alert time, not when the instance was made", async () => {
+        let getAxiosErrorMessage = () => "Sessione scaduta";
+        const wrapper = ({ children }) => (
+            <AuthProvider getAxiosErrorMessage={getAxiosErrorMessage}>{children}</AuthProvider>
+        );
+        const { result, rerender } = renderHook(() => useAuth(), { wrapper });
+        const axios = await act(() => result.current.createAxiosInstances());
+
+        getAxiosErrorMessage = (status) => `Session expired (${status})`;
+        rerender();
+        await act(async () => {
+            await axios.get("/reservations", { adapter: respondUnauthorized }).catch(() => {});
+        });
+
+        expect(activeAlert).toHaveBeenCalledTimes(1);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired (401)");
+        expect(result.current.isAuthenticated).toBe(false);
+    });
+
+    it("shows the config.json text when the prop is not passed", async () => {
+        const { result } = renderAuth();
+        const axios = await act(() => result.current.createAxiosInstances());
+
+        await act(async () => {
+            await axios.get("/reservations", { adapter: respondUnauthorized }).catch(() => {});
+        });
+
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired");
+    });
+
+    it.each([null, ""])("shows no alert when the prop returns %j, and still logs out on a 401", async (silent) => {
+        const wrapper = ({ children }) => (
+            <AuthProvider getAxiosErrorMessage={() => silent}>{children}</AuthProvider>
+        );
+        const { result } = renderHook(() => useAuth(), { wrapper });
+        const axios = await act(() => result.current.createAxiosInstances());
+
+        await act(async () => {
+            await expect(axios.get("/reservations", { adapter: respondUnauthorized })).rejects.toBeInstanceOf(AxiosError);
+        });
+
+        expect(activeAlert).not.toHaveBeenCalled();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+
+    it("shows the config.json text when the prop returns undefined", async () => {
+        const wrapper = ({ children }) => (
+            <AuthProvider getAxiosErrorMessage={() => undefined}>{children}</AuthProvider>
+        );
+        const { result } = renderHook(() => useAuth(), { wrapper });
+        const axios = await act(() => result.current.createAxiosInstances());
+
+        await act(async () => {
+            await axios.get("/reservations", { adapter: respondUnauthorized }).catch(() => {});
+        });
+
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired");
     });
 });

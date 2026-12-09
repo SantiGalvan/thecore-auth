@@ -10,11 +10,11 @@ const appConfig = {
     },
 };
 
-const respondWith = (status) => (config) =>
+const respondWith = (status, data = {}) => (config) =>
     Promise.reject(
         new AxiosError("Request failed", "ERR_BAD_RESPONSE", config, null, {
             status,
-            data: {},
+            data,
             headers: {},
             config,
         })
@@ -167,5 +167,54 @@ describe("fetchAxiosConfig", () => {
 
         expect(res.data).toEqual({ ok: true });
         expect(res.headers.get("token")).toBe("renewed-jwt");
+    });
+
+    it("shows the text getErrorMessage returns verbatim, without the status suffix", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const alert = vi.fn();
+        const getErrorMessage = vi.fn(() => "Prenotazione non disponibile");
+        const axios = await fetchAxiosConfig(alert, vi.fn(), vi.fn(), vi.fn(), { getErrorMessage });
+
+        await axios.get("/a", { adapter: respondWith(422) }).catch(() => {});
+
+        expect(alert).toHaveBeenCalledTimes(1);
+        expect(alert).toHaveBeenCalledWith("danger", "Prenotazione non disponibile");
+        expect(getErrorMessage).toHaveBeenCalledWith(422, expect.any(AxiosError));
+    });
+
+    it.each([null, ""])("shows no alert when getErrorMessage returns %j, and still runs the callbacks", async (silent) => {
+        const fetchAxiosConfig = await loadModule();
+        const alert = vi.fn();
+        const unauthorized = vi.fn();
+        const notFound = vi.fn();
+        const generic = vi.fn();
+        localStorage.setItem("accessToken", JSON.stringify("stored-token"));
+        const axios = await fetchAxiosConfig(alert, unauthorized, notFound, generic, { getErrorMessage: () => silent });
+
+        await expect(axios.get("/a", { adapter: respondWith(401) })).rejects.toBeInstanceOf(AxiosError);
+        await expect(axios.get("/b", { adapter: respondWith(404) })).rejects.toBeInstanceOf(AxiosError);
+        await expect(axios.get("/c", { adapter: respondWith(500) })).rejects.toBeInstanceOf(AxiosError);
+
+        expect(alert).not.toHaveBeenCalled();
+        expect(unauthorized).toHaveBeenCalledTimes(1);
+        expect(notFound).toHaveBeenCalledTimes(1);
+        expect(generic).toHaveBeenCalledTimes(1);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+
+    it("falls back to the config.json text of each category when getErrorMessage returns undefined", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const alert = vi.fn();
+        const axios = await fetchAxiosConfig(alert, vi.fn(), vi.fn(), vi.fn(), { getErrorMessage: () => undefined });
+
+        await axios.get("/a", { adapter: respondWith(401) }).catch(() => {});
+        await axios.get("/b", { adapter: respondWith(404) }).catch(() => {});
+        await axios.get("/c", { adapter: respondWith(500, { error: "boom" }) }).catch(() => {});
+
+        expect(alert.mock.calls).toEqual([
+            ["danger", "Session expired"],
+            ["danger", "Not found"],
+            ["danger", "Error 500 boom"],
+        ]);
     });
 });

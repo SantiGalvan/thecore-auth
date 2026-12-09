@@ -287,6 +287,26 @@ function Header() {
 
 **Response token renewal** (`renewTokenFromResponse: true`): every 2xx response of an instance from `createAxiosInstances` that carries a new session token in the `Token` header replaces the current token, and the expiring-session logout moves to the new token's expiry. Responses are ignored when no session token is stored, with autologin, and when the header holds the current token or is not a JWT with a future `exp`. The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed. Instances created directly with `fetchAxiosConfig` renew only if you pass `{ onTokenRenewed }` as its fifth argument ([reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/utils/fetchAxiosConfig.md)).
 
+**Axios error texts from code** (`getAxiosErrorMessage` prop): pass a function to `AuthProvider` to decide the text of each axios error alert, for example from your i18n layer. It receives the status and the full axios error (error codes in the body are reachable) and runs at alert time, so a language change shows up in the next alert. It applies to the package's own requests too (login, heartbeat, autologin).
+
+```jsx
+<AuthProvider
+  getAxiosErrorMessage={(status, error) => {
+    if (status === 401) return t('errors.sessionExpired');
+    if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
+    return undefined;
+  }}
+>
+```
+
+| Return value | Alert |
+|---|---|
+| Non-empty string | Shown verbatim, without the status suffix |
+| `undefined` | The `config.json` text (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
+| `null` or `''` | No alert; `onUnauthorized` / `onNotFound` / `onGenericError` still run |
+
+Without the prop, alerts are unchanged. Instances created directly with `fetchAxiosConfig` take the same function as `{ getErrorMessage }` in its fifth argument.
+
 ---
 
 ### LoadingProvider / useLoading
