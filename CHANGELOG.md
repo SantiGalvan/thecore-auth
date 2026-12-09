@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.219
+
+- [fix-export-css-subpath](docs/en/changelog/2026-12-09-0.0.219-fix-export-css-subpath.md) — Export the documented CSS subpath from package.json
+
 ## 0.0.218
 
 - [setup-matt-pocock-skills-scaffold](docs/en/changelog/2026-12-02-0.0.218-setup-matt-pocock-skills-scaffold.md) — scaffold the per-repo config the matt-pocock engineering skills assume: GitHub issue tracker, default triage label vocabulary, and single-context domain docs
