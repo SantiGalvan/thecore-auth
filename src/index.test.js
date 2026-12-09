@@ -23,7 +23,6 @@ const PUBLIC_EXPORTS = [
     // Hooks
     "UsePageTitle",
     "useAuthStorage",
-    "useCalendar",
     "useClickOutside",
     "useDevice",
     "useEnvironmentInfo",
