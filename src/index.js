@@ -33,7 +33,6 @@ import { useToast } from "./hooks/toast/useToast";
 import { useViewportHeight } from "./hooks/viewport/useViewportHeight";
 import { useSafeArea } from "./hooks/safe-area/useSafeArea";
 import { useForm } from "./hooks/form/useForm";
-import { useCalendar } from "./hooks/calendar/useCalendar";
 import { useClickOutside } from "./hooks/ui/useClickOutside";
 import { useEnvironmentInfo } from "./hooks/environment/useEnvironmentInfo";
 import PackageRoutes from "./routes/PackageRoutes";
@@ -130,7 +129,6 @@ export {
     useViewportHeight,
     useSafeArea,
     useForm,
-    useCalendar,
     useClickOutside,
     useEnvironmentInfo,
     FileDropzone,
