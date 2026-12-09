@@ -31,13 +31,18 @@ afterAll(() => {
 });
 
 describe('library build', () => {
-  it.each(['react/jsx-runtime', 'sileo', 'date-holidays', 'ua-parser-js', 'react-icons/fa', 'react-icons/fi'])(
+  it.each(['react/jsx-runtime', 'sileo', 'ua-parser-js', 'react-icons/fa', 'react-icons/fi'])(
     'imports %s instead of bundling it',
     (name) => {
       expect(esm.includes(`from "${name}"`), `ESM bundle imports ${name}`).toBe(true);
       expect(cjs.includes(`require("${name}")`), `CJS bundle requires ${name}`).toBe(true);
     },
   );
+
+  it('ships no holiday calendar: neither bundles nor imports date-holidays (#237)', () => {
+    expect(esm).not.toContain('date-holidays');
+    expect(cjs).not.toContain('date-holidays');
+  });
 
   it("does not carry React's JSX runtime switch between development and production", () => {
     for (const [format, bundle] of [['ESM', esm], ['CJS', cjs]]) {
