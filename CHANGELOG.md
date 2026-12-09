@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.219
 
 - [fix-export-css-subpath](docs/en/changelog/2026-12-09-0.0.219-fix-export-css-subpath.md) — export the documented CSS subpath `thecore-auth/dist/thecore-auth.css` from `package.json` exports
+- [refactor-remove-holiday-calendar](docs/en/changelog/2026-12-09-0.0.219-refactor-remove-holiday-calendar.md) — BREAKING: remove the holiday calendar (useCalendar, CalendarExample, date-holidays)
 
 ## 0.0.218
 
