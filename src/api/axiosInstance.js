@@ -26,7 +26,10 @@ const loadConfig = () => {
 
 // Every call gets its own axios instance, so the response interceptor runs the
 // callbacks of the caller that requested it, not those of the first caller.
-const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError) => {
+// options.onTokenRenewed(token): called with the `Token` header of every 2xx
+// response that carries one (response token renewal, ADR 0005). Whether the
+// token is actually adopted is the callback's decision.
+const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
         const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();
 
@@ -49,7 +52,17 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
         );
 
         instance.interceptors.response.use(
-            response => response,
+            (response) => {
+                const onTokenRenewed = options?.onTokenRenewed;
+                const isSuccess = response.status >= 200 && response.status < 300;
+                const renewedToken = response.headers?.get?.('token');
+
+                if (onTokenRenewed && isSuccess && renewedToken) {
+                    onTokenRenewed(renewedToken);
+                }
+
+                return response;
+            },
             (error) => {
 
                 if (error.response) {

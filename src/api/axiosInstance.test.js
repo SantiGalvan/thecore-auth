@@ -119,4 +119,53 @@ describe("fetchAxiosConfig", () => {
         expect(fetch).toHaveBeenCalledTimes(2);
         expect(axios.defaults.baseURL).toBe("https://api.example.test");
     });
+
+    it("calls onTokenRenewed with the Token header of a 2xx response", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const onTokenRenewed = vi.fn();
+        const axios = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed });
+
+        await axios.get("/reservations", {
+            adapter: (config) => Promise.resolve({ status: 200, data: {}, headers: { Token: "renewed-jwt" }, config }), // secret-check: allow (fake test token)
+        });
+
+        expect(onTokenRenewed).toHaveBeenCalledWith("renewed-jwt");
+    });
+
+    it("does not call onTokenRenewed without a Token header or on an error response", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const onTokenRenewed = vi.fn();
+        const axios = await fetchAxiosConfig(vi.fn(), vi.fn(), undefined, vi.fn(), { onTokenRenewed });
+
+        await axios.get("/no-header", {
+            adapter: (config) => Promise.resolve({ status: 200, data: {}, headers: {}, config }),
+        });
+        await axios
+            .get("/failed", {
+                adapter: (config) =>
+                    Promise.reject(
+                        new AxiosError("Request failed", "ERR_BAD_RESPONSE", config, null, {
+                            status: 500,
+                            data: {},
+                            headers: { Token: "error-jwt" }, // secret-check: allow (fake test token)
+                            config,
+                        })
+                    ),
+            })
+            .catch(() => {});
+
+        expect(onTokenRenewed).not.toHaveBeenCalled();
+    });
+
+    it("leaves the response untouched when called with four arguments", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const axios = await fetchAxiosConfig(vi.fn(), vi.fn(), vi.fn(), vi.fn());
+
+        const res = await axios.get("/reservations", {
+            adapter: (config) => Promise.resolve({ status: 200, data: { ok: true }, headers: { Token: "renewed-jwt" }, config }), // secret-check: allow (fake test token)
+        });
+
+        expect(res.data).toEqual({ ok: true });
+        expect(res.headers.get("token")).toBe("renewed-jwt");
+    });
 });
