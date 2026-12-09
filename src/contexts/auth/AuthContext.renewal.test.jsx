@@ -136,6 +136,7 @@ describe("AuthProvider - response token renewal", () => {
         ["carries the current token", (current) => ({ headers: { Token: current } })],
         ["carries a token that is not a JWT", () => ({ headers: { Token: "not-a-jwt" } })], // secret-check: allow (fake test token)
         ["carries a JWT without exp", () => ({ headers: { Token: makeJwt({ sub: "42" }) } })],
+        ["carries an already expired JWT", () => ({ headers: { Token: makeJwt({ sub: "42", exp: nowInSeconds() - 10 }) } })],
         ["is not 2xx", () => ({ status: 500, headers: { Token: tokenExpiringIn(60 * 60) } })],
     ])("keeps the current session token when the response %s", async (_, buildResponse) => {
         const firstToken = tokenExpiringIn(60);

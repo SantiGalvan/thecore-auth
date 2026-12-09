@@ -48,8 +48,11 @@ const AuthProvider = ({ children }) => {
 
         if (newToken === currentToken) return;
 
+        // A header must never log the user out: tokens without a future exp are ignored.
         try {
-            if (!jwt_decode(newToken).exp) throw new Error('Token senza data di scadenza');
+            const { exp } = jwt_decode(newToken);
+            if (!exp) throw new Error('Token senza data di scadenza');
+            if (exp <= Math.floor(Date.now() / 1000)) throw new Error('Token già scaduto');
         } catch (error) {
             if (tokenLog) console.warn('[Auth]: Token ricevuto nella risposta ignorato:', error.message);
             return;
