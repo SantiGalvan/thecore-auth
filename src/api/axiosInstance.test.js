@@ -299,4 +299,105 @@ describe("fetchAxiosConfig", () => {
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(instance.defaults.baseURL).toBe(CONFIG.baseUri);
     });
+
+    it("calls onTokenRenewed with the Token header of a 2xx response", async () => {
+        stubConfigFetch();
+        const onTokenRenewed = vi.fn();
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed });
+
+        await instance.get("reservations");
+
+        expect(onTokenRenewed).toHaveBeenCalledWith("renewed-jwt");
+    });
+
+    it("does not call onTokenRenewed without a Token header or on an error response", async () => {
+        stubConfigFetch();
+        const onTokenRenewed = vi.fn();
+        fakeAdapter.mockImplementationOnce(async (config) => respond(config));
+        fakeAdapter.mockImplementationOnce(async (config) => {
+            const error = httpError(config, 500);
+            error.response.headers = { Token: "error-jwt" }; // secret-check: allow (fake test token)
+            throw error;
+        });
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(vi.fn(), vi.fn(), undefined, vi.fn(), { onTokenRenewed });
+
+        await instance.get("no-header");
+        await instance.get("failed").catch(() => {});
+
+        expect(onTokenRenewed).not.toHaveBeenCalled();
+    });
+
+    it("leaves the response untouched when called with four arguments", async () => {
+        stubConfigFetch();
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config, { ok: true }), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(vi.fn(), vi.fn(), vi.fn(), vi.fn());
+
+        const res = await instance.get("reservations");
+
+        expect(res.data).toEqual({ ok: true });
+        expect(res.headers.get("token")).toBe("renewed-jwt");
+    });
+
+    it("shows the text getErrorMessage returns verbatim, without the status suffix", async () => {
+        stubConfigFetch();
+        const alert = vi.fn();
+        const getErrorMessage = vi.fn(() => "Prenotazione non disponibile");
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(alert, vi.fn(), vi.fn(), vi.fn(), { getErrorMessage });
+        failWith(422);
+
+        await instance.get("a").catch(() => {});
+
+        expect(alert).toHaveBeenCalledTimes(1);
+        expect(alert).toHaveBeenCalledWith("danger", "Prenotazione non disponibile");
+        expect(getErrorMessage).toHaveBeenCalledWith(422, expect.objectContaining({ response: expect.objectContaining({ status: 422 }) }));
+    });
+
+    it.each([null, ""])("shows no alert when getErrorMessage returns %j, and still runs the callbacks", async (silent) => {
+        stubConfigFetch();
+        const alert = vi.fn();
+        const unauthorized = vi.fn();
+        const notFound = vi.fn();
+        const generic = vi.fn();
+        localStorage.setItem("accessToken", JSON.stringify("stored-token"));
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(alert, unauthorized, notFound, generic, { getErrorMessage: () => silent });
+        failWith(401);
+        failWith(404);
+        failWith(500);
+
+        await expect(instance.get("a")).rejects.toMatchObject({ response: { status: 401 } });
+        await expect(instance.get("b")).rejects.toMatchObject({ response: { status: 404 } });
+        await expect(instance.get("c")).rejects.toMatchObject({ response: { status: 500 } });
+
+        expect(alert).not.toHaveBeenCalled();
+        expect(unauthorized).toHaveBeenCalledTimes(1);
+        expect(notFound).toHaveBeenCalledTimes(1);
+        expect(generic).toHaveBeenCalledTimes(1);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+
+    it("falls back to the config.json text of each category when getErrorMessage returns undefined", async () => {
+        stubConfigFetch();
+        const alert = vi.fn();
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(alert, vi.fn(), vi.fn(), vi.fn(), { getErrorMessage: () => undefined });
+        failWith(401);
+        failWith(404);
+        failWith(500, { error: "boom" });
+
+        await instance.get("a").catch(() => {});
+        await instance.get("b").catch(() => {});
+        await instance.get("c").catch(() => {});
+
+        expect(alert.mock.calls).toEqual([
+            ["danger", "Unauthorized message"],
+            ["danger", "Not found message"],
+            ["danger", "Generic error 500 boom"],
+        ]);
+    });
 });

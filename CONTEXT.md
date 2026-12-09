@@ -62,6 +62,10 @@ _Avoid_: time deducted, offset
 The backend call that confirms the session is valid, returning the current user and a fresh token.
 _Avoid_: ping, refresh call
 
+**Response token renewal**:
+An installation option (config key `renewTokenFromResponse`, off by default): every successful backend response that carries a new session token replaces the current one, so the session lasts as long as the user keeps using the app. Independent of the session type: it lengthens an expiring session and runs alongside the heartbeat of an infinite session. It never applies to autologin, whose backend token does not expire, nor before a session token exists.
+_Avoid_: sliding session, token refresh, auto-refresh
+
 **Landing page**:
 The first private page a user reaches after login, bound to the user's id (config key `firstPrivatePath`).
 _Avoid_: first private path, home, dashboard

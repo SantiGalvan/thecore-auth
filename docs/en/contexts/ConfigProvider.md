@@ -36,6 +36,7 @@ function App() {
   "firstPrivateTitle": "Dashboard",
   "infiniteSession": true,
   "timeDeducted": 30000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 5000,
   "axiosTimeout": 10000,
   "axiosErrors": {
@@ -128,4 +129,5 @@ function ApiExample() {
 - `ConfigProvider` renders `ErrorPage` (not `null`) until the config is loaded. Children are never mounted with an empty config object.
 - `fetchConfig` is guarded by a `useRef` flag so it fires exactly once even in React Strict Mode.
 - In development (`isDevelopment: true` in config), the version is read from `package.json` at build time. In production it is fetched from `/package.json` at runtime. If that fetch fails, answers a non-2xx status, or returns a body that is not a JSON object, the host app still renders: `version` is `undefined` (so the login version badge is hidden unless `customVersion` is set) and a console warning says the host app's `package.json` could not be read.
+- `renewTokenFromResponse` (optional, `false` when missing): when `true`, `AuthProvider` renews the session token from the `Token` header of every successful response. See [AuthProvider](./AuthProvider.md).
 - `hasSessionKey: true` + optional `appKey` string generates a prefixed UUID stored in `sessionStorage`. The key persists for the browser tab's lifetime.

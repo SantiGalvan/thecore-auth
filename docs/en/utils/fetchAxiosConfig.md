@@ -16,7 +16,7 @@ import { fetchAxiosConfig } from 'thecore-auth';
 
 ## Functions
 
-### `fetchAxiosConfig(alert, onUnauthorized, onNotFound, onGenericError)`
+### `fetchAxiosConfig(alert, onUnauthorized, onNotFound, onGenericError, options?)`
 
 Creates an Axios instance configured for the current application, bound to the callbacks passed to this call.
 
@@ -26,6 +26,7 @@ Creates an Axios instance configured for the current application, bound to the c
 | `onUnauthorized` | `() => void` \| `undefined` | Called when a `401` response is received. Use this to redirect the user to the login page. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Called when a `404` response is received. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Called for any other HTTP error status. |
+| `options` | `{ onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined }` \| `undefined` | Optional. `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). Called with four arguments, the function behaves as before. |
 
 **Returns:** `Promise<AxiosInstance>` — a configured Axios instance for this caller (`undefined` if `/config.json` cannot be loaded).
 
@@ -51,11 +52,32 @@ Creates an Axios instance configured for the current application, bound to the c
 
 | Status | Action |
 |--------|--------|
+| `2xx` with a `Token` header | Calls `options.onTokenRenewed(token)` when given; the response is returned unchanged |
 | `401` | Removes `accessToken` from `localStorage`, calls `alert('danger', unauthorized)`, calls `onUnauthorized()` |
 | `404` | Calls `alert('danger', notFound)`, calls `onNotFound(error)` |
 | Other errors | Calls `alert('danger', defaultMessage + status + data.error)`, calls `onGenericError(error)` |
 
 All error cases re-reject the promise so the caller's `.catch()` / `try-catch` still runs.
+
+**Error texts from code** (`options.getErrorMessage`): when given, it is called with the status and the full axios error (so error codes in the response body are reachable) at the moment of each error alert, and its return value decides the text:
+
+| Return value | Alert |
+|--------------|-------|
+| Non-empty string | Shown verbatim, without the status suffix |
+| `undefined` | The `config.json` text of the table above for that status |
+| `null` or `''` | No alert |
+
+The callbacks, the `401` token removal and the rejection happen in every case.
+
+```js
+const axios = await fetchAxiosConfig(alert, onUnauthorized, undefined, undefined, {
+  getErrorMessage: (status, error) => {
+    if (status === 401) return t('errors.sessionExpired');
+    if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
+    return undefined; // keep the config.json text
+  },
+});
+```
 
 ```js
 const axios = await fetchAxiosConfig(
@@ -114,5 +136,7 @@ function UserProfile() {
 - **One instance per call, config loaded once**: `/config.json` is fetched once per page load and shared by every call; if the load fails, the next call fetches it again. Each call returns its own instance, so interceptors or defaults you add to one instance do not affect the others: keep a reference to the instance you configured. The callbacks of an instance are the ones passed when it was created; an instance kept from before an `AuthProvider` remount still calls the old provider's `logout`, so ask `createAxiosInstances` for a new one after a remount.
 - **Token source**: the token is read from `localStorage` on every request (inside the request interceptor), so token refreshes are reflected automatically without re-creating the instance.
 - **Config errors**: if `/config.json` cannot be fetched or parsed, the factory logs the error to the console and returns `undefined`. Guard against this in callers by checking the return value before use.
+- **Token renewal**: `onTokenRenewed` only reports the header; deciding whether to adopt the token is up to the callback. `AuthProvider` passes its own when `renewTokenFromResponse` is `true` (see [AuthProvider](../contexts/AuthProvider.md)). The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed.
+- **Error texts**: `AuthProvider` passes its `getAxiosErrorMessage` prop as `getErrorMessage` to every instance it creates, its own requests included (see [AuthProvider](../contexts/AuthProvider.md)).
 - **All callback parameters are optional**: pass `undefined` for any handler you do not need. The interceptor uses optional chaining (`?.`) for all callbacks.
 - The factory depends on `/config.json` being served at the root of the dev/prod server. In tests, mock `fetch` or provide a local config file accordingly.

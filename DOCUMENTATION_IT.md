@@ -2,7 +2,7 @@
 
 > 🇬🇧 [Documentation in English](https://github.com/SantiGalvan/thecore-auth/blob/main/README.md) | 🇪🇸 [Documentación en Español](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_ES.md)
 
-> Versione: 0.0.219 | Licenza: MIT | Autore: Santiago Galvan
+> Versione: 0.0.220 | Licenza: MIT | Autore: Santiago Galvan
 
 ---
 
@@ -66,6 +66,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
   "defaultTitle": "La mia App",
   "infiniteSession": false,
   "timeDeducted": 60000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 4000,
   "axiosErrors": {
     "unauthorized": "Sessione scaduta. Effettua nuovamente il login.",
@@ -124,6 +125,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `firstPrivateTitle` | `string` | Titolo della prima pagina privata |
 | `infiniteSession` | `boolean` | Se `true`, la sessione non scade mai |
 | `timeDeducted` | `number` | Millisecondi da sottrarre alla scadenza del token per il refresh anticipato |
+| `renewTokenFromResponse` | `boolean` | Se `true`, ogni risposta riuscita (2xx) che porta un nuovo token di sessione nell'header `Token` sostituisce quello corrente, così la sessione dura finché l'utente continua a usare l'app. Se assente o `false` è disabilitato. Non si applica mai all'autologin |
 | `alertTimeout` | `number` | Durata (ms) della visualizzazione degli alert |
 | `axiosErrors` | `object` | Messaggi di errore personalizzati per 401, 404 ed errori generici |
 | `clearLoginFormOnError` | `boolean` | Svuota entrambi i campi del form di login (email e password) dopo un login fallito. Un login riuscito svuota sempre la password |
@@ -287,6 +289,28 @@ function Header() {
 | `checkTokenValidity(token)` | `function` | Restituisce `true` se il token è ancora valido |
 | `timeoutToken` | `number` | Ms al prossimo refresh del token |
 | `sessionTimeout` | `number` | Ms alla scadenza della sessione |
+
+**Rinnovo del token dalla risposta** (`renewTokenFromResponse: true`): ogni risposta 2xx di un'istanza creata da `createAxiosInstances` che porta un nuovo token di sessione nell'header `Token` sostituisce il token corrente, e il logout della sessione in scadenza si sposta alla scadenza del nuovo token. Le risposte vengono ignorate quando non è memorizzato alcun token di sessione, con l'autologin, e quando l'header contiene il token corrente o non è un JWT con un `exp` futuro. Il backend deve esporre l'header tramite CORS (`Access-Control-Expose-Headers: Token`), altrimenti il browser lo nasconde e nulla viene rinnovato. Le istanze create direttamente con `fetchAxiosConfig` rinnovano solo se passi `{ onTokenRenewed }` come quinto argomento ([riferimento](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/utils/fetchAxiosConfig.md)).
+
+**Testi degli errori axios da codice** (prop `getAxiosErrorMessage`): passa una funzione ad `AuthProvider` per decidere il testo di ogni alert di errore axios, ad esempio dal tuo livello di i18n. Riceve lo status e l'errore axios completo (i codici di errore nel body sono raggiungibili) e viene eseguita al momento dell'alert, quindi un cambio di lingua si vede nell'alert successivo. Vale anche per le richieste del pacchetto stesso (login, heartbeat, autologin).
+
+```jsx
+<AuthProvider
+  getAxiosErrorMessage={(status, error) => {
+    if (status === 401) return t('errors.sessionExpired');
+    if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
+    return undefined;
+  }}
+>
+```
+
+| Valore restituito | Alert |
+|---|---|
+| Stringa non vuota | Mostrata così com'è, senza il suffisso dello status |
+| `undefined` | Il testo di `config.json` (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
+| `null` o `''` | Nessun alert; `onUnauthorized` / `onNotFound` / `onGenericError` vengono comunque eseguiti |
+
+Senza la prop, gli alert non cambiano. Le istanze create direttamente con `fetchAxiosConfig` accettano la stessa funzione come `{ getErrorMessage }` nel quinto argomento.
 
 ---
 
@@ -1104,6 +1128,7 @@ my-app/
   "defaultTitle": "La mia App",
   "infiniteSession": false,
   "timeDeducted": 60000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 4000,
   "axiosErrors": {
     "unauthorized": "La tua sessione è scaduta.",

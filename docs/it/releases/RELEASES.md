@@ -1,5 +1,41 @@
 # Note di rilascio
 
+## [0.0.220] — 2026-12-09
+
+### ⚠️ Breaking
+- **Il calendario delle festività non c'è più.** `useCalendar`, `CalendarExample` (e il suo spazio
+  nella `Dashboard` predefinita) e la dipendenza `date-holidays` sono stati rimossi (ADR 0003):
+  nessun progetto aziendale li usava, e ogni app host installava e includeva nel bundle ~675 kB per
+  essi. Se usavi `useCalendar`, esegui `npm install date-holidays` e chiama direttamente la libreria
+  (migrazione nella voce di changelog).
+
+### Aggiunte
+- **Rinnovo del token di sessione dalle risposte.** Con la nuova chiave di config
+  `renewTokenFromResponse: true` (disattivata di default), ogni risposta riuscita che porta un nuovo
+  token di sessione nell'header `Token` sostituisce quello corrente, e il logout per sessione in
+  scadenza si sposta alla scadenza del nuovo token: la sessione dura finché l'utente continua a
+  lavorare. Non si applica mai all'autologin. Il backend deve esporre l'header tramite CORS
+  (`Access-Control-Expose-Headers: Token`). Vedi ADR 0005.
+- **Testi degli errori axios da codice.** La nuova prop opzionale di `AuthProvider`
+  `getAxiosErrorMessage(status, error)` decide il testo di ogni alert di errore axios, così le app
+  host possono usare la propria i18n e i propri codici di errore del backend: una stringa viene
+  mostrata così com'è, `undefined` mantiene il testo di `config.json`, `null` o `''` nasconde
+  l'alert. Senza la prop non cambia nulla.
+- `fetchAxiosConfig` accetta un quinto argomento opzionale `{ onTokenRenewed, getErrorMessage }`,
+  così le istanze create senza `AuthProvider` ottengono entrambe le funzionalità; le chiamate con
+  quattro argomenti restano invariate.
+
+### Corretti
+- **L'import CSS documentato funziona.** `import 'thecore-auth/dist/thecore-auth.css'` falliva in
+  build perché l'`exports` di `package.json` elencava solo `"."`; ora il sottopercorso CSS è
+  esportato.
+
+### Dettagli
+- [Rimozione del calendario delle festività](../changelog/2026-12-09-0.0.219-refactor-remove-holiday-calendar.md)
+- [Rinnovo del token dalle risposte](../changelog/2026-12-09-0.0.219-feature-response-token-renewal.md)
+- [Testi degli errori axios da codice](../changelog/2026-12-09-0.0.219-feature-axios-error-texts.md)
+- [Export del sottopercorso CSS](../changelog/2026-12-09-0.0.219-fix-export-css-subpath.md)
+
 ## [0.0.219] — 2026-12-09
 
 ### Corretti
