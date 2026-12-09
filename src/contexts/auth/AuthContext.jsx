@@ -11,7 +11,7 @@ const AuthContext = createContext();
 
 const AuthProvider = ({ children }) => {
 
-    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession } = useConfig();
+    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
     const { setShowAlert, activeAlert } = useAlert();
     const { token, setToken, setUser, storageLogout } = useAuthStorage();
@@ -27,9 +27,46 @@ const AuthProvider = ({ children }) => {
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [autoLoginError, setAutoLoginError] = useState(null);
 
+    // Response token renewal (ADR 0005): adopts the session token a successful
+    // response carries through the same setter login() uses, so state,
+    // localStorage and the expiring-session timer follow it. Reads the stored
+    // token at response time, not the one captured when the instance was made.
+    const renewSessionToken = (newToken) => {
+
+        let currentToken;
+        try {
+            currentToken = JSON.parse(localStorage.getItem('accessToken'));
+        } catch {
+            return;
+        }
+
+        // No session yet (login() response) or already logged out.
+        if (!currentToken) return;
+
+        // Autologin: the backend token never expires and is never replaced.
+        if (autoLogin || (backendToken && currentToken === backendToken)) return;
+
+        if (newToken === currentToken) return;
+
+        // A header must never log the user out: tokens without a future exp are ignored.
+        try {
+            const { exp } = jwt_decode(newToken);
+            if (!exp) throw new Error('Token senza data di scadenza');
+            if (exp <= Math.floor(Date.now() / 1000)) throw new Error('Token già scaduto');
+        } catch (error) {
+            if (tokenLog) console.warn('[Auth]: Token ricevuto nella risposta ignorato:', error.message);
+            return;
+        }
+
+        if (tokenLog) console.log('[Auth]: Token rinnovato dalla risposta');
+        setToken(newToken);
+    }
+
     const createAxiosInstances = async (onUnauthorized = logout, onNotFound, onGenericError) => {
 
-        const axios = await fetchAxiosConfig(activeAlert, onUnauthorized, onNotFound, onGenericError);
+        const options = renewTokenFromResponse ? { onTokenRenewed: renewSessionToken } : undefined;
+
+        const axios = await fetchAxiosConfig(activeAlert, onUnauthorized, onNotFound, onGenericError, options);
 
         return axios;
     }

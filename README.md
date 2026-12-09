@@ -66,6 +66,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   "defaultTitle": "My App",
   "infiniteSession": false,
   "timeDeducted": 60000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 4000,
   "axiosErrors": {
     "unauthorized": "Session expired. Please log in again.",
@@ -123,6 +124,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `firstPrivateTitle` | `string` | Title of the first private page |
 | `infiniteSession` | `boolean` | If `true`, session never expires |
 | `timeDeducted` | `number` | Milliseconds to subtract from token expiry for early refresh |
+| `renewTokenFromResponse` | `boolean` | If `true`, every successful (2xx) response carrying a new session token in the `Token` header replaces the current one, so the session lasts as long as the user keeps using the app. Missing or `false` disables it. Never applies to autologin |
 | `alertTimeout` | `number` | Duration (ms) to show alert notifications |
 | `axiosErrors` | `object` | Custom error messages for 401, 404, and generic errors |
 | `clearLoginFormOnError` | `boolean` | Clear login form fields when an error occurs |
@@ -282,6 +284,8 @@ function Header() {
 | `checkTokenValidity(token)` | `function` | Returns `true` if token is still valid |
 | `timeoutToken` | `number` | Ms until next token refresh |
 | `sessionTimeout` | `number` | Ms until session expires |
+
+**Response token renewal** (`renewTokenFromResponse: true`): every 2xx response of an instance from `createAxiosInstances` that carries a new session token in the `Token` header replaces the current token, and the expiring-session logout moves to the new token's expiry. Responses are ignored when no session token is stored, with autologin, and when the header holds the current token or is not a JWT with a future `exp`. The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed. Instances created directly with `fetchAxiosConfig` renew only if you pass `{ onTokenRenewed }` as its fifth argument ([reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/utils/fetchAxiosConfig.md)).
 
 ---
 
@@ -1098,6 +1102,7 @@ my-app/
   "defaultTitle": "My App",
   "infiniteSession": false,
   "timeDeducted": 60000,
+  "renewTokenFromResponse": false,
   "alertTimeout": 4000,
   "axiosErrors": {
     "unauthorized": "Your session has expired.",
