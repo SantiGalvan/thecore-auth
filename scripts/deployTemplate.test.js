@@ -15,7 +15,7 @@ describe('GitLab CI deploy template', () => {
     expect(template).not.toMatch(/^\s*NODE_ENV\s*:/m);
   });
 
-  it('installs dependencies without a production NODE_ENV, so devDependencies (Vite) are installed', () => {
+  it('keeps the plain npm install, which installs devDependencies (Vite)', () => {
     expect(commands).toContain('npm install');
   });
 

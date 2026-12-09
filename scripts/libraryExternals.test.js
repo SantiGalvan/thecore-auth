@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createLibraryExternal } from './libraryExternals.js';
 
 const pkg = {
@@ -29,5 +30,20 @@ describe('createLibraryExternal', () => {
     const external = createLibraryExternal({ dependencies: { axios: '^1.7.9' } });
     expect(external('axios')).toBe(true);
     expect(external('react')).toBe(false);
+  });
+});
+
+describe("the package's own package.json", () => {
+  const realPkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const isExternal = createLibraryExternal(realPkg);
+  const declared = [...Object.keys(realPkg.dependencies), ...Object.keys(realPkg.peerDependencies)];
+
+  it.each(declared)('keeps %s external, with its subpaths', (name) => {
+    expect(isExternal(name)).toBe(true);
+    expect(isExternal(`${name}/subpath`)).toBe(true);
+  });
+
+  it('bundles the library sources', () => {
+    expect(isExternal('/workspaces/thecore-auth/src/index.js')).toBe(false);
   });
 });

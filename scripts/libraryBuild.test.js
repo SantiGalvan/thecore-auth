@@ -16,7 +16,7 @@ let cjs;
 
 beforeAll(() => {
   outDir = mkdtempSync(join(tmpdir(), 'thecore-auth-build-'));
-  const result = spawnSync('node', [VITE, 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'], {
+  const result = spawnSync(process.execPath, [VITE, 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'], {
     cwd: ROOT,
     encoding: 'utf8',
     env: { ...process.env, NODE_ENV: 'production' },
