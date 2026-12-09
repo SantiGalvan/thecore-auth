@@ -10,7 +10,6 @@
 - Alert and toast notifications (success, error, info, warning, promise-based)
 - Desktop / mobile notification mode switch via `SwitchRadio`
 - Authenticated API call (fetches the user list via `usersEndpoint` from config)
-- Calendar integration example
 
 **This component is not intended for production use.** Replace it with your own authenticated home page via the `firstPrivateElement` prop on `PackageRoutes`.
 

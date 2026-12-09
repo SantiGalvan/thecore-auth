@@ -236,7 +236,6 @@ un epic** — contiene i passaggi, il merge gate e le regole di chiusura di issu
 - **Auth**: JWT tramite `jwt-decode`
 - **Notifiche**: Sileo (toast ottimizzati per mobile)
 - **Rilevamento dispositivo**: `ua-parser-js`
-- **Calendario/festività**: `date-holidays`
 - **Asset SVG**: `vite-plugin-svgr` (importa i file `.svg` come componenti React)
 - **Lint**: ESLint 9
 - **Test**: Vitest + React Testing Library
