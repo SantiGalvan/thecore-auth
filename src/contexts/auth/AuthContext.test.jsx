@@ -8,8 +8,8 @@ vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),
 }));
 
-vi.mock("../config/ConfigContext.jsx", () => ({
-    useConfig: () => ({
+const { config, defaultConfig } = vi.hoisted(() => {
+    const defaultConfig = {
         heartbeatEndpoint: "/heartbeat",
         firstPrivatePath: "/dashboard/",
         infiniteSession: false,
@@ -24,15 +24,22 @@ vi.mock("../config/ConfigContext.jsx", () => ({
         customLoginTimeout: 0,
         tokenLog: false,
         timerInfiniteSession: undefined,
-    }),
+    };
+    return { config: { ...defaultConfig }, defaultConfig };
+});
+
+vi.mock("../config/ConfigContext.jsx", () => ({
+    useConfig: () => config,
 }));
 
 vi.mock("../loading/LoadingContext.jsx", () => ({
     useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
 }));
 
+const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
+
 vi.mock("../alert/AlertContext.jsx", () => ({
-    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert: vi.fn() }),
+    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
 }));
 
 vi.mock("../../api/axiosInstance.js", () => ({
@@ -120,5 +127,138 @@ describe("AuthProvider - window 'load' listener", () => {
 
         expect(result.current.isAuthenticated).toBe(false);
         expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+});
+
+describe("AuthProvider - expiring session timer (#230)", () => {
+    // A fake session token: jwt_decode reads its expiry (epoch seconds) from the string itself.
+    const sessionTokenExpiringIn = (seconds) => `session-token-exp-${Math.floor(Date.now() / 1000) + seconds}`;
+    const storeSessionToken = (token) => localStorage.setItem("accessToken", JSON.stringify(token));
+
+    // React and act arm their own timers too, with native bound callbacks: they are left out,
+    // so only the provider's own timers are checked.
+    const isNativeCallback = (callback) => /\[native code\]/.test(String(callback));
+    const expectOnlySessionTimersOf = (setTimeoutSpy, lifetime) => {
+        const delays = setTimeoutSpy.mock.calls
+            .filter(([callback]) => !isNativeCallback(callback))
+            .map(([, delay]) => delay);
+        expect(new Set(delays)).toEqual(new Set([lifetime]));
+    };
+
+    beforeEach(() => {
+        localStorage.clear();
+        activeAlert.mockClear();
+        Object.assign(config, defaultConfig);
+        // Pin the clock on a whole second, so a token's lifetime is exact between building and decoding it.
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(new Date("2026-12-09T09:00:00.000Z"));
+        jwt_decode.mockImplementation((token) => {
+            const match = /^session-token-exp-(\d+)$/.exec(token);
+            if (!match) throw new Error(`unexpected token passed to jwt_decode: ${token}`);
+            return { exp: Number(match[1]) };
+        });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
+
+    it("arms the expiring-session timer only with the stored session token's lifetime on page load", () => {
+        storeSessionToken(sessionTokenExpiringIn(300));
+        const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+
+        renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+        expectOnlySessionTimersOf(setTimeoutSpy, 300_000);
+    });
+
+    it("arms the expiring-session timer only with the session token's lifetime after a login", async () => {
+        fetchAxiosConfig.mockResolvedValue({
+            post: vi.fn().mockResolvedValue({
+                headers: { token: sessionTokenExpiringIn(300) },
+                data: { id: 42, name: "Mario" },
+            }),
+            get: vi.fn(),
+        });
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+        const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+
+        await act(() => result.current.login(null, { username: "mario", password: "secret" }));
+
+        expectOnlySessionTimersOf(setTimeoutSpy, 300_000);
+    });
+
+    it("re-arms the expiring-session timer only with the renewed session token's lifetime", async () => {
+        storeSessionToken(sessionTokenExpiringIn(300));
+        fetchAxiosConfig.mockResolvedValue({
+            post: vi.fn(),
+            get: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(600) } }),
+        });
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+        const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+
+        await act(() => result.current.fetchHeartbeat());
+
+        expectOnlySessionTimersOf(setTimeoutSpy, 600_000);
+    });
+
+    it("keeps the session open until the stored session token expires, then ends it with an alert", () => {
+        vi.useFakeTimers();
+        storeSessionToken(sessionTokenExpiringIn(300));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+        act(() => vi.advanceTimersByTime(299_999));
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(activeAlert).not.toHaveBeenCalled();
+
+        act(() => vi.advanceTimersByTime(1));
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("getTokenExpiry returns the time to renewal: the remaining lifetime minus the renewal lead time", () => {
+        Object.assign(config, { timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+        expect(result.current.getTokenExpiry(sessionTokenExpiringIn(600))).toBe(540_000);
+    });
+
+    it("getTokenExpiry returns nothing and ends the session with an alert for an expired session token", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+        let expiry;
+        act(() => { expiry = result.current.getTokenExpiry(sessionTokenExpiringIn(-1)); });
+
+        expect(expiry).toBeUndefined();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
+    });
+
+    it("getTokenExpiry returns nothing and keeps the session when there is no session token at all", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+        act(() => result.current.logout());
+        activeAlert.mockClear();
+
+        expect(result.current.getTokenExpiry()).toBeUndefined();
+        expect(activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("getTokenExpiry returns nothing and ends the session with an alert for an invalid session token", () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+        let expiry;
+        act(() => { expiry = result.current.getTokenExpiry("not-a-jwt"); });
+
+        expect(expiry).toBeUndefined();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
     });
 });
