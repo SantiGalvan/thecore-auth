@@ -13,9 +13,9 @@ stages:
   - build
   - deploy
 
-# Defines CI/CD environment variables available during the job execution.
-variables:
-  NODE_ENV: development  # Sets the Node.js environment to "development" by default.
+# NODE_ENV is not set for the whole job: with NODE_ENV=production, "npm install" would skip
+# devDependencies (Vite), and with NODE_ENV=development, "npm run build" would produce a
+# development build (React's development runtime). Only the build step sets it, below.
 
 before_script:
   # Installa Node.js 22 e npm
@@ -53,8 +53,8 @@ build:
     # Installs project dependencies based on package.json.
     - npm install  
 
-    # Runs the build script defined in package.json (e.g., transpiling TypeScript, bundling files, etc.).
-    - npm run build  
+    # Runs the build script defined in package.json in production mode (minified, React's production runtime).
+    - NODE_ENV=production npm run build  
 
     # After generating the dist folder, the Dockerfile is used to build the frontend image.
     - cp installations/Dockerfile .

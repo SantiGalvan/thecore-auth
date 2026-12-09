@@ -23,6 +23,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-lint-errors](docs/en/changelog/2026-12-02-0.0.218-fix-lint-errors.md) — Make npm run lint pass on main
 - [fix-session-timer-armed-on-mount](docs/en/changelog/2026-12-09-0.0.218-fix-session-timer-armed-on-mount.md) — Arm the expiring-session timer with the computed session length on main
 - [fix-axios-callbacks-per-caller](docs/en/changelog/2026-12-09-0.0.218-fix-axios-callbacks-per-caller.md) — Axios error callbacks bound to each caller, config loaded once
+- [fix-externalize-bundle-deps](docs/en/changelog/2026-12-09-0.0.218-fix-externalize-bundle-deps.md) — Build: externalize every dependency of the library and build host apps in production mode
 
 ## 0.0.217
 
