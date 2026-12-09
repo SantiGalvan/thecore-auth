@@ -13,7 +13,8 @@
     ".": {
       "import": "./dist/thecore-auth.esm.js",
       "require": "./dist/thecore-auth.cjs.js"
-    }
+    },
+    "./dist/thecore-auth.css": "./dist/thecore-auth.css"
   },
   "scripts": {
     "dev": "vite --host",
