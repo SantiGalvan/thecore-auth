@@ -227,7 +227,6 @@ holds the steps, the merge gate, and the issue/Odoo closing rules.
 - **Auth**: JWT via `jwt-decode`
 - **Notifications**: Sileo (mobile-optimized toast)
 - **Device detection**: `ua-parser-js`
-- **Calendar/holidays**: `date-holidays`
 - **SVG assets**: `vite-plugin-svgr` (import `.svg` files as React components)
 - **Lint**: ESLint 9
 - **Tests**: Vitest + React Testing Library

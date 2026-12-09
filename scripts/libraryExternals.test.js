@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { createLibraryExternal } from './libraryExternals.js';
 
 const pkg = {
-  dependencies: { sileo: '^0.1.4', 'date-holidays': '^3.26.11', 'react-icons': '^5.4.0' },
+  dependencies: { sileo: '^0.1.4', 'ua-parser-js': '^2.0.9', 'react-icons': '^5.4.0' },
   peerDependencies: { react: '^19.0.0' },
 };
 
 describe('createLibraryExternal', () => {
   const isExternal = createLibraryExternal(pkg);
 
-  it.each(['react', 'sileo', 'date-holidays', 'react-icons'])(
+  it.each(['react', 'sileo', 'ua-parser-js', 'react-icons'])(
     'treats the declared package %s as external',
     (id) => expect(isExternal(id)).toBe(true),
   );
