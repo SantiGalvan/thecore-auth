@@ -21,6 +21,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-changelog-scaffold-script](docs/en/changelog/2026-12-02-0.0.218-chore-changelog-scaffold-script.md) — add `npm run changelog`, which generates the EN + IT changelog skeletons and the `CHANGELOG.md` index line so the agent only writes the reasoning sections
 - [docs-epic-git-flow](docs/en/changelog/2026-12-02-0.0.218-docs-epic-git-flow.md) — Epic git flow for multi-ticket specs
 - [fix-lint-errors](docs/en/changelog/2026-12-02-0.0.218-fix-lint-errors.md) — Make npm run lint pass on main
+- [fix-session-timer-armed-on-mount](docs/en/changelog/2026-12-09-0.0.218-fix-session-timer-armed-on-mount.md) — Arm the expiring-session timer with the computed session length on main
 
 ## 0.0.217
 
