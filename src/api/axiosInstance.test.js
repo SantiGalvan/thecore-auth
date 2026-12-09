@@ -1,0 +1,105 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { AxiosError } from "axios";
+
+const appConfig = {
+    baseUri: "https://api.example.test",
+    axiosErrors: {
+        unauthorized: "Session expired",
+        notFound: "Not found",
+        defaultMessage: "Error",
+    },
+};
+
+const respondWith = (status) => (config) =>
+    Promise.reject(
+        new AxiosError("Request failed", "ERR_BAD_RESPONSE", config, null, {
+            status,
+            data: {},
+            headers: {},
+            config,
+        })
+    );
+
+const loadModule = async () => (await import("./axiosInstance.js")).fetchAxiosConfig;
+
+describe("fetchAxiosConfig", () => {
+    beforeEach(() => {
+        vi.resetModules();
+        localStorage.clear();
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("runs the callbacks of the call that returned the instance, not the first caller's", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const first = { alert: vi.fn(), unauthorized: vi.fn(), notFound: vi.fn(), generic: vi.fn() };
+        const second = { alert: vi.fn(), unauthorized: vi.fn(), notFound: vi.fn(), generic: vi.fn() };
+
+        await fetchAxiosConfig(first.alert, first.unauthorized, first.notFound, first.generic);
+        const axios = await fetchAxiosConfig(second.alert, second.unauthorized, second.notFound, second.generic);
+
+        await expect(axios.get("/a", { adapter: respondWith(401) })).rejects.toBeInstanceOf(AxiosError);
+        await expect(axios.get("/b", { adapter: respondWith(404) })).rejects.toBeInstanceOf(AxiosError);
+        await expect(axios.get("/c", { adapter: respondWith(500) })).rejects.toBeInstanceOf(AxiosError);
+
+        expect(second.unauthorized).toHaveBeenCalledTimes(1);
+        expect(second.notFound).toHaveBeenCalledTimes(1);
+        expect(second.generic).toHaveBeenCalledTimes(1);
+        expect(second.alert).toHaveBeenCalledWith("danger", "Session expired");
+        expect(second.alert).toHaveBeenCalledWith("danger", "Not found");
+        expect(first.unauthorized).not.toHaveBeenCalled();
+        expect(first.notFound).not.toHaveBeenCalled();
+        expect(first.generic).not.toHaveBeenCalled();
+        expect(first.alert).not.toHaveBeenCalled();
+    });
+
+    it("fetches /config.json once when several calls run concurrently", async () => {
+        const fetchAxiosConfig = await loadModule();
+
+        const instances = await Promise.all([fetchAxiosConfig(), fetchAxiosConfig(), fetchAxiosConfig()]);
+
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch).toHaveBeenCalledWith("/config.json");
+        instances.forEach((axios) => expect(axios.defaults.baseURL).toBe("https://api.example.test"));
+    });
+
+    it("fetches /config.json once across sequential calls", async () => {
+        const fetchAxiosConfig = await loadModule();
+
+        await fetchAxiosConfig();
+        await fetchAxiosConfig();
+
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("fetches /config.json again on the next call after a failed load", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        const fetchAxiosConfig = await loadModule();
+
+        await expect(fetchAxiosConfig()).resolves.toBeUndefined();
+        const axios = await fetchAxiosConfig();
+
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(axios.defaults.baseURL).toBe("https://api.example.test");
+    });
+
+    it("sends the access token stored at request time as a Bearer header", async () => {
+        const fetchAxiosConfig = await loadModule();
+        const axios = await fetchAxiosConfig();
+        const sentHeaders = [];
+        const captureHeaders = (config) => {
+            sentHeaders.push(config.headers.Authorization);
+            return Promise.resolve({ status: 200, data: {}, headers: {}, config });
+        };
+
+        await axios.get("/before-login", { adapter: captureHeaders });
+        localStorage.setItem("accessToken", JSON.stringify("jwt-123"));
+        await axios.get("/after-login", { adapter: captureHeaders });
+
+        expect(sentHeaders).toEqual([undefined, "Bearer jwt-123"]);
+    });
+});

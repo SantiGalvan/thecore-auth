@@ -1,17 +1,32 @@
 import axios from "axios";
 
-let instance;
+// /config.json is loaded once per page: concurrent callers share the same
+// pending promise instead of each fetching the file. A failed load is not
+// cached, so the next call tries again.
+let configPromise;
 
+const loadConfig = () => {
+    if (!configPromise) {
+        configPromise = fetch('/config.json')
+            .then(res => res.json())
+            .catch((err) => {
+                configPromise = undefined;
+                throw err;
+            });
+    }
+
+    return configPromise;
+};
+
+// Every call gets its own axios instance, so the response interceptor runs the
+// callbacks of the caller that requested it, not those of the first caller.
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError) => {
-    if (instance) return instance;
-
     try {
-        const res = await fetch('/config.json');
-        const data = await res.json();
+        const data = await loadConfig();
         const baseURL = data.baseUri;
         const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
 
-        instance = axios.create({
+        const instance = axios.create({
             baseURL
         });
 

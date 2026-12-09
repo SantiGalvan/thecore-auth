@@ -1,0 +1,88 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { AxiosError } from "axios";
+import { AuthProvider, useAuth } from "./AuthContext";
+
+// Unlike AuthContext.test.jsx, this file uses the real axios module, so the
+// callbacks AuthProvider passes through createAxiosInstances are exercised.
+
+vi.mock("react-router-dom", () => ({
+    useNavigate: () => vi.fn(),
+}));
+
+vi.mock("../config/ConfigContext.jsx", () => ({
+    useConfig: () => ({
+        heartbeatEndpoint: "/heartbeat",
+        firstPrivatePath: "/dashboard/",
+        infiniteSession: false,
+        timeDeducted: 0,
+        authenticatedEndpoint: "/login",
+        autoLogin: false,
+        setCurrentDate: vi.fn(),
+        isDebug: false,
+        backendToken: null,
+        useCustomLoginTimeout: false,
+        stopLoaderOnFinish: true,
+        customLoginTimeout: 0,
+        tokenLog: false,
+        timerInfiniteSession: undefined,
+    }),
+}));
+
+vi.mock("../loading/LoadingContext.jsx", () => ({
+    useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
+}));
+
+vi.mock("../alert/AlertContext.jsx", () => ({
+    useAlert: () => ({ setShowAlert: vi.fn(), activeAlert: vi.fn() }),
+}));
+
+vi.mock("jwt-decode", () => ({
+    default: () => ({ exp: Math.floor(Date.now() / 1000) + 3600 }),
+}));
+
+const appConfig = {
+    baseUri: "https://api.example.test",
+    axiosErrors: { unauthorized: "Session expired", notFound: "Not found", defaultMessage: "Error" },
+};
+
+const respondUnauthorized = (config) =>
+    Promise.reject(
+        new AxiosError("Request failed", "ERR_BAD_REQUEST", config, null, {
+            status: 401,
+            data: {},
+            headers: {},
+            config,
+        })
+    );
+
+const renderAuth = () => renderHook(() => useAuth(), { wrapper: AuthProvider });
+
+describe("AuthProvider - createAxiosInstances after a remount", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        localStorage.setItem("accessToken", JSON.stringify("valid-token"));
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("logs out the mounted provider when a request gets a 401", async () => {
+        const firstMount = renderAuth();
+        await act(() => firstMount.result.current.createAxiosInstances());
+        firstMount.unmount();
+
+        const secondMount = renderAuth();
+        expect(secondMount.result.current.isAuthenticated).toBe(true);
+
+        const axios = await act(() => secondMount.result.current.createAxiosInstances());
+        await act(async () => {
+            await axios.get("/reservations", { adapter: respondUnauthorized }).catch(() => {});
+        });
+
+        expect(secondMount.result.current.isAuthenticated).toBe(false);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
+});
