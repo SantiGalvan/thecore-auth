@@ -86,7 +86,7 @@ describe("useViewportHeight", () => {
     });
 
     it("ignores a resize of the visual viewport alone", () => {
-        // Current behavior, intent unclear: #146
+        // Intended (#146): --vh does not follow the on-screen keyboard.
         const visualViewport = stubVisualViewport(800);
         renderHook(() => useViewportHeight());
 
