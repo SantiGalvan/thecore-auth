@@ -13,20 +13,20 @@ vi.mock("react-router-dom", () => ({
 const { config } = vi.hoisted(() => ({ config: { current: {} } }));
 
 const BASE_CONFIG = {
-        heartbeatEndpoint: "/heartbeat",
-        firstPrivatePath: "/dashboard/",
-        infiniteSession: false,
-        timeDeducted: 0,
-        authenticatedEndpoint: "/login",
-        autoLogin: false,
-        setCurrentDate: vi.fn(),
-        isDebug: false,
-        backendToken: null,
-        useCustomLoginTimeout: false,
-        stopLoaderOnFinish: true,
-        customLoginTimeout: 0,
-        tokenLog: false,
-        timerInfiniteSession: undefined,
+    heartbeatEndpoint: "/heartbeat",
+    firstPrivatePath: "/dashboard/",
+    infiniteSession: false,
+    timeDeducted: 0,
+    authenticatedEndpoint: "/login",
+    autoLogin: false,
+    setCurrentDate: vi.fn(),
+    isDebug: false,
+    backendToken: null,
+    useCustomLoginTimeout: false,
+    stopLoaderOnFinish: true,
+    customLoginTimeout: 0,
+    tokenLog: false,
+    timerInfiniteSession: undefined,
 };
 
 vi.mock("../config/ConfigContext.jsx", () => ({
@@ -67,6 +67,7 @@ describe("AuthProvider - session expired alert text from code", () => {
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
         activeAlert.mockClear();
+        fetchAxiosConfig.mockReset();
         config.current = BASE_CONFIG;
         localStorage.clear();
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
@@ -128,18 +129,36 @@ describe("AuthProvider - session expired alert text from code", () => {
     // The other ways a session ends with the session expired alert (#263): the prop decides
     // their text too.
     const endings = [
-        ["a stored session token has already expired", async () => {
-            localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(-1)));
-        }, async () => {}],
-        ["the heartbeat of an infinite session returns no session token", async () => {
-            config.current = { ...BASE_CONFIG, infiniteSession: true, timeDeducted: 10_000 };
-            fetchAxiosConfig.mockResolvedValue({ get: vi.fn().mockResolvedValue({ headers: {}, data: {} }) });
-        }, () => act(async () => vi.advanceTimersByTime(50_000))],
+        {
+            name: "a stored session token has already expired",
+            arrange: () => {
+                localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(-1)));
+            },
+            // The check runs on the first render: nothing to wait for.
+            endSession: async () => {},
+        },
+        {
+            name: "a stored session token of an infinite session has already expired",
+            arrange: () => {
+                config.current = { ...BASE_CONFIG, infiniteSession: true };
+                localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(-1)));
+            },
+            endSession: async () => {},
+        },
+        {
+            name: "the heartbeat of an infinite session returns no session token",
+            arrange: () => {
+                config.current = { ...BASE_CONFIG, infiniteSession: true, timeDeducted: 10_000 };
+                fetchAxiosConfig.mockResolvedValue({ get: vi.fn().mockResolvedValue({ headers: {}, data: {} }) });
+            },
+            // One heartbeat period: 60 s of lifetime minus the 10 s renewal lead time.
+            endSession: () => act(async () => vi.advanceTimersByTime(50_000)),
+        },
     ];
 
-    describe.each(endings)("when %s", (_, arrange, endSession) => {
+    describe.each(endings)("when $name", ({ arrange, endSession }) => {
         it("shows the text the prop returns", async () => {
-            await arrange();
+            arrange();
             const auth = renderAuth({ getSessionExpiredMessage: () => "Sessione scaduta: accedi di nuovo." });
 
             await endSession();
@@ -149,8 +168,8 @@ describe("AuthProvider - session expired alert text from code", () => {
             expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta: accedi di nuovo.");
         });
 
-        it.each([null, ""])("shows no alert when the prop returns %j, and still logs out", async (silent) => {
-            await arrange();
+        it.each([null, "", false])("shows no alert when the prop returns %j, and still logs out", async (silent) => {
+            arrange();
             const auth = renderAuth({ getSessionExpiredMessage: () => silent });
 
             await endSession();
@@ -160,9 +179,12 @@ describe("AuthProvider - session expired alert text from code", () => {
             expect(activeAlert).not.toHaveBeenCalled();
         });
 
-        it("shows the default text without the prop", async () => {
-            await arrange();
-            const auth = renderAuth({});
+        it.each([
+            ["the prop returns undefined", { getSessionExpiredMessage: () => undefined }],
+            ["the prop is not passed", {}],
+        ])("shows the default text when %s", async (_, props) => {
+            arrange();
+            const auth = renderAuth(props);
 
             await endSession();
 
