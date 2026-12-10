@@ -1049,7 +1049,7 @@ toDatetimeLocalValue(new Date());        // "2025-01-15T14:30"
 toDateValue(new Date());                  // "2025-01-15"
 setTime(new Date(), 9, 0, 0);            // Date at 09:00:00
 subtractDays(new Date(), 7);              // 7 days ago
-parseUtcToLocal('2025-01-15T12:00:00Z'); // Local Date object
+parseUtcToLocal('2025-01-15T12:00:00Z'); // Date reading 12:00 local (UTC clock time)
 ```
 
 ---

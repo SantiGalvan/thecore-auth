@@ -79,17 +79,21 @@ subtractDays(today, 1); // 2025-06-22
 
 ### `parseUtcToLocal(utcString)`
 
-Analizza una stringa di data UTC e la converte in un oggetto `Date` nel fuso orario locale del browser.
+Analizza una stringa di data UTC e restituisce una `Date` il cui orologio **locale** mostra l'orario dell'orologio **UTC** della stringa. Il giorno e l'ora letti tramite i getter locali (`getDate()`, `getHours()`, …) sono quelli scritti nella stringa, qualunque sia il fuso orario dell'utente.
+
+Il risultato non è lo stesso istante della stringa (tranne dove l'offset del fuso orario è 0): è traslato dell'offset del fuso orario. Per convertire un timestamp UTC nell'ora locale dell'utente, usa invece `new Date(utcString)`.
 
 | Nome | Tipo | Descrizione |
 |------|------|-------------|
 | `utcString` | `string` | Una stringa di data UTC (es. `"2025-06-23T12:00:00Z"`). |
 
-**Restituisce:** `Date` — la `Date` equivalente nell'ora locale.
+**Restituisce:** `Date` — una `Date` i cui campi locali riportano i valori dell'orologio UTC di `utcString`.
 
 ```js
-// In un fuso UTC+2:
-parseUtcToLocal('2025-06-23T10:00:00Z'); // 2025-06-23T12:00:00 locale
+// In qualsiasi fuso orario (es. Europe/Rome, UTC+2 a giugno):
+const d = parseUtcToLocal('2025-06-23T10:00:00Z');
+d.getDate();  // 23
+d.getHours(); // 10 (new Date('2025-06-23T10:00:00Z').getHours() sarebbe 12)
 ```
 
 ---
@@ -147,5 +151,5 @@ function ShiftScheduler({ shiftDate }) {
 - Tutte le funzioni sono **pure**: non modificano mai la `Date` di input.
 - `toDatetimeLocalValue` usa le componenti dell'**ora locale** (`getHours`, `getDate`, …), quindi il risultato riflette il fuso orario dell'utente.
 - `toDateValue` usa le **componenti UTC** (`getUTCFullYear`, `getUTCMonth`, `getUTCDate`), coerente con il modo in cui `<input type="date">` gestisce i valori.
-- `parseUtcToLocal` applica manualmente `getTimezoneOffset()` per traslare il tempo. È utile quando il server restituisce un timestamp UTC che deve essere mostrato nell'ora locale senza affidarsi alla conversione automatica di JS.
+- `parseUtcToLocal` somma `getTimezoneOffset()` all'istante, così l'orologio locale mostra l'orario dell'orologio UTC. Usala quando il server invia una data senza orario o un orario fisso con una `Z` (es. un turno "alle 10:00" salvato come `10:00Z`) che deve essere letto allo stesso modo in ogni fuso orario. Per una vera conversione nell'ora locale dell'utente, usa `new Date(utcString)`. L'offset è quello dell'istante originale, quindi un orario a ridosso di un cambio dell'ora legale (entro l'offset) risulta sfasato di un'ora (in Europe/Rome `2025-03-30T01:30:00Z` segna le 00:30); le date a mezzanotte UTC non sono interessate.
 - `setTime` azzera i millisecondi oltre a impostare ore, minuti e secondi specificati.

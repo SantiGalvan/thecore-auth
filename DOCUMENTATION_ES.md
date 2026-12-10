@@ -1051,7 +1051,7 @@ toDatetimeLocalValue(new Date());        // "2025-01-15T14:30"
 toDateValue(new Date());                  // "2025-01-15"
 setTime(new Date(), 9, 0, 0);            // Date a las 09:00:00
 subtractDays(new Date(), 7);              // Hace 7 días
-parseUtcToLocal('2025-01-15T12:00:00Z'); // Objeto Date en hora local
+parseUtcToLocal('2025-01-15T12:00:00Z'); // Date que marca las 12:00 locales (hora del reloj UTC)
 ```
 
 ---

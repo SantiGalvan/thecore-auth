@@ -79,17 +79,21 @@ subtractDays(today, 1); // 2025-06-22
 
 ### `parseUtcToLocal(utcString)`
 
-Parses a UTC date string and converts it to a `Date` object in the browser's local timezone.
+Parses a UTC date string and returns a `Date` whose **local** clock shows the **UTC** clock time of the string. The day and time read through the local getters (`getDate()`, `getHours()`, …) are the ones written in the string, whatever the user's timezone.
+
+The result is not the same instant as the string (except where the timezone offset is 0): it is shifted by the timezone offset. To convert a UTC timestamp to the user's local time, use `new Date(utcString)` instead.
 
 | Name | Type | Description |
 |------|------|-------------|
 | `utcString` | `string` | A UTC date string (e.g. `"2025-06-23T12:00:00Z"`). |
 
-**Returns:** `Date` — the equivalent local-time `Date`.
+**Returns:** `Date` — a `Date` whose local fields carry the UTC clock values of `utcString`.
 
 ```js
-// In a UTC+2 timezone:
-parseUtcToLocal('2025-06-23T10:00:00Z'); // 2025-06-23T12:00:00 local
+// In any timezone (e.g. Europe/Rome, UTC+2 in June):
+const d = parseUtcToLocal('2025-06-23T10:00:00Z');
+d.getDate();  // 23
+d.getHours(); // 10 (new Date('2025-06-23T10:00:00Z').getHours() would be 12)
 ```
 
 ---
@@ -147,5 +151,5 @@ function ShiftScheduler({ shiftDate }) {
 - All functions are **pure**: they never mutate the input `Date`.
 - `toDatetimeLocalValue` uses **local time** components (`getHours`, `getDate`, …), so the output reflects the user's timezone.
 - `toDateValue` uses **UTC components** (`getUTCFullYear`, `getUTCMonth`, `getUTCDate`), which is consistent with how `<input type="date">` handles values.
-- `parseUtcToLocal` manually applies `getTimezoneOffset()` to shift the time. This is useful when a server returns a UTC timestamp that needs to be displayed as local time without relying on automatic JS timezone conversion.
+- `parseUtcToLocal` adds `getTimezoneOffset()` to the instant, so the local clock shows the UTC clock time. Use it when the server sends a date-only value or a wall-clock time with a `Z` (e.g. a shift "at 10:00" stored as `10:00Z`) that must read the same in every timezone. For a real conversion to the user's local time, use `new Date(utcString)`. The offset is the one of the original instant, so a time within the offset of a daylight saving change reads one hour off (in Europe/Rome `2025-03-30T01:30:00Z` reads 00:30); midnight UTC dates are not affected.
 - `setTime` resets milliseconds to `0` in addition to the specified hours, minutes, and seconds.
