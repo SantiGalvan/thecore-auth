@@ -79,16 +79,25 @@ describe("dateUtils", () => {
     });
 
     describe("toDateValue", () => {
-        it("formats a date for a date input from its UTC day", () => {
-            expect(toDateValue(new Date("2025-06-23T00:00:00Z"))).toBe("2025-06-23");
-            expect(toDateValue(new Date("2025-01-05T23:59:59Z"))).toBe("2025-01-05");
-        });
-
-        it("gives the previous day for a local midnight east of UTC", () => {
-            // Current behavior, intent unclear: #154
+        it("formats a date for a date input from its local calendar day", () => {
+            // Intended (#154): the local day, like toDatetimeLocalValue, so a local midnight east of UTC keeps its day.
             setTimeZone("Europe/Rome");
 
-            expect(toDateValue(new Date(2026, 11, 25))).toBe("2026-12-24");
+            expect(toDateValue(new Date(2026, 11, 25))).toBe("2026-12-25");
+            expect(toDateValue(new Date(2025, 0, 5, 23, 59, 59))).toBe("2025-01-05");
+        });
+
+        it("keeps the day written in the UTC string of parseUtcToLocal", () => {
+            setTimeZone("Europe/Rome");
+
+            expect(toDateValue(parseUtcToLocal("2025-06-23T00:00:00Z"))).toBe("2025-06-23");
+        });
+
+        it("gives the previous local day for a UTC midnight west of UTC", () => {
+            // Intended (#154): behavior change west of UTC, recorded in the changelog.
+            setTimeZone("America/New_York");
+
+            expect(toDateValue(new Date("2025-06-23T00:00:00Z"))).toBe("2025-06-22");
         });
 
         it.each([[null], ["2025-06-23"]])("returns an empty string for %s", (value) => {

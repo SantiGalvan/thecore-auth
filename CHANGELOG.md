@@ -13,6 +13,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-token-expiry-boundary-second](docs/en/changelog/2026-12-10-0.0.221-fix-token-expiry-boundary-second.md) — Session token expired from its exp second on in every check
 - [fix-multiselect-numeric-display-text](docs/en/changelog/2026-12-10-0.0.221-fix-multiselect-numeric-display-text.md) — Show 0 and numeric display values in MultiSelect
 - [docs-parse-utc-to-local-behavior](docs/en/changelog/2026-12-10-0.0.221-docs-parse-utc-to-local-behavior.md) — Document parseUtcToLocal as it behaves
+- [fix-to-date-value-local-day](docs/en/changelog/2026-12-10-0.0.221-fix-to-date-value-local-day.md) — toDateValue returns the local calendar day
 
 ## 0.0.220
 

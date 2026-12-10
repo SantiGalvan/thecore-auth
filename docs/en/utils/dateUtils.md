@@ -100,7 +100,7 @@ d.getHours(); // 10 (new Date('2025-06-23T10:00:00Z').getHours() would be 12)
 
 ### `toDateValue(date)`
 
-Converts a `Date` object to a string compatible with `<input type="date">` using UTC components.
+Converts a `Date` object to a string compatible with `<input type="date">`, from its **local** calendar day (like `toDatetimeLocalValue`).
 
 | Name | Type | Description |
 |------|------|-------------|
@@ -109,7 +109,7 @@ Converts a `Date` object to a string compatible with `<input type="date">` using
 **Returns:** `string` — formatted as `"YYYY-MM-DD"`. Returns `''` if `date` is not a `Date` instance.
 
 ```js
-const d = new Date('2025-06-23T00:00:00Z');
+const d = new Date(2025, 5, 23); // 23 Jun 2025, local midnight
 toDateValue(d); // "2025-06-23"
 ```
 
@@ -118,7 +118,7 @@ toDateValue(d); // "2025-06-23"
 ## Usage
 
 ```jsx
-import { toDatetimeLocalValue, setTime, subtractDays, parseUtcToLocal, toDateValue } from 'thecore-auth';
+import { toDatetimeLocalValue, setTime, subtractDays, toDateValue } from 'thecore-auth';
 
 function ShiftScheduler({ shiftDate }) {
   // Restrict bookings to the past 30 days
@@ -132,9 +132,8 @@ function ShiftScheduler({ shiftDate }) {
   const shiftEnd = setTime(shiftDate, 17, 0, 0);
   const shiftEndValue = toDatetimeLocalValue(shiftEnd);
 
-  // Display the shift date from a UTC string coming from the API
-  const localShiftDate = parseUtcToLocal(shiftDate.toISOString());
-  const dateInputValue = toDateValue(localShiftDate);
+  // Build a date value for the shift day (local calendar day)
+  const dateInputValue = toDateValue(shiftDate);
 
   return (
     <form>
@@ -150,6 +149,6 @@ function ShiftScheduler({ shiftDate }) {
 
 - All functions are **pure**: they never mutate the input `Date`.
 - `toDatetimeLocalValue` uses **local time** components (`getHours`, `getDate`, …), so the output reflects the user's timezone.
-- `toDateValue` uses **UTC components** (`getUTCFullYear`, `getUTCMonth`, `getUTCDate`), which is consistent with how `<input type="date">` handles values.
+- `toDateValue` uses **local time** components (`getFullYear`, `getMonth`, `getDate`), like `toDatetimeLocalValue`: the value of an `<input type="date">` is a local calendar day. It reads `parseUtcToLocal`'s result correctly (`toDateValue(parseUtcToLocal('2025-06-23T00:00:00Z'))` is `"2025-06-23"` east and west of UTC; only where daylight saving time starts at local midnight, as in America/Santiago on 2025-04-06, that day reads one day earlier). A `Date` at UTC midnight, such as `new Date('2025-06-23')`, gives the previous day west of UTC (`"2025-06-22"` in America/New_York): pass it through `parseUtcToLocal` first to keep the day written in the string.
 - `parseUtcToLocal` adds `getTimezoneOffset()` to the instant, so the local clock shows the UTC clock time. Use it when the server sends a date-only value or a wall-clock time with a `Z` (e.g. a shift "at 10:00" stored as `10:00Z`) that must read the same in every timezone. For a real conversion to the user's local time, use `new Date(utcString)`. The offset is the one of the original instant, so a time within the offset of a daylight saving change reads one hour off (in Europe/Rome `2025-03-30T01:30:00Z` reads 00:30); midnight UTC dates are not affected.
 - `setTime` resets milliseconds to `0` in addition to the specified hours, minutes, and seconds.
