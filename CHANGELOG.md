@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.220
+
+- [feature-session-expired-message](docs/en/changelog/2026-12-10-0.0.220-feature-session-expired-message.md) — Session expired alert text from code
+
 ## 0.0.219
 
 - [fix-export-css-subpath](docs/en/changelog/2026-12-09-0.0.219-fix-export-css-subpath.md) — export the documented CSS subpath `thecore-auth/dist/thecore-auth.css` from `package.json` exports
