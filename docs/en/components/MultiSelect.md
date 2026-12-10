@@ -143,5 +143,6 @@ const [filters, setFilters] = useState({ tags: [], categories: [] });
 - Clicking outside the component closes the dropdown via `useClickOutside` from `src/hooks/ui/useClickOutside`.
 - The chevron icon rotates 180° when the dropdown is open (`rotate-180` Tailwind class).
 - `EMPTY_ARRAY` is a module-level constant used as the default for `value` to preserve referential stability and avoid unnecessary re-renders.
-- `displayKey` as an array merges multiple fields (`['firstName', 'lastName']` → `"John Doe"`); falsy field values are filtered out before joining.
+- `displayKey` as an array merges multiple fields (`['firstName', 'lastName']` → `"John Doe"`); missing field values (`null`, `undefined`, `""`, `false`) are filtered out before joining, while `0` is kept (`['name', 'qty']` with `qty: 0` → `"Box 0"`).
+- A display value of `0` counts as present everywhere: in a single `displayKey` and in the `code`, `name`, `label` fallback it is shown instead of falling back to the next source. Numeric values are shown and searched as text.
 - Default `searchPlaceholder` and `noResultsText` are in Italian — override them for other locales.
