@@ -19,7 +19,7 @@
 import { DefaultLayout } from 'thecore-auth';
 ```
 
-`DefaultLayout` viene usato automaticamente da `PackageRoutes`. L'import diretto è necessario solo quando si costruisce un albero di layout personalizzato.
+`DefaultLayout` viene usato automaticamente da `PackageRoutes`. Importalo direttamente quando costruisci un albero di layout personalizzato o quando la tua app dichiara le proprie rotte (vedi [Usare le proprie rotte](#usare-le-proprie-rotte)).
 
 ## Props
 
@@ -63,6 +63,45 @@ const MyLayout = (
 
 <PackageRoutes globalLayout={MyLayout} />
 ```
+
+## Usare le proprie rotte
+
+`DefaultLayout` è l'unico componente che disegna gli alert, l'overlay di caricamento, la modal e i toast di Sileo. Un'app host che dichiara le proprie rotte invece di montare `PackageRoutes` non ottiene nulla di tutto questo: `activeAlert` aggiorna comunque lo stato dell'alert, ma non appare nulla a schermo, compresi gli alert che thecore-auth mostra da solo (401, sessione scaduta, errori axios).
+
+**Consigliato:** usa `DefaultLayout` come layout route. Renderizza la rotta corrispondente tramite `<Outlet />`:
+
+```jsx
+import { Routes, Route, DefaultLayout } from 'thecore-auth';
+
+<Routes>
+  <Route element={<DefaultLayout headerComponent={<MyHeader />} />}>
+    <Route path="/" element={<MyLogin />} />
+    <Route path="/packages" element={<Packages />} />
+  </Route>
+</Routes>
+```
+
+Deve trovarsi dentro il router e dentro `ConfigProvider`, `LoadingProvider`, `AlertProvider` e `ModalProvider`.
+
+**Alternativa:** monta tu stesso i singoli pezzi, una sola volta, vicino alla root del tuo layout:
+
+```jsx
+import { useAlert, useLoading, Alert, Loading } from 'thecore-auth';
+
+function AppShell({ children }) {
+  const { showAlert } = useAlert();
+  const { isLoading } = useLoading();
+  return (
+    <>
+      {isLoading && <Loading />}
+      {showAlert && <Alert />}
+      {children}
+    </>
+  );
+}
+```
+
+Solo `Alert` e `Loading` sono esportati. La modal aperta con `useModal()` e i toast di Sileo che sostituiscono l'alert su mobile e tablet (`sileoToastEnabled: true`) sono disegnati solo da `DefaultLayout`: se ti servono, usa la configurazione consigliata.
 
 ## Note
 

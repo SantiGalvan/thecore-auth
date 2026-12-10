@@ -19,7 +19,7 @@
 import { DefaultLayout } from 'thecore-auth';
 ```
 
-`DefaultLayout` is used automatically by `PackageRoutes`. Importing it directly is only necessary when building a custom layout tree.
+`DefaultLayout` is used automatically by `PackageRoutes`. Import it directly when you build a custom layout tree or when your app declares its own routes (see [Using your own routes](#using-your-own-routes)).
 
 ## Props
 
@@ -63,6 +63,45 @@ const MyLayout = (
 
 <PackageRoutes globalLayout={MyLayout} />
 ```
+
+## Using your own routes
+
+`DefaultLayout` is the only component that draws the alerts, the loading overlay, the modal and the Sileo toasts. A host app that declares its own routes instead of mounting `PackageRoutes` gets none of them: `activeAlert` still updates the alert state, but nothing appears on screen, including the alerts thecore-auth shows on its own (401, session expired, axios errors).
+
+**Recommended:** use `DefaultLayout` as a layout route. It renders the matched route through `<Outlet />`:
+
+```jsx
+import { Routes, Route, DefaultLayout } from 'thecore-auth';
+
+<Routes>
+  <Route element={<DefaultLayout headerComponent={<MyHeader />} />}>
+    <Route path="/" element={<MyLogin />} />
+    <Route path="/packages" element={<Packages />} />
+  </Route>
+</Routes>
+```
+
+It must sit inside the router and inside `ConfigProvider`, `LoadingProvider`, `AlertProvider` and `ModalProvider`.
+
+**Alternative:** mount the pieces yourself, once, near the root of your layout:
+
+```jsx
+import { useAlert, useLoading, Alert, Loading } from 'thecore-auth';
+
+function AppShell({ children }) {
+  const { showAlert } = useAlert();
+  const { isLoading } = useLoading();
+  return (
+    <>
+      {isLoading && <Loading />}
+      {showAlert && <Alert />}
+      {children}
+    </>
+  );
+}
+```
+
+Only `Alert` and `Loading` are exported. The modal opened with `useModal()` and the Sileo toasts that replace the alert on mobile and tablet (`sileoToastEnabled: true`) are drawn only by `DefaultLayout`: if you need them, use the recommended setup.
 
 ## Notes
 

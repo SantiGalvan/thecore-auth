@@ -57,15 +57,22 @@ Cualquier otro valor se muestra con los colores y el icono de `'info'`, tanto en
 ## Uso
 
 ```jsx
-import { AlertProvider, useAlert, Alert } from 'thecore-auth';
+import { ConfigProvider, AlertProvider, useAlert, Alert } from 'thecore-auth';
 
-// Coloca <Alert /> una vez en la raíz de la app
+// Renderiza <Alert /> una sola vez, solo mientras hay una alerta activa
+function AlertLayer() {
+  const { showAlert } = useAlert();
+  return showAlert ? <Alert /> : null;
+}
+
 function App({ children }) {
   return (
-    <AlertProvider>
-      {children}
-      <Alert />
-    </AlertProvider>
+    <ConfigProvider>
+      <AlertProvider>
+        {children}
+        <AlertLayer />
+      </AlertProvider>
+    </ConfigProvider>
   );
 }
 
@@ -98,4 +105,5 @@ activeAlert('warning', 'La sesión está a punto de expirar.', 'web');
 - La duración `alertTimeout` (en milisegundos) se configura en `ConfigContext` a través de `public/config.json`. La barra de progreso se agota linealmente durante esa duración.
 - Cuando `sileoToastEnabled` es `true` en la configuración y el tipo de dispositivo es `mobile` o `tablet`, `activeAlert` delega a los toasts nativos de Sileo y `<Alert />` nunca se muestra. Pasa un argumento `customType` no nulo para forzar el banner web independientemente del dispositivo.
 - Coloca `<Alert />` en la raíz del árbol de componentes para asegurar que el overlay fijo se superponga sobre todo el contenido.
+- `DefaultLayout` (montado por `PackageRoutes`) ya renderiza `<Alert />`. Renderízalo tú mismo solo si tu app declara sus propias rutas y no usa `DefaultLayout`: ver [DefaultLayout — Uso de rutas propias](../layouts/DefaultLayout.md#uso-de-rutas-propias).
 - El componente usa `role="alert"` para la accesibilidad.

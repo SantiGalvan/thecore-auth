@@ -88,6 +88,10 @@ _Avoid_: sliding session, token refresh, auto-refresh
 The first private page a user reaches after login, bound to the user's id (config key `firstPrivatePath`).
 _Avoid_: first private path, home, dashboard
 
+**Host-app routes**:
+The routes a host app declares itself instead of mounting the package routes. With them, the package's alerts, loading screen, modal and toasts appear only inside the package's default layout.
+_Avoid_: custom routing, own router, manual routes
+
 ### Packaging
 
 **Shared dependency**:

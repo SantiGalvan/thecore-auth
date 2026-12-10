@@ -26,7 +26,7 @@ function App() {
 }
 ```
 
-Para mostrar el banner de alerta, renderizar el componente `Alert` (de `thecore-auth`) en algún punto del layout — típicamente en el nivel superior dentro de `AlertProvider`.
+Para mostrar el banner de alerta, renderizar el componente `Alert` (de `thecore-auth`) en algún punto del layout — típicamente en el nivel superior dentro de `AlertProvider`. `PackageRoutes` lo hace por ti a través de `DefaultLayout`; si tu app declara sus propias rutas, ver [DefaultLayout — Uso de rutas propias](../layouts/DefaultLayout.md#uso-de-rutas-propias).
 
 ---
 

@@ -406,6 +406,8 @@ function SubmitForm() {
 | `activeAlert(type, message)` | `function` | Show an alert |
 | `closeAlert()` | `function` | Dismiss the current alert |
 
+The alert is drawn by `DefaultLayout`, which `PackageRoutes` mounts for you. If your app declares its own routes, see [Using your own routes](#using-your-own-routes).
+
 ---
 
 ### ModalProvider / useModal
@@ -628,6 +630,45 @@ import { DefaultLayout } from 'thecore-auth';
 />
 ```
 
+#### Using your own routes
+
+`PackageRoutes` wraps every route in `DefaultLayout`, and `DefaultLayout` is the only component that draws the alerts, the loading overlay, the modal and the mobile toasts. If your app declares its own routes instead of mounting `PackageRoutes`, `activeAlert` still updates the alert state, but nothing appears on screen: this includes the alerts thecore-auth shows on its own (401, session expired, axios errors).
+
+**Recommended:** use `DefaultLayout` as a layout route around your routes. It renders the page through `<Outlet />` and brings all four pieces:
+
+```jsx
+import { Routes, Route, DefaultLayout } from 'thecore-auth';
+
+<Routes>
+  <Route element={<DefaultLayout headerComponent={<MyHeader />} />}>
+    <Route path="/" element={<MyLogin />} />
+    <Route path="/packages" element={<Packages />} />
+  </Route>
+</Routes>
+```
+
+It needs the router and `ConfigProvider`, `LoadingProvider`, `AlertProvider` and `ModalProvider` above it, as in the [Quick Start](#srcmainjsx).
+
+**Alternative:** mount the pieces yourself, once, near the root of your layout:
+
+```jsx
+import { useAlert, useLoading, Alert, Loading } from 'thecore-auth';
+
+function AppShell({ children }) {
+  const { showAlert } = useAlert();
+  const { isLoading } = useLoading();
+  return (
+    <>
+      {isLoading && <Loading />}
+      {showAlert && <Alert />}
+      {children}
+    </>
+  );
+}
+```
+
+Only `Alert` and `Loading` are exported: the modal opened with `useModal()` and the Sileo toasts that replace the alert on mobile and tablet (`sileoToastEnabled: true`) are drawn only by `DefaultLayout`. If you need them, use the recommended setup.
+
 ---
 
 ### Input / InputLabel
@@ -766,7 +807,7 @@ import { Loader } from 'thecore-auth';
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/Alert.md)
 
-Notification banner controlled by `AlertProvider`. Renders automatically when `activeAlert` is called.
+Notification banner controlled by `AlertProvider`. `DefaultLayout` renders it when `activeAlert` is called; with your own routes, see [Using your own routes](#using-your-own-routes).
 
 ---
 

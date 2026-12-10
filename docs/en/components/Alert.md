@@ -57,15 +57,22 @@ Any other value is shown with the `'info'` colors and icon, both on the banner a
 ## Usage
 
 ```jsx
-import { AlertProvider, useAlert, Alert } from 'thecore-auth';
+import { ConfigProvider, AlertProvider, useAlert, Alert } from 'thecore-auth';
 
-// Place <Alert /> once at the root of your app
+// Render <Alert /> once, only while an alert is active
+function AlertLayer() {
+  const { showAlert } = useAlert();
+  return showAlert ? <Alert /> : null;
+}
+
 function App({ children }) {
   return (
-    <AlertProvider>
-      {children}
-      <Alert />
-    </AlertProvider>
+    <ConfigProvider>
+      <AlertProvider>
+        {children}
+        <AlertLayer />
+      </AlertProvider>
+    </ConfigProvider>
   );
 }
 
@@ -98,4 +105,5 @@ activeAlert('warning', 'Session expiring soon.', 'web');
 - The `alertTimeout` duration (milliseconds) is configured in `ConfigContext` via `public/config.json`. The progress bar drains linearly over that duration.
 - When `sileoToastEnabled` is `true` in config and the device type is `mobile` or `tablet`, `activeAlert` delegates to Sileo native toasts and `<Alert />` is never shown. Pass a non-null `customType` argument to force the web banner regardless.
 - Place `<Alert />` at the root of your component tree to ensure the fixed overlay stacks above all other content.
+- `DefaultLayout` (mounted by `PackageRoutes`) already renders `<Alert />`. Render it yourself only if your app declares its own routes and does not use `DefaultLayout`: see [DefaultLayout — Using your own routes](../layouts/DefaultLayout.md#using-your-own-routes).
 - The component uses `role="alert"` for accessibility.
