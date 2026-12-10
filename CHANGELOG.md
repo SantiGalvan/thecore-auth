@@ -15,6 +15,7 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-parse-utc-to-local-behavior](docs/en/changelog/2026-12-10-0.0.221-docs-parse-utc-to-local-behavior.md) — Document parseUtcToLocal as it behaves
 - [fix-to-date-value-local-day](docs/en/changelog/2026-12-10-0.0.221-fix-to-date-value-local-day.md) — toDateValue returns the local calendar day
 - [docs-viewport-height-keyboard](docs/en/changelog/2026-12-10-0.0.221-docs-viewport-height-keyboard.md) — Document that useViewportHeight does not follow the on-screen keyboard
+- [feature-device-config](docs/en/changelog/2026-12-10-0.0.221-feature-device-config.md) — Load a per-device config.json over the bundled config
 
 ## 0.0.220
 
