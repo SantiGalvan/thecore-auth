@@ -1049,7 +1049,7 @@ toDatetimeLocalValue(new Date());        // "2025-01-15T14:30"
 toDateValue(new Date());                  // "2025-01-15"
 setTime(new Date(), 9, 0, 0);            // Date alle 09:00:00
 subtractDays(new Date(), 7);              // 7 giorni fa
-parseUtcToLocal('2025-01-15T12:00:00Z'); // Oggetto Date in orario locale
+parseUtcToLocal('2025-01-15T12:00:00Z'); // Date che segna le 12:00 locali (ora UTC)
 ```
 
 ---

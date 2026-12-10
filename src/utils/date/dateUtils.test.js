@@ -69,7 +69,7 @@ describe("dateUtils", () => {
         });
 
         it("shows the UTC clock time as the local clock time", () => {
-            // Current behavior, intent unclear: #153 (the docs say 10:00Z reads 12:00 in UTC+2).
+            // Intended (#153): the local clock shows the UTC clock time, so 10:00Z reads 10:00 in UTC+2.
             setTimeZone("Europe/Rome");
 
             const local = parseUtcToLocal("2025-06-23T10:00:00Z");
