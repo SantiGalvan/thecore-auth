@@ -2,7 +2,7 @@
 
 > 🇬🇧 [Documentation in English](https://github.com/SantiGalvan/thecore-auth/blob/main/README.md) | 🇮🇹 [Documentazione in Italiano](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_IT.md)
 
-> Versión: 0.0.223 | Licencia: MIT | Autor: Santiago Galvan
+> Versión: 0.0.224 | Licencia: MIT | Autor: Santiago Galvan
 
 ---
 
