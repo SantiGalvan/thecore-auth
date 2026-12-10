@@ -238,7 +238,9 @@ un epic** — contiene i passaggi, il merge gate e le regole di chiusura di issu
 - **Rilevamento dispositivo**: `ua-parser-js`
 - **Asset SVG**: `vite-plugin-svgr` (importa i file `.svg` come componenti React)
 - **Lint**: ESLint 9
-- **Test**: Vitest + React Testing Library
+- **Test**: Vitest + React Testing Library + `user-event`. **Leggi `docs/agents/testing.md` prima di
+  scrivere o modificare qualsiasi test** — seam, layout, registrazione dei bug, esclusioni dalla
+  coverage, trappole di isolamento.
 
 ## Struttura del progetto
 
