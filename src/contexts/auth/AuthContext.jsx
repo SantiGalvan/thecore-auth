@@ -197,7 +197,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             // storing it would leave "undefined" in storage and stop the heartbeat.
             if (!newToken) {
                 logout();
-                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
+                showSessionExpiredAlert();
                 return;
             }
 
@@ -240,7 +240,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             if (totalTime <= 0) {
                 if (tokenLog) console.warn('[Auth]: Token scaduto, eseguo logout.');
                 logout();
-                activeAlert('danger', SESSION_EXPIRED_MESSAGE);
+                showSessionExpiredAlert();
                 return;
             }
 
