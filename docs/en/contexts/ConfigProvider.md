@@ -4,7 +4,7 @@
 
 ## Overview
 
-`ConfigProvider` reads `public/config.json` at runtime and makes every key available throughout the app via `useConfig()`. It also injects utility functions for IndexedDB access, date formatting, and session-key generation. If the file cannot be fetched, it renders an `ErrorPage` with a configuration template.
+`ConfigProvider` reads `public/config.json` (the bundled config) at runtime, lays the optional device config over it, and makes every key of the result available throughout the app via `useConfig()`. It also injects utility functions for IndexedDB access, date formatting, and session-key generation. If neither the bundled config nor a device config can be read, it renders an `ErrorPage` with a configuration template.
 
 ---
 
@@ -74,7 +74,70 @@ All keys from `config.json` are available directly. In addition, `ConfigProvider
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Reads a record by key from an IndexedDB store |
 | `setDataIndexedDB` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Writes a record to an IndexedDB store (`data.id` required) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Returns a unique numeric ID not already present in the store |
+| `deviceConfig` | `object \| null` | The device config stored on this device, as saved; `null` when none is stored. See [Device config](#device-config) |
+| `saveDeviceConfig` | `(input) => Promise<void>` | Stores a device config and applies it at once. `input`: an object, a JSON string, or a `File`/`Blob` (e.g. the file picked in `ConfigFileReaderAllBrowser`). Rejects, storing nothing, when `input` is not a JSON object (`SyntaxError` for malformed JSON, `TypeError` for an array, `null` or a non-object) |
+| `clearDeviceConfig` | `() => Promise<void>` | Removes the device config and goes back to the bundled config at once |
 | `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Writes a record, assigning an auto-generated unique numeric ID if `data.id` is missing, and resolves the ID the record was stored under. An `id` of `0` is kept. The generated `id` is also written into the `data` object it receives. |
+
+### Device config
+
+Every device running the same build reads the same bundled `/config.json`. A host app that needs
+per-device values (for example a device's own `backendToken` or `appKey`) lets the user pick a
+`config.json` on the device and passes it to `saveDeviceConfig`. Host apps that never call it
+behave exactly as before. Background: [ADR 0006](../adr/0006-device-config-overlays-bundled-config.md).
+
+- **Overlay.** The effective config is the bundled config with the device config laid over it,
+  shallowly: a key of the device config replaces the same key of the bundled config, nested objects
+  (e.g. `axiosErrors`) included, so supply a nested object whole. Keys the device config does not
+  carry keep their bundled value.
+- **Computed values win.** `version`, `sessionKey`, `activity`, `deviceConfig`, the device config
+  functions and the IndexedDB/date helpers cannot be overridden by a device config. `isDevelopment`,
+  `hasSessionKey` and `appKey` are read from the effective config like any other key.
+- **Persistence.** The device config is stored in IndexedDB (database `thecore-auth-device-config`,
+  store `deviceConfig`) and applied on every start, across new builds, until it is replaced or
+  cleared. The database is created by the first `saveDeviceConfig`: a host app that never saves one
+  gets no database. Saves and clears apply in the order they are called.
+- **Start-up.** The bundled config and the device config are read in parallel. With a device config
+  stored, the app starts even when `/config.json` is missing (a console warning says so);
+  `ErrorPage` appears only when both are missing, also after `clearDeviceConfig()` on a device
+  without a bundled config. If the device config cannot be read, a console
+  warning says so and the bundled config applies alone. A first start with neither cannot show a
+  picker: ship a bundled config to set a device up.
+- **Session.** Saving or clearing updates the config without a reload and does not touch the
+  session. Ask for the file before login; if it changes `baseUri` or `backendToken` while a user is
+  logged in, reload or log out after saving. A `sessionKey` already stored for the tab keeps its
+  prefix until the next browser session, even if `appKey` changes.
+
+```jsx
+import { useState } from 'react';
+import { ConfigFileReaderAllBrowser, useConfig } from 'thecore-auth';
+
+function DeviceSetup() {
+  const { deviceConfig, saveDeviceConfig, clearDeviceConfig } = useConfig();
+  const [error, setError] = useState(null);
+
+  const handleFileChange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      await saveDeviceConfig(file);
+      setError(null);
+    } catch {
+      setError('The selected file is not a valid config.json');
+    }
+  };
+
+  if (deviceConfig) return <button onClick={clearDeviceConfig}>Use the default configuration</button>;
+
+  return (
+    <>
+      <ConfigFileReaderAllBrowser handleFileChange={handleFileChange} />
+      {error && <p>{error}</p>}
+    </>
+  );
+}
+```
 
 ### IndexedDB stores
 
@@ -126,7 +189,7 @@ function ApiExample() {
 
 ## Notes
 
-- `ConfigProvider` renders `ErrorPage` (not `null`) until the config is loaded. Children are never mounted with an empty config object.
+- `ConfigProvider` renders `ErrorPage` (not `null`) until the config is loaded; the error message appears only when neither the bundled config nor a device config can be read. Children are never mounted with an empty config object.
 - `fetchConfig` is guarded by a `useRef` flag so it fires exactly once even in React Strict Mode.
 - In development (`isDevelopment: true` in config), the version is read from `package.json` at build time. In production it is fetched from `/package.json` at runtime. If that fetch fails, answers a non-2xx status, or returns a body that is not a JSON object, the host app still renders: `version` is `undefined` (so the login version badge is hidden unless `customVersion` is set) and a console warning says the host app's `package.json` could not be read.
 - `renewTokenFromResponse` (optional, `false` when missing): when `true`, `AuthProvider` renews the session token from the `Token` header of every successful response. See [AuthProvider](./AuthProvider.md).

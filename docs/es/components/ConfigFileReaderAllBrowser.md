@@ -68,5 +68,6 @@ function ConfigPage({ isReady }) {
 - El `<input type="file">` oculto acepta solo archivos `.json` (`accept=".json"`). La restricción del tipo de archivo la aplica la UI del navegador; `handleFileChange` debería igualmente validar el contenido del archivo.
 - Cada clic en el botón vacía el input oculto antes de abrir el selector, así el usuario puede seleccionar de nuevo el mismo `config.json` (por ejemplo, tras corregir un archivo que la app host rechazó) y `handleFileChange` se sigue llamando. El evento que recibe el host no cambia.
 - Usar este componente en lugar de [`ConfigFileReader`](./ConfigFileReader.md) cuando no hay un bridge WebView nativo disponible.
+- Para que el archivo seleccionado sea la configuración propia de este dispositivo, pásalo a `saveDeviceConfig` de `useConfig()` (`await saveDeviceConfig(event.target.files[0])`): consulta [Configuración del dispositivo](../contexts/ConfigProvider.md#configuración-del-dispositivo).
 - El comportamiento de la animación es idéntico a `ConfigFileReader`: activo solo cuando `isConfigPage={true}`.
 - El texto de instrucción y el mensaje guía de iOS están fijos en italiano como requisito de producto.

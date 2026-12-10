@@ -68,5 +68,6 @@ function ConfigPage({ isReady }) {
 - The hidden `<input type="file">` accepts only `.json` files (`accept=".json"`). The file-type restriction is enforced by the browser UI; `handleFileChange` should still validate the file contents.
 - Each click on the button clears the hidden input before opening the picker, so the user can pick the same `config.json` again (e.g. after fixing a file the host app rejected) and `handleFileChange` still fires. The event the host receives is unchanged.
 - Use this component instead of [`ConfigFileReader`](./ConfigFileReader.md) when no native WebView bridge is available.
+- To make the picked file this device's own configuration, pass it to `saveDeviceConfig` from `useConfig()` (`await saveDeviceConfig(event.target.files[0])`): see [Device config](../contexts/ConfigProvider.md#device-config).
 - The animation behavior is identical to `ConfigFileReader`: active only when `isConfigPage={true}`.
 - The instruction text and iOS guidance message are fixed in Italian as a product requirement.

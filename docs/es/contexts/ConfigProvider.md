@@ -4,7 +4,7 @@
 
 ## Descripción general
 
-`ConfigProvider` lee `public/config.json` en tiempo de ejecución y pone a disposición cada clave en toda la aplicación a través de `useConfig()`. También inyecta funciones de utilidad para acceso a IndexedDB, formateo de fechas y generación de claves de sesión. Si el archivo no puede recuperarse, renderiza una `ErrorPage` con una plantilla de configuración.
+`ConfigProvider` lee `public/config.json` (la configuración del bundle) en tiempo de ejecución, superpone la configuración del dispositivo opcional y pone a disposición cada clave del resultado en toda la aplicación a través de `useConfig()`. También inyecta funciones de utilidad para acceso a IndexedDB, formateo de fechas y generación de claves de sesión. Si no se puede leer ni la configuración del bundle ni una configuración del dispositivo, renderiza una `ErrorPage` con una plantilla de configuración.
 
 ---
 
@@ -74,7 +74,75 @@ Todas las claves de `config.json` están disponibles directamente. Además, `Con
 | `getDataIndexedDB` | `(dbName, storeName, key) => Promise<any>` | Lee un registro por clave de un store IndexedDB |
 | `setDataIndexedDB` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Escribe un registro en un store IndexedDB (requiere `data.id`) |
 | `generateUniqueId` | `(dbName, storeName) => Promise<number>` | Devuelve un ID numérico único no presente aún en el store |
+| `deviceConfig` | `object \| null` | La configuración del dispositivo almacenada en este dispositivo, tal como se guardó; `null` cuando no hay ninguna. Ver [Configuración del dispositivo](#configuración-del-dispositivo) |
+| `saveDeviceConfig` | `(input) => Promise<void>` | Almacena una configuración del dispositivo y la aplica al instante. `input`: un objeto, una cadena JSON o un `File`/`Blob` (p. ej. el archivo elegido en `ConfigFileReaderAllBrowser`). Se rechaza, sin almacenar nada, cuando `input` no es un objeto JSON (`SyntaxError` para JSON mal formado, `TypeError` para un array, `null` o un valor que no es objeto) |
+| `clearDeviceConfig` | `() => Promise<void>` | Elimina la configuración del dispositivo y vuelve al instante a la configuración del bundle |
 | `setDataWithAutoId` | `(dbName, storeName, data) => Promise<IDBValidKey>` | Escribe un registro asignando un ID numérico único auto-generado si `data.id` falta, y resuelve el ID con el que se guardó el registro. Se conserva un `id` de `0`. El `id` generado también se escribe en el objeto `data` que recibe. |
+
+### Configuración del dispositivo
+
+Todos los dispositivos que ejecutan la misma build leen el mismo `/config.json` del bundle. Una app
+host que necesita valores por dispositivo (por ejemplo el `backendToken` o el `appKey` propios de un
+dispositivo) deja que el usuario elija un `config.json` en el dispositivo y lo pasa a
+`saveDeviceConfig`. Las apps host que nunca la llaman se comportan exactamente como antes.
+Contexto: [ADR 0006](../../en/adr/0006-device-config-overlays-bundled-config.md).
+
+- **Superposición.** La configuración efectiva es la configuración del bundle con la configuración
+  del dispositivo superpuesta, de forma superficial: una clave de la configuración del dispositivo
+  sustituye a la misma clave de la configuración del bundle, objetos anidados incluidos (p. ej.
+  `axiosErrors`), así que hay que proporcionar un objeto anidado completo. Las claves que la
+  configuración del dispositivo no incluye conservan su valor del bundle.
+- **Los valores calculados prevalecen.** `version`, `sessionKey`, `activity`, `deviceConfig`, las
+  funciones de la configuración del dispositivo y los helpers de IndexedDB/fecha no pueden ser
+  sobrescritos por una configuración del dispositivo. `isDevelopment`, `hasSessionKey` y `appKey` se
+  leen de la configuración efectiva como cualquier otra clave.
+- **Persistencia.** La configuración del dispositivo se almacena en IndexedDB (base de datos
+  `thecore-auth-device-config`, store `deviceConfig`) y se aplica en cada arranque, entre builds nuevas, hasta que
+  se reemplaza o se elimina. La base de datos la crea el primer `saveDeviceConfig`: una app host que
+  nunca guarda una no obtiene ninguna base de datos. Los guardados y eliminaciones se aplican en el
+  orden en que se llaman.
+- **Arranque.** La configuración del bundle y la del dispositivo se leen en paralelo. Con una
+  configuración del dispositivo almacenada, la app arranca incluso cuando falta `/config.json` (un
+  warning en la consola lo indica); `ErrorPage` aparece solo cuando faltan ambas, también tras `clearDeviceConfig()` en un dispositivo sin
+  configuración del bundle. Si no se puede leer
+  la configuración del dispositivo, un warning en la consola lo indica y se aplica solo la
+  configuración del bundle. Un primer arranque sin ninguna de las dos no puede mostrar un selector:
+  hay que incluir una configuración del bundle para preparar un dispositivo.
+- **Sesión.** Guardar o eliminar actualiza la configuración sin recargar y no toca la sesión. Pide el
+  archivo antes del login; si cambia `baseUri` o `backendToken` mientras un usuario ha iniciado
+  sesión, recarga o cierra la sesión tras guardar. Un `sessionKey` ya almacenado para la pestaña
+  conserva su prefijo hasta la siguiente sesión del navegador, aunque cambie `appKey`.
+
+```jsx
+import { useState } from 'react';
+import { ConfigFileReaderAllBrowser, useConfig } from 'thecore-auth';
+
+function DeviceSetup() {
+  const { deviceConfig, saveDeviceConfig, clearDeviceConfig } = useConfig();
+  const [error, setError] = useState(null);
+
+  const handleFileChange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    try {
+      await saveDeviceConfig(file);
+      setError(null);
+    } catch {
+      setError('El archivo seleccionado no es un config.json válido');
+    }
+  };
+
+  if (deviceConfig) return <button onClick={clearDeviceConfig}>Usar la configuración predeterminada</button>;
+
+  return (
+    <>
+      <ConfigFileReaderAllBrowser handleFileChange={handleFileChange} />
+      {error && <p>{error}</p>}
+    </>
+  );
+}
+```
 
 ### Stores de IndexedDB
 
@@ -127,7 +195,7 @@ function ApiExample() {
 
 ## Notas
 
-- `ConfigProvider` renderiza `ErrorPage` (no `null`) hasta que la configuración esté cargada. Los hijos nunca se montan con un objeto config vacío.
+- `ConfigProvider` renderiza `ErrorPage` (no `null`) hasta que la configuración esté cargada; el mensaje de error aparece solo cuando no se puede leer ni la configuración del bundle ni una configuración del dispositivo. Los hijos nunca se montan con un objeto config vacío.
 - `fetchConfig` está protegido por un flag `useRef` que garantiza que se ejecuta exactamente una vez, incluso en React Strict Mode.
 - En desarrollo (`isDevelopment: true` en config), la versión se lee de `package.json` en tiempo de compilación. En producción se obtiene de `/package.json` en tiempo de ejecución. Si esa petición falla, responde con un estado distinto de 2xx o devuelve un cuerpo que no es un objeto JSON, la app host se renderiza igualmente: `version` es `undefined` (por lo que la insignia de versión del login se oculta salvo que se defina `customVersion`) y un warning en la consola indica que no se pudo leer el `package.json` de la app host.
 - `renewTokenFromResponse` (opcional, `false` si falta): cuando es `true`, `AuthProvider` renueva el token de sesión desde el header `Token` de cada respuesta correcta. Ver [AuthProvider](./AuthProvider.md).

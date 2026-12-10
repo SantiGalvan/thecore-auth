@@ -252,6 +252,11 @@ function MiComponente() {
 | `setDataWithAutoId(db, store, data)` | `function` | Guarda datos con un ID auto-generado |
 | `activity` | `object` | Información de actividad del usuario (visibilidad, foco) |
 | `sessionKey` | `string \| undefined` | Clave de sesión única (si `hasSessionKey: true`) |
+| `deviceConfig` | `object \| null` | La configuración del dispositivo almacenada en este dispositivo, o `null` |
+| `saveDeviceConfig(input)` | `function` | Almacena una configuración del dispositivo (objeto, cadena JSON o `File` seleccionado) y la aplica al instante |
+| `clearDeviceConfig()` | `function` | Elimina la configuración del dispositivo y vuelve al `config.json` del bundle |
+
+**Configuración del dispositivo (opcional).** Una app host puede permitir que cada dispositivo use su propio `config.json`: pasa a `saveDeviceConfig` el archivo que elige el usuario (por ejemplo desde `ConfigFileReaderAllBrowser`). Sus claves sustituyen a las mismas claves del `/config.json` del bundle; las demás conservan el valor del bundle. Se almacena en IndexedDB y se vuelve a aplicar en cada arranque; con una configuración del dispositivo almacenada, la app arranca incluso cuando falta `/config.json`. Pide el archivo antes del login: guardar no afecta a la sesión en curso. Consulta la [referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/contexts/ConfigProvider.md#configuración-del-dispositivo).
 
 ---
 

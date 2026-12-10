@@ -252,6 +252,16 @@ function MyComponent() {
 | `setDataWithAutoId(db, store, data)` | `function` | Save data with an auto-generated ID |
 | `activity` | `object` | User activity info (visibility, focus) |
 | `sessionKey` | `string \| undefined` | Unique session key (if `hasSessionKey: true`) |
+| `deviceConfig` | `object \| null` | The device config stored on this device, or `null` |
+| `saveDeviceConfig(input)` | `function` | Store a device config (object, JSON string, or picked `File`) and apply it at once |
+| `clearDeviceConfig()` | `function` | Remove the device config and go back to the bundled `config.json` |
+
+**Device config (optional).** A host app can let each device use its own `config.json`: pass the file
+the user picks (for example from `ConfigFileReaderAllBrowser`) to `saveDeviceConfig`. Its keys
+override the same keys of the bundled `/config.json`; the others keep their bundled value. It is
+stored in IndexedDB and applied again on every start; with a device config stored, the app starts
+even when `/config.json` is missing. Ask for the file before login: saving does not touch the
+current session. See the [full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/contexts/ConfigProvider.md#device-config).
 
 ---
 
