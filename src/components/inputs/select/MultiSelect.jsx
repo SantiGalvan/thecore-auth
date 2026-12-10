@@ -101,6 +101,7 @@ const MultiSelect = ({
             return displayKey.map((key) => item[key]).filter(hasDisplayValue).join(" ");
         }
         if (typeof displayKey === "string" && hasDisplayValue(item[displayKey])) {
+            // The search filter lowercases this text: a number must become a string.
             return String(item[displayKey]);
         }
         const fallback = [item.code, item.name, item.label].find(hasDisplayValue);
