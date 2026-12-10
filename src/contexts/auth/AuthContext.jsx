@@ -279,7 +279,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             const decoded = jwt_decode(token);
             const currentTime = Math.floor(Date.now() / 1000);
 
-            if (!decoded.exp || decoded.exp < currentTime) {
+            if (!decoded.exp || decoded.exp <= currentTime) {
                 console.warn('[Auth]: Token scaduto o non valido');
                 return false;
             }
