@@ -15,7 +15,7 @@ It ships ready-to-use:
 - Context providers for auth, loading, alerts, modals, forms, and routing
 - A set of UI components (login form, modal, inputs, loaders, alerts)
 - Utility hooks for device detection, form management, IndexedDB, and more
-- Re-exports of the most common React Router APIs so you only import from one place
+- Re-exports of the whole React Router API, so the app and the package share one router copy
 
 ---
 
@@ -1040,23 +1040,52 @@ parseUtcToLocal('2025-01-15T12:00:00Z'); // Local Date object
 
 ---
 
-## React Router Re-exports
+## Shared and internal dependencies
 
-You do not need to install `react-router-dom` separately. Import everything from `thecore-auth`:
+thecore-auth splits its dependencies in two kinds ([ADR 0004](docs/en/adr/0004-shared-dependencies-are-peer-dependencies.md)):
+
+- **Shared**: the host app and thecore-auth must use a **single copy**, because the package carries a React context or state that has to be unique. Shared dependencies are `peerDependencies`. npm ≥ 7 installs them automatically, and a host app on a different major fails at `npm install` (ERESOLVE) instead of at runtime.
+- **Internal**: thecore-auth uses them for its own work. A second copy only costs weight. They are regular `dependencies`.
+
+| Dependency | Kind | Re-exported by thecore-auth | What the host app does |
+|---|---|---|---|
+| `react`, `react-dom` | Shared (peer, `^19`) | `ReactDOM` (default export of `react-dom`) | Declares them, as every React app does |
+| `react-router-dom` | Shared (peer, `^7.1.3`) | **The whole API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Imports the router from `thecore-auth`; does **not** add `react-router-dom` to its `package.json` |
+| `axios` | Internal | `axios` | Uses the re-export, or `fetchAxiosConfig` for the configured instance |
+| `react-icons` | Internal | No | If it uses icons, declares `react-icons` `^5` itself; npm installs one copy |
+| `jwt-decode`, `sileo`, `ua-parser-js` | Internal | No | Nothing |
+| `@tailwindcss/vite` | Internal (build plugin, unused at runtime) | No | Nothing |
+
+Import the router from the package, so the app and thecore-auth share one Router context:
 
 ```jsx
 import {
   BrowserRouter,
   Routes,
   Route,
-  Outlet,
-  Link,
-  NavLink,
-  useLocation,
+  Navigate,
   useNavigate,
-  useParams,
-  useMatch
+  useSearchParams
 } from 'thecore-auth';
+```
+
+Every export of `react-router-dom` is available from `thecore-auth`. A second `react-router-dom` in the host app means two Router contexts: a `useNavigate` from one copy does not see the `<BrowserRouter>` of the other, and the app fails with "useNavigate() may be used only in the context of a <Router>".
+
+**Migrating an app that declares `react-router-dom`:** remove it from the app's `package.json`, replace `from 'react-router-dom'` with `from 'thecore-auth'`, and run `npm install`. An app on another router major gets an ERESOLVE error at install time until it moves to v7.
+
+### For AI agents in host apps
+
+Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
+
+```markdown
+## thecore-auth dependencies
+- Import every React Router symbol (`BrowserRouter`, `Routes`, `Navigate`, `useNavigate`,
+  `useSearchParams`, …) from `thecore-auth`, never from `react-router-dom`.
+- Do not add `react-router-dom` to this app's package.json: thecore-auth declares it as a peer
+  dependency and npm installs the one copy both use. Two copies mean two Router contexts.
+- `react` and `react-dom` stay declared by the app (`^19`).
+- `react-icons`: if the app uses icons, declare `react-icons` `^5` (same major as thecore-auth).
+- `axios`: use the `axios` re-export or `fetchAxiosConfig` from `thecore-auth`.
 ```
 
 ---

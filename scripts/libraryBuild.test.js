@@ -39,6 +39,15 @@ describe('library build', () => {
     },
   );
 
+  it('re-exports the whole react-router-dom API from the external package, without bundling it (#241)', () => {
+    expect(esm).toMatch(/export \* from "react-router-dom"/);
+    expect(cjs).toContain('require("react-router-dom")');
+    // A message from react-router's own source: present only if the router got bundled.
+    for (const bundle of [esm, cjs]) {
+      expect(bundle).not.toContain('You cannot render a <Router> inside another <Router>');
+    }
+  });
+
   it('ships no holiday calendar: neither bundles nor imports date-holidays (#237)', () => {
     expect(esm).not.toContain('date-holidays');
     expect(cjs).not.toContain('date-holidays');

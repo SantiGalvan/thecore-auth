@@ -75,8 +75,7 @@ function LoginPage() {
 ### In a custom routing tree
 
 ```jsx
-import { Routes, Route } from 'react-router-dom';
-import { SmartLogin } from 'thecore-auth';
+import { Routes, Route, SmartLogin } from 'thecore-auth';
 import Logo from './assets/logo.svg?react';
 
 <Routes>

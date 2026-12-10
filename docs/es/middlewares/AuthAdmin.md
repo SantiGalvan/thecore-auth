@@ -26,8 +26,7 @@ import { AuthAdmin } from 'thecore-auth';
 ## Uso
 
 ```jsx
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthPage, AuthAdmin } from 'thecore-auth';
+import { BrowserRouter, Routes, Route, AuthPage, AuthAdmin } from 'thecore-auth';
 import AdminPanel from './pages/AdminPanel';
 import UserSettings from './pages/UserSettings';
 

@@ -13,7 +13,7 @@
 Place `AuthProvider` inside `ConfigProvider`, `LoadingProvider`, and `AlertProvider`, and inside a React Router context (it calls `useNavigate` internally). When you use `PackageRoutes`, the correct nesting is already handled for you.
 
 ```jsx
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter } from 'thecore-auth';
 import {
   ConfigProvider,
   AlertProvider,
