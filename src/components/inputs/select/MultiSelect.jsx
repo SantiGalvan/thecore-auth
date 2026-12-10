@@ -4,6 +4,9 @@ import { useClickOutside } from "../../../hooks/ui/useClickOutside";
 
 const EMPTY_ARRAY = [];
 
+// A display value is missing when falsy, except the number 0, which is shown.
+const hasDisplayValue = (value) => value === 0 || Boolean(value);
+
 const DEFAULT_CLASSNAMES = {
     container: "relative w-full mb-4",
     label: "mb-2 text-input-label font-medium text-color-label",
@@ -95,12 +98,13 @@ const MultiSelect = ({
 
     const getDisplayText = (item) => {
         if (Array.isArray(displayKey)) {
-            return displayKey.map((key) => item[key]).filter(Boolean).join(" ");
+            return displayKey.map((key) => item[key]).filter(hasDisplayValue).join(" ");
         }
-        if (typeof displayKey === "string" && item[displayKey]) {
-            return item[displayKey];
+        if (typeof displayKey === "string" && hasDisplayValue(item[displayKey])) {
+            return String(item[displayKey]);
         }
-        return item.code || item.name || item.label || String(item[idKey] ?? "");
+        const fallback = [item.code, item.name, item.label].find(hasDisplayValue);
+        return String(fallback ?? item[idKey] ?? "");
     };
 
     const filteredItems = items?.filter((item) =>

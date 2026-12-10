@@ -181,6 +181,63 @@ describe("MultiSelect", () => {
         expect(tagTexts()).toEqual(["0"]);
     });
 
+    it("shows a single displayKey whose value is 0, in the list and in its tag (#204)", async () => {
+        const user = userEvent.setup();
+        render(<Host items={[{ id: 7, qty: 0 }]} displayKey="qty" />);
+
+        await clickTrigger(user);
+        expect(listTexts()).toEqual(["0"]);
+
+        await user.click(screen.getAllByRole("option")[0]);
+        expect(tagTexts()).toEqual(["0"]);
+    });
+
+    it("keeps a 0 when joining an array displayKey, and still drops missing values (#204)", async () => {
+        const user = userEvent.setup();
+        const items = [
+            { id: 1, name: "Box", qty: 0 },
+            { id: 2, name: "Bag", qty: "" },
+            { id: 3, name: "Cup", qty: null },
+            { id: 4, name: "Jar", qty: false },
+        ];
+        render(<Host items={items} displayKey={["name", "qty"]} />);
+
+        await clickTrigger(user);
+
+        expect(listTexts()).toEqual(["Box 0", "Bag", "Cup", "Jar"]);
+    });
+
+    it("shows a code, name or label whose value is 0 instead of falling back to the id (#204)", async () => {
+        const user = userEvent.setup();
+        const items = [{ id: 7, code: 0 }, { id: 8, name: 0 }, { id: 9, label: 0 }];
+        render(<Host items={items} />);
+
+        await clickTrigger(user);
+
+        expect(listTexts()).toEqual(["0", "0", "0"]);
+    });
+
+    it("shows and searches numeric display values without crashing (#204)", async () => {
+        const user = userEvent.setup();
+        const items = [{ id: 1, qty: 5 }, { id: 2, qty: 12 }, { id: 3, qty: 30 }];
+        render(<Host items={items} displayKey="qty" />);
+
+        await clickTrigger(user);
+        expect(listTexts()).toEqual(["5", "12", "30"]);
+
+        await user.type(screen.getByPlaceholderText("Cerca..."), "5");
+        expect(listTexts()).toEqual(["5"]);
+    });
+
+    it("shows a numeric code from the fallback without crashing (#204)", async () => {
+        const user = userEvent.setup();
+        render(<Host items={[{ id: 7, code: 5 }]} />);
+
+        await clickTrigger(user);
+
+        expect(listTexts()).toEqual(["5"]);
+    });
+
     it("shows an empty text for an item that has no id, code, name or label", async () => {
         // The item has no id, so React warns about its missing list key: silenced, not under test.
         const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
