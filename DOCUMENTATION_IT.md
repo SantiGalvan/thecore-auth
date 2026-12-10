@@ -317,7 +317,7 @@ function Header() {
 
 Senza la prop, gli alert non cambiano. Le istanze create direttamente con `fetchAxiosConfig` accettano la stessa funzione come `{ getErrorMessage }` nel quinto argomento.
 
-**Testo dell'alert di sessione scaduta da codice** (prop `getSessionExpiredMessage`): passa una funzione ad `AuthProvider` per decidere il testo dell'alert mostrato quando termina una sessione in scadenza (`infiniteSession: false`), ad esempio per farlo coincidere con il testo del 401. Non riceve argomenti e viene eseguita al momento dell'alert, quindi un cambio di lingua si vede nell'alert successivo.
+**Testo dell'alert di sessione scaduta da codice** (prop `getSessionExpiredMessage`): passa una funzione ad `AuthProvider` per decidere il testo dell'alert di sessione scaduta, ad esempio per farlo coincidere con il testo del 401. Copre ogni sessione che termina perché scaduta: una sessione in scadenza il cui token di sessione si esaurisce (`infiniteSession: false`), un token di sessione memorizzato già scaduto al ricaricamento della pagina (in entrambe le modalità di sessione) e un heartbeat che rinnova una sessione infinita senza restituire un token di sessione. Non riceve argomenti e viene eseguita al momento dell'alert, quindi un cambio di lingua si vede nell'alert successivo.
 
 ```jsx
 <AuthProvider getSessionExpiredMessage={() => t('errors.sessionExpired')}>

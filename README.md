@@ -322,7 +322,7 @@ function Header() {
 
 Without the prop, alerts are unchanged. Instances created directly with `fetchAxiosConfig` take the same function as `{ getErrorMessage }` in its fifth argument.
 
-**Session expired alert text from code** (`getSessionExpiredMessage` prop): pass a function to `AuthProvider` to decide the text of the alert shown when an expiring session ends (`infiniteSession: false`), for example to match your 401 text. It takes no arguments and runs at alert time, so a language change shows up in the next alert.
+**Session expired alert text from code** (`getSessionExpiredMessage` prop): pass a function to `AuthProvider` to decide the text of the session expired alert, for example to match your 401 text. It covers every session that ends because it expired: an expiring session whose session token runs out (`infiniteSession: false`), a stored session token that has already expired when the page reloads (either session mode), and a heartbeat that renews an infinite session without returning a session token. It takes no arguments and runs at alert time, so a language change shows up in the next alert.
 
 ```jsx
 <AuthProvider getSessionExpiredMessage={() => t('errors.sessionExpired')}>
