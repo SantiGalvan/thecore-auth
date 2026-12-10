@@ -18,14 +18,7 @@ const FileDropzone = (props) => {
         e.preventDefault();
         e.stopPropagation();
 
-        // handleDrag is bound only to dragenter, dragover and dragleave: the fall-through for any other event type cannot run (#165).
-        // No hint reaches the else of an else-if alone, so this excludes the whole chain, though FileDropzone.test.jsx covers both drag states.
-        /* v8 ignore next -- @preserve */
-        if (e.type === "dragenter" || e.type === "dragover") {
-            setDragActive(true);
-        } else if (e.type === "dragleave") {
-            setDragActive(false);
-        }
+        setDragActive(e.type === "dragenter" || e.type === "dragover");
     }, []);
 
     const handleDrop = useCallback((e) => {
