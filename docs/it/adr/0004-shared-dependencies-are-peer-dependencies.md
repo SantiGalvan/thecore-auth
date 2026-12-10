@@ -58,4 +58,8 @@ dimensione del build.
 - L'API pubblica del router diventa parte dell'API pubblica del package. Una major del router è
   già una breaking change attraverso il range della peer, quindi questo non aggiunge un nuovo tipo
   di rottura.
+- Con `export *`, un export locale di thecore-auth con lo stesso nome di un export del router
+  oscura in silenzio quello del router (i moduli ES non danno alcun errore). `src/index.test.js`
+  confronta gli export propri del package con gli export a runtime di `react-router-dom` e fallisce
+  a ogni collisione, chiedendo di rinominare il nuovo export.
 - Una dipendenza futura viene classificata con il criterio sopra prima di essere aggiunta.
