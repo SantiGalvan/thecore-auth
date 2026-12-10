@@ -1,5 +1,18 @@
 # Note di rilascio
 
+## [0.0.223] — 2026-12-10
+
+### Documentazione
+- **Mostrare gli alert con le proprie rotte.** Un'app host che dichiara le proprie rotte invece di
+  montare `PackageRoutes` non vedeva alcun alert di thecore-auth (401, sessione scaduta, errori
+  axios): `DefaultLayout` è l'unico componente che disegna l'alert, l'overlay di caricamento, la
+  modal e i toast mobile. La nuova sezione "Usare le proprie rotte" (README, riferimento di
+  `DefaultLayout`) mostra come usare `DefaultLayout` come layout route, oppure come montare a mano
+  `<Alert />` e `<Loading />`. Nessuna modifica al codice.
+
+### Dettagli
+- [Documentazione sugli alert con le rotte dell'app host](../changelog/2026-12-10-0.0.222-docs-host-app-routes-alerts.md)
+
 ## [0.0.222] — 2026-12-10
 
 ### ⚠️ Breaking

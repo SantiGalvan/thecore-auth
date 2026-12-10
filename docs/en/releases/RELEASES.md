@@ -1,5 +1,18 @@
 # Release Notes
 
+## [0.0.223] — 2026-12-10
+
+### Documentation
+- **Showing alerts with your own routes.** A host app that declares its own routes instead of
+  mounting `PackageRoutes` saw no thecore-auth alerts (401, session expired, axios errors):
+  `DefaultLayout` is the only component that draws the alert, the loading overlay, the modal and
+  the mobile toasts. The new section "Using your own routes" (README, `DefaultLayout` reference)
+  shows how to use `DefaultLayout` as a layout route, or how to mount `<Alert />` and `<Loading />`
+  by hand. No code change.
+
+### Details
+- [Host-app routes alert docs](../changelog/2026-12-10-0.0.222-docs-host-app-routes-alerts.md)
+
 ## [0.0.222] — 2026-12-10
 
 ### ⚠️ Breaking
