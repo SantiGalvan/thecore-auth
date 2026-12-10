@@ -118,7 +118,7 @@ toDateValue(d); // "2025-06-23"
 ## Utilizzo
 
 ```jsx
-import { toDatetimeLocalValue, setTime, subtractDays, parseUtcToLocal, toDateValue } from 'thecore-auth';
+import { toDatetimeLocalValue, setTime, subtractDays, toDateValue } from 'thecore-auth';
 
 function ShiftScheduler({ shiftDate }) {
   // Limita le prenotazioni agli ultimi 30 giorni
@@ -132,9 +132,8 @@ function ShiftScheduler({ shiftDate }) {
   const shiftEnd = setTime(shiftDate, 17, 0, 0);
   const shiftEndValue = toDatetimeLocalValue(shiftEnd);
 
-  // Mostra la data del turno da una stringa UTC ricevuta dall'API
-  const localShiftDate = parseUtcToLocal(shiftDate.toISOString());
-  const dateInputValue = toDateValue(localShiftDate);
+  // Costruisce il valore date per il giorno del turno (giorno di calendario locale)
+  const dateInputValue = toDateValue(shiftDate);
 
   return (
     <form>
@@ -150,6 +149,6 @@ function ShiftScheduler({ shiftDate }) {
 
 - Tutte le funzioni sono **pure**: non modificano mai la `Date` di input.
 - `toDatetimeLocalValue` usa le componenti dell'**ora locale** (`getHours`, `getDate`, …), quindi il risultato riflette il fuso orario dell'utente.
-- `toDateValue` usa le **componenti dell'ora locale** (`getFullYear`, `getMonth`, `getDate`), come `toDatetimeLocalValue`: il valore di un `<input type="date">` è un giorno di calendario locale. Legge correttamente il risultato di `parseUtcToLocal` (`toDateValue(parseUtcToLocal('2025-06-23T00:00:00Z'))` vale `"2025-06-23"` in ogni fuso orario). Una `Date` a mezzanotte UTC, come `new Date('2025-06-23')`, a ovest di UTC dà il giorno precedente (`"2025-06-22"` in America/New_York): passala prima da `parseUtcToLocal` per mantenere il giorno scritto nella stringa.
+- `toDateValue` usa le **componenti dell'ora locale** (`getFullYear`, `getMonth`, `getDate`), come `toDatetimeLocalValue`: il valore di un `<input type="date">` è un giorno di calendario locale. Legge correttamente il risultato di `parseUtcToLocal` (`toDateValue(parseUtcToLocal('2025-06-23T00:00:00Z'))` vale `"2025-06-23"` sia a est sia a ovest di UTC; solo dove l'ora legale scatta a mezzanotte locale, come in America/Santiago il 2025-04-06, quel giorno risulta il giorno prima). Una `Date` a mezzanotte UTC, come `new Date('2025-06-23')`, a ovest di UTC dà il giorno precedente (`"2025-06-22"` in America/New_York): passala prima da `parseUtcToLocal` per mantenere il giorno scritto nella stringa.
 - `parseUtcToLocal` somma `getTimezoneOffset()` all'istante, così l'orologio locale mostra l'orario dell'orologio UTC. Usala quando il server invia una data senza orario o un orario fisso con una `Z` (es. un turno "alle 10:00" salvato come `10:00Z`) che deve essere letto allo stesso modo in ogni fuso orario. Per una vera conversione nell'ora locale dell'utente, usa `new Date(utcString)`. L'offset è quello dell'istante originale, quindi un orario a ridosso di un cambio dell'ora legale (entro l'offset) risulta sfasato di un'ora (in Europe/Rome `2025-03-30T01:30:00Z` segna le 00:30); le date a mezzanotte UTC non sono interessate.
 - `setTime` azzera i millisecondi oltre a impostare ore, minuti e secondi specificati.
