@@ -67,6 +67,8 @@ function FullscreenCanvas() {
 ## Note
 
 - `--vh` è impostato su `document.documentElement`, quindi è disponibile globalmente nel CSS come `var(--vh)`. Usare `calc(var(--vh) * 100)` dove normalmente si scriverebbe `100vh`.
-- L'hook usa `window.visualViewport.height` quando disponibile (browser moderni), con fallback a `window.innerHeight`. `visualViewport` esclude correttamente la tastiera su schermo su iOS e Android.
-- I listener di eventi per `resize` e `orientationchange` vengono registrati al mount e rimossi all'unmount.
+- L'hook usa `window.visualViewport.height` quando disponibile (browser moderni), con fallback a `window.innerHeight`.
+- L'altezza viene misurata al mount e solo sugli eventi `resize` e `orientationchange` della finestra. Questi listener vengono registrati al mount e rimossi all'unmount.
+- `--vh` **non** segue la tastiera su schermo. Su iOS Safari e su Chrome per Android, l'apertura della tastiera riduce solo la viewport visiva e non scatena alcun `resize` della finestra, quindi `--vh` (e i valori restituiti `height`/`vh`) mantiene l'altezza senza tastiera. È voluto: i layout dimensionati con `--vh`, comprese le pagine di login integrate, non si restringono mentre l'utente digita.
+- Limite: poiché il valore letto è la viewport visiva, un `resize` della finestra che avviene mentre la tastiera è aperta, o mentre la pagina è ingrandita con il pinch-zoom, registra l'altezza ridotta fino al successivo `resize` della finestra o `orientationchange`.
 - Quando `getValues` è `false`, nessuno stato React viene aggiornato al resize, mantenendo i re-render a zero. Passare a `{ getValues: true }` solo quando si hanno genuinamente bisogno di valori numerici in JavaScript.
