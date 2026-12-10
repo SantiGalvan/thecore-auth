@@ -14,6 +14,20 @@ _Avoid_: client, consumer, project
 The person who authenticates in a host app.
 _Avoid_: account, operator, client
 
+### Configuration
+
+**Bundled config**:
+The `config.json` the host app ships with its build, served at `/config.json`; the same for every device running that build.
+_Avoid_: default config, public config
+
+**Device config**:
+A `config.json` picked on a single device and stored there. Its keys override the same keys of the bundled config; keys it does not carry keep the bundled value. Optional: a host app opts in by letting the user pick one.
+_Avoid_: local config, user config, installation config (an installation spans many devices)
+
+**Effective config**:
+The bundled config with the device config laid over it: what the host app reads through `useConfig()`.
+_Avoid_: merged config, runtime config
+
 ### Authentication
 
 **Autologin**:
