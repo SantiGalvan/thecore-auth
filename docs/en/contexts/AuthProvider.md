@@ -44,12 +44,14 @@ function App() {
 |---|---|---|
 | `children` | `ReactNode` | Your app |
 | `getAxiosErrorMessage` | `(status: number, error: AxiosError) => string \| null \| undefined` | Optional. Decides the text of each axios error alert, the package's own requests included (login, heartbeat, autologin). A non-empty string is shown verbatim; `undefined` keeps the `config.json` text for that status; `null` or `''` shows no alert. Without the prop, alerts are unchanged |
+| `getSessionExpiredMessage` | `() => string \| null \| undefined` | Optional. Decides the text of the session expired alert, shown when an expiring session ends. A non-empty string is shown verbatim; `undefined` keeps `Sessione scaduta`; `null` or `''` shows no alert (the logout still happens). Without the prop, the alert is unchanged |
 
 ```jsx
 <AuthProvider
   getAxiosErrorMessage={(status, error) =>
     status === 401 ? t('errors.sessionExpired') : undefined
   }
+  getSessionExpiredMessage={() => t('errors.sessionExpired')}
 >
   {/* your app */}
 </AuthProvider>
@@ -124,3 +126,4 @@ function Dashboard() {
 - `createAxiosInstances` accepts optional callbacks: `onUnauthorized` defaults to `logout`.
 - **Response token renewal** (`renewTokenFromResponse: true` in `config.json`, off by default): every 2xx response of an instance from `createAxiosInstances` that carries a new session token in the `Token` header replaces the current token through the same setter `login()` uses, so the auth state, `localStorage` and the expiring-session timer all follow it: the session lasts as long as the user keeps using the app. It works with both session types; with `infiniteSession: true` each renewal also re-arms the heartbeat interval. The header is ignored when no session token is stored (the `login()` response, responses arriving after a logout), with autologin (the backend token is never replaced), when it holds the current token, and when it is not a decodable JWT with a future `exp` (no logout; a console warning only with `tokenLog: true`). A `401` still logs out. The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed.
 - **Axios error texts from code** (`getAxiosErrorMessage` prop): called with the status and the full axios error each time an instance from `createAxiosInstances` shows an error alert, so a language change at runtime shows up in the next alert, even on an instance created before it. Its return value is the alert text verbatim (no status suffix); `undefined` falls back to the `config.json` text (`unauthorized` for `401`, `notFound` for `404`, `defaultMessage` + status + `data.error` otherwise); `null` or `''` shows no alert. Either way `onUnauthorized` / `onNotFound` / `onGenericError` still run, a `401` still removes the token and the promise still rejects.
+- **Session expired alert text from code** (`getSessionExpiredMessage` prop): called with no arguments each time the session expired alert is about to show, that is when the expiring-session timer logs the user out (`infiniteSession: false`), so a language change at runtime shows up in the next alert. Its return value is the alert text verbatim; `undefined` falls back to `Sessione scaduta`; `null` or `''` shows no alert. The logout happens either way. The invalid token alert (`Token non valido`) and the axios error alerts are not affected.

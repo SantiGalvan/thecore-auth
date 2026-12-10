@@ -1,5 +1,18 @@
 # Note di rilascio
 
+## [0.0.221] — 2026-12-10
+
+### Aggiunte
+- **Testo dell'alert di sessione scaduta da codice.** La nuova prop opzionale di `AuthProvider`
+  `getSessionExpiredMessage()` decide il testo dell'alert mostrato quando termina una sessione in
+  scadenza, così le app host possono tradurlo e allinearlo al proprio testo per il 401. Stesse regole
+  di `getAxiosErrorMessage`: una stringa viene mostrata così com'è, `undefined` mantiene
+  `Sessione scaduta`, `null` o `''` nasconde l'alert (il logout avviene comunque). Senza la prop non
+  cambia nulla.
+
+### Dettagli
+- [Testo dell'alert di sessione scaduta da codice](../changelog/2026-12-10-0.0.220-feature-session-expired-message.md)
+
 ## [0.0.220] — 2026-12-09
 
 ### ⚠️ Breaking

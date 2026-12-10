@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.220
 
 - [feature-router-shared-dependency](docs/en/changelog/2026-12-10-0.0.220-feature-router-shared-dependency.md) — Make react-router-dom a shared (peer) dependency and re-export its whole API
+- [feature-session-expired-message](docs/en/changelog/2026-12-10-0.0.220-feature-session-expired-message.md) — Session expired alert text from code
 
 ## 0.0.219
 

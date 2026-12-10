@@ -50,6 +50,10 @@ _Avoid_: new login, login v2
 A session that ends, with a logout, when its session token expires.
 _Avoid_: normal session, standard session
 
+**Session expired alert**:
+The alert shown when a session ends because it expired: the session token runs out while the app is open, a stored session token has already expired, or a renewal brings no session token. The host app can supply its text or suppress it; the logout happens either way. Distinct from the invalid token alert (a corrupt session token, or one without an expiry) and from the axios error alerts.
+_Avoid_: timeout alert, logout alert, session error
+
 **Infinite session**:
 A session kept alive by renewing the session token before it expires.
 _Avoid_: persistent session, keep-alive

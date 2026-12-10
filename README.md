@@ -2,7 +2,7 @@
 
 > 🇮🇹 [Documentazione in Italiano](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_IT.md) | 🇪🇸 [Documentación en Español](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_ES.md)
 
-> Version: 0.0.220 | License: MIT | Author: Santiago Galvan
+> Version: 0.0.221 | License: MIT | Author: Santiago Galvan
 
 ---
 
@@ -311,6 +311,20 @@ function Header() {
 | `null` or `''` | No alert; `onUnauthorized` / `onNotFound` / `onGenericError` still run |
 
 Without the prop, alerts are unchanged. Instances created directly with `fetchAxiosConfig` take the same function as `{ getErrorMessage }` in its fifth argument.
+
+**Session expired alert text from code** (`getSessionExpiredMessage` prop): pass a function to `AuthProvider` to decide the text of the alert shown when an expiring session ends (`infiniteSession: false`), for example to match your 401 text. It takes no arguments and runs at alert time, so a language change shows up in the next alert.
+
+```jsx
+<AuthProvider getSessionExpiredMessage={() => t('errors.sessionExpired')}>
+```
+
+| Return value | Alert |
+|---|---|
+| Non-empty string | Shown verbatim |
+| `undefined` | The default text, `Sessione scaduta` |
+| `null` or `''` | No alert; the logout still happens |
+
+Without the prop, the alert is unchanged. The invalid token alert (`Token non valido`) is not affected.
 
 ---
 
