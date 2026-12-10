@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.221
 
 - [refactor-dashboard-unreachable-toast-defaults](docs/en/changelog/2026-12-10-0.0.221-refactor-dashboard-unreachable-toast-defaults.md) — Remove the unreachable Dashboard toast defaults
+- [fix-config-reader-same-file-repick](docs/en/changelog/2026-12-10-0.0.221-fix-config-reader-same-file-repick.md) — ConfigFileReaderAllBrowser: pick the same config.json again
 
 ## 0.0.220
 
