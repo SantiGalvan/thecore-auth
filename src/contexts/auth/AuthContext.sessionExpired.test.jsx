@@ -76,7 +76,7 @@ describe("AuthProvider - session expired alert text from code", () => {
         expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta: accedi di nuovo.");
     });
 
-    it.each([null, ""])("shows no alert when the prop returns %j, and still logs out", async (silent) => {
+    it.each([null, "", false])("shows no alert when the prop returns %j, and still logs out", async (silent) => {
         const auth = renderAuth({ getSessionExpiredMessage: () => silent });
 
         await letSessionExpire();

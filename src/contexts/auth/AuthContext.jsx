@@ -36,14 +36,14 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     const getErrorMessage = (status, error) => getAxiosErrorMessageRef.current?.(status, error);
 
     // Session expired alert text from code: read through a ref at alert time,
-    // like getAxiosErrorMessage. undefined keeps the default text; null or ''
-    // shows no alert (the caller logs out either way).
+    // like getAxiosErrorMessage. undefined keeps the default text; any other
+    // falsy value (null, '') shows no alert (the caller logs out either way).
     const getSessionExpiredMessageRef = useRef(getSessionExpiredMessage);
     getSessionExpiredMessageRef.current = getSessionExpiredMessage;
     const showSessionExpiredAlert = () => {
         const message = getSessionExpiredMessageRef.current?.();
-        if (message === null || message === '') return;
-        activeAlert('danger', message ?? SESSION_EXPIRED_MESSAGE);
+        if (message === undefined) activeAlert('danger', SESSION_EXPIRED_MESSAGE);
+        else if (message) activeAlert('danger', message);
     };
 
     // Response token renewal (ADR 0005): adopts the session token a successful
