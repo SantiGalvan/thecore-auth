@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.221
+
+- [refactor-dashboard-unreachable-toast-defaults](docs/en/changelog/2026-12-10-0.0.221-refactor-dashboard-unreachable-toast-defaults.md) — Remove the unreachable Dashboard toast defaults
+
 ## 0.0.220
 
 - [feature-router-shared-dependency](docs/en/changelog/2026-12-10-0.0.220-feature-router-shared-dependency.md) — Make react-router-dom a shared (peer) dependency and re-export its whole API
