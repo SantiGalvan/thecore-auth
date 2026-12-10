@@ -143,5 +143,6 @@ const [filters, setFilters] = useState({ tags: [], categories: [] });
 - Hacer clic fuera del componente cierra el desplegable mediante `useClickOutside` de `src/hooks/ui/useClickOutside`.
 - El icono del chevron rota 180° cuando el desplegable está abierto (clase Tailwind `rotate-180`).
 - `EMPTY_ARRAY` es una constante a nivel de módulo usada como valor predeterminado para `value` para preservar la estabilidad referencial y evitar re-renderizados innecesarios.
-- `displayKey` como array combina múltiples campos (`['firstName', 'lastName']` → `"John Doe"`); los valores de campo falsy se filtran antes de unirse.
+- `displayKey` como array combina múltiples campos (`['firstName', 'lastName']` → `"John Doe"`); los valores de campo ausentes (`null`, `undefined`, `""`, `false`) se filtran antes de unirse, mientras que `0` se conserva (`['name', 'qty']` con `qty: 0` → `"Box 0"`).
+- Un valor de visualización `0` cuenta como presente en todas partes: en un `displayKey` único y en el fallback `code`, `name`, `label` se muestra en lugar de recurrir a la fuente siguiente. Los valores numéricos se muestran y se buscan como texto.
 - Los valores predeterminados de `searchPlaceholder` y `noResultsText` están en italiano — sobrescríbelos para otras configuraciones regionales.
