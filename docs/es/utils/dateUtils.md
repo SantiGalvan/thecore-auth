@@ -81,7 +81,7 @@ subtractDays(today, 1); // 2025-06-22
 
 Analiza una cadena de fecha UTC y devuelve un `Date` cuyo reloj **local** muestra la hora del reloj **UTC** de la cadena. El día y la hora leídos mediante los getters locales (`getDate()`, `getHours()`, …) son los escritos en la cadena, sea cual sea el huso horario del usuario.
 
-El resultado no es el mismo instante que la cadena (salvo en UTC): está desplazado por el offset del huso horario. Para convertir un timestamp UTC a la hora local del usuario, usa en su lugar `new Date(utcString)`.
+El resultado no es el mismo instante que la cadena (salvo donde el offset del huso horario es 0): está desplazado por el offset del huso horario. Para convertir un timestamp UTC a la hora local del usuario, usa en su lugar `new Date(utcString)`.
 
 | Nombre | Tipo | Descripción |
 |--------|------|-------------|
@@ -92,6 +92,7 @@ El resultado no es el mismo instante que la cadena (salvo en UTC): está desplaz
 ```js
 // En cualquier huso horario (p. ej. Europe/Rome, UTC+2 en junio):
 const d = parseUtcToLocal('2025-06-23T10:00:00Z');
+d.getDate();  // 23
 d.getHours(); // 10 (new Date('2025-06-23T10:00:00Z').getHours() sería 12)
 ```
 
@@ -150,5 +151,5 @@ function ShiftScheduler({ shiftDate }) {
 - Todas las funciones son **puras**: nunca mutan el `Date` de entrada.
 - `toDatetimeLocalValue` usa los componentes de la **hora local** (`getHours`, `getDate`, …), por lo que el resultado refleja el huso horario del usuario.
 - `toDateValue` usa los **componentes UTC** (`getUTCFullYear`, `getUTCMonth`, `getUTCDate`), coherente con cómo `<input type="date">` gestiona los valores.
-- `parseUtcToLocal` suma `getTimezoneOffset()` al instante, de modo que el reloj local muestra la hora del reloj UTC. Úsala cuando el servidor envíe una fecha sin hora o una hora fija con una `Z` (p. ej. un turno "a las 10:00" guardado como `10:00Z`) que deba leerse igual en cualquier huso horario. Para una conversión real a la hora local del usuario, usa `new Date(utcString)`.
+- `parseUtcToLocal` suma `getTimezoneOffset()` al instante, de modo que el reloj local muestra la hora del reloj UTC. Úsala cuando el servidor envíe una fecha sin hora o una hora fija con una `Z` (p. ej. un turno "a las 10:00" guardado como `10:00Z`) que deba leerse igual en cualquier huso horario. Para una conversión real a la hora local del usuario, usa `new Date(utcString)`. El offset es el del instante original, así que una hora cercana a un cambio de horario de verano (dentro del offset) queda desfasada una hora (en Europe/Rome `2025-03-30T01:30:00Z` marca las 00:30); las fechas a medianoche UTC no se ven afectadas.
 - `setTime` pone a cero los milisegundos además de establecer las horas, minutos y segundos especificados.
