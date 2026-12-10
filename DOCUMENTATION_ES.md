@@ -401,6 +401,8 @@ function FormularioEnvio() {
 | `activeAlert(type, message)` | `function` | Muestra una alerta |
 | `closeAlert()` | `function` | Cierra la alerta actual |
 
+La alerta la dibuja `DefaultLayout`, que `PackageRoutes` monta por ti. Si tu app declara sus propias rutas, consulta [Uso de rutas propias](#uso-de-rutas-propias).
+
 ---
 
 ### ModalProvider / useModal
@@ -623,7 +625,44 @@ import { DefaultLayout } from 'thecore-auth';
 />
 ```
 
----
+#### Uso de rutas propias
+
+`PackageRoutes` envuelve cada ruta en `DefaultLayout`, y `DefaultLayout` es el único componente que dibuja las alertas, el overlay de carga, el modal y los toasts móviles. Si tu app declara sus propias rutas en lugar de montar `PackageRoutes`, `activeAlert` sigue actualizando el estado de la alerta, pero no aparece nada en pantalla: esto incluye las alertas que thecore-auth muestra por sí mismo (401, sesión expirada, errores de axios).
+
+**Recomendado:** usa `DefaultLayout` como ruta de layout alrededor de tus rutas. Renderiza la página mediante `<Outlet />` y aporta las cuatro piezas:
+
+```jsx
+import { Routes, Route, DefaultLayout } from 'thecore-auth';
+
+<Routes>
+  <Route element={<DefaultLayout headerComponent={<MyHeader />} />}>
+    <Route path="/" element={<MyLogin />} />
+    <Route path="/packages" element={<Packages />} />
+  </Route>
+</Routes>
+```
+
+Necesita el router y `ConfigProvider`, `LoadingProvider`, `AlertProvider` y `ModalProvider` por encima, como en el [Inicio rápido](#srcmainjsx).
+
+**Alternativa:** monta tú mismo las piezas, una sola vez, cerca de la raíz de tu layout:
+
+```jsx
+import { useAlert, useLoading, Alert, Loading } from 'thecore-auth';
+
+function AppShell({ children }) {
+  const { showAlert } = useAlert();
+  const { isLoading } = useLoading();
+  return (
+    <>
+      {isLoading && <Loading />}
+      {showAlert && <Alert />}
+      {children}
+    </>
+  );
+}
+```
+
+Solo se exportan `Alert` y `Loading`: el modal abierto con `useModal()` y los toasts de Sileo que sustituyen a la alerta en móvil y tablet (`sileoToastEnabled: true`) los dibuja únicamente `DefaultLayout`. Si los necesitas, usa la configuración recomendada.
 
 ---
 
@@ -763,7 +802,7 @@ import { Loader } from 'thecore-auth';
 
 [→ Referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/components/Alert.md)
 
-Banner de notificación controlado por `AlertProvider`. Se renderiza automáticamente cuando se llama a `activeAlert`.
+Banner de notificación controlado por `AlertProvider`. `DefaultLayout` lo renderiza cuando se llama a `activeAlert`; con tus propias rutas, consulta [Uso de rutas propias](#uso-de-rutas-propias).
 
 ---
 
