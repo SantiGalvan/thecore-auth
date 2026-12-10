@@ -1,5 +1,162 @@
 # Note di rilascio
 
+## [0.0.222] — 2026-12-10
+
+### ⚠️ Breaking
+- **`closeModal` ora azzera header, footer e callback di annullamento personalizzati.** I valori
+  impostati con `setHeaderContent`, `setFooterContent` e `setOnCancel` si propagavano a ogni modale
+  successiva, comprese quelle di altre pagine. Ora appartengono alla modale per cui sono stati
+  impostati. Se la tua app li impostava una sola volta come valori globali, reimpostali prima di ogni
+  `openModal`.
+
+### Aggiunte
+- **`config.json` per dispositivo.** `useConfig()` ora espone `deviceConfig`, `saveDeviceConfig()` e
+  `clearDeviceConfig()`: una configurazione salvata sul dispositivo (ad esempio il file scelto con
+  `ConfigFileReader`) viene memorizzata in IndexedDB e sovrapposta al `/config.json` del bundle,
+  chiave per chiave, a ogni avvio. Opt-in: le app che non ne salvano mai una non ottengono alcun
+  nuovo database né alcun cambiamento (ADR 0006).
+- **Nuovo tentativo di autologin senza ricaricare.** Il nuovo `useAuth().retryAutoLogin()` riesegue
+  l'autologin sul posto; il pulsante **Riprova** del fallback predefinito lo usa, e un
+  `AutoLoginFallback` personalizzato ora lo riceve come prop `retry`.
+- **Fallback con credenziali al login.** Con la nuova chiave di config
+  `autoLoginCredentialFallback: true` (e `autoLogin: true`), un autologin fallito mostra il normale
+  form di login più un pulsante **Riprova accesso automatico**; una sessione aperta tramite il form
+  si comporta come su un'installazione senza autologin. `useAuth()` espone `isCredentialLogin`.
+  Disattivato di default.
+- **L'intera API di React Router viene riesportata** da `thecore-auth` (`Navigate`,
+  `useSearchParams`, …), così le app host non hanno più bisogno di un proprio import di
+  `react-router-dom`.
+
+### Corretti
+- **Sessione e autologin.** L'autologin invia una sola richiesta al mount invece di due; un reload
+  dopo l'autologin mantiene l'utente sulla pagina corrente invece di fare il logout o rieseguire
+  l'autologin; le sessioni con token di sessione su un'installazione con autologin ora scadono e
+  inviano gli heartbeat; una risposta di heartbeat senza header `token` termina la sessione infinita
+  con "Sessione scaduta" invece di rompere ogni richiesta successiva; un token salvato scaduto mostra
+  "Sessione scaduta" (non "Token non valido"), una sola volta, anche al secondo esatto di `exp`; il
+  timer della sessione in scadenza non scatta più a 0 ms subito dopo un login; una risposta di errore
+  con body `null` (diversa da 401/404) mostra l'alert generico e arriva al chiamante come errore
+  axios originale invece di un `TypeError`.
+- **Pagine di login.** `LoginFormProvider` applica le prop documentate (`title`, `label`,
+  `buttonText`, stili, `customVersion`, …); `clearLoginFormOnError` svuota entrambi i campi solo dopo
+  un login fallito, un login riuscito svuota sempre la password, e `Login` e `SmartLogin` si
+  comportano allo stesso modo; `AuthPage` renderizza i suoi `children` (ripiegando sull'outlet).
+- **Config e IndexedDB.** `useConfig().activity` resta aggiornato; un `package.json` dell'app host
+  mancante o rotto non sostituisce più l'app con la pagina di errore (la versione resta semplicemente
+  vuota); gli helper di `useConfig()` e `useIndexedDB` creano uno store mancante in un database
+  esistente, mantengono un `id` pari a `0`, chiudono le proprie connessioni, e `setDataWithAutoId`
+  restituisce l'id salvato; `useIndexedDB` segnala "DB non pronto" mentre si apre un nuovo database.
+- **Modale.** Una pressione di Escape chiude una sola volta, e Escape non fa nulla se nessuna modale è
+  aperta; il focus si sposta nel dialogo all'apertura e Tab resta al suo interno;
+  `openModal({ onCancel })` usa la sua opzione `onCancel`; `setOnCancel(fn)` conserva `fn` invece di
+  chiamarla subito.
+- **Alert, toast e loader.** Un tipo di alert sconosciuto ripiega sull'aspetto info invece di
+  mandare in crash la pagina; `DefaultLayout` renderizza un solo alert, non due; `closeAlert`
+  nasconde sempre il banner; `useToast().promise` accetta messaggi in semplice stringa; `Loader`
+  mantiene un solo gradiente per mount, conta una sola volta ogni voce di `moreGradients` e lascia la
+  pagina dopo il fade-out (non blocca più i click); `LogoLoader` e `Loader` vengono renderizzati
+  senza `Logo`; un timer `showLoadingFor` precedente non nasconde più in anticipo un caricamento
+  successivo (vince la scadenza più recente, e `setIsLoading` annulla un timer in sospeso).
+- **Input e form.** `SwitchRadio`, `SingleSelect` e `MultiSelect` sono utilizzabili con la tastiera e
+  gli screen reader (`MultiSelect` ora è una combobox); le opzioni di `SingleSelect` non inviano più
+  il form che le contiene; `MultiSelect` mostra `0` e i valori di visualizzazione numerici e la sua
+  ricerca non va più in crash sui numeri; `Input` e `InputLabel` non aggiungono più una classe
+  `undefined`; `useForm().resetForm` ripristina i valori del primo render e `removeFile` su un campo
+  vuoto non fa nulla invece di andare in crash.
+- **Hook di storage.** `useStorage` non manda più in crash l'app quando la scrittura o la rimozione
+  su `localStorage` fallisce (storage bloccato, quota piena), e il suo setter e `remove` (e quelli di
+  `useAuthStorage`) sono stabili tra i render come quello di `useState`.
+- **Routing.** Un URL sconosciuto mostra la pagina di errore invece di una schermata vuota;
+  `PackageRoutes` non va più in crash quando la pagina host non ha un link favicon, e la sua favicon
+  predefinita ora è inclusa nella libreria.
+- **Date e dispositivi.** `toDateValue` restituisce il giorno di calendario locale; `useDevice`
+  riporta un iPad mascherato come iPad su iOS e imposta `isDesktop` per TV, console e altri
+  dispositivi non mobili; `useEnvironmentInfo` riporta il sistema di numerazione e il calendario
+  predefiniti della lingua.
+- **Componenti SPOT RFID.** `ConfigFileReaderAllBrowser` mostra il suggerimento per iOS sugli iPad
+  attuali e accetta lo stesso `config.json` scelto di nuovo; i pulsanti di logout e indietro di
+  `Header` e il logo predefinito hanno nomi accessibili.
+
+### Modificati
+- **`react-router-dom` ora è una dipendenza condivisa (peer)** (ADR 0004), così app host e libreria
+  usano un solo Router. npm ≥ 7 la installa per te; se la tua app la dichiara, rimuovila dal
+  `package.json` e importa il router da `thecore-auth` (un'app su una major del router diversa dalla
+  7 ottiene un errore `ERESOLVE` finché non passa alla v7).
+- **Documentazione corretta per corrispondere al codice:** cosa mostra il fallback predefinito
+  dell'autologin, `parseUtcToLocal` (l'orologio locale mostra l'ora dell'orologio UTC) e
+  `useViewportHeight` (`--vh` non segue la tastiera su schermo).
+
+### Interni
+- Il codice esistente ora è coperto da ~1200 test (Vitest + React Testing Library) con una soglia di
+  copertura del 100% in CI; ogni bug sopra è stato trovato da questa suite (ADR 0002).
+- Refactor senza cambiamenti di comportamento: rami irraggiungibili rimossi dagli helper IndexedDB di
+  `useConfig()`, da `ModalMain`, dai toast di `Dashboard`, dalle opzioni `Toaster` di `DefaultLayout`
+  e da `FileDropzone`.
+- Le correzioni al calendario delle festività (`useCalendar`, `CalendarExample`) sono state fatte
+  prima della sua rimozione in `0.0.220` e non vengono rilasciate.
+
+### Dettagli
+- [Il close della modale azzera gli slot personalizzati](../changelog/2026-12-05-0.0.218-fix-modal-close-resets-custom-slots.md)
+- [config.json per dispositivo](../changelog/2026-12-10-0.0.221-feature-device-config.md)
+- [Nuovo tentativo di autologin](../changelog/2026-12-04-0.0.218-feature-autologin-retry.md)
+- [Fallback con credenziali al login](../changelog/2026-12-04-0.0.218-feature-autologin-credential-fallback.md)
+- [Il router come dipendenza condivisa](../changelog/2026-12-10-0.0.220-feature-router-shared-dependency.md)
+- [Inviare una sola richiesta di autologin al mount del provider](../changelog/2026-12-03-0.0.218-fix-autologin-duplicate-request.md)
+- [Mantenere funzionante il gestore generico degli errori di Axios quando il body dell'errore è null](../changelog/2026-12-03-0.0.218-fix-axios-null-error-body.md)
+- [Mantenere aggiornata l'attività dell'utente nella config](../changelog/2026-12-03-0.0.218-fix-config-activity-stale.md)
+- [Mostrare "Sessione scaduta" per un token di sessione salvato scaduto](../changelog/2026-12-03-0.0.218-fix-expired-session-token-alert.md)
+- [Creare uno store IndexedDB mancante in un database esistente](../changelog/2026-12-03-0.0.218-fix-indexeddb-second-store.md)
+- [Armare il timer della sessione in scadenza con la durata di sessione calcolata](../changelog/2026-12-03-0.0.218-fix-session-timer-stale-length.md)
+- [Documentare cosa mostra il fallback predefinito dell'autologin](../changelog/2026-12-04-0.0.218-docs-autologin-fallback-reference.md)
+- [Alert ripiega sull'aspetto info per un tipo di alert sconosciuto](../changelog/2026-12-04-0.0.218-fix-alert-unknown-type-fallback.md)
+- [Il token backend non viene verificato come token di sessione](../changelog/2026-12-04-0.0.218-fix-autologin-backend-token-reload.md)
+- [Le sessioni con token di sessione mantengono i timer quando l'autologin è configurato](../changelog/2026-12-04-0.0.218-fix-autologin-timers-session-token.md)
+- [Mantenere l'id 0 e restituire l'id salvato in setDataWithAutoId di ConfigContext](../changelog/2026-12-04-0.0.218-fix-config-auto-id-zero.md)
+- [Renderizzare l'app host senza versione quando il suo package.json non è leggibile](../changelog/2026-12-04-0.0.218-fix-config-package-json-fallback.md)
+- [Mostrare il suggerimento per iOS sugli iPad che inviano uno user agent macOS](../changelog/2026-12-04-0.0.218-fix-config-reader-ipad-hint.md)
+- [Renderizzare un solo alert in DefaultLayout](../changelog/2026-12-04-0.0.218-fix-default-layout-single-alert.md)
+- [L'heartbeat senza token di sessione termina la sessione infinita](../changelog/2026-12-04-0.0.218-fix-heartbeat-missing-session-token.md)
+- [Mantenere un id pari a 0 in setWithAutoId di useIndexedDB](../changelog/2026-12-04-0.0.218-fix-indexeddb-auto-id-zero.md)
+- [Creare ogni store quando gli hook useIndexedDB condividono un database](../changelog/2026-12-04-0.0.218-fix-indexeddb-hook-second-store.md)
+- [Azzerare lo stato di pronto di useIndexedDB mentre si apre un nuovo database](../changelog/2026-12-04-0.0.218-fix-indexeddb-ready-on-db-change.md)
+- [Input e InputLabel non aggiungono più una classe undefined quando la prop style è omessa](../changelog/2026-12-04-0.0.218-fix-input-style-undefined-class.md)
+- [Loader mantiene un solo gradiente per mount](../changelog/2026-12-04-0.0.218-fix-loader-gradient-per-mount.md)
+- [Loader conta una sola volta ogni gradiente extra](../changelog/2026-12-04-0.0.218-fix-loader-more-gradients-once.md)
+- [Loader: rimuovere l'overlay dalla pagina dopo il fade-out](../changelog/2026-12-04-0.0.218-fix-loader-unmount-after-fade.md)
+- [LogoLoader renderizza solo l'anello dello spinner senza Logo](../changelog/2026-12-04-0.0.218-fix-logo-loader-without-logo.md)
+- [La modale esegue l'azione di chiusura una sola volta per pressione di Escape](../changelog/2026-12-04-0.0.218-fix-modal-escape-single-close.md)
+- [La modale ignora Escape quando è chiusa](../changelog/2026-12-04-0.0.218-fix-modal-escape-while-closed.md)
+- [Modale: il focus si sposta nel dialogo all'apertura e Tab resta al suo interno](../changelog/2026-12-04-0.0.218-fix-modal-focus-on-open.md)
+- [openModal annulla tramite la sua opzione onCancel](../changelog/2026-12-04-0.0.218-fix-modal-open-on-cancel.md)
+- [Conservare la callback passata a setOnCancel di ModalProvider](../changelog/2026-12-04-0.0.218-fix-modal-set-on-cancel.md)
+- [Mostrare l'id 0 di una voce di MultiSelect senza chiave di visualizzazione](../changelog/2026-12-04-0.0.218-fix-multiselect-id-zero-display.md)
+- [Mostrare la pagina di errore su una route sconosciuta](../changelog/2026-12-04-0.0.218-fix-package-routes-catch-all.md)
+- [PackageRoutes viene renderizzato senza un link favicon nella pagina host](../changelog/2026-12-04-0.0.218-fix-package-routes-missing-favicon.md)
+- [Renderizzare le opzioni di SingleSelect con type="button"](../changelog/2026-12-04-0.0.218-fix-single-select-button-type.md)
+- [Header SPOT RFID: dare un nome ai pulsanti di logout e indietro e al logo predefinito](../changelog/2026-12-04-0.0.218-fix-spot-rfid-header-button-names.md)
+- [Riportare un iPad mascherato come iPad su iOS in useDevice](../changelog/2026-12-04-0.0.218-fix-use-device-masked-ipad.md)
+- [Riportare il sistema di numerazione e il calendario predefiniti della lingua in useEnvironmentInfo](../changelog/2026-12-04-0.0.218-fix-use-environment-info-locale-defaults.md)
+- [Ripristinare useForm agli initialValues del primo render](../changelog/2026-12-04-0.0.218-fix-use-form-reset-initial-values.md)
+- [useStorage non lancia più eccezioni quando la scrittura o la rimozione su localStorage fallisce](../changelog/2026-12-04-0.0.218-fix-use-storage-write-guard.md)
+- [AlertProvider: closeAlert nasconde sempre il banner dell'alert](../changelog/2026-12-05-0.0.218-fix-alertprovider-closealert-hides.md)
+- [AuthPage renderizza i suoi children, ripiegando sull'outlet](../changelog/2026-12-05-0.0.218-fix-authpage-children.md)
+- [Svuotare il form di login in base all'esito del login su Login e Smart login](../changelog/2026-12-05-0.0.218-fix-clear-login-form-on-error.md)
+- [SwitchRadio, SingleSelect e MultiSelect accessibili](../changelog/2026-12-05-0.0.218-fix-inputs-accessibility.md)
+- [LoadingProvider: un timer showLoadingFor precedente non nasconde più in anticipo un caricamento successivo](../changelog/2026-12-05-0.0.218-fix-loading-timer-latest-deadline.md)
+- [LoginFormProvider applica le prop documentate come valori iniziali](../changelog/2026-12-05-0.0.218-fix-login-form-provider-props.md)
+- [Includere nel bundle la favicon predefinita di PackageRoutes](../changelog/2026-12-05-0.0.218-fix-packageroutes-default-favicon.md)
+- [Setter e remove stabili di useStorage](../changelog/2026-12-05-0.0.218-fix-stable-storage-setters.md)
+- [useToast promise accetta messaggi in semplice stringa](../changelog/2026-12-05-0.0.218-fix-use-toast-promise-string-messages.md)
+- [useDevice: isDesktop per i dispositivi che non sono né mobili né tablet](../changelog/2026-12-05-0.0.218-fix-usedevice-isdesktop-other-devices.md)
+- [useForm: removeFile non fa nulla su un campo senza file](../changelog/2026-12-05-0.0.218-fix-useform-remove-file-empty-field.md)
+- [Documentare parseUtcToLocal per come si comporta](../changelog/2026-12-10-0.0.221-docs-parse-utc-to-local-behavior.md)
+- [Documentare che useViewportHeight non segue la tastiera su schermo](../changelog/2026-12-10-0.0.221-docs-viewport-height-keyboard.md)
+- [ConfigFileReaderAllBrowser: scegliere di nuovo lo stesso config.json](../changelog/2026-12-10-0.0.221-fix-config-reader-same-file-repick.md)
+- [Mostrare 0 e i valori di visualizzazione numerici in MultiSelect](../changelog/2026-12-10-0.0.221-fix-multiselect-numeric-display-text.md)
+- [toDateValue restituisce il giorno di calendario locale](../changelog/2026-12-10-0.0.221-fix-to-date-value-local-day.md)
+- [Token di sessione scaduto dal secondo exp in poi in ogni controllo](../changelog/2026-12-10-0.0.221-fix-token-expiry-boundary-second.md)
+- Voci su suite di test e refactor: vedi le sezioni `0.0.218`–`0.0.221` di [CHANGELOG.md](../../../CHANGELOG.md)
+
 ## [0.0.221] — 2026-12-10
 
 ### Aggiunte
