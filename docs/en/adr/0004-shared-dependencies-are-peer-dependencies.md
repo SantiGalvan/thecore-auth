@@ -53,4 +53,8 @@ own router and icon packages as a problem, and the build size was being investig
   change.
 - The router's public API becomes part of the package's public API. A router major is already a
   breaking change through the peer range, so this adds no new kind of break.
+- With `export *`, a local export of thecore-auth with the same name as a router export silently
+  shadows the router's one (ES modules give no error). `src/index.test.js` compares the package's
+  own exports with the runtime exports of `react-router-dom` and fails on any collision, asking to
+  rename the new export.
 - A future dependency is classified with the criterion above before it is added.
