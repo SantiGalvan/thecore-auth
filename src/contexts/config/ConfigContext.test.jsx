@@ -450,3 +450,240 @@ describe("ConfigProvider date helper", () => {
         expect(setCurrentDate()).toBe("05/01/2026 09:03:07");
     });
 });
+
+describe("ConfigProvider device config (#36)", () => {
+    const BUNDLED = { isDevelopment: true, baseUri: "https://bundled.example.test", alertTimeout: 3000 };
+    const DEVICE_CONFIG_DB = "thecore-auth-device-config";
+
+    beforeEach(async () => {
+        // The device config outlives a mount, like on a real device: start every test without one.
+        await new Promise((resolve, reject) => {
+            const request = indexedDB.deleteDatabase(DEVICE_CONFIG_DB);
+            request.onsuccess = resolve;
+            request.onerror = () => reject(request.error);
+        });
+    });
+
+    it("lays a saved device config over the bundled config at once", async () => {
+        stubFetch({ config: BUNDLED });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }));
+
+        expect(result.current).toMatchObject({ baseUri: "https://device.example.test", alertTimeout: 3000 });
+    });
+
+    it("applies the saved device config again on the next start", async () => {
+        stubFetch({ config: BUNDLED });
+        const first = await renderLoadedConfigHook();
+        await act(() => first.result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }));
+        first.unmount();
+
+        const result = await renderLoadedConfig();
+
+        expect(result.current.baseUri).toBe("https://device.example.test");
+        expect(result.current.deviceConfig).toEqual({ baseUri: "https://device.example.test" });
+    });
+
+    it("exposes no device config until one is saved", async () => {
+        stubFetch({ config: BUNDLED });
+
+        const result = await renderLoadedConfig();
+
+        expect(result.current.deviceConfig).toBeNull();
+        expect(result.current.baseUri).toBe("https://bundled.example.test");
+    });
+
+    it("replaces a nested object of the bundled config whole, not key by key", async () => {
+        stubFetch({ config: { ...BUNDLED, axiosErrors: { unauthorized: "Bundled 401", notFound: "Bundled 404" } } });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig({ axiosErrors: { unauthorized: "Device 401" } }));
+
+        expect(result.current.axiosErrors).toEqual({ unauthorized: "Device 401" });
+    });
+
+    it("reads a device config picked as a file", async () => {
+        stubFetch({ config: BUNDLED });
+        const result = await renderLoadedConfig();
+        const file = new File([JSON.stringify({ baseUri: "https://file.example.test" })], "config.json", { type: "application/json" });
+
+        await act(() => result.current.saveDeviceConfig(file));
+
+        expect(result.current.baseUri).toBe("https://file.example.test");
+    });
+
+    it("reads a device config given as a JSON string", async () => {
+        stubFetch({ config: BUNDLED });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig('{"appKey":"device-app"}'));
+
+        expect(result.current.appKey).toBe("device-app");
+    });
+
+    it.each([
+        ["a JSON array", "[1, 2]", TypeError],
+        ["JSON null", "null", TypeError],
+        ["a number", 42, TypeError],
+        ["malformed JSON", "{ not json", SyntaxError],
+        ["a file that is not JSON", new File(["<html>"], "config.json"), SyntaxError],
+    ])("rejects %s, keeping the current device config", async (_, input, errorType) => {
+        stubFetch({ config: BUNDLED });
+        const first = await renderLoadedConfigHook();
+        await act(() => first.result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }));
+
+        await expect(first.result.current.saveDeviceConfig(input)).rejects.toThrow(errorType);
+        expect(first.result.current.baseUri).toBe("https://device.example.test");
+        first.unmount();
+
+        const result = await renderLoadedConfig();
+        expect(result.current.deviceConfig).toEqual({ baseUri: "https://device.example.test" });
+    });
+
+    it("keeps the values ConfigProvider computes over the device config", async () => {
+        stubFetch({ config: BUNDLED });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig({ version: "6.6.6", sessionKey: "forged", saveDeviceConfig: "x" }));
+
+        expect(result.current.version).toBe(packageVersion);
+        expect(result.current.sessionKey).toBeUndefined();
+        expect(result.current.saveDeviceConfig).toEqual(expect.any(Function));
+        expect(result.current.deviceConfig).toEqual({ version: "6.6.6", sessionKey: "forged", saveDeviceConfig: "x" });
+    });
+
+    it("derives the session key from the device config's hasSessionKey and appKey", async () => {
+        stubFetch({ config: BUNDLED });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig({ hasSessionKey: true, appKey: "device-app" }));
+
+        expect(result.current.sessionKey).toMatch(/^device-app-/);
+    });
+
+    it("reads the host app's version when the device config turns development off", async () => {
+        stubFetch({ config: BUNDLED, packageJson: { version: "4.2.0" } });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig({ isDevelopment: false }));
+
+        expect(result.current.version).toBe("4.2.0");
+    });
+
+    it("goes back to the bundled config when the device config is cleared, now and on the next start", async () => {
+        stubFetch({ config: BUNDLED });
+        const first = await renderLoadedConfigHook();
+        await act(() => first.result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }));
+
+        await act(() => first.result.current.clearDeviceConfig());
+
+        expect(first.result.current.baseUri).toBe("https://bundled.example.test");
+        expect(first.result.current.deviceConfig).toBeNull();
+        first.unmount();
+
+        const result = await renderLoadedConfig();
+        expect(result.current.baseUri).toBe("https://bundled.example.test");
+    });
+
+    it("renders the host app from the device config alone when the bundled config.json is missing", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        stubFetch({ config: BUNDLED });
+        const first = await renderLoadedConfigHook();
+        await act(() => first.result.current.saveDeviceConfig({ isDevelopment: true, baseUri: "https://device.example.test" }));
+        first.unmount();
+        stubFetch({ config: CONFIG_NOT_FOUND });
+
+        render(<ConfigProvider><p>Host app</p></ConfigProvider>);
+
+        expect(await screen.findByText("Host app")).toBeVisible();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("bundled config.json"), expect.anything());
+    });
+
+    it("renders the host app from the bundled config when the device config cannot be read", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        stubFetch({ config: BUNDLED });
+        vi.stubGlobal("indexedDB", { open: () => { throw new DOMException("Storage evicted", "UnknownError"); } });
+
+        const result = await renderLoadedConfig();
+
+        expect(result.current.baseUri).toBe("https://bundled.example.test");
+        expect(result.current.deviceConfig).toBeNull();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("device config"), expect.anything());
+    });
+
+    it("renders the host app from the bundled config, without warnings, when the browser has no IndexedDB", async () => {
+        const warn = vi.spyOn(console, "warn");
+        stubFetch({ config: BUNDLED });
+        vi.stubGlobal("indexedDB", undefined);
+
+        const result = await renderLoadedConfig();
+
+        expect(result.current.deviceConfig).toBeNull();
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("creates no database on a device where no device config was ever saved", async () => {
+        stubFetch({ config: BUNDLED });
+
+        await renderLoadedConfig();
+
+        expect((await indexedDB.databases()).map(({ name }) => name)).not.toContain(DEVICE_CONFIG_DB);
+    });
+
+    it("shows the configuration error page when the device config is cleared and the bundled config.json is missing", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        stubFetch({ config: BUNDLED });
+        const first = await renderLoadedConfigHook();
+        await act(() => first.result.current.saveDeviceConfig({ isDevelopment: true, baseUri: "https://device.example.test" }));
+        first.unmount();
+        stubFetch({ config: CONFIG_NOT_FOUND });
+        let clear;
+        const Host = () => { clear = useConfig().clearDeviceConfig; return <p>Host app</p>; };
+        render(<ConfigProvider><Host /></ConfigProvider>);
+        await screen.findByText("Host app");
+
+        await act(() => clear());
+
+        expect(await screen.findByRole("heading", { name: "Errore" })).toBeVisible();
+        expect(screen.queryByText("Host app")).not.toBeInTheDocument();
+    });
+
+    it("applies saves and clears in the order the host app calls them", async () => {
+        stubFetch({ config: { ...BUNDLED, isDevelopment: false } });
+        const result = await renderLoadedConfig();
+
+        await act(() => Promise.all([
+            result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }),
+            result.current.clearDeviceConfig(),
+        ]));
+
+        expect(result.current.baseUri).toBe("https://bundled.example.test");
+        expect(result.current.deviceConfig).toBeNull();
+    });
+
+    it("reads the host app's package.json once, however many times the device config changes", async () => {
+        const fetchMock = stubFetch({ config: { ...BUNDLED, isDevelopment: false } });
+        const result = await renderLoadedConfig();
+
+        await act(() => result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }));
+        await act(() => result.current.clearDeviceConfig());
+
+        expect(fetchMock.mock.calls.filter(([url]) => url === "/package.json")).toHaveLength(1);
+    });
+
+    it("finds no device config in a database of the same name that has no device config store", async () => {
+        await new Promise((resolve, reject) => {
+            const request = indexedDB.open(DEVICE_CONFIG_DB, 1);
+            request.onupgradeneeded = () => request.result.createObjectStore("other", { keyPath: "id" });
+            request.onsuccess = () => { request.result.close(); resolve(); };
+            request.onerror = () => reject(request.error);
+        });
+        stubFetch({ config: BUNDLED });
+
+        const result = await renderLoadedConfig();
+
+        expect(result.current.deviceConfig).toBeNull();
+        expect(result.current.baseUri).toBe("https://bundled.example.test");
+    });
+});

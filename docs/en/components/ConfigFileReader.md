@@ -52,5 +52,6 @@ function ConfigPage({ isReady }) {
 ## Notes
 
 - This component does **not** render a hidden `<input type="file">`. File selection is fully delegated to `handleSelectFile` — use [`ConfigFileReaderAllBrowser`](./ConfigFileReaderAllBrowser.md) for standard browser file-picker behavior.
+- To make the file the bridge returns this device's own configuration, pass its content (object, JSON string, or `File`) to `saveDeviceConfig` from `useConfig()`: see [Device config](../contexts/ConfigProvider.md#device-config).
 - The animation is only active when `isConfigPage={true}`. When `isConfigPage` is `false` or omitted, `show` has no effect.
 - The instruction text ("Seleziona il file **config.json**…") is fixed in Italian as a product requirement.

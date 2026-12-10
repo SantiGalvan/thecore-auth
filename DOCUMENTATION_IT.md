@@ -252,6 +252,11 @@ function MioComponente() {
 | `setDataWithAutoId(db, store, data)` | `function` | Salva dati con ID auto-generato |
 | `activity` | `object` | Stato di attività dell'utente (visibilità, focus) |
 | `sessionKey` | `string \| undefined` | Chiave di sessione univoca (se `hasSessionKey: true`) |
+| `deviceConfig` | `object \| null` | La configurazione del dispositivo memorizzata su questo dispositivo, oppure `null` |
+| `saveDeviceConfig(input)` | `function` | Memorizza una configurazione del dispositivo (oggetto, stringa JSON o `File` selezionato) e la applica subito |
+| `clearDeviceConfig()` | `function` | Rimuove la configurazione del dispositivo e torna al `config.json` del bundle |
+
+**Configurazione del dispositivo (opzionale).** Un'app host può far usare a ogni dispositivo il proprio `config.json`: basta passare a `saveDeviceConfig` il file scelto dall'utente (per esempio da `ConfigFileReaderAllBrowser`). Le sue chiavi sovrascrivono le stesse chiavi del `/config.json` del bundle; le altre mantengono il valore del bundle. Viene memorizzata in IndexedDB e riapplicata a ogni avvio; con una configurazione del dispositivo memorizzata, l'app si avvia anche quando `/config.json` manca. Richiedere il file prima del login: il salvataggio non tocca la sessione corrente. Vedi il [riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/contexts/ConfigProvider.md#configurazione-del-dispositivo).
 
 ---
 

@@ -5,6 +5,12 @@ import { useUserActivity } from "../../hooks/visibility/useUserActivity";
 
 const ConfigContext = createContext();
 
+// Where the device config is stored on the device (#36, ADR 0006).
+const DEVICE_CONFIG_DB = "thecore-auth-device-config";
+const DEVICE_CONFIG_STORE = "deviceConfig";
+// The one record of the store: the device config currently in use.
+const DEVICE_CONFIG_ID = "current";
+
 const ConfigProvider = ({ children }) => {
 
     const activity = useUserActivity();
@@ -13,6 +19,9 @@ const ConfigProvider = ({ children }) => {
     const [errorShow, setErrorShow] = useState(false);
 
     const fetchedRef = useRef(false);
+    const bundledRef = useRef(null); // The bundled config.json (null when missing), kept to rebuild the effective config
+    const hostVersionRef = useRef(null); // The host app's version, read from /package.json once per mount
+    const deviceQueueRef = useRef(Promise.resolve()); // Device config saves and clears, run one after the other
 
     // Messaggio di errore se il file config.json non è stato creato
     const errorMessage = `Creare un file config.json in public per il corretto funzionamento
@@ -47,10 +56,8 @@ Esempio di config.json:
     "stopLoaderOnFinish": ""
 }`
 
-    // Restituisce una session key unica e opzionalmente prefissata dall'app, creandola solo se hasSessionKey è true
-    const getSessionKey = (hasSessionKey, appKey) => {
-        if (!hasSessionKey) return null;
-
+    // Returns the tab's unique session key, prefixed by the app key when there is one
+    const getSessionKey = (appKey) => {
         let id = sessionStorage.getItem("sessionKey");
 
         if (!id) {
@@ -218,38 +225,170 @@ Esempio di config.json:
         }
     }
 
+    // Reads the stored device config; null when none is stored. Opens the database without creating it,
+    // so a host app that never saves a device config gets no database. Without IndexedDB nothing can have
+    // been stored, so there is no device config either.
+    const readDeviceConfig = () => new Promise((resolve, reject) => {
+        if (typeof indexedDB === "undefined") {
+            resolve(null);
+            return;
+        }
+
+        const request = indexedDB.open(DEVICE_CONFIG_DB);
+
+        // The database does not exist yet: cancel its creation.
+        request.onupgradeneeded = e => e.target.transaction.abort();
+
+        request.onsuccess = e => {
+            const db = e.target.result;
+
+            if (!db.objectStoreNames.contains(DEVICE_CONFIG_STORE)) {
+                db.close();
+                resolve(null);
+                return;
+            }
+
+            const get = db.transaction(DEVICE_CONFIG_STORE, "readonly").objectStore(DEVICE_CONFIG_STORE).get(DEVICE_CONFIG_ID);
+            db.close();
+
+            get.onsuccess = () => resolve(get.result?.config ?? null);
+
+            // Runs only when a real browser aborts the transaction: see getDataIndexedDB.
+            /* v8 ignore next -- @preserve */
+            get.onerror = ev => reject(ev.target.error);
+        }
+
+        request.onerror = e => {
+            // The creation cancelled by onupgradeneeded: nothing was ever stored. Any other error comes
+            // only from a real browser failing to open an existing database (e.g. UnknownError on a
+            // corrupt profile): fake-indexeddb cannot produce one without mocking IndexedDB.
+            /* v8 ignore else -- @preserve */
+            if (e.target.error.name === "AbortError") {
+                e.preventDefault();
+                resolve(null);
+            } else {
+                reject(e.target.error);
+            }
+        }
+    });
+
+    // Removes the stored device config.
+    const deleteDeviceConfig = async () => {
+        const db = await openIndexedDB(DEVICE_CONFIG_DB, DEVICE_CONFIG_STORE);
+
+        return new Promise((resolve, reject) => {
+            const request = db.transaction(DEVICE_CONFIG_STORE, "readwrite").objectStore(DEVICE_CONFIG_STORE).delete(DEVICE_CONFIG_ID);
+
+            // The connection closes once the transaction completes (#91).
+            db.close();
+
+            request.onsuccess = () => resolve();
+
+            // Runs only when a real browser aborts the transaction: see getDataIndexedDB.
+            /* v8 ignore next -- @preserve */
+            request.onerror = e => reject(e.target.error);
+        });
+    }
+
+    // Builds the effective config: the device config laid over the bundled config, shallowly (ADR 0006).
+    // Values ConfigProvider computes or injects always win over both. With neither config there is
+    // nothing to run the host app on: the configuration error page shows.
+    const applyConfig = async (bundled, device) => {
+        if (!bundled && !device) {
+            setConfig({});
+            setErrorShow(true);
+            return;
+        }
+
+        const injected = {
+            openIndexedDB,
+            getDataIndexedDB,
+            setDataIndexedDB,
+            generateUniqueId,
+            setDataWithAutoId,
+            setCurrentDate,
+            deviceConfig: device,
+            saveDeviceConfig,
+            clearDeviceConfig
+        }
+        const computedKeys = [...Object.keys(injected), "version", "sessionKey", "activity"];
+
+        const deviceKeys = Object.fromEntries(Object.entries(device ?? {}).filter(([key]) => !computedKeys.includes(key)));
+        const data = { ...bundled, ...deviceKeys };
+
+        if (!data.isDevelopment) hostVersionRef.current ??= fetchHostAppVersion();
+        const version = data.isDevelopment ? packageVersion : await hostVersionRef.current;
+
+        const newData = { ...data, version, ...injected };
+
+        if (data.hasSessionKey) {
+            newData.sessionKey = getSessionKey(data.appKey);
+        }
+
+        setConfig(newData);
+    }
+
+    // Runs device config changes one after the other, so they apply in the order the host app calls them.
+    const enqueueDeviceChange = (change) => {
+        const run = deviceQueueRef.current.then(change);
+        deviceQueueRef.current = run.catch(() => {});
+        return run;
+    }
+
+    // Turns a picked file, a JSON string or an object into a device config, rejecting anything that is not a JSON object.
+    const parseDeviceConfig = async (input) => {
+        const parsed = input instanceof Blob
+            ? JSON.parse(await input.text())
+            : typeof input === "string" ? JSON.parse(input) : input;
+
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new TypeError("The device config must be a JSON object");
+        }
+
+        return parsed;
+    }
+
+    // Stores a device config on this device and applies it at once, without a reload. Rejects, storing
+    // nothing, when the input is not a JSON object.
+    const saveDeviceConfig = (input) => enqueueDeviceChange(async () => {
+        const device = await parseDeviceConfig(input);
+
+        await setDataIndexedDB(DEVICE_CONFIG_DB, DEVICE_CONFIG_STORE, { id: DEVICE_CONFIG_ID, config: device });
+
+        await applyConfig(bundledRef.current, device);
+    });
+
+    // Removes the device config from this device and goes back to the bundled config at once.
+    const clearDeviceConfig = () => enqueueDeviceChange(async () => {
+        await deleteDeviceConfig();
+
+        await applyConfig(bundledRef.current, null);
+    });
+
     // Raccolta delle variabili del config.json e aggiunta delle funzioni
     const fetchConfig = async () => {
 
-        try {
-            const res = await fetch('/config.json');
-            const data = await res.json();
+        const [bundledResult, deviceResult] = await Promise.allSettled([
+            fetch('/config.json').then(res => res.json()),
+            readDeviceConfig()
+        ]);
 
-            const version = data.isDevelopment ? packageVersion : await fetchHostAppVersion();
-
-            const sessionKey = getSessionKey(data.hasSessionKey, data.appKey);
-
-            const newData = {
-                ...data,
-                version,
-                openIndexedDB,
-                getDataIndexedDB,
-                setDataIndexedDB,
-                generateUniqueId,
-                setDataWithAutoId,
-                setCurrentDate
-            }
-
-            if (data.hasSessionKey) {
-                newData.sessionKey = sessionKey;
-            }
-
-            setConfig(newData);
-        } catch (err) {
-            console.error(err);
-
-            setErrorShow(true);
+        // A device config that cannot be read does not block the host app: the bundled config applies alone.
+        if (deviceResult.status === "rejected") {
+            console.warn("Could not read the device config: the bundled config.json applies alone.", deviceResult.reason);
         }
+
+        const device = deviceResult.status === "fulfilled" ? deviceResult.value : null;
+
+        if (bundledResult.status === "rejected") {
+            // A device config is enough on its own; the error page appears only when both are missing.
+            if (device) console.warn("Could not read the bundled config.json: the device config applies alone.", bundledResult.reason);
+            else console.error(bundledResult.reason);
+        }
+
+        bundledRef.current = bundledResult.status === "fulfilled" ? bundledResult.value : null;
+
+        await applyConfig(bundledRef.current, device);
     }
 
     useEffect(() => {
