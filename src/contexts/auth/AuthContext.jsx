@@ -9,7 +9,9 @@ import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
 
 const AuthContext = createContext();
 
-const AuthProvider = ({ children, getAxiosErrorMessage }) => {
+const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
+
+const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage }) => {
 
     const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
@@ -32,6 +34,17 @@ const AuthProvider = ({ children, getAxiosErrorMessage }) => {
     const getAxiosErrorMessageRef = useRef(getAxiosErrorMessage);
     getAxiosErrorMessageRef.current = getAxiosErrorMessage;
     const getErrorMessage = (status, error) => getAxiosErrorMessageRef.current?.(status, error);
+
+    // Session expired alert text from code: read through a ref at alert time,
+    // like getAxiosErrorMessage. undefined keeps the default text; any other
+    // falsy value (null, '') shows no alert (the caller logs out either way).
+    const getSessionExpiredMessageRef = useRef(getSessionExpiredMessage);
+    getSessionExpiredMessageRef.current = getSessionExpiredMessage;
+    const showSessionExpiredAlert = () => {
+        const message = getSessionExpiredMessageRef.current?.();
+        if (message === undefined) activeAlert('danger', SESSION_EXPIRED_MESSAGE);
+        else if (message) activeAlert('danger', message);
+    };
 
     // Response token renewal (ADR 0005): adopts the session token a successful
     // response carries through the same setter login() uses, so state,
@@ -361,7 +374,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage }) => {
                 logout();
 
                 // Alert
-                activeAlert('danger', 'Sessione scaduta');
+                showSessionExpiredAlert();
 
             }, remainingLifetime);
         }

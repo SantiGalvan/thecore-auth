@@ -307,6 +307,20 @@ function Header() {
 
 Sin la prop, las alertas no cambian. Las instancias creadas directamente con `fetchAxiosConfig` reciben la misma función como `{ getErrorMessage }` en su quinto argumento.
 
+**Texto de la alerta de sesión expirada desde código** (prop `getSessionExpiredMessage`): pasa una función a `AuthProvider` para decidir el texto de la alerta que se muestra cuando termina una sesión a punto de expirar (`infiniteSession: false`), por ejemplo para que coincida con tu texto del 401. No recibe argumentos y se ejecuta en el momento de la alerta, de modo que un cambio de idioma se refleja en la siguiente alerta.
+
+```jsx
+<AuthProvider getSessionExpiredMessage={() => t('errors.sessionExpired')}>
+```
+
+| Valor devuelto | Alerta |
+|---|---|
+| Cadena no vacía | Se muestra tal cual |
+| `undefined` | El texto por defecto, `Sessione scaduta` |
+| `null` o `''` | Ninguna alerta; el logout se produce igualmente |
+
+Sin la prop, la alerta no cambia. La alerta de token no válido (`Token non valido`) no se ve afectada.
+
 ---
 
 ### LoadingProvider / useLoading
