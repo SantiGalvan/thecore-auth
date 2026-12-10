@@ -1056,6 +1056,7 @@ thecore-auth divide sus dependencias en dos tipos ([ADR 0004](docs/en/adr/0004-s
 | `axios` | Interna | `axios` | Usa el re-export, o `fetchAxiosConfig` para la instancia configurada |
 | `react-icons` | Interna | No | Si usa iconos, declara ella misma `react-icons` `^5`; npm instala una sola copia |
 | `jwt-decode`, `sileo`, `ua-parser-js` | Interna | No | Nada |
+| `@tailwindcss/vite` | Interna (plugin de build, no se usa en runtime) | No | Nada |
 
 Importa el router desde el paquete, para que la app y thecore-auth compartan un único contexto de Router:
 
