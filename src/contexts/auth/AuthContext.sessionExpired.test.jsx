@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 
 // The session expired alert text from code (getSessionExpiredMessage prop),
 // exercised through AuthProvider with real JWTs and fake timers.
@@ -9,8 +10,9 @@ vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),
 }));
 
-vi.mock("../config/ConfigContext.jsx", () => ({
-    useConfig: () => ({
+const { config } = vi.hoisted(() => ({ config: { current: {} } }));
+
+const BASE_CONFIG = {
         heartbeatEndpoint: "/heartbeat",
         firstPrivatePath: "/dashboard/",
         infiniteSession: false,
@@ -25,7 +27,14 @@ vi.mock("../config/ConfigContext.jsx", () => ({
         customLoginTimeout: 0,
         tokenLog: false,
         timerInfiniteSession: undefined,
-    }),
+};
+
+vi.mock("../config/ConfigContext.jsx", () => ({
+    useConfig: () => config.current,
+}));
+
+vi.mock("../../api/axiosInstance.js", () => ({
+    fetchAxiosConfig: vi.fn(),
 }));
 
 vi.mock("../loading/LoadingContext.jsx", () => ({
@@ -58,6 +67,7 @@ describe("AuthProvider - session expired alert text from code", () => {
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
         activeAlert.mockClear();
+        config.current = BASE_CONFIG;
         localStorage.clear();
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
     });
@@ -113,5 +123,52 @@ describe("AuthProvider - session expired alert text from code", () => {
         expect(result.current.isAuthenticated).toBe(false);
         expect(activeAlert).toHaveBeenCalledTimes(1);
         expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired: log in again.");
+    });
+
+    // The other ways a session ends with the session expired alert (#263): the prop decides
+    // their text too.
+    const endings = [
+        ["a stored session token has already expired", async () => {
+            localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(-1)));
+        }, async () => {}],
+        ["the heartbeat of an infinite session returns no session token", async () => {
+            config.current = { ...BASE_CONFIG, infiniteSession: true, timeDeducted: 10_000 };
+            fetchAxiosConfig.mockResolvedValue({ get: vi.fn().mockResolvedValue({ headers: {}, data: {} }) });
+        }, () => act(async () => vi.advanceTimersByTime(50_000))],
+    ];
+
+    describe.each(endings)("when %s", (_, arrange, endSession) => {
+        it("shows the text the prop returns", async () => {
+            await arrange();
+            const auth = renderAuth({ getSessionExpiredMessage: () => "Sessione scaduta: accedi di nuovo." });
+
+            await endSession();
+
+            expect(auth.result.current.isAuthenticated).toBe(false);
+            expect(activeAlert).toHaveBeenCalledTimes(1);
+            expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta: accedi di nuovo.");
+        });
+
+        it.each([null, ""])("shows no alert when the prop returns %j, and still logs out", async (silent) => {
+            await arrange();
+            const auth = renderAuth({ getSessionExpiredMessage: () => silent });
+
+            await endSession();
+
+            expect(auth.result.current.isAuthenticated).toBe(false);
+            expect(localStorage.getItem("accessToken")).toBeNull();
+            expect(activeAlert).not.toHaveBeenCalled();
+        });
+
+        it("shows the default text without the prop", async () => {
+            await arrange();
+            const auth = renderAuth({});
+
+            await endSession();
+
+            expect(auth.result.current.isAuthenticated).toBe(false);
+            expect(activeAlert).toHaveBeenCalledTimes(1);
+            expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+        });
     });
 });
