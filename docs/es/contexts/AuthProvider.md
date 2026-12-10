@@ -13,7 +13,7 @@
 Colocar `AuthProvider` dentro de `ConfigProvider`, `LoadingProvider` y `AlertProvider`, y dentro de un contexto de React Router (usa `useNavigate` internamente). Al usar `PackageRoutes`, el anidamiento correcto ya está gestionado.
 
 ```jsx
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter } from 'thecore-auth';
 import {
   ConfigProvider,
   AlertProvider,

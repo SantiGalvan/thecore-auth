@@ -24,8 +24,7 @@ import { ErrorPage } from 'thecore-auth';
 ### As a React Router error boundary
 
 ```jsx
-import { useRouteError } from 'react-router-dom';
-import { ErrorPage } from 'thecore-auth';
+import { useRouteError, ErrorPage } from 'thecore-auth';
 
 function RouteErrorBoundary() {
   const error = useRouteError();

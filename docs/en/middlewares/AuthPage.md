@@ -35,8 +35,7 @@ import { AuthPage } from 'thecore-auth';
 ### Custom routing tree
 
 ```jsx
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthPage } from 'thecore-auth';
+import { BrowserRouter, Routes, Route, AuthPage } from 'thecore-auth';
 import Dashboard from './pages/Dashboard';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
