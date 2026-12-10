@@ -199,12 +199,13 @@ describe("MultiSelect", () => {
             { id: 2, name: "Bag", qty: "" },
             { id: 3, name: "Cup", qty: null },
             { id: 4, name: "Jar", qty: false },
+            { id: 5, name: "Pot", qty: undefined },
         ];
         render(<Host items={items} displayKey={["name", "qty"]} />);
 
         await clickTrigger(user);
 
-        expect(listTexts()).toEqual(["Box 0", "Bag", "Cup", "Jar"]);
+        expect(listTexts()).toEqual(["Box 0", "Bag", "Cup", "Jar", "Pot"]);
     });
 
     it("shows a code, name or label whose value is 0 instead of falling back to the id (#204)", async () => {
@@ -219,14 +220,19 @@ describe("MultiSelect", () => {
 
     it("shows and searches numeric display values without crashing (#204)", async () => {
         const user = userEvent.setup();
-        const items = [{ id: 1, qty: 5 }, { id: 2, qty: 12 }, { id: 3, qty: 30 }];
+        const items = [{ id: 1, qty: 5 }, { id: 2, qty: 12 }, { id: 3, qty: 0 }];
         render(<Host items={items} displayKey="qty" />);
 
         await clickTrigger(user);
-        expect(listTexts()).toEqual(["5", "12", "30"]);
+        expect(listTexts()).toEqual(["5", "12", "0"]);
 
-        await user.type(screen.getByPlaceholderText("Cerca..."), "5");
+        const search = screen.getByPlaceholderText("Cerca...");
+        await user.type(search, "5");
         expect(listTexts()).toEqual(["5"]);
+
+        await user.clear(search);
+        await user.type(search, "0");
+        expect(listTexts()).toEqual(["0"]);
     });
 
     it("shows a numeric code from the fallback without crashing (#204)", async () => {
