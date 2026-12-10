@@ -433,6 +433,17 @@ describe("AuthProvider - session token check on page reload", () => {
         expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
+
+    // Every check treats the token as expired from its exp second on (#170).
+    it("tells a returning user whose stored session token expires this second that the session expired, once (#170)", () => {
+        storeSessionToken(makeJwt({ exp: NOW_SECONDS }));
+
+        const { result } = renderAuth();
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledTimes(1);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
 });
 
 describe("AuthProvider - session token expiry", () => {
@@ -492,6 +503,8 @@ describe("AuthProvider - session token expiry", () => {
     it.each([
         ["valid", () => sessionTokenExpiringIn(600), true],
         ["expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), false],
+        // RFC 7519: a token must not be accepted on or after its exp, as the other checks do (#170).
+        ["just-expired", () => makeJwt({ exp: NOW_SECONDS }), false],
         ["expiry-less", () => makeJwt({ sub: "42" }), false],
         ["malformed", () => "not-a-jwt", false],
         ["missing", () => null, false],
