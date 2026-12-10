@@ -22,11 +22,8 @@ const Dashboard = () => {
 
     const showPromiseToast = (customPromise, messages) => {
         return promise(customPromise, {
-            // fetchUsers, the only caller, always passes loading and success: these defaults cannot be shown (#158).
-            /* v8 ignore start -- @preserve */
-            loading: { title: messages.loading || "Caricamento..." },
-            success: { title: messages.success || "Fatto!" },
-            /* v8 ignore stop -- @preserve */
+            loading: { title: messages.loading },
+            success: { title: messages.success },
             error: { title: messages.error || "Errore!" },
         });
     };
