@@ -12,6 +12,7 @@ of every entry lives under `docs/it/changelog/`.
 - [refactor-default-layout-toaster-options](docs/en/changelog/2026-12-10-0.0.221-refactor-default-layout-toaster-options.md) — Pass the DefaultLayout Toaster options without an unreachable fallback
 - [fix-token-expiry-boundary-second](docs/en/changelog/2026-12-10-0.0.221-fix-token-expiry-boundary-second.md) — Session token expired from its exp second on in every check
 - [fix-multiselect-numeric-display-text](docs/en/changelog/2026-12-10-0.0.221-fix-multiselect-numeric-display-text.md) — Show 0 and numeric display values in MultiSelect
+- [docs-parse-utc-to-local-behavior](docs/en/changelog/2026-12-10-0.0.221-docs-parse-utc-to-local-behavior.md) — Document parseUtcToLocal as it behaves
 
 ## 0.0.220
 
