@@ -59,7 +59,20 @@ describe("ConfigFileReaderAllBrowser", () => {
         expect(handleFileChange).toHaveBeenCalledOnce();
         const [event] = handleFileChange.mock.calls[0];
         expect(event.target.files[0]).toBe(configFile);
-        // Picking the same file again: user-event always dispatches change, a browser does not (#162).
+    });
+
+    it("clears the previous pick when the user opens the file picker again", async () => {
+        // A browser fires change only when the selection differs: clearing the input on every
+        // opening lets the user pick the same config.json again (#162).
+        const user = userEvent.setup();
+        const ConfigFileReaderAllBrowser = await loadReader();
+        const { container } = render(<ConfigFileReaderAllBrowser handleFileChange={() => {}} />);
+        await user.upload(fileInput(container), configFile);
+
+        await user.click(screen.getByRole("button", { name: "Seleziona file" }));
+
+        expect(fileInput(container)).toHaveValue("");
+        expect(fileInput(container).files).toHaveLength(0);
     });
 
     it("offers only JSON files in the file picker", async () => {

@@ -9,6 +9,10 @@ const ConfigFileReaderAllBrowser = ({ show, isConfigPage, handleFileChange }) =>
     const fileInputRef = useRef(null);
 
     const handleSelectFile = () => {
+        // Browsers fire change only when the selection differs: clear the previous pick so the
+        // same config.json can be picked again. Cleared here, not after onChange, so the host's
+        // handleFileChange still reads event.target.files after an await.
+        fileInputRef.current.value = "";
         fileInputRef.current.click();
     };
 
