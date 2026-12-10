@@ -57,7 +57,7 @@ Cualquier otro valor se muestra con los colores y el icono de `'info'`, tanto en
 ## Uso
 
 ```jsx
-import { AlertProvider, useAlert, Alert } from 'thecore-auth';
+import { ConfigProvider, AlertProvider, useAlert, Alert } from 'thecore-auth';
 
 // Renderiza <Alert /> una sola vez, solo mientras hay una alerta activa
 function AlertLayer() {
@@ -67,10 +67,12 @@ function AlertLayer() {
 
 function App({ children }) {
   return (
-    <AlertProvider>
-      {children}
-      <AlertLayer />
-    </AlertProvider>
+    <ConfigProvider>
+      <AlertProvider>
+        {children}
+        <AlertLayer />
+      </AlertProvider>
+    </ConfigProvider>
   );
 }
 

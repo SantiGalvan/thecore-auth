@@ -89,7 +89,7 @@ The first private page a user reaches after login, bound to the user's id (confi
 _Avoid_: first private path, home, dashboard
 
 **Host-app routes**:
-A setup where the host app declares its own routes instead of mounting the package routes. The package's alerts, loading screen, modal and toasts then show only where the host app mounts the package layout.
+The routes a host app declares itself instead of mounting the package routes. With them, the package's alerts, loading screen, modal and toasts appear only inside the package's default layout.
 _Avoid_: custom routing, own router, manual routes
 
 ### Packaging
