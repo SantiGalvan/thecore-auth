@@ -69,18 +69,22 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         else if (message) activeAlert('danger', message);
     };
 
+    // The session token in localStorage, or null when there is none or it is unreadable.
+    const readStoredToken = () => {
+        try {
+            return JSON.parse(localStorage.getItem('accessToken'));
+        } catch {
+            return null;
+        }
+    };
+
     // Response token renewal (ADR 0005): adopts the session token a successful
     // response carries through the same setter login() uses, so state,
     // localStorage and the expiring-session timer follow it. Reads the stored
     // token at response time, not the one captured when the instance was made.
     const renewSessionToken = (newToken) => {
 
-        let currentToken;
-        try {
-            currentToken = JSON.parse(localStorage.getItem('accessToken'));
-        } catch {
-            return;
-        }
+        const currentToken = readStoredToken();
 
         // No session yet (login() response) or already logged out.
         if (!currentToken) return;
@@ -185,11 +189,22 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
     const fetchHeartbeat = async () => {
 
+        // The session the request is sent for. A response that arrives after a
+        // logout, or after another login, belongs to an ended session: it must
+        // neither restore it nor end the current one (#265).
+        const requestToken = readStoredToken();
+        const isSameSession = () => {
+            const storedToken = readStoredToken();
+            return !!storedToken && storedToken === requestToken;
+        };
+
         try {
 
             const axiosInstance = await createAxiosInstances();
 
             const res = await axiosInstance.get(`${heartbeatEndpoint}`);
+
+            if (!isSameSession()) return;
 
             const newToken = res.headers.token;
 
@@ -207,6 +222,8 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         } catch (err) {
             console.error(err);
+
+            if (!isSameSession()) return;
 
             // Se c'è un errore faccio il logout
             logout();
