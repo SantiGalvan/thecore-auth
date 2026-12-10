@@ -77,7 +77,7 @@ const auth = useAuth();
 | `createAxiosInstances` | `(onUnauthorized?, onNotFound?, onGenericError?) => Promise<AxiosInstance>` | Devuelve una instancia Axios configurada con interceptores de error |
 | `fetchHeartbeat` | `() => Promise<void>` | Llama al endpoint heartbeat y renueva el token |
 | `getTokenExpiry` | `(token?: string) => number \| undefined` | Decodifica el JWT y devuelve los milisegundos hasta la expiración menos `timeDeducted`; `undefined` para el token de backend cuando `autoLogin` está activo (nunca expira) |
-| `checkTokenValidity` | `(token: string) => boolean` | Devuelve `true` si el token está presente y no ha expirado; siempre `true` para el token de backend cuando `autoLogin` está activo |
+| `checkTokenValidity` | `(token: string) => boolean` | Devuelve `true` si el token está presente y no ha expirado (un token está expirado a partir del segundo de su `exp`); siempre `true` para el token de backend cuando `autoLogin` está activo |
 | `fetchUser` | `(token: string) => Promise<void>` | Obtiene datos del usuario con el token proporcionado (usado para auto-login) |
 | `handleLoad` | `() => void` | Valida el token almacenado al recargar la página |
 
