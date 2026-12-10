@@ -1,5 +1,18 @@
 # Release Notes
 
+## [0.0.224] — 2026-12-10
+
+### Fixed
+- **Session expired alert text from code, on every path.** `getSessionExpiredMessage` (added in
+  0.0.221) only decided the alert of the expiring-session timer. It now also decides the alert shown
+  when a stored session token has already expired on reload (either session mode) and when the
+  heartbeat of an infinite session returns no session token. Without the prop nothing changes
+  (`Sessione scaduta`); with it, these two alerts show your text, or none if it returns `null` or
+  `''`. The logout happens either way.
+
+### Details
+- [Session expired alert text on every path](../changelog/2026-12-10-0.0.223-fix-session-expired-alert-all-paths.md)
+
 ## [0.0.223] — 2026-12-10
 
 ### Documentation

@@ -1,5 +1,19 @@
 # Note di rilascio
 
+## [0.0.224] — 2026-12-10
+
+### Corretti
+- **Testo dell'alert di sessione scaduta definito dal codice, su ogni percorso.**
+  `getSessionExpiredMessage` (aggiunta nella 0.0.221) decideva solo l'alert del timer della sessione
+  in scadenza. Ora decide anche l'alert mostrato quando un token di sessione salvato è già scaduto al
+  reload (in entrambe le modalità di sessione) e quando l'heartbeat di una sessione infinita non
+  restituisce alcun token di sessione. Senza la prop non cambia nulla (`Sessione scaduta`); con la
+  prop, questi due alert mostrano il tuo testo, oppure nessun alert se restituisce `null` o `''`. Il
+  logout avviene in ogni caso.
+
+### Dettagli
+- [Testo dell'alert di sessione scaduta su ogni percorso](../changelog/2026-12-10-0.0.223-fix-session-expired-alert-all-paths.md)
+
 ## [0.0.223] — 2026-12-10
 
 ### Documentazione
