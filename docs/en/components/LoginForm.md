@@ -84,5 +84,5 @@ export default function LoginPage() {
 ## Notes
 
 - `overrideStyle` accepts the following slot keys: `form`, `title`, `containerEmail`, `containerPassword`, `containerButton`, `button`. When a slot key is set, the entire default class string for that slot is replaced (not merged).
-- The component is typically used inside the `Login` or `SmartLogin` page, which already wraps it in `LoginFormProvider`.
+- The component is rendered by the `Login` page. Neither it nor `Login` wraps `LoginFormProvider`: mount them inside one.
 - The password field is always of type `password` and is not configurable via context.

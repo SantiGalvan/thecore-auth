@@ -92,7 +92,8 @@ Chiama `closeModal()` per chiudere il modal e resettare tutto il suo stato:
 
 ```js
 closeModal();
-// Resetta: content, title, onConfirm, type, formId, item, style, modalData
+// Resetta: content, title, onConfirm, onCancel, type, formId, item, style, modalData,
+//   headerContent, footerContent, setOnCancel callback
 ```
 
 ---

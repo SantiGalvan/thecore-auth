@@ -4,8 +4,21 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.221
+
+- [refactor-dashboard-unreachable-toast-defaults](docs/en/changelog/2026-12-10-0.0.221-refactor-dashboard-unreachable-toast-defaults.md) — Remove the unreachable Dashboard toast defaults
+- [fix-config-reader-same-file-repick](docs/en/changelog/2026-12-10-0.0.221-fix-config-reader-same-file-repick.md) — ConfigFileReaderAllBrowser: pick the same config.json again
+- [refactor-file-dropzone-branchless-drag](docs/en/changelog/2026-12-10-0.0.221-refactor-file-dropzone-branchless-drag.md) — FileDropzone: set the drag state without an unreachable branch
+- [refactor-default-layout-toaster-options](docs/en/changelog/2026-12-10-0.0.221-refactor-default-layout-toaster-options.md) — Pass the DefaultLayout Toaster options without an unreachable fallback
+- [fix-token-expiry-boundary-second](docs/en/changelog/2026-12-10-0.0.221-fix-token-expiry-boundary-second.md) — Session token expired from its exp second on in every check
+- [fix-multiselect-numeric-display-text](docs/en/changelog/2026-12-10-0.0.221-fix-multiselect-numeric-display-text.md) — Show 0 and numeric display values in MultiSelect
+- [docs-parse-utc-to-local-behavior](docs/en/changelog/2026-12-10-0.0.221-docs-parse-utc-to-local-behavior.md) — Document parseUtcToLocal as it behaves
+- [fix-to-date-value-local-day](docs/en/changelog/2026-12-10-0.0.221-fix-to-date-value-local-day.md) — toDateValue returns the local calendar day
+- [docs-viewport-height-keyboard](docs/en/changelog/2026-12-10-0.0.221-docs-viewport-height-keyboard.md) — Document that useViewportHeight does not follow the on-screen keyboard
+
 ## 0.0.220
 
+- [feature-router-shared-dependency](docs/en/changelog/2026-12-10-0.0.220-feature-router-shared-dependency.md) — Make react-router-dom a shared (peer) dependency and re-export its whole API
 - [feature-session-expired-message](docs/en/changelog/2026-12-10-0.0.220-feature-session-expired-message.md) — Session expired alert text from code
 
 ## 0.0.219
@@ -32,6 +45,82 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-changelog-scaffold-script](docs/en/changelog/2026-12-02-0.0.218-chore-changelog-scaffold-script.md) — add `npm run changelog`, which generates the EN + IT changelog skeletons and the `CHANGELOG.md` index line so the agent only writes the reasoning sections
 - [docs-epic-git-flow](docs/en/changelog/2026-12-02-0.0.218-docs-epic-git-flow.md) — Epic git flow for multi-ticket specs
 - [fix-lint-errors](docs/en/changelog/2026-12-02-0.0.218-fix-lint-errors.md) — Make npm run lint pass on main
+- [epic-existing-code-tests](docs/en/changelog/2026-12-02-0.0.218-epic-existing-code-tests.md) — Open the existing-code test suite epic
+- [test-test-foundation](docs/en/changelog/2026-12-02-0.0.218-test-test-foundation.md) — Test foundation: CI, tooling, coverage gate, testing guide
+- [test-network-seam-axios-config-error](docs/en/changelog/2026-12-02-0.0.218-test-network-seam-axios-config-error.md) — Network seam, axios instance tests, failed config.json load
+- [test-config-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-config-context-unit.md) — ConfigContext unit tests
+- [test-auth-context-unit](docs/en/changelog/2026-12-02-0.0.218-test-auth-context-unit.md) — AuthContext unit tests
+- [test-login-logout-route-integration](docs/en/changelog/2026-12-02-0.0.218-test-login-logout-route-integration.md) — Login, logout and route access integration tests
+- [test-double-alert-bug-record](docs/en/changelog/2026-12-02-0.0.218-test-double-alert-bug-record.md) — Record the double alert as a bug
+- [test-session-autologin-integration](docs/en/changelog/2026-12-02-0.0.218-test-session-autologin-integration.md) — Session and autologin integration tests
+- [test-session-bugs-record](docs/en/changelog/2026-12-02-0.0.218-test-session-bugs-record.md) — Record the session timer and expired token alert as bugs
+- [test-login-pages](docs/en/changelog/2026-12-03-0.0.218-test-login-pages.md) — Test login pages
+- [test-storage-hooks](docs/en/changelog/2026-12-03-0.0.218-test-storage-hooks.md) — Storage hook tests
+- [test-routing-page-frame](docs/en/changelog/2026-12-03-0.0.218-test-routing-page-frame.md) — Routing and page frame tests
+- [test-feedback-ui](docs/en/changelog/2026-12-03-0.0.218-test-feedback-ui.md) — Feedback UI tests: alerts, modals, loading, toasts
+- [test-inputs-and-forms](docs/en/changelog/2026-12-03-0.0.218-test-inputs-and-forms.md) — Input and form tests: inputs, selects, dates, dropzone, form hooks
+- [test-device-environment-hooks](docs/en/changelog/2026-12-03-0.0.218-test-device-environment-hooks.md) — Device and environment hook tests: device, orientation, viewport height, safe area, user activity
+- [test-calendar-date-dashboard](docs/en/changelog/2026-12-03-0.0.218-test-calendar-date-dashboard.md) — Calendar, date utilities and dashboard tests
+- [test-spot-rfid-components](docs/en/changelog/2026-12-03-0.0.218-test-spot-rfid-components.md) — SPOT RFID component tests
+- [test-entry-points-coverage-gate](docs/en/changelog/2026-12-03-0.0.218-test-entry-points-coverage-gate.md) — Entry points and 100% coverage gate
+- [fix-session-timer-stale-length](docs/en/changelog/2026-12-03-0.0.218-fix-session-timer-stale-length.md) — Arm the expiring-session timer with the computed session length
+- [fix-expired-session-token-alert](docs/en/changelog/2026-12-03-0.0.218-fix-expired-session-token-alert.md) — Show "Sessione scaduta" for an expired stored session token
+- [fix-axios-null-error-body](docs/en/changelog/2026-12-03-0.0.218-fix-axios-null-error-body.md) — Keep the generic Axios error handler working when the error body is null
+- [fix-config-activity-stale](docs/en/changelog/2026-12-03-0.0.218-fix-config-activity-stale.md) — Keep the user's activity in the config current
+- [fix-autologin-duplicate-request](docs/en/changelog/2026-12-03-0.0.218-fix-autologin-duplicate-request.md) — Send one autologin request when the provider mounts
+- [fix-indexeddb-second-store](docs/en/changelog/2026-12-03-0.0.218-fix-indexeddb-second-store.md) — Create a missing IndexedDB store in an existing database
+- [fix-indexeddb-hook-second-store](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-hook-second-store.md) — Create every store when useIndexedDB hooks share a database
+- [fix-indexeddb-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-auto-id-zero.md) — Keep an id of 0 in useIndexedDB setWithAutoId
+- [fix-indexeddb-ready-on-db-change](docs/en/changelog/2026-12-04-0.0.218-fix-indexeddb-ready-on-db-change.md) — Reset useIndexedDB readiness while a new database opens
+- [fix-default-layout-single-alert](docs/en/changelog/2026-12-04-0.0.218-fix-default-layout-single-alert.md) — Render a single alert in DefaultLayout
+- [fix-use-storage-write-guard](docs/en/changelog/2026-12-04-0.0.218-fix-use-storage-write-guard.md) — useStorage no longer throws when a localStorage write or remove fails
+- [fix-package-routes-catch-all](docs/en/changelog/2026-12-04-0.0.218-fix-package-routes-catch-all.md) — Show the error page on an unknown route
+- [fix-package-routes-missing-favicon](docs/en/changelog/2026-12-04-0.0.218-fix-package-routes-missing-favicon.md) — PackageRoutes renders without a favicon link on the host page
+- [fix-logo-loader-without-logo](docs/en/changelog/2026-12-04-0.0.218-fix-logo-loader-without-logo.md) — LogoLoader renders only the spinner ring without a Logo
+- [fix-loader-gradient-per-mount](docs/en/changelog/2026-12-04-0.0.218-fix-loader-gradient-per-mount.md) — Loader keeps one gradient per mount
+- [fix-loader-more-gradients-once](docs/en/changelog/2026-12-04-0.0.218-fix-loader-more-gradients-once.md) — Loader counts each extra gradient once
+- [fix-alert-unknown-type-fallback](docs/en/changelog/2026-12-04-0.0.218-fix-alert-unknown-type-fallback.md) — Alert falls back to the info look for an unknown alert type
+- [fix-modal-escape-single-close](docs/en/changelog/2026-12-04-0.0.218-fix-modal-escape-single-close.md) — Modal runs the close action once per Escape press
+- [fix-modal-escape-while-closed](docs/en/changelog/2026-12-04-0.0.218-fix-modal-escape-while-closed.md) — Modal ignores Escape while closed
+- [fix-modal-focus-on-open](docs/en/changelog/2026-12-04-0.0.218-fix-modal-focus-on-open.md) — Modal: focus moves into the dialog on open and Tab stays inside it
+- [fix-modal-set-on-cancel](docs/en/changelog/2026-12-04-0.0.218-fix-modal-set-on-cancel.md) — Keep the callback passed to ModalProvider setOnCancel
+- [fix-modal-open-on-cancel](docs/en/changelog/2026-12-04-0.0.218-fix-modal-open-on-cancel.md) — openModal cancels through its onCancel option
+- [fix-input-style-undefined-class](docs/en/changelog/2026-12-04-0.0.218-fix-input-style-undefined-class.md) — Input and InputLabel no longer add an undefined class when the style prop is omitted
+- [fix-single-select-button-type](docs/en/changelog/2026-12-04-0.0.218-fix-single-select-button-type.md) — Render SingleSelect options with type="button"
+- [fix-use-form-reset-initial-values](docs/en/changelog/2026-12-04-0.0.218-fix-use-form-reset-initial-values.md) — useForm resets to the first render's initialValues
+- [fix-use-device-masked-ipad](docs/en/changelog/2026-12-04-0.0.218-fix-use-device-masked-ipad.md) — Report a masked iPad as an iPad on iOS in useDevice
+- [fix-use-environment-info-locale-defaults](docs/en/changelog/2026-12-04-0.0.218-fix-use-environment-info-locale-defaults.md) — Report the language's default numbering system and calendar in useEnvironmentInfo
+- [fix-use-calendar-last-week](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-last-week.md) — Cover every day of the month in useCalendar's getWeeksInMonth
+- [fix-use-calendar-today-holiday-local](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-today-holiday-local.md) — Answer isTodayHoliday for the user's local day
+- [fix-calendar-example-heading-year](docs/en/changelog/2026-12-04-0.0.218-fix-calendar-example-heading-year.md) — Name the listed year in the CalendarExample heading
+- [fix-calendar-example-date-label](docs/en/changelog/2026-12-04-0.0.218-fix-calendar-example-date-label.md) — Name the CalendarExample date field Data
+- [fix-use-calendar-week-days-local](docs/en/changelog/2026-12-04-0.0.218-fix-use-calendar-week-days-local.md) — Return the local week of a YYYY-MM-DD day in getWeekDays
+- [fix-config-reader-ipad-hint](docs/en/changelog/2026-12-04-0.0.218-fix-config-reader-ipad-hint.md) — Show the iOS hint on iPads that send a macOS user agent
+- [fix-spot-rfid-header-button-names](docs/en/changelog/2026-12-04-0.0.218-fix-spot-rfid-header-button-names.md) — SPOT RFID Header: name the logout and back buttons and the default logo
+- [fix-multiselect-id-zero-display](docs/en/changelog/2026-12-04-0.0.218-fix-multiselect-id-zero-display.md) — Show the id 0 of a MultiSelect item with no display key
+- [fix-loader-unmount-after-fade](docs/en/changelog/2026-12-04-0.0.218-fix-loader-unmount-after-fade.md) — Loader: remove the overlay from the page after the fade-out
+- [refactor-config-indexeddb-dead-branches](docs/en/changelog/2026-12-04-0.0.218-refactor-config-indexeddb-dead-branches.md) — ConfigContext: remove the unreachable branches of the IndexedDB helpers
+- [fix-config-package-json-fallback](docs/en/changelog/2026-12-04-0.0.218-fix-config-package-json-fallback.md) — Render the host app with no version when its package.json cannot be read
+- [docs-autologin-fallback-reference](docs/en/changelog/2026-12-04-0.0.218-docs-autologin-fallback-reference.md) — Document what the default autologin fallback shows
+- [fix-config-auto-id-zero](docs/en/changelog/2026-12-04-0.0.218-fix-config-auto-id-zero.md) — Keep id 0 and resolve the stored id in ConfigContext setDataWithAutoId
+- [fix-autologin-backend-token-reload](docs/en/changelog/2026-12-04-0.0.218-fix-autologin-backend-token-reload.md) — Backend token not checked as a session token
+- [fix-heartbeat-missing-session-token](docs/en/changelog/2026-12-04-0.0.218-fix-heartbeat-missing-session-token.md) — Heartbeat without a session token ends the infinite session
+- [fix-autologin-timers-session-token](docs/en/changelog/2026-12-04-0.0.218-fix-autologin-timers-session-token.md) — Session token sessions keep their timers when autologin is configured
+- [feature-autologin-retry](docs/en/changelog/2026-12-04-0.0.218-feature-autologin-retry.md) — Autologin retry without reloading the page
+- [feature-autologin-credential-fallback](docs/en/changelog/2026-12-04-0.0.218-feature-autologin-credential-fallback.md) — Credential login fallback when autologin fails
+- [fix-login-form-provider-props](docs/en/changelog/2026-12-05-0.0.218-fix-login-form-provider-props.md) — LoginFormProvider applies its documented props as initial values
+- [fix-clear-login-form-on-error](docs/en/changelog/2026-12-05-0.0.218-fix-clear-login-form-on-error.md) — Clear the login form by the login outcome on Login and Smart login
+- [fix-stable-storage-setters](docs/en/changelog/2026-12-05-0.0.218-fix-stable-storage-setters.md) — Stable useStorage setter and remove, and stable useAuthStorage functions
+- [fix-authpage-children](docs/en/changelog/2026-12-05-0.0.218-fix-authpage-children.md) — AuthPage renders its children, falling back to the outlet
+- [fix-packageroutes-default-favicon](docs/en/changelog/2026-12-05-0.0.218-fix-packageroutes-default-favicon.md) — Bundle the default PackageRoutes favicon
+- [fix-alertprovider-closealert-hides](docs/en/changelog/2026-12-05-0.0.218-fix-alertprovider-closealert-hides.md) — AlertProvider: closeAlert always hides the alert banner
+- [fix-modal-close-resets-custom-slots](docs/en/changelog/2026-12-05-0.0.218-fix-modal-close-resets-custom-slots.md) — ModalProvider: closeModal resets the custom header, footer and cancel callback
+- [fix-use-toast-promise-string-messages](docs/en/changelog/2026-12-05-0.0.218-fix-use-toast-promise-string-messages.md) — useToast promise accepts plain string messages
+- [refactor-modal-main-dead-delete-error](docs/en/changelog/2026-12-05-0.0.218-refactor-modal-main-dead-delete-error.md) — ModalMain: remove the unreachable missing-item error
+- [fix-loading-timer-latest-deadline](docs/en/changelog/2026-12-05-0.0.218-fix-loading-timer-latest-deadline.md) — LoadingProvider: an earlier showLoadingFor timer no longer hides a later loading early
+- [fix-inputs-accessibility](docs/en/changelog/2026-12-05-0.0.218-fix-inputs-accessibility.md) — Accessible SwitchRadio, SingleSelect and MultiSelect
+- [fix-useform-remove-file-empty-field](docs/en/changelog/2026-12-05-0.0.218-fix-useform-remove-file-empty-field.md) — useForm: removeFile is a no-op on a field that has no files
+- [fix-usedevice-isdesktop-other-devices](docs/en/changelog/2026-12-05-0.0.218-fix-usedevice-isdesktop-other-devices.md) — useDevice: isDesktop for devices that are neither mobile nor tablet
 - [fix-session-timer-armed-on-mount](docs/en/changelog/2026-12-09-0.0.218-fix-session-timer-armed-on-mount.md) — Arm the expiring-session timer with the computed session length on main
 - [fix-axios-callbacks-per-caller](docs/en/changelog/2026-12-09-0.0.218-fix-axios-callbacks-per-caller.md) — Axios error callbacks bound to each caller, config loaded once
 - [fix-externalize-bundle-deps](docs/en/changelog/2026-12-09-0.0.218-fix-externalize-bundle-deps.md) — Build: externalize every dependency of the library and build host apps in production mode

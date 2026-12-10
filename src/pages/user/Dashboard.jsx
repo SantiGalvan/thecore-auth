@@ -22,8 +22,8 @@ const Dashboard = () => {
 
     const showPromiseToast = (customPromise, messages) => {
         return promise(customPromise, {
-            loading: { title: messages.loading || "Caricamento..." },
-            success: { title: messages.success || "Fatto!" },
+            loading: { title: messages.loading },
+            success: { title: messages.success },
             error: { title: messages.error || "Errore!" },
         });
     };
@@ -163,7 +163,7 @@ const Dashboard = () => {
 
                     <div className="flex items-center gap-4 my-4">
                         <span>Desktop</span>
-                        <SwitchRadio value={isMobile} onChange={handleToggle} />
+                        <SwitchRadio value={isMobile} onChange={handleToggle} aria-label="Modalità mobile" />
                         <span>Mobile</span>
                     </div>
                 </div>

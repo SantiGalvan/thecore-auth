@@ -24,6 +24,7 @@ import { SwitchRadio } from 'thecore-auth';
 | `value` | `boolean` | — | No | Stato on/off controllato. Quando fornito, il componente è in modalità controllata. |
 | `defaultValue` | `boolean` | `false` | No | Stato iniziale per la modalità non controllata. Viene reinizializzato ogni volta che cambia (solo in modalità non controllata). |
 | `onChange` | `(next: boolean) => void` | — | No | Chiamato con il nuovo valore booleano dopo ogni toggle, in entrambe le modalità controllata e non controllata. |
+| `...rest` | qualsiasi attributo di `<button>` | — | No | Ogni altro prop (`aria-label`, `aria-labelledby`, `id`, `title`, `data-*`, `disabled`, …) viene inoltrato al `<button>`. `type`, `onClick`, `className` e `aria-pressed` restano propri del componente e non possono essere sovrascritti. |
 
 ## CSS Variables
 
@@ -46,6 +47,7 @@ function NotificationSettings() {
       <SwitchRadio
         value={enabled}
         onChange={setEnabled}
+        aria-label="Notifiche email"
       />
       <span className="text-sm text-slate-500">{enabled ? 'On' : 'Off'}</span>
     </div>
@@ -63,6 +65,7 @@ function FeatureFlag() {
     <div className="flex items-center gap-3">
       <span className="text-sm font-medium">Beta features</span>
       <SwitchRadio
+        aria-label="Funzionalità beta"
         defaultValue={true}
         onChange={(next) => console.log('beta:', next)}
       />
@@ -73,7 +76,7 @@ function FeatureFlag() {
 
 ## Notes
 
-- Il pulsante viene renderizzato con `aria-pressed` che riflette lo stato on/off corrente, garantendo la compatibilità con i lettori di schermo.
+- Il pulsante viene renderizzato con `aria-pressed` che riflette lo stato on/off corrente. Non ha testo visibile, quindi va dotato di un nome accessibile: `aria-label`, oppure `aria-labelledby` che punta all'id di un'etichetta visibile. Senza di esso, un lettore di schermo annuncia solo "button, pressed".
 - In modalità non controllata, se il padre modifica `defaultValue` lo stato interno si risincronizza (tramite `useEffect`). Questo è intenzionale per i casi in cui il valore predefinito viene caricato in modo asincrono (es. da un'API).
 - In modalità controllata il padre è l'unico responsabile dell'aggiornamento di `value`; il componente stesso non modifica mai il prop.
 - Il componente non espone una coppia `name`/`value` compatibile con la serializzazione nativa dei form — collegare `onChange` a un input nascosto se è richiesta la sottomissione del form.

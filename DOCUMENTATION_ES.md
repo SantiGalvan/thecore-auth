@@ -15,7 +15,7 @@ Incluye listo para usar:
 - Context providers para autenticación, loading, alertas, modales, formularios y routing
 - Componentes UI (formulario de login, modal, inputs, loaders, alertas)
 - Hooks de utilidad para detección de dispositivo, gestión de formularios, IndexedDB y más
-- Re-exports de las APIs más comunes de React Router, para importar todo desde un único lugar
+- Re-exports de toda la API de React Router, para que la app y el paquete compartan una única copia del router
 
 ---
 
@@ -75,6 +75,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,
@@ -127,8 +128,9 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `renewTokenFromResponse` | `boolean` | Si es `true`, cada respuesta correcta (2xx) que lleve un nuevo token de sesión en el header `Token` sustituye al actual, de modo que la sesión dura mientras el usuario siga usando la app. Si falta o es `false`, está desactivado. Nunca se aplica al autologin |
 | `alertTimeout` | `number` | Duración (ms) de las notificaciones de alerta |
 | `axiosErrors` | `object` | Mensajes de error personalizados para 401, 404 y errores genéricos |
-| `clearLoginFormOnError` | `boolean` | Limpia los campos del formulario de login cuando ocurre un error |
+| `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
+| `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
 | `backendToken` | `string` | Token usado para el auto-login |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
 | `sileoToastEnabled` | `boolean` | Habilita las notificaciones toast Sileo para móvil |
@@ -276,6 +278,9 @@ function Header() {
 | Nombre | Tipo | Descripción |
 |--------|------|-------------|
 | `isAuthenticated` | `boolean \| null` | Estado de autenticación (`null` = cargando) |
+| `autoLoginError` | `Error \| null` | Se establece cuando el auto-login falla |
+| `retryAutoLogin()` | `function` | Ejecuta el auto-login de nuevo sin recargar la página, tras un fallo |
+| `isCredentialLogin` | `boolean` | Con `autoLoginCredentialFallback`, `true` tras un login mediante el formulario, hasta el siguiente reintento de auto-login |
 | `login(e?, formData)` | `function` | Envía las credenciales de login |
 | `logout()` | `function` | Limpia la sesión y redirige al login |
 | `createAxiosInstances(...)` | `function` | Crea una instancia axios con token Bearer |
@@ -450,26 +455,27 @@ import { LoginFormProvider } from 'thecore-auth';
   title="Iniciar sesión"
   label="Dirección de email"
   buttonText="Entrar"
-  LogoImg={MiLogo}
 >
   {/* children */}
 </LoginFormProvider>
 ```
 
-**Props del provider:**
+**Props del provider** (todas opcionales; cada una establece solo el valor inicial, cámbialo después con los setters de `useLoginForm`):
 
 | Prop | Tipo | Default | Descripción |
 |------|------|---------|-------------|
 | `title` | `string` | `'Accedi'` | Título de la tarjeta del formulario |
 | `label` | `string` | `'Email'` | Etiqueta del campo email |
 | `type` | `string` | `'email'` | Tipo de input del campo email |
-| `placeholder` | `string` | — | Placeholder del campo email |
+| `placeholder` | `string` | `'example@example.it'` | Placeholder del campo email |
 | `buttonText` | `string` | `'Accedi'` | Texto del botón de envío |
-| `LogoImg` | `ReactNode` | — | Componente de logo |
-| `styleCardForm` | `object` | — | Estilos del contenedor de la tarjeta |
-| `styleLogo` | `object` | — | Estilos del logo |
-| `overrideStyle` | `object` | — | Objeto de override CSS |
-| `customVersion` | `string` | — | Cadena de versión personalizada |
+| `styleCardForm` | `string` | — | Clases añadidas a la tarjeta |
+| `styleContainerLogo` | `string` | — | Clases añadidas al contenedor del logo |
+| `styleLogo` | `string` | — | Clases añadidas al logo |
+| `overrideStyle` | `object` | `{}` | Cadenas de clases por slot que sustituyen a las predeterminadas |
+| `customVersion` | `string` | `null` | Versión mostrada en lugar de la versión de la app |
+
+El logo se pasa a la prop `Logo` de la página. `Login` y `SmartLogin` deben montarse dentro de `LoginFormProvider`.
 
 ---
 
@@ -695,7 +701,7 @@ Toggle switch (controlado o no controlado).
 ```jsx
 import { SwitchRadio } from 'thecore-auth';
 
-<SwitchRadio value={activo} onChange={(val) => setActivo(val)} />
+<SwitchRadio value={activo} onChange={(val) => setActivo(val)} aria-label="Notificaciones" />
 ```
 
 ---
@@ -885,14 +891,14 @@ const { isMobile, isDesktop, os, browser } = useDevice();
 
 | Valor devuelto | Tipo | Descripción |
 |----------------|------|-------------|
-| `type` | `string` | `'mobile'`, `'tablet'` o `'desktop'` |
+| `type` | `string` | `'mobile'`, `'tablet'` o `'desktop'`, o el otro tipo de dispositivo del parser (`'smarttv'`, `'console'`, `'wearable'`, `'xr'`, `'embedded'`) |
 | `os` | `string` | Nombre del sistema operativo |
 | `browser` | `string` | Nombre del navegador |
 | `vendor` | `string` | Fabricante del dispositivo |
 | `model` | `string` | Modelo del dispositivo |
 | `isMobile` | `boolean` | — |
 | `isTablet` | `boolean` | — |
-| `isDesktop` | `boolean` | — |
+| `isDesktop` | `boolean` | `true` cuando no es ni móvil ni tablet (incluidos smart TVs, consolas, etc.) |
 | `isIPhone` | `boolean` | — |
 | `isIPad` | `boolean` | — |
 | `isAndroid` | `boolean` | — |
@@ -1045,28 +1051,57 @@ toDatetimeLocalValue(new Date());        // "2025-01-15T14:30"
 toDateValue(new Date());                  // "2025-01-15"
 setTime(new Date(), 9, 0, 0);            // Date a las 09:00:00
 subtractDays(new Date(), 7);              // Hace 7 días
-parseUtcToLocal('2025-01-15T12:00:00Z'); // Objeto Date en hora local
+parseUtcToLocal('2025-01-15T12:00:00Z'); // Date que marca las 12:00 locales (hora del reloj UTC)
 ```
 
 ---
 
-## Re-exports de React Router
+## Dependencias compartidas e internas
 
-No es necesario instalar `react-router-dom` por separado. Importa todo desde `thecore-auth`:
+thecore-auth divide sus dependencias en dos tipos ([ADR 0004](docs/en/adr/0004-shared-dependencies-are-peer-dependencies.md)):
+
+- **Compartidas**: la app host y thecore-auth deben usar una **única copia**, porque el paquete lleva un contexto o un estado de React que tiene que ser único. Las dependencias compartidas son `peerDependencies`. npm ≥ 7 las instala automáticamente, y una app host con otra major falla en `npm install` (ERESOLVE) en lugar de en tiempo de ejecución.
+- **Internas**: thecore-auth las usa para su propio trabajo. Una segunda copia solo cuesta peso. Son `dependencies` normales.
+
+| Dependencia | Tipo | Re-exportada por thecore-auth | Qué hace la app host |
+|---|---|---|---|
+| `react`, `react-dom` | Compartida (peer, `^19`) | `ReactDOM` (export por defecto de `react-dom`) | Las declara, como toda app React |
+| `react-router-dom` | Compartida (peer, `^7.1.3`) | **Toda la API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa el router desde `thecore-auth`; **no** añade `react-router-dom` a su `package.json` |
+| `axios` | Interna | `axios` | Usa el re-export, o `fetchAxiosConfig` para la instancia configurada |
+| `react-icons` | Interna | No | Si usa iconos, declara ella misma `react-icons` `^5`; npm instala una sola copia |
+| `jwt-decode`, `sileo`, `ua-parser-js` | Interna | No | Nada |
+| `@tailwindcss/vite` | Interna (plugin de build, no se usa en runtime) | No | Nada |
+
+Importa el router desde el paquete, para que la app y thecore-auth compartan un único contexto de Router:
 
 ```jsx
 import {
   BrowserRouter,
   Routes,
   Route,
-  Outlet,
-  Link,
-  NavLink,
-  useLocation,
+  Navigate,
   useNavigate,
-  useParams,
-  useMatch
+  useSearchParams
 } from 'thecore-auth';
+```
+
+Todos los exports de `react-router-dom` están disponibles desde `thecore-auth`. Un segundo `react-router-dom` en la app host significa dos contextos de Router: un `useNavigate` de una copia no ve el `<BrowserRouter>` de la otra, y la app falla con "useNavigate() may be used only in the context of a <Router>".
+
+**Migrar una app que declara `react-router-dom`:** quítalo del `package.json` de la app, sustituye `from 'react-router-dom'` por `from 'thecore-auth'` y ejecuta `npm install`. Una app con otra major del router obtiene un error ERESOLVE en la instalación hasta que pase a la v7.
+
+### Para agentes de IA en apps host
+
+Pega este bloque en el `AGENTS.md` / `CLAUDE.md` de la app host:
+
+```markdown
+## Dependencias de thecore-auth
+- Importa cada símbolo de React Router (`BrowserRouter`, `Routes`, `Navigate`, `useNavigate`,
+  `useSearchParams`, …) desde `thecore-auth`, nunca desde `react-router-dom`.
+- No añadas `react-router-dom` al package.json de esta app: thecore-auth lo declara como peer
+  dependency y npm instala la única copia que usan ambos. Dos copias significan dos contextos de Router.
+- `react` y `react-dom` siguen declarados por la app (`^19`).
+- `react-icons`: si la app usa iconos, declara `react-icons` `^5` (misma major que thecore-auth).
+- `axios`: usa el re-export de `axios` o `fetchAxiosConfig` desde `thecore-auth`.
 ```
 
 ---
@@ -1147,6 +1182,7 @@ my-app/
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
+  "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
   "tokenLog": false,

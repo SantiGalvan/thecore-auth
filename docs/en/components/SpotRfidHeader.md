@@ -69,8 +69,9 @@ function App() {
 
 ## Notes
 
-- The logout button appears only when `autoLogin` is `false` (from `useConfig`) **and** the current route matches `home/:id`.
+- The logout button appears only when `autoLogin` is `false` (from `useConfig`), or the session is a credential login (`isCredentialLogin` from `useAuth`, see the credential login fallback in `AuthProvider`), **and** the current route matches `home/:id`.
 - The back button appears only when the current route does **not** match `home/:id` and `showHeaderButton` is `true` (from `useConfig`).
 - The back button calls `navigate(-1)` from React Router — it relies on browser history being available.
+- The icon-only buttons have accessible names for screen readers: `Logout` and `Indietro`. The default MyTrack logo is an image named `MyTrack`, a `logo` URL image is named `Logo` (its `alt`); a `Logo` component passed by the host app is rendered as is, so it names itself.
 - The page title displayed in the center is derived from `configRoutes` (from `useConfig`); it falls back to `firstPrivateTitle` when no route matches.
 - Requires `AuthProvider`, `AlertProvider`, `ConfigProvider`, and `LoadingProvider` to be present in the tree.

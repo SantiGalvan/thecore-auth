@@ -31,6 +31,8 @@ Questo componente **non accetta props**. Attivalo chiamando `activeAlert` da `us
 | `'success'` | Operazione riuscita |
 | `'warning'` | Avviso non critico |
 
+Qualsiasi altro valore viene mostrato con i colori e l'icona di `'info'`, sia sul banner sia sul toast Sileo.
+
 ## Variabili CSS
 
 | Variabile | Default | Descrizione |

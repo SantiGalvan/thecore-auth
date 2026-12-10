@@ -12,17 +12,6 @@ import { LoginFormProvider } from "./contexts/login/LoginFormContext";
 import { useLoginForm } from "./contexts/login/LoginFormContext";
 import { ModalProvider } from "./contexts/modal/ModalContext";
 import { useModal } from "./contexts/modal/ModalContext";
-import { BrowserRouter } from "react-router-dom";
-import { HashRouter } from "react-router-dom";
-import { Outlet } from "react-router-dom";
-import { Routes } from "react-router-dom";
-import { Route } from "react-router-dom";
-import { Link } from "react-router-dom";
-import { NavLink } from "react-router-dom";
-import { useLocation } from "react-router-dom";
-import { useMatch } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
-import { useParams } from "react-router-dom";
 import { UsePageTitle } from "./hooks/title/UsePageTitle";
 import { useStorage } from "./hooks/storage/useStorage";
 import { useAuthStorage } from "./hooks/auth/useAuthStorage";
@@ -70,9 +59,12 @@ import ReactDOM from "react-dom";
 import './css/index.css';
 import './css/loader.css';
 
+// react-router-dom is a shared dependency (ADR 0004): host apps import the whole router API from
+// this package, so they use the same copy, and the same Router context, as the package.
+// A local export with a router export's name would silently shadow it: src/index.test.js fails on it.
+export * from 'react-router-dom';
+
 export {
-    BrowserRouter,
-    HashRouter,
     LoadingProvider,
     useLoading,
     ConfigProvider,
@@ -84,13 +76,6 @@ export {
     RouteProvider,
     useRoutesInjection,
     LoginFormProvider,
-    Outlet,
-    Route,
-    Routes,
-    Link,
-    NavLink,
-    useLocation,
-    useMatch,
     useLoginForm,
     PackageRoutes,
     AuthPage,
@@ -108,8 +93,6 @@ export {
     InputLabel,
     ErrorPage,
     axios,
-    useNavigate,
-    useParams,
     InputGroup,
     CardInputTag,
     CardInputRange,

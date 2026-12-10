@@ -24,6 +24,7 @@ import { SwitchRadio } from 'thecore-auth';
 | `value` | `boolean` | — | No | Estado encendido/apagado controlado. Cuando se proporciona, el componente está en modo controlado. |
 | `defaultValue` | `boolean` | `false` | No | Estado inicial para el modo no controlado. Se reinicializa cuando cambia (solo en modo no controlado). |
 | `onChange` | `(next: boolean) => void` | — | No | Se llama con el nuevo valor booleano tras cada cambio, tanto en modo controlado como no controlado. |
+| `...rest` | cualquier atributo de `<button>` | — | No | Cualquier otra prop (`aria-label`, `aria-labelledby`, `id`, `title`, `data-*`, `disabled`, …) se reenvía al `<button>`. `type`, `onClick`, `className` y `aria-pressed` son propios del componente y no se pueden sobrescribir. |
 
 ## CSS Variables
 
@@ -46,6 +47,7 @@ function NotificationSettings() {
       <SwitchRadio
         value={enabled}
         onChange={setEnabled}
+        aria-label="Notificaciones por correo"
       />
       <span className="text-sm text-slate-500">{enabled ? 'On' : 'Off'}</span>
     </div>
@@ -63,6 +65,7 @@ function FeatureFlag() {
     <div className="flex items-center gap-3">
       <span className="text-sm font-medium">Beta features</span>
       <SwitchRadio
+        aria-label="Funciones beta"
         defaultValue={true}
         onChange={(next) => console.log('beta:', next)}
       />
@@ -73,7 +76,7 @@ function FeatureFlag() {
 
 ## Notes
 
-- El botón se renderiza con `aria-pressed` reflejando el estado encendido/apagado actual, garantizando la compatibilidad con lectores de pantalla.
+- El botón se renderiza con `aria-pressed` reflejando el estado encendido/apagado actual. No tiene texto visible, así que dale un nombre accesible: `aria-label`, o `aria-labelledby` apuntando al id de una etiqueta visible. Sin él, un lector de pantalla anuncia solo "button, pressed".
 - En modo no controlado, si el padre cambia `defaultValue`, el estado interno se resincroniza (mediante `useEffect`). Esto es intencional para casos donde el valor predeterminado se carga de forma asíncrona (p. ej., desde una API).
 - En modo controlado, el padre es el único responsable de actualizar `value`; el componente nunca muta la prop.
 - El componente no expone un par `name`/`value` compatible con la serialización nativa de formularios — conecta `onChange` a un input oculto si se requiere el envío del formulario.

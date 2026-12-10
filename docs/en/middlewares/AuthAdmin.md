@@ -9,7 +9,7 @@
 - If the user is missing or `user.admin` is falsy, it shows a `warning` alert and redirects to `location.state?.from` (the previous page) or `"/"` (login).
 - If `user.admin` is truthy, it renders its `children`.
 
-Unlike `AuthPage` (which uses `<Outlet />`), `AuthAdmin` is a wrapper component — it renders `children` directly.
+`AuthAdmin` is a wrapper component — it renders `children` directly. `AuthPage` renders its `children` too, but falls back to `<Outlet />` when it has none, so it also works as a layout route.
 
 ## Import
 
@@ -26,8 +26,7 @@ import { AuthAdmin } from 'thecore-auth';
 ## Usage
 
 ```jsx
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthPage, AuthAdmin } from 'thecore-auth';
+import { BrowserRouter, Routes, Route, AuthPage, AuthAdmin } from 'thecore-auth';
 import AdminPanel from './pages/AdminPanel';
 import UserSettings from './pages/UserSettings';
 

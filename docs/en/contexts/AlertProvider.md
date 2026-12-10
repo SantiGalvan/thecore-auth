@@ -46,7 +46,7 @@ const alert = useAlert();
 | `setMessageAlert` | `(message: string) => void` | Override the message directly |
 | `alertConfig` | `Record<string, object>` | Tailwind class maps for each alert type (colors, hover, ring, progress) |
 | `getIcon` | `(type: string) => ReactElement` | Returns the icon component for the given alert type |
-| `closeAlert` | `() => void` | Toggles `showAlert` to close the banner |
+| `closeAlert` | `() => void` | Hides the alert banner (sets `showAlert` to `false`) |
 | `activeAlert` | `(type, message, customType?) => void` | Triggers an alert — uses Sileo toast on mobile/tablet, banner on desktop |
 
 ### `activeAlert` parameters
@@ -87,4 +87,4 @@ function DeleteButton({ onDelete }) {
 - On mobile and tablet, when `sileoToastEnabled: true`, `activeAlert` dispatches a Sileo toast and returns immediately — `showAlert` is never set to `true` in this path.
 - `customDeviceType` in config overrides the automatically detected device type. Useful for forcing desktop behavior in hybrid environments.
 - `activeAlert` resets `showAlert` to `false` before setting the new alert (via a 50 ms `setTimeout`) to force a re-render even when the same message is triggered twice in a row.
-- `closeAlert` toggles the value (does not unconditionally set to `false`) — avoid calling it when `showAlert` is already `false`.
+- `closeAlert` always sets `showAlert` to `false`: calling it when no alert is shown does nothing.

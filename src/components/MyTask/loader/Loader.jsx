@@ -8,7 +8,7 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
     const { customLoginTimeout } = useConfig();
     const { isLoading } = useLoading();
 
-    const [, setShow] = useState(isLoading);
+    const [show, setShow] = useState(isLoading);
     const [fade, setFade] = useState(false);
 
     const baseGradients = [
@@ -20,12 +20,11 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
         "bg-gradient-to-br from-blue-300 via-cyan-400 to-indigo-400",
         "bg-gradient-to-br from-cyan-200 via-blue-300 to-blue-500",
         "bg-gradient-to-br from-indigo-300 via-blue-400 to-purple-400",
-        ...(moreGradients || [])
     ]
     const defaulGradients = gradients ?? [...baseGradients, ...(moreGradients ?? [])]
 
-    // Seleziona un gradient casuale
-    const selectedGradient = defaulGradients[Math.floor(Math.random() * defaulGradients.length)];
+    // Pick the random gradient once per mount: the fade re-renders must not switch it (#124).
+    const [selectedGradient] = useState(() => defaulGradients[Math.floor(Math.random() * defaulGradients.length)]);
     const sizeContainer = containerSize || 'h-[420px] w-[420px]';
 
     useEffect(() => {
@@ -43,6 +42,9 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
             return () => clearTimeout(fadeOutTimer);
         }
     }, [isLoading, customLoginTimeout]);
+
+    // Once the fade-out ends the overlay leaves the page, so it no longer covers it (#84).
+    if (!show) return null;
 
     return (
         <div className={`${overlayStyle || 'fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center z-999 transition-opacity duration-300'} ${selectedGradient} ${fade ? "opacity-100" : "opacity-0"}`}>

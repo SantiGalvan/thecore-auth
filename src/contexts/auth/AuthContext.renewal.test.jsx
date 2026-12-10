@@ -178,6 +178,55 @@ describe("AuthProvider - response token renewal", () => {
         expect(auth.result.current.isAuthenticated).toBe(false);
     });
 
+    it("ignores a response token when the stored session token became unreadable during the request", async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+
+        await requestWith(auth, {
+            get headers() {
+                // Another tab or script overwrote the slot while the request was in flight.
+                localStorage.setItem("accessToken", "{not json");
+                return { Token: tokenExpiringIn(60 * 60) };
+            },
+        });
+
+        expect(localStorage.getItem("accessToken")).toBe("{not json");
+    });
+
+    it("never replaces the backend token, even with autologin off", async () => {
+        config.backendToken = "backend-token"; // secret-check: allow (fake test token)
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+
+        await requestWith(auth, {
+            get headers() {
+                // The backend token reached the slot while the request was in flight.
+                localStorage.setItem("accessToken", JSON.stringify("backend-token"));
+                return { Token: tokenExpiringIn(60 * 60) };
+            },
+        });
+
+        expect(storedToken()).toBe("backend-token");
+    });
+
+    it("logs the renewal only when tokenLog is on", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+        config.backendToken = "backend-token"; // secret-check: allow (fake test token)
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+
+        await requestWith(auth, { headers: { Token: tokenExpiringIn(60 * 60) } });
+        expect(log).not.toHaveBeenCalledWith("[Auth]: Token rinnovato dalla risposta");
+
+        config.tokenLog = true;
+        auth.rerender();
+        const renewedAgain = tokenExpiringIn(2 * 60 * 60);
+        await requestWith(auth, { headers: { Token: renewedAgain } });
+
+        expect(log).toHaveBeenCalledWith("[Auth]: Token rinnovato dalla risposta");
+        expect(storedToken()).toBe(renewedAgain);
+    });
+
     it("does not store a token from a response that arrives after a logout", async () => {
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
         const auth = renderAuth();

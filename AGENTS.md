@@ -229,7 +229,8 @@ holds the steps, the merge gate, and the issue/Odoo closing rules.
 - **Device detection**: `ua-parser-js`
 - **SVG assets**: `vite-plugin-svgr` (import `.svg` files as React components)
 - **Lint**: ESLint 9
-- **Tests**: Vitest + React Testing Library
+- **Tests**: Vitest + React Testing Library + `user-event`. **Read `docs/agents/testing.md` before
+  writing or changing any test** — seams, layout, bug recording, coverage exclusions, isolation traps.
 
 ## Project structure
 

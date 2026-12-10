@@ -95,8 +95,7 @@ const { data } = await axios.get('/users/me');
 ## Utilizzo
 
 ```jsx
-import { fetchAxiosConfig, useAlert, useAuth } from 'thecore-auth';
-import { useNavigate } from 'react-router-dom';
+import { fetchAxiosConfig, useAlert, useAuth, useNavigate } from 'thecore-auth';
 import { useEffect, useState } from 'react';
 
 function UserProfile() {

@@ -68,5 +68,5 @@ const MyLayout = (
 
 - Route exclusion uses React Router's `matchPath` — patterns like `'/report/:id'` and `'/admin/*'` are both valid.
 - When `isMain` is `false`, the outlet renders as a plain fragment (no `<main>` wrapper and no hidden-while-loading behavior). Use this for dashboards that manage their own loading state.
-- The `Alert` component is rendered twice when `isMain` is `true`: once outside `<main>` (always visible) and once inside it. Only the outer one is shown during loading.
+- The `Alert` component is rendered once, outside `<main>`, so each `activeAlert` shows a single alert that stays visible while loading hides `<main>`.
 - Sileo toast position defaults to `"bottom-right"` if `sileoToastConfig.position` is not set in config.

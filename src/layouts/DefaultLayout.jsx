@@ -73,7 +73,7 @@ const DefaultLayout = (props) => {
 
             <Toaster
                 position={toastPosition || "bottom-right"} // posizione di default
-                options={toastOptions || {}} // opzioni
+                options={toastOptions} // opzioni
             />
 
             <Modal
@@ -96,7 +96,6 @@ const DefaultLayout = (props) => {
 
             {isMain ?
                 <main className={isLoading ? 'hidden' : ''}>
-                    {showAlert && <Alert />}
                     <Outlet />
                 </main>
                 :

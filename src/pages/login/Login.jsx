@@ -12,9 +12,9 @@ import Loading from "../../components/loading/Loading";
 const Login = ({ Logo, AutoLoginFallback }) => {
 
   const { styleCardForm, styleContainerLogo, styleLogo, overrideStyle, customVersion } = useLoginForm();
-  const { firstPrivatePath, version, autoLogin } = useConfig();
+  const { firstPrivatePath, version, autoLogin, autoLoginCredentialFallback } = useConfig();
   const { token, user } = useAuthStorage();
-  const { autoLoginError } = useAuth();
+  const { autoLoginError, retryAutoLogin, isCredentialLogin } = useAuth();
   useViewportHeight();
 
   const navigate = useNavigate();
@@ -27,12 +27,16 @@ const Login = ({ Logo, AutoLoginFallback }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (autoLogin && autoLoginError) {
-    const Fallback = AutoLoginFallback || DefaultAutoLoginFallback;
-    return <Fallback error={autoLoginError} />;
-  }
+  // Credential login fallback (#213): after a failed autologin, or a credential login, the page
+  // shows the login form plus the autologin retry instead of the autologin fallback.
+  const showsCredentialFallback = Boolean(autoLogin && autoLoginCredentialFallback && (autoLoginError || isCredentialLogin));
 
-  if (autoLogin) return <Loading />;
+  if (autoLogin && !showsCredentialFallback) {
+    if (!autoLoginError) return <Loading />;
+
+    const Fallback = AutoLoginFallback || DefaultAutoLoginFallback;
+    return <Fallback error={autoLoginError} retry={retryAutoLogin} />;
+  }
 
   return (
     <section id="login-page">
@@ -67,6 +71,21 @@ const Login = ({ Logo, AutoLoginFallback }) => {
         </div>
 
       </div>
+
+      {showsCredentialFallback &&
+        <div
+          style={{ bottom: `calc(1rem + env(safe-area-inset-bottom))` }}
+          className="absolute inset-x-0 flex justify-center"
+        >
+          <button
+            type="button"
+            className="px-6 py-2 rounded text-primary underline hover:opacity-80 transition-opacity"
+            onClick={retryAutoLogin}
+          >
+            Riprova accesso automatico
+          </button>
+        </div>
+      }
 
     </section>
   )

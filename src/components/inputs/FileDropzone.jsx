@@ -18,11 +18,7 @@ const FileDropzone = (props) => {
         e.preventDefault();
         e.stopPropagation();
 
-        if (e.type === "dragenter" || e.type === "dragover") {
-            setDragActive(true);
-        } else if (e.type === "dragleave") {
-            setDragActive(false);
-        }
+        setDragActive(e.type === "dragenter" || e.type === "dragover");
     }, []);
 
     const handleDrop = useCallback((e) => {

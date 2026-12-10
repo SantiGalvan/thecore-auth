@@ -73,3 +73,13 @@ _Avoid_: sliding session, token refresh, auto-refresh
 **Landing page**:
 The first private page a user reaches after login, bound to the user's id (config key `firstPrivatePath`).
 _Avoid_: first private path, home, dashboard
+
+### Packaging
+
+**Shared dependency**:
+A package that the host app and thecore-auth must use as a single copy, because it carries a React context or state that has to be unique (the router, React itself). The host app gets it from its own install, never from a copy inside thecore-auth.
+_Avoid_: provided dependency, peer (in prose)
+
+**Internal dependency**:
+A package thecore-auth uses for its own work. A second copy in the host app only costs weight; a host app that also uses it declares it itself, at the same major.
+_Avoid_: bundled dependency

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { version as packageVersion } from '../../../package.json';
 import ErrorPage from "../../pages/error/ErrorPage";
 import { useUserActivity } from "../../hooks/visibility/useUserActivity";
@@ -40,6 +40,7 @@ Esempio di config.json:
     },
     "clearLoginFormOnError": "" ,
     "autoLogin": "" ,
+    "autoLoginCredentialFallback": "",
     "backendToken": "",
     "isDebug": "",
     "showHeaderButton": "",
@@ -76,24 +77,63 @@ Esempio di config.json:
         return formattedDate;
     }
 
-    // Connessione al DB
-    const openIndexedDB = (dbName, storeName) => {
+    // Opens dbName at the given version (its current one when undefined) and makes sure storeName exists.
+    // A store can only be created during a version upgrade, so a missing store reopens the database
+    // at the next version (#91).
+    const openDatabaseWithStore = (dbName, storeName, version) => {
         return new Promise((resolve, reject) => {
 
-            const request = indexedDB.open(dbName, 1);
+            const request = indexedDB.open(dbName, version);
+            let blocked = false;
 
             request.onupgradeneeded = e => {
-                const db = e.target.result;
-                if (!db.objectStoreNames.contains(storeName)) {
-                    db.createObjectStore(storeName, { keyPath: "id" });
-                }
+                // An upgrade runs only on creation or when the store was missing at the previous version.
+                e.target.result.createObjectStore(storeName, { keyPath: "id" });
             }
 
-            request.onsuccess = e => resolve(e.target.result);
+            // Another connection (another tab, useIndexedDB, a host app) did not close on versionchange:
+            // reject instead of waiting for it forever.
+            request.onblocked = () => {
+                blocked = true;
+                reject(new DOMException(`Cannot add the store "${storeName}" to "${dbName}": another connection to it is still open`, "BlockedError"));
+            }
 
-            request.onerror = e => reject(e.target.error);
+            request.onsuccess = e => {
+                const db = e.target.result;
+
+                // The upgrade went through after the call was rejected as blocked: nobody holds this connection.
+                if (blocked) {
+                    db.close();
+                    return;
+                }
+
+                // Close this connection when another call upgrades the database, so it does not block that upgrade.
+                db.onversionchange = () => db.close();
+
+                if (db.objectStoreNames.contains(storeName)) {
+                    resolve(db);
+                    return;
+                }
+
+                const nextVersion = db.version + 1;
+                db.close();
+                openDatabaseWithStore(dbName, storeName, nextVersion).then(resolve, reject);
+            }
+
+            request.onerror = e => {
+                // A concurrent call upgraded the database past this version first: start again from its current version.
+                if (version !== undefined && e.target.error?.name === "VersionError") {
+                    openDatabaseWithStore(dbName, storeName).then(resolve, reject);
+                    return;
+                }
+
+                reject(e.target.error);
+            }
         })
     }
+
+    // Connessione al DB
+    const openIndexedDB = (dbName, storeName) => openDatabaseWithStore(dbName, storeName);
 
     // Richiedi dati
     const getDataIndexedDB = async (dbName, storeName, key) => {
@@ -102,17 +142,16 @@ Esempio di config.json:
         const db = await openIndexedDB(dbName, storeName);
 
         return new Promise((resolve, reject) => {
-            if (!db) {
-                reject("Errore: DB non disponibile");
-                return;
-            }
+            const request = db.transaction(storeName, "readonly").objectStore(storeName).get(key);
 
-            const transaction = db?.transaction(storeName, "readonly");
-            const store = transaction?.objectStore(storeName);
-            const request = store?.get(key);
+            // The connection closes once the transaction completes (#91).
+            db.close();
 
             request.onsuccess = () => resolve(request.result);
 
+            // Runs only when a real browser aborts the transaction (e.g. QuotaExceededError, storage eviction):
+            // jsdom + fake-indexeddb cannot make an issued request fail without mocking IndexedDB.
+            /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
 
         });
@@ -124,17 +163,16 @@ Esempio di config.json:
         const db = await openIndexedDB(dbName, storeName);
 
         return new Promise((resolve, reject) => {
-            if (!db) {
-                reject("Errore: DB non disponibile");
-                return;
-            }
+            const request = db.transaction(storeName, "readwrite").objectStore(storeName).put(data);
 
-            const transaction = db?.transaction(storeName, "readwrite");
-            const store = transaction?.objectStore(storeName);
-            const request = store?.put(data);
+            // The connection closes once the transaction completes (#91).
+            db.close();
 
             request.onsuccess = () => resolve(request.result);
 
+            // Runs only when a real browser aborts the transaction (e.g. QuotaExceededError, storage eviction):
+            // jsdom + fake-indexeddb cannot make an issued request fail without mocking IndexedDB.
+            /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
         })
     }
@@ -154,12 +192,30 @@ Esempio di config.json:
         return uniqueId;
     }
 
-    // Modifica dati con id automatico
+    // Writes a record, generating its id when missing
     const setDataWithAutoId = async (dbName, storeName, data) => {
 
-        if (!data.id) data.id = await generateUniqueId(dbName, storeName);
+        // 0 is a valid IndexedDB key: keep it, as useIndexedDB's setWithAutoId does (#94)
+        if (!data.id && data.id !== 0) data.id = await generateUniqueId(dbName, storeName);
 
-        await setDataIndexedDB(dbName, storeName, data);
+        // Resolves the key the record was stored under, so callers need not read it back from data (#94).
+        return setDataIndexedDB(dbName, storeName, data);
+    }
+
+    // Reads the host app's version from its /package.json. A failed fetch, a non-2xx answer or a body that
+    // is not a JSON object does not block the host app: the version stays undefined and a warning says why (#93).
+    const fetchHostAppVersion = async () => {
+        try {
+            const res = await fetch('/package.json');
+            if (!res.ok) throw new Error(`/package.json answered ${res.status}`);
+
+            const data = await res.json();
+            if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("/package.json is not a JSON object");
+
+            return data.version;
+        } catch (err) {
+            console.warn("Could not read the host app's package.json: version is undefined.", err);
+        }
     }
 
     // Raccolta delle variabili del config.json e aggiunta delle funzioni
@@ -169,15 +225,7 @@ Esempio di config.json:
             const res = await fetch('/config.json');
             const data = await res.json();
 
-            let version;
-            if (!data.isDevelopment) {
-                const res = await fetch('/package.json')
-                const data = await res.json();
-
-                version = data.version;
-            } else {
-                version = packageVersion;
-            }
+            const version = data.isDevelopment ? packageVersion : await fetchHostAppVersion();
 
             const sessionKey = getSessionKey(data.hasSessionKey, data.appKey);
 
@@ -189,8 +237,7 @@ Esempio di config.json:
                 setDataIndexedDB,
                 generateUniqueId,
                 setDataWithAutoId,
-                setCurrentDate,
-                activity
+                setCurrentDate
             }
 
             if (data.hasSessionKey) {
@@ -212,13 +259,16 @@ Esempio di config.json:
         fetchConfig();
     }, []);
 
+    // activity is merged at render time, not stored in config: it changes after config.json is loaded (#90).
+    const value = useMemo(() => ({ ...config, activity }), [config, activity]);
+
     // Check per il controllo dell'effettivo arrivo dei dati dal config.json
     if (Object.keys(config).length === 0) {
         return (<ErrorPage errorShow={errorShow} errorMessage={errorMessage} />)
     }
 
     return (
-        <ConfigContext.Provider value={config}>
+        <ConfigContext.Provider value={value}>
             {children}
         </ConfigContext.Provider>
     )
