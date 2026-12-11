@@ -4,7 +4,7 @@ import { useClickOutside } from "../../../hooks/ui/useClickOutside";
 
 const EMPTY_ARRAY = [];
 
-// A display value is missing when falsy, except the number 0, which is shown.
+// Un valore da mostrare manca quando è falsy, tranne il numero 0, che viene mostrato.
 const hasDisplayValue = (value) => value === 0 || Boolean(value);
 
 const DEFAULT_CLASSNAMES = {
@@ -25,7 +25,7 @@ const DEFAULT_CLASSNAMES = {
 };
 
 const MultiSelect = ({
-    // Data
+    // Dati
     label,
     items,
     value = EMPTY_ARRAY,
@@ -33,19 +33,19 @@ const MultiSelect = ({
     displayKey,
     valueKey,
     idKey = "id",
-    // Filter update
+    // Aggiornamento del filtro
     type,
     updateFilter,
-    // Text overrides (i18n)
+    // Override dei testi (i18n)
     searchPlaceholder = "Cerca...",
     noResultsText = "Nessun risultato",
-    // Style overrides (merged with defaults)
+    // Override degli stili (uniti ai default)
     classNames = {},
 }) => {
 
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
-    // Index, in the filtered list, of the option highlighted from the keyboard (-1 = none).
+    // Indice, nella lista filtrata, dell'opzione evidenziata da tastiera (-1 = nessuna).
     const [activeIndex, setActiveIndex] = useState(-1);
 
     const containerRef = useRef(null);
@@ -61,7 +61,7 @@ const MultiSelect = ({
 
     useClickOutside(containerRef, () => setOpen(false));
 
-    // Keep the highlighted option visible inside the scrollable list.
+    // Mantiene visibile l'opzione evidenziata dentro la lista scrollabile.
     useEffect(() => {
         activeOptionRef.current?.scrollIntoView({ block: "nearest" });
     }, [activeIndex]);
@@ -101,7 +101,7 @@ const MultiSelect = ({
             return displayKey.map((key) => item[key]).filter(hasDisplayValue).join(" ");
         }
         if (typeof displayKey === "string" && hasDisplayValue(item[displayKey])) {
-            // The search filter lowercases this text: a number must become a string.
+            // Il filtro di ricerca porta questo testo in minuscolo: un numero deve diventare una stringa.
             return String(item[displayKey]);
         }
         const fallback = [item.code, item.name, item.label].find(hasDisplayValue);
@@ -114,12 +114,12 @@ const MultiSelect = ({
 
     const isSelected = (item) => value.some((s) => s[idKey] === item[idKey]);
 
-    // A highlight past the end of the list (the items shrank while open) counts as none.
+    // Un highlight oltre la fine della lista (gli item sono diminuiti mentre era aperta) vale come nessuno.
     const highlighted = activeIndex < filteredItems.length ? activeIndex : -1;
     const labelledBy = label ? labelId : undefined;
 
     const handleTriggerKeyDown = (e) => {
-        // Keys pressed on a tag's remove button belong to that button.
+        // I tasti premuti sul bottone di rimozione di un tag appartengono a quel bottone.
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
             e.preventDefault();
@@ -141,8 +141,8 @@ const MultiSelect = ({
         }
     };
 
-    // Escape anywhere inside an open list closes it. It stops here, so an enclosing Modal,
-    // which closes on an Escape reaching document, stays open.
+    // Escape ovunque dentro una lista aperta la chiude. Si ferma qui, così un Modal che la contiene,
+    // che si chiude quando un Escape raggiunge document, resta aperto.
     const handleKeyDown = (e) => {
         if (e.key === "Escape" && open) {
             e.stopPropagation();
@@ -150,8 +150,8 @@ const MultiSelect = ({
         }
     };
 
-    // Tabbing out closes the list, like a click outside. A null relatedTarget means focus went
-    // nowhere (e.g. a click on an option, which is not focusable), so the list stays open.
+    // Uscire con Tab chiude la lista, come un click fuori. Un relatedTarget null vuol dire che il focus
+    // non è andato da nessuna parte (es. click su un'opzione, che non è focusable), quindi la lista resta aperta.
     const handleBlur = (e) => {
         if (e.relatedTarget && !containerRef.current.contains(e.relatedTarget)) setOpen(false);
     };
@@ -184,7 +184,7 @@ const MultiSelect = ({
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     toggleOption(item);
-                                    // The button unmounts with its tag: keep the focus in the component.
+                                    // Il bottone viene smontato con il suo tag: mantiene il focus nel componente.
                                     triggerRef.current.focus();
                                 }}
                             >
@@ -233,7 +233,7 @@ const MultiSelect = ({
                                         ref={isActive ? activeOptionRef : undefined}
                                         role="option"
                                         aria-selected={isSelected(item)}
-                                        // Options take no focus: keep it in the search so the keyboard goes on working.
+                                        // Le opzioni non prendono il focus: lo tiene nella ricerca così la tastiera continua a funzionare.
                                         onMouseDown={(e) => e.preventDefault()}
                                         onClick={() => toggleOption(item)}
                                         className={`${cx.listItem} ${isSelected(item) ? cx.listItemSelected : ""}${isActive ? ` ${cx.listItemActive}` : ""}`}

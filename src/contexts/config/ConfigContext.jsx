@@ -5,10 +5,10 @@ import { useUserActivity } from "../../hooks/visibility/useUserActivity";
 
 const ConfigContext = createContext();
 
-// Where the device config is stored on the device (#36, ADR 0006).
+// Dove viene salvato il device config sul dispositivo (#36, ADR 0006).
 const DEVICE_CONFIG_DB = "thecore-auth-device-config";
 const DEVICE_CONFIG_STORE = "deviceConfig";
-// The one record of the store: the device config currently in use.
+// L'unico record dello store: il device config attualmente in uso.
 const DEVICE_CONFIG_ID = "current";
 
 const ConfigProvider = ({ children }) => {
@@ -19,9 +19,9 @@ const ConfigProvider = ({ children }) => {
     const [errorShow, setErrorShow] = useState(false);
 
     const fetchedRef = useRef(false);
-    const bundledRef = useRef(null); // The bundled config.json (null when missing), kept to rebuild the effective config
-    const hostVersionRef = useRef(null); // The host app's version, read from /package.json once per mount
-    const deviceQueueRef = useRef(Promise.resolve()); // Device config saves and clears, run one after the other
+    const bundledRef = useRef(null); // Il config.json del bundle (null se manca), tenuto per ricostruire il config effettivo
+    const hostVersionRef = useRef(null); // La versione della host app, letta da /package.json una volta per mount
+    const deviceQueueRef = useRef(Promise.resolve()); // Salvataggi e cancellazioni del device config, eseguiti uno dopo l'altro
 
     // Messaggio di errore se il file config.json non è stato creato
     const errorMessage = `Creare un file config.json in public per il corretto funzionamento
@@ -56,7 +56,7 @@ Esempio di config.json:
     "stopLoaderOnFinish": ""
 }`
 
-    // Returns the tab's unique session key, prefixed by the app key when there is one
+    // Restituisce la session key univoca del tab, con il prefisso della app key se presente
     const getSessionKey = (appKey) => {
         let id = sessionStorage.getItem("sessionKey");
 
@@ -84,9 +84,9 @@ Esempio di config.json:
         return formattedDate;
     }
 
-    // Opens dbName at the given version (its current one when undefined) and makes sure storeName exists.
-    // A store can only be created during a version upgrade, so a missing store reopens the database
-    // at the next version (#91).
+    // Apre dbName alla versione indicata (quella corrente se undefined) e si assicura che storeName esista.
+    // Uno store si può creare solo durante un version upgrade, quindi uno store mancante riapre il
+    // database alla versione successiva (#91).
     const openDatabaseWithStore = (dbName, storeName, version) => {
         return new Promise((resolve, reject) => {
 
@@ -94,12 +94,12 @@ Esempio di config.json:
             let blocked = false;
 
             request.onupgradeneeded = e => {
-                // An upgrade runs only on creation or when the store was missing at the previous version.
+                // Un upgrade avviene solo alla creazione o quando lo store mancava alla versione precedente.
                 e.target.result.createObjectStore(storeName, { keyPath: "id" });
             }
 
-            // Another connection (another tab, useIndexedDB, a host app) did not close on versionchange:
-            // reject instead of waiting for it forever.
+            // Un'altra connessione (un altro tab, useIndexedDB, una host app) non si è chiusa al versionchange:
+            // reject invece di aspettarla per sempre.
             request.onblocked = () => {
                 blocked = true;
                 reject(new DOMException(`Cannot add the store "${storeName}" to "${dbName}": another connection to it is still open`, "BlockedError"));
@@ -108,13 +108,13 @@ Esempio di config.json:
             request.onsuccess = e => {
                 const db = e.target.result;
 
-                // The upgrade went through after the call was rejected as blocked: nobody holds this connection.
+                // L'upgrade è andato a buon fine dopo il reject della chiamata come blocked: nessuno tiene questa connessione.
                 if (blocked) {
                     db.close();
                     return;
                 }
 
-                // Close this connection when another call upgrades the database, so it does not block that upgrade.
+                // Chiude questa connessione quando un'altra chiamata fa l'upgrade del database, così non blocca quell'upgrade.
                 db.onversionchange = () => db.close();
 
                 if (db.objectStoreNames.contains(storeName)) {
@@ -128,7 +128,7 @@ Esempio di config.json:
             }
 
             request.onerror = e => {
-                // A concurrent call upgraded the database past this version first: start again from its current version.
+                // Una chiamata concorrente ha portato prima il database oltre questa versione: riparte dalla sua versione corrente.
                 if (version !== undefined && e.target.error?.name === "VersionError") {
                     openDatabaseWithStore(dbName, storeName).then(resolve, reject);
                     return;
@@ -151,13 +151,13 @@ Esempio di config.json:
         return new Promise((resolve, reject) => {
             const request = db.transaction(storeName, "readonly").objectStore(storeName).get(key);
 
-            // The connection closes once the transaction completes (#91).
+            // La connessione si chiude quando la transaction termina (#91).
             db.close();
 
             request.onsuccess = () => resolve(request.result);
 
-            // Runs only when a real browser aborts the transaction (e.g. QuotaExceededError, storage eviction):
-            // jsdom + fake-indexeddb cannot make an issued request fail without mocking IndexedDB.
+            // Eseguito solo quando un browser reale fa abort della transaction (es. QuotaExceededError, storage eviction):
+            // jsdom + fake-indexeddb non possono far fallire una richiesta inviata senza fare il mock di IndexedDB.
             /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
 
@@ -172,13 +172,13 @@ Esempio di config.json:
         return new Promise((resolve, reject) => {
             const request = db.transaction(storeName, "readwrite").objectStore(storeName).put(data);
 
-            // The connection closes once the transaction completes (#91).
+            // La connessione si chiude quando la transaction termina (#91).
             db.close();
 
             request.onsuccess = () => resolve(request.result);
 
-            // Runs only when a real browser aborts the transaction (e.g. QuotaExceededError, storage eviction):
-            // jsdom + fake-indexeddb cannot make an issued request fail without mocking IndexedDB.
+            // Eseguito solo quando un browser reale fa abort della transaction (es. QuotaExceededError, storage eviction):
+            // jsdom + fake-indexeddb non possono far fallire una richiesta inviata senza fare il mock di IndexedDB.
             /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
         })
@@ -199,18 +199,18 @@ Esempio di config.json:
         return uniqueId;
     }
 
-    // Writes a record, generating its id when missing
+    // Scrive un record, generando il suo id se manca
     const setDataWithAutoId = async (dbName, storeName, data) => {
 
-        // 0 is a valid IndexedDB key: keep it, as useIndexedDB's setWithAutoId does (#94)
+        // 0 è una chiave IndexedDB valida: va mantenuta, come fa setWithAutoId di useIndexedDB (#94)
         if (!data.id && data.id !== 0) data.id = await generateUniqueId(dbName, storeName);
 
-        // Resolves the key the record was stored under, so callers need not read it back from data (#94).
+        // Risolve con la chiave sotto cui è stato salvato il record, così i chiamanti non devono rileggerla da data (#94).
         return setDataIndexedDB(dbName, storeName, data);
     }
 
-    // Reads the host app's version from its /package.json. A failed fetch, a non-2xx answer or a body that
-    // is not a JSON object does not block the host app: the version stays undefined and a warning says why (#93).
+    // Legge la versione della host app dal suo /package.json. Un fetch fallito, una risposta non 2xx o un body
+    // che non è un oggetto JSON non blocca la host app: la versione resta undefined e un warning spiega il motivo (#93).
     const fetchHostAppVersion = async () => {
         try {
             const res = await fetch('/package.json');
@@ -225,9 +225,9 @@ Esempio di config.json:
         }
     }
 
-    // Reads the stored device config; null when none is stored. Opens the database without creating it,
-    // so a host app that never saves a device config gets no database. Without IndexedDB nothing can have
-    // been stored, so there is no device config either.
+    // Legge il device config salvato; null se non ce n'è nessuno. Apre il database senza crearlo,
+    // così una host app che non salva mai un device config non si ritrova alcun database. Senza IndexedDB
+    // non può essere stato salvato nulla, quindi non c'è nemmeno un device config.
     const readDeviceConfig = () => new Promise((resolve, reject) => {
         if (typeof indexedDB === "undefined") {
             resolve(null);
@@ -236,7 +236,7 @@ Esempio di config.json:
 
         const request = indexedDB.open(DEVICE_CONFIG_DB);
 
-        // The database does not exist yet: cancel its creation.
+        // Il database non esiste ancora: ne annulla la creazione.
         request.onupgradeneeded = e => e.target.transaction.abort();
 
         request.onsuccess = e => {
@@ -253,15 +253,15 @@ Esempio di config.json:
 
             get.onsuccess = () => resolve(get.result?.config ?? null);
 
-            // Runs only when a real browser aborts the transaction: see getDataIndexedDB.
+            // Eseguito solo quando un browser reale fa abort della transaction: vedi getDataIndexedDB.
             /* v8 ignore next -- @preserve */
             get.onerror = ev => reject(ev.target.error);
         }
 
         request.onerror = e => {
-            // The creation cancelled by onupgradeneeded: nothing was ever stored. Any other error comes
-            // only from a real browser failing to open an existing database (e.g. UnknownError on a
-            // corrupt profile): fake-indexeddb cannot produce one without mocking IndexedDB.
+            // La creazione annullata da onupgradeneeded: non è mai stato salvato nulla. Qualsiasi altro errore
+            // arriva solo da un browser reale che non riesce ad aprire un database esistente (es. UnknownError
+            // su un profilo corrotto): fake-indexeddb non può produrlo senza fare il mock di IndexedDB.
             /* v8 ignore else -- @preserve */
             if (e.target.error.name === "AbortError") {
                 e.preventDefault();
@@ -272,27 +272,27 @@ Esempio di config.json:
         }
     });
 
-    // Removes the stored device config.
+    // Rimuove il device config salvato.
     const deleteDeviceConfig = async () => {
         const db = await openIndexedDB(DEVICE_CONFIG_DB, DEVICE_CONFIG_STORE);
 
         return new Promise((resolve, reject) => {
             const request = db.transaction(DEVICE_CONFIG_STORE, "readwrite").objectStore(DEVICE_CONFIG_STORE).delete(DEVICE_CONFIG_ID);
 
-            // The connection closes once the transaction completes (#91).
+            // La connessione si chiude quando la transaction termina (#91).
             db.close();
 
             request.onsuccess = () => resolve();
 
-            // Runs only when a real browser aborts the transaction: see getDataIndexedDB.
+            // Eseguito solo quando un browser reale fa abort della transaction: vedi getDataIndexedDB.
             /* v8 ignore next -- @preserve */
             request.onerror = e => reject(e.target.error);
         });
     }
 
-    // Builds the effective config: the device config laid over the bundled config, shallowly (ADR 0006).
-    // Values ConfigProvider computes or injects always win over both. With neither config there is
-    // nothing to run the host app on: the configuration error page shows.
+    // Costruisce il config effettivo: il device config sovrapposto al bundled config, in modo shallow (ADR 0006).
+    // I valori che ConfigProvider calcola o inietta vincono sempre su entrambi. Senza nessuno dei due config
+    // non c'è nulla su cui far girare la host app: viene mostrata la pagina di errore di configurazione.
     const applyConfig = async (bundled, device) => {
         if (!bundled && !device) {
             setConfig({});
@@ -328,14 +328,14 @@ Esempio di config.json:
         setConfig(newData);
     }
 
-    // Runs device config changes one after the other, so they apply in the order the host app calls them.
+    // Esegue le modifiche al device config una dopo l'altra, così si applicano nell'ordine in cui la host app le chiama.
     const enqueueDeviceChange = (change) => {
         const run = deviceQueueRef.current.then(change);
         deviceQueueRef.current = run.catch(() => {});
         return run;
     }
 
-    // Turns a picked file, a JSON string or an object into a device config, rejecting anything that is not a JSON object.
+    // Trasforma un file scelto, una stringa JSON o un oggetto in un device config, rifiutando tutto ciò che non è un oggetto JSON.
     const parseDeviceConfig = async (input) => {
         const parsed = input instanceof Blob
             ? JSON.parse(await input.text())
@@ -348,8 +348,8 @@ Esempio di config.json:
         return parsed;
     }
 
-    // Stores a device config on this device and applies it at once, without a reload. Rejects, storing
-    // nothing, when the input is not a JSON object.
+    // Salva un device config su questo dispositivo e lo applica subito, senza reload. Fa reject, senza
+    // salvare nulla, quando l'input non è un oggetto JSON.
     const saveDeviceConfig = (input) => enqueueDeviceChange(async () => {
         const device = await parseDeviceConfig(input);
 
@@ -358,7 +358,7 @@ Esempio di config.json:
         await applyConfig(bundledRef.current, device);
     });
 
-    // Removes the device config from this device and goes back to the bundled config at once.
+    // Rimuove il device config da questo dispositivo e torna subito al bundled config.
     const clearDeviceConfig = () => enqueueDeviceChange(async () => {
         await deleteDeviceConfig();
 
@@ -373,7 +373,7 @@ Esempio di config.json:
             readDeviceConfig()
         ]);
 
-        // A device config that cannot be read does not block the host app: the bundled config applies alone.
+        // Un device config illeggibile non blocca la host app: si applica solo il bundled config.
         if (deviceResult.status === "rejected") {
             console.warn("Could not read the device config: the bundled config.json applies alone.", deviceResult.reason);
         }
@@ -381,7 +381,7 @@ Esempio di config.json:
         const device = deviceResult.status === "fulfilled" ? deviceResult.value : null;
 
         if (bundledResult.status === "rejected") {
-            // A device config is enough on its own; the error page appears only when both are missing.
+            // Un device config basta da solo; la pagina di errore appare solo quando mancano entrambi.
             if (device) console.warn("Could not read the bundled config.json: the device config applies alone.", bundledResult.reason);
             else console.error(bundledResult.reason);
         }
@@ -398,7 +398,7 @@ Esempio di config.json:
         fetchConfig();
     }, []);
 
-    // activity is merged at render time, not stored in config: it changes after config.json is loaded (#90).
+    // activity viene unito al momento del render, non salvato in config: cambia dopo il caricamento di config.json (#90).
     const value = useMemo(() => ({ ...config, activity }), [config, activity]);
 
     // Check per il controllo dell'effettivo arrivo dei dati dal config.json

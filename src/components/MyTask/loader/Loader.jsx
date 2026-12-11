@@ -23,7 +23,7 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
     ]
     const defaulGradients = gradients ?? [...baseGradients, ...(moreGradients ?? [])]
 
-    // Pick the random gradient once per mount: the fade re-renders must not switch it (#124).
+    // Sceglie il gradient casuale una volta per mount: i re-render del fade non devono cambiarlo (#124).
     const [selectedGradient] = useState(() => defaulGradients[Math.floor(Math.random() * defaulGradients.length)]);
     const sizeContainer = containerSize || 'h-[420px] w-[420px]';
 
@@ -43,7 +43,7 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
         }
     }, [isLoading, customLoginTimeout]);
 
-    // Once the fade-out ends the overlay leaves the page, so it no longer covers it (#84).
+    // Finito il fade-out l'overlay esce dalla pagina, così non la copre più (#84).
     if (!show) return null;
 
     return (

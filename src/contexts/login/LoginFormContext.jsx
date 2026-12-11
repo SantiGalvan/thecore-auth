@@ -3,8 +3,8 @@ import { useAuth, useConfig } from "../..";
 
 const LoginFormContext = createContext();
 
-// Every prop except children is only the initial value of its state (#108): a later change of the
-// prop is not synced, the useLoginForm setters are how a host app changes it after mount.
+// Ogni prop tranne children è solo il valore iniziale del suo state (#108): un cambio successivo della
+// prop non viene sincronizzato, la host app la cambia dopo il mount con i setter di useLoginForm.
 const LoginFormProvider = ({
     children,
     title: initialTitle = 'Accedi',
@@ -55,8 +55,8 @@ const LoginFormProvider = ({
         setFormData(curr => ({ ...curr, [key]: value }));
     }
 
-    // Clears the form once the login outcome is known (#109): a successful login always empties the
-    // password, a failed one empties both fields when clearLoginFormOnError is on.
+    // Svuota il form appena è noto l'esito del login (#109): un login riuscito svuota sempre la
+    // password, uno fallito svuota entrambi i campi quando clearLoginFormOnError è attivo.
     const handleLogin = async e => {
         const isLoggedIn = await login(e, formData);
         if (isLoggedIn) setFormData(curr => ({ ...curr, password: '' }));

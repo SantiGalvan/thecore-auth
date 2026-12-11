@@ -51,7 +51,7 @@ const Header = ({ Logo, logo }) => {
                 {/* Bottoni */}
                 <div>
 
-                    {/* Logout button: hidden for a backend token session, shown for a credential login (#213) */}
+                    {/* Bottone di logout: nascosto in una sessione con backend token, visibile con un login con credenziali (#213) */}
                     {((!autoLogin || isCredentialLogin) && matchHome) && <button
                         className="h-[48px] w-[48px] flex items-center justify-center bg-red-600 text-white rounded-lg shadow-md transition duration-200 ease-in-out transform active:translate-y-[2px] cursor-pointer"
                         type="button"

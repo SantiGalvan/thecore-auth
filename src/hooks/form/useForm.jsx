@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 const useForm = (initialValues = {}) => {
-    // Snapshot of the first render's initialValues: resetForm restores it even when
-    // the host app passes a new object on later renders (#140).
+    // Snapshot degli initialValues del primo render: resetForm lo ripristina anche quando
+    // la host app passa un nuovo oggetto nei render successivi (#140).
     const [initialSnapshot] = useState(initialValues);
     const [values, setValues] = useState(initialSnapshot);
     const [files, setFiles] = useState({});       // per file multipli
@@ -50,8 +50,8 @@ const useForm = (initialValues = {}) => {
         }));
     };
 
-    // Removes a single file and its preview by index.
-    // A field that has no files is left alone: returning prev makes the call a no-op (#142).
+    // Rimuove un singolo file e la sua preview per indice.
+    // Un campo senza file resta com'è: restituire prev rende la chiamata un no-op (#142).
     const removeAt = (field, index) => prev => {
         if (!prev[field]) return prev;
         return {

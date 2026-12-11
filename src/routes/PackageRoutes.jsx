@@ -4,7 +4,7 @@ import Login from "../pages/login/Login";
 import AuthPage from "../middlewares/auth/AuthPage";
 import Dashboard from "../pages/user/Dashboard";
 import Logo from '../assets/MyWarehouse.svg?react';
-// Inlined as a data URI, so the default favicon needs no file in the host app's build (#121).
+// Inline come data URI, così la favicon di default non richiede alcun file nella build della host app (#121).
 import defaultFavicon from '../assets/MyWarehouse.svg?url&inline';
 import React, { useEffect, useMemo } from "react";
 import { useRoutesInjection } from "../contexts/route/RouteContext";
@@ -82,7 +82,7 @@ const PackageRoutes = (props) => {
     const iconUpdater = () => {
         const favicon = document.querySelector("link[rel='icon']");
 
-        // A host page without a favicon link keeps its head as it is.
+        // Una pagina host senza link alla favicon mantiene il suo head così com'è.
         if (favicon && pathImg) favicon.href = pathImg;
     }
 
@@ -121,7 +121,7 @@ const PackageRoutes = (props) => {
 
                 </Route>
 
-                {/* Unknown routes: declared last so a host app's own "*" route still takes precedence */}
+                {/* Rotte sconosciute: dichiarate per ultime così la route "*" della host app ha comunque la precedenza */}
                 <Route path="*" element={<ErrorPage errorShow errorMessage="Pagina non trovata" />} />
 
             </Route>

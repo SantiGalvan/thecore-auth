@@ -51,20 +51,20 @@ const ModalProvider = ({ children }) => {
         setStyle({});
         setIsOpen(false);
         setModalData(null);
-        //* Header, footer and the setOnCancel callback belong to the modal they were set for:
-        //* the next modal starts with the defaults unless the page sets them again.
+        //* Header, footer e la callback di setOnCancel appartengono alla modale per cui sono stati impostati:
+        //* la modale successiva parte dai default, a meno che la pagina non li imposti di nuovo.
         setHeaderContent(null);
         setFooterContent(null);
         setCancelCallback(null);
     };
 
-    //* Stores the cancel callback as given: a plain function is never treated as a React updater.
+    //* Salva la callback di cancel così com'è: una semplice funzione non viene mai trattata come updater di React.
     const setOnCancel = (fn) => setCancelCallback(() => fn);
 
-    //* The onCancel option of openModal holds for that modal only and wins over setOnCancel. Like the
-    //* onConfirm option, it closes the modal once it has run.
-    //* Otherwise this runs the setOnCancel callback. The older form setOnCancel(() => fn) stores a
-    //* function that returns the real callback: when the stored one returns a function, it runs too.
+    //* L'opzione onCancel di openModal vale solo per quella modale e vince su setOnCancel. Come
+    //* l'opzione onConfirm, chiude la modale dopo essere stata eseguita.
+    //* Altrimenti esegue la callback di setOnCancel. La vecchia forma setOnCancel(() => fn) salva una
+    //* funzione che restituisce la callback reale: se quella salvata restituisce una funzione, esegue anche quella.
     const onCancel = optionCancelCallback ? (...args) => {
         optionCancelCallback(...args);
         closeModal();

@@ -11,7 +11,7 @@ const Alert = () => {
 
     const [progress, setProgress] = useState(0);
 
-    // An unknown type falls back to the info look, as the mobile toast does.
+    // Un type sconosciuto ricade sull'aspetto info, come fa il toast mobile.
     const displayType = Object.hasOwn(alertConfig, typeAlert) ? typeAlert : "info";
 
     // Variabili per lo stile dell'Alert

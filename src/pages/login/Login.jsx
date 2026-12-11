@@ -27,8 +27,8 @@ const Login = ({ Logo, AutoLoginFallback }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Credential login fallback (#213): after a failed autologin, or a credential login, the page
-  // shows the login form plus the autologin retry instead of the autologin fallback.
+  // Fallback di login con credenziali (#213): dopo un autologin fallito, o un login con credenziali,
+  // la pagina mostra il form di login più il retry dell'autologin invece del fallback dell'autologin.
   const showsCredentialFallback = Boolean(autoLogin && autoLoginCredentialFallback && (autoLoginError || isCredentialLogin));
 
   if (autoLogin && !showsCredentialFallback) {
@@ -55,7 +55,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
 
       <div className={overrideStyle.container || `container mx-auto flex items-center justify-center min-h-screen`}>
 
-        {/* Login Card */}
+        {/* Card di login */}
         <div className={overrideStyle.cardForm || `bg-form card-style card-size flex flex-col sm:flex-row sm:items-center justify-center ${styleCardForm}`}>
 
           {/* Logo */}
@@ -65,7 +65,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
 
           </div>
 
-          {/* Login Form */}
+          {/* Form di login */}
           <LoginForm />
 
         </div>

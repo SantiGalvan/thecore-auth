@@ -64,7 +64,7 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
 
     //* Inserisce un record assegnando automaticamente un ID se assente
     const setWithAutoId = useCallback(async (data) => {
-        // 0 is a valid IndexedDB key: keep it (#114)
+        // 0 è una chiave IndexedDB valida: va mantenuta (#114)
         if (!data.id && data.id !== 0) {
             data.id = await generateUniqueId();
         }
@@ -109,9 +109,9 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
     useEffect(() => {
         let active = true;
 
-        // Opens dbName at openVersion (its current one when undefined) and makes sure storeName exists.
-        // A store can only be created during a version upgrade, so a missing store reopens the database
-        // at the next version (#112).
+        // Apre dbName alla openVersion (quella corrente se undefined) e si assicura che storeName esista.
+        // Uno store si può creare solo durante un version upgrade, quindi uno store mancante riapre il
+        // database alla versione successiva (#112).
         const connect = (openVersion) => {
             const request = indexedDB.open(dbName, openVersion);
 
@@ -122,8 +122,8 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
                 }
             };
 
-            // Another connection (another tab, the host app) did not close on versionchange:
-            // the upgrade waits until it does, so say why the hook is not ready yet.
+            // Un'altra connessione (un altro tab, la host app) non si è chiusa al versionchange:
+            // l'upgrade aspetta finché non lo fa, quindi spiega perché l'hook non è ancora pronto.
             request.onblocked = () => {
                 console.warn(`IndexedDB: adding the store "${storeName}" to "${dbName}" waits for another open connection to close`);
             };
@@ -131,7 +131,7 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
             request.onsuccess = e => {
                 const db = e.target.result;
 
-                // This effect was cleaned up (unmount, or new dbName/storeName/version) while the request was pending (#111).
+                // Questo effect è stato ripulito (unmount, o nuovi dbName/storeName/version) mentre la richiesta era pending (#111).
                 if (!active) {
                     db.close();
                     return;
@@ -144,10 +144,10 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
                     return;
                 }
 
-                // Another hook on the same database adds its store: let the upgrade through,
-                // then reopen at the new version (#112).
+                // Un altro hook sullo stesso database aggiunge il suo store: lascia passare l'upgrade,
+                // poi riapri alla nuova versione (#112).
                 db.onversionchange = ev => {
-                    // A deleteDatabase keeps waiting for the unmount, as before.
+                    // Un deleteDatabase continua ad aspettare l'unmount, come prima.
                     if (ev.newVersion === null) return;
                     db.close();
                     dbRef.current = null;
@@ -160,7 +160,7 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
             };
 
             request.onerror = e => {
-                // The database is already past the requested version (another store was added): open its current one.
+                // Il database è già oltre la versione richiesta (è stato aggiunto un altro store): apri quella corrente.
                 if (openVersion !== undefined && e.target.error?.name === "VersionError") {
                     connect();
                     return;
@@ -175,7 +175,7 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
         return () => {
             active = false;
             dbRef.current?.close();
-            // Not ready until the next connection opens: operations reject with "DB non pronto" (#115).
+            // Non pronto finché non si apre la connessione successiva: le operazioni fanno reject con "DB non pronto" (#115).
             dbRef.current = null;
             setIsReady(false);
         };

@@ -67,7 +67,7 @@ const SmartLogin = ({
     if (isSubmitting) return;
     setIsSubmitting(true);
     try {
-      // Same login and form clearing as Login (#109).
+      // Stesso login e svuotamento del form di Login (#109).
       await handleLogin(e);
     } finally {
       setIsSubmitting(false);

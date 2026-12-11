@@ -28,7 +28,7 @@ const InputStartEndDate = (props) => {
     return (
         <div className={containerStyle || `flex gap-4 mx-auto w-full mb-4`}>
 
-            {/* Start Date */}
+            {/* Data di inizio */}
             <InputDate
                 id={startId}
                 name={startName}
@@ -42,7 +42,7 @@ const InputStartEndDate = (props) => {
                 inputStyle={startStyle}
             />
 
-            {/* End Date */}
+            {/* Data di fine */}
             {endDateShow &&
                 <InputDate
                     id={endId}

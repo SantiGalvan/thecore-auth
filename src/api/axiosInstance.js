@@ -1,8 +1,8 @@
 import axios from "axios";
 
-// /config.json is loaded once per page: concurrent callers share the same
-// pending promise instead of each fetching the file. A failed load is not
-// cached, so the next call tries again.
+// /config.json viene caricato una volta per pagina: le chiamate concorrenti condividono
+// la stessa promise pending invece di scaricare ognuna il file. Un caricamento fallito
+// non finisce in cache, quindi la chiamata successiva riprova.
 let configPromise;
 
 const loadConfig = () => {
@@ -10,8 +10,8 @@ const loadConfig = () => {
         configPromise = fetch('/config.json')
             .then(res => res.json())
             .then((data) => {
-                // A config without axiosErrors is a failed load too: reject so
-                // it is not cached and the next call fetches the file again.
+                // Anche un config senza axiosErrors è un caricamento fallito: reject così
+                // non finisce in cache e la chiamata successiva scarica di nuovo il file.
                 const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
                 return { baseURL: data.baseUri, unauthorized, notFound, defaultMessage };
             })
@@ -24,19 +24,19 @@ const loadConfig = () => {
     return configPromise;
 };
 
-// Every call gets its own axios instance, so the response interceptor runs the
-// callbacks of the caller that requested it, not those of the first caller.
-// options.onTokenRenewed(token): called with the `Token` header of every 2xx
-// response that carries one (response token renewal, ADR 0005). Whether the
-// token is actually adopted is the callback's decision (unless isStale, below).
-// options.getErrorMessage(status, error): decides the alert text of each error
-// response, called at alert time. A non-empty string is shown verbatim;
-// undefined falls back to the config.json text; null or '' shows no alert.
-// The callbacks, the 401 token removal and the rejection happen either way.
-// options.isStale(): called when a response arrives; true means the session the
-// request was sent for has ended, so the interceptors skip every side effect
-// above (renewal, alert, 401 token removal, callbacks) and only pass the
-// response or the rejection through (#269).
+// Ogni chiamata ottiene la propria istanza axios, così il response interceptor esegue
+// le callback del chiamante che l'ha richiesta, non quelle del primo chiamante.
+// options.onTokenRenewed(token): chiamata con l'header `Token` di ogni risposta 2xx
+// che ne porta uno (rinnovo del token dalla response, ADR 0005). Se il token viene
+// davvero adottato lo decide la callback (salvo isStale, sotto).
+// options.getErrorMessage(status, error): decide il testo dell'alert di ogni risposta
+// di errore, chiamata al momento dell'alert. Una stringa non vuota viene mostrata così
+// com'è; undefined ricade sul testo di config.json; null o '' non mostra alcun alert.
+// Le callback, la rimozione del token sul 401 e la rejection avvengono comunque.
+// options.isStale(): chiamata all'arrivo di una risposta; true significa che la sessione
+// per cui era stata inviata la richiesta è terminata, quindi gli interceptor saltano ogni
+// side effect sopra (rinnovo, alert, rimozione del token sul 401, callback) e lasciano
+// solo passare la response o la rejection (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
         const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();

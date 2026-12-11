@@ -1,4 +1,4 @@
-//* `item` is still accepted (Modal passes it) but has no effect on what renders (#135).
+//* `item` è ancora accettato (Modal lo passa) ma non ha effetto su ciò che viene renderizzato (#135).
 const ModalMain = ({ type, children, overrideStyle }) => {
     return (
         <>

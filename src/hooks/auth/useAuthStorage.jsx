@@ -5,7 +5,7 @@ const useAuthStorage = () => {
     const [token, setToken, removeToken] = useStorage(null, 'accessToken');
     const [user, setUser, removeUser] = useStorage(null, 'user');
 
-    // Stable across renders like the setters it wraps (#116).
+    // Stabile tra i render come i setter che incapsula (#116).
     const storageLogout = useCallback(() => {
         removeToken();
         removeUser();
