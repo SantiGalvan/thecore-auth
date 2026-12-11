@@ -20,7 +20,7 @@ jobs:
     steps:
       # Checkout del codice dal repository
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       # Imposta Node.js (specifica la versione da usare)
       - name: Setup Node.js
