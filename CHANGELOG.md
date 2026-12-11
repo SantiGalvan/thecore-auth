@@ -10,6 +10,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-tailwind-vite-dev-dependency](docs/en/changelog/2026-12-11-0.0.226-chore-tailwind-vite-dev-dependency.md) — Move @tailwindcss/vite to devDependencies
 - [feature-licence-check](docs/en/changelog/2026-12-11-0.0.226-feature-licence-check.md) — Licence check on runtime dependencies with a JSON policy
 - [chore-dependabot-weekly-updates](docs/en/changelog/2026-12-11-0.0.226-chore-dependabot-weekly-updates.md) — Weekly grouped Dependabot updates and trivial rule for agents
+- [chore-supply-chain-pr-report](docs/en/changelog/2026-12-11-0.0.226-chore-supply-chain-pr-report.md) — Non-blocking supply-chain report on pull requests
 
 ## 0.0.225
 
