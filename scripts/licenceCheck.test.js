@@ -93,6 +93,22 @@ describe('licence check CLI', () => {
     expect(output).toContain('Custom licence');
   });
 
+  it('matches allowed ids regardless of case, as SPDX does', () => {
+    const { status } = run({ components: [component('left-pad', id('mit'))] });
+
+    expect(status).toBe(0);
+  });
+
+  it('fails, reporting every package, when a licence entry is empty', () => {
+    const { status, output } = run({
+      components: [component('empty-pkg', [{ license: {} }]), component('odd-pkg', id('WTFPL'))],
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('empty-pkg@1.0.0 — licence: (none) — no licence declared');
+    expect(output).toContain('odd-pkg@1.0.0');
+  });
+
   it('fails on a package without a declared licence', () => {
     const { status, output } = run({ components: [component('bare-pkg', undefined, '0.1.0')] });
 
@@ -149,6 +165,16 @@ describe('licence check CLI', () => {
 
       expect(status).toBe(1);
       expect(output).toContain(`copyleft-pkg@1.0.0 — licence: ${licence}`);
+      expect(output).toContain('never excepted');
+    });
+
+    it.each([
+      ['a lower-case id', id('gpl-3.0-only')],
+      ['the bare family name', named('GPL')],
+    ])('recognises the family in %s', (_, licenses) => {
+      const { status, output } = run({ components: [component('copyleft-pkg', licenses)] });
+
+      expect(status).toBe(1);
       expect(output).toContain('never excepted');
     });
 
@@ -256,6 +282,8 @@ describe('licence check CLI', () => {
       ['an exception without licence', { ...POLICY, exceptions: [without('licence')] }, 'licence'],
       ['an exception with an invalid version range', { ...POLICY, exceptions: [{ ...exception, version: 'not a range' }] }, 'version'],
       ['an exception naming a never-excepted licence', { ...POLICY, exceptions: [{ ...exception, licence: 'GPL-3.0-only' }] }, 'never excepted'],
+      ['an exception naming a never-excepted licence in lower case', { ...POLICY, exceptions: [{ ...exception, licence: 'agpl-3.0-only' }] }, 'never excepted'],
+      ['an exception naming a bare never-excepted family', { ...POLICY, exceptions: [{ ...exception, licence: 'GPL' }] }, 'never excepted'],
       ['an allowed licence that is never excepted', { ...POLICY, allowed: ['MIT', 'AGPL-3.0-only'] }, 'never excepted'],
       ['a missing allowed list', { never_excepted: [], exceptions: [] }, 'allowed'],
       ['a missing never_excepted list', { allowed: ['MIT'], exceptions: [] }, 'never_excepted'],
@@ -293,15 +321,10 @@ describe('licence check CLI', () => {
   });
 
   it('exits 3 when the SBOM has no components list', () => {
-    const sbomPath = join(dir, 'empty.json');
-    writeFileSync(sbomPath, JSON.stringify({ bomFormat: 'CycloneDX' }));
-    run({ components: [] });
+    const { status, output } = run({ components: undefined });
 
-    const result = spawnSync('node', [SCRIPT, '--sbom', sbomPath, '--policy', join(dir, 'policy.json')], {
-      encoding: 'utf8',
-    });
-
-    expect(result.status).toBe(3);
-    expect(result.stderr).toContain('components');
+    expect(status).toBe(3);
+    expect(output).toContain('Invalid SBOM');
+    expect(output).toContain('components');
   });
 });

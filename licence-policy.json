@@ -1,5 +1,5 @@
 {
-  "$comment": "Policy delle licenze delle Runtime dependency, letta da scripts/licenceCheck.js (npm run licence-check). Deny by default: passa solo ciò che è in allowed o in un'eccezione valida. never_excepted accetta famiglie con * finale. Ogni eccezione: package, version (range semver, opzionale), licence, note, expires (YYYY-MM-DD).",
+  "$comment": "Policy delle licenze delle Runtime dependency, letta da scripts/licenceCheck.js (npm run licence-check). Deny by default: passa solo ciò che è in allowed o in un'eccezione valida. never_excepted accetta famiglie scritte come PREFISSO-* (GPL-* copre GPL-3.0-only e GPL, non LGPL-3.0-only); gli id non distinguono maiuscole e minuscole. Ogni eccezione: package, version (range semver, opzionale), licence, note, expires (YYYY-MM-DD).",
   "allowed": [
     "MIT",
     "MIT-0",

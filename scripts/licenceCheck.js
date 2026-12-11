@@ -85,11 +85,19 @@ const parseExpression = (text) => {
 const entryText = (entry) => entry.expression ?? entry.license?.id ?? entry.license?.name;
 const entryTree = (entry) => (entry.expression ? parseExpression(entry.expression) : { id: entryText(entry) });
 
-// Una voce di never_excepted che finisce con `*` indica una famiglia (prefisso): `GPL-*` copre
-// GPL-2.0-only e GPL-3.0-or-later, non LGPL-3.0-only.
-const matchesPattern = (pattern, licence) =>
-  pattern.endsWith('*') ? licence.startsWith(pattern.slice(0, -1)) : licence === pattern;
+// Gli id SPDX non distinguono maiuscole e minuscole: `mit` è MIT.
+const sameLicence = (a, b) => a.toUpperCase() === b.toUpperCase();
+
+// Una voce di never_excepted che finisce con `-*` indica una famiglia: `GPL-*` copre GPL-2.0-only,
+// GPL-3.0-or-later e il nome nudo GPL, non LGPL-3.0-only.
+const matchesPattern = (pattern, licence) => {
+  if (!pattern.endsWith('-*')) return sameLicence(pattern, licence);
+  const family = pattern.slice(0, -2).toUpperCase();
+  const upper = licence.toUpperCase();
+  return upper === family || upper.startsWith(`${family}-`);
+};
 const isNeverExcepted = (policy, licence) => policy.never_excepted.some((p) => matchesPattern(p, licence));
+const isAllowed = (policy, licence) => policy.allowed.some((a) => sameLicence(a, licence));
 
 // Data di oggi in UTC (YYYY-MM-DD): un'eccezione resta valida fino al giorno di `expires` incluso.
 const today = new Date().toISOString().slice(0, 10);
@@ -99,14 +107,14 @@ const findException = (policy, component, licence) =>
   policy.exceptions.find(
     (e) =>
       e.package === component.name &&
-      e.licence === licence &&
+      sameLicence(e.licence, licence) &&
       (e.version === undefined || semver.satisfies(component.version, e.version)),
   );
 
 // Giudica una singola licenza: never_excepted vince su tutto, poi l'allowlist, poi le eccezioni.
 const judgeLicence = (policy, component, licence) => {
   if (isNeverExcepted(policy, licence)) return [`${licence}: never excepted`];
-  if (policy.allowed.includes(licence)) return [];
+  if (isAllowed(policy, licence)) return [];
   const exception = findException(policy, component, licence);
   if (!exception) return [`${licence}: not in the allowlist`];
   return exception.expires < today ? [`${licence}: exception expired on ${exception.expires}`] : [];
@@ -114,15 +122,16 @@ const judgeLicence = (policy, component, licence) => {
 
 // Restituisce l'elenco dei motivi di fallimento: vuoto se il nodo è conforme.
 const evaluate = (policy, component, node) => {
-  if (node.id) return judgeLicence(policy, component, node.id);
+  if (!node.op) return judgeLicence(policy, component, node.id);
   const results = node.items.map((item) => evaluate(policy, component, item));
   if (node.op === 'OR') return results.some((r) => r.length === 0) ? [] : results.flat();
   return results.flat();
 };
 
-const judge = (policy, component) => {
+// Giudica un componente dell'SBOM: una voce di licenza vuota vale come licenza mancante.
+const judgeComponent = (policy, component) => {
   const entries = component.licenses ?? [];
-  if (entries.length === 0) return ['no licence declared'];
+  if (entries.length === 0 || !entries.every(entryText)) return ['no licence declared'];
   let tree;
   try {
     // Più voci nello stesso componente valgono tutte insieme: le trattiamo come AND.
@@ -189,9 +198,9 @@ if (!Array.isArray(sbom?.components)) fail(EXIT_INVALID_SBOM, `Invalid SBOM: ${s
 const components = sbom.components;
 
 const violations = components.flatMap((c) => {
-  const reasons = judge(policy, c);
+  const reasons = judgeComponent(policy, c);
   if (reasons.length === 0) return [];
-  const licence = (c.licenses ?? []).map(entryText).join(' AND ') || '(none)';
+  const licence = (c.licenses ?? []).map(entryText).filter(Boolean).join(' AND ') || '(none)';
   return [{ ref: `${c.name}@${c.version}`, licence, reason: [...new Set(reasons)].join('; ') }];
 });
 

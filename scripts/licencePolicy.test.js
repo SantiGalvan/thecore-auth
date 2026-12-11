@@ -21,10 +21,14 @@ describe('licence policy of thecore-auth', () => {
     expect(stdout).toContain('Licence check passed');
   });
 
-  it('starts with no exceptions', () => {
-    const policy = JSON.parse(readFileSync(new URL('../licence-policy.json', import.meta.url), 'utf8'));
+  const policy = JSON.parse(readFileSync(new URL('../licence-policy.json', import.meta.url), 'utf8'));
 
+  it('starts with no exceptions', () => {
     expect(policy.exceptions).toEqual([]);
+  });
+
+  it('never excepts the GPL, AGPL, SSPL and BUSL families', () => {
+    expect(policy.never_excepted).toEqual(expect.arrayContaining(['GPL-*', 'AGPL-*', 'SSPL-*', 'BUSL-*']));
   });
 
   it('is run by the licence-check npm script', () => {
