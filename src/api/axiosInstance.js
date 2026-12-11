@@ -33,6 +33,10 @@ const loadConfig = () => {
 // response, called at alert time. A non-empty string is shown verbatim;
 // undefined falls back to the config.json text; null or '' shows no alert.
 // The callbacks, the 401 token removal and the rejection happen either way.
+// options.isStale(): called when a response arrives; true means the session the
+// request was sent for has ended, so the interceptors skip every side effect
+// above (renewal, alert, 401 token removal, callbacks) and only pass the
+// response or the rejection through (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
         const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();
@@ -61,7 +65,7 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
                 const isSuccess = response.status >= 200 && response.status < 300;
                 const renewedToken = response.headers?.get?.('token');
 
-                if (onTokenRenewed && isSuccess && renewedToken) {
+                if (onTokenRenewed && isSuccess && renewedToken && !options?.isStale?.()) {
                     onTokenRenewed(renewedToken);
                 }
 
@@ -69,7 +73,7 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
             },
             (error) => {
 
-                if (error.response) {
+                if (error.response && !options?.isStale?.()) {
 
                     const { status } = error.response;
                     const showAlert = (configText) => {
