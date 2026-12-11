@@ -105,3 +105,7 @@ _Avoid_: provided dependency, peer (in prose)
 **Internal dependency**:
 A package thecore-auth uses for its own work. A second copy in the host app only costs weight; a host app that also uses it declares it itself, at the same major.
 _Avoid_: bundled dependency
+
+**Runtime dependency**:
+Any package a host app installs because of thecore-auth: the shared dependencies, the internal dependencies, and all their transitive dependencies. devDependencies are not runtime dependencies, even when a runtime dependency is also listed among them. The audit and the licence check judge runtime dependencies only.
+_Avoid_: production dependency, prod deps, dependencies (unqualified)

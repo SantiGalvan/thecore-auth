@@ -1,0 +1,17 @@
+{
+  "$comment": "Policy delle licenze delle Runtime dependency, letta da scripts/licenceCheck.js (npm run licence-check). Deny by default: passa solo ciò che è in allowed o in un'eccezione valida. never_excepted accetta famiglie scritte come PREFISSO-* (GPL-* copre GPL-3.0-only e GPL, non LGPL-3.0-only); gli id non distinguono maiuscole e minuscole. Ogni eccezione: package, version (range semver, opzionale), licence, note, expires (YYYY-MM-DD).",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "ISC",
+    "0BSD",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "Unlicense"
+  ],
+  "never_excepted": ["GPL-*", "AGPL-*", "SSPL-*", "BUSL-*"],
+  "exceptions": []
+}
