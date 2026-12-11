@@ -1,6 +1,9 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // The template setup-deploy copies into host apps as their .gitlab-ci.yml.
 const template = readFileSync(new URL('../deploy-scripts/templates/.gitlab-ci.yml', import.meta.url), 'utf8');
@@ -9,6 +12,99 @@ const commands = template
   .map((line) => line.trim())
   .filter((line) => line.startsWith('- '))
   .map((line) => line.slice(2).trim());
+
+// The `script:` commands of a top-level job, in order. A `- |` item becomes one command holding
+// its whole block, as GitLab runs it.
+const jobScript = (job) => {
+  const lines = template.split('\n');
+  const start = lines.indexOf(`${job}:`);
+  const end = lines.findIndex((line, i) => i > start && /^\S/.test(line));
+  const body = lines.slice(start + 1, end === -1 ? undefined : end);
+  const scriptAt = body.findIndex((line) => line.trim() === 'script:');
+  const script = [];
+  let block = null;
+  for (const line of body.slice(scriptAt + 1)) {
+    const item = line.match(/^ {4}- (.*)$/);
+    if (item) {
+      block = item[1] === '|' ? [] : null;
+      script.push(block ?? item[1]);
+    } else if (block && /^ {6}/.test(line)) {
+      block.push(line.slice(6));
+    } else if (block && line.trim() === '') {
+      block.push('');
+    }
+  }
+  return script.map((command) => (Array.isArray(command) ? command.join('\n').trimEnd() : command));
+};
+
+const deployScript = jobScript('deploy');
+
+// Runs the deploy job's SSH setup (from `mkdir -p ~/.ssh` up to the installations loop) in a
+// POSIX shell with HOME in a temp dir, and returns its stdout.
+const runSshSetup = (home, env) => {
+  const first = deployScript.indexOf('mkdir -p ~/.ssh');
+  const last = deployScript.findIndex((command) => command.startsWith('for i in'));
+  const script = deployScript.slice(first, last).join('\n');
+  return execFileSync('sh', ['-e', '-c', script], {
+    env: { PATH: process.env.PATH, HOME: home, SSH_PRIVATE_KEY: 'fake-key', ...env },
+    encoding: 'utf8',
+  });
+};
+
+const KNOWN_HOSTS = '[deploy.example.com]:2222 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeHostKeyForTests';
+
+describe('GitLab CI deploy job: deploy host SSH key (#266)', () => {
+  let home;
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'deploy-ssh-'));
+  });
+  afterEach(() => {
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it('verifies the deploy host key against SSH_KNOWN_HOSTS when it is set', () => {
+    runSshSetup(home, { SSH_KNOWN_HOSTS: KNOWN_HOSTS });
+
+    const config = readFileSync(join(home, '.ssh/config'), 'utf8');
+    expect(config).toMatch(/StrictHostKeyChecking yes/);
+    expect(config).not.toMatch(/StrictHostKeyChecking no/);
+    expect(readFileSync(join(home, '.ssh/known_hosts'), 'utf8').trim()).toBe(KNOWN_HOSTS);
+  });
+
+  it('keeps deploying without a host key check, with a warning, when SSH_KNOWN_HOSTS is not set', () => {
+    const output = runSshSetup(home, {});
+
+    expect(readFileSync(join(home, '.ssh/config'), 'utf8')).toMatch(/StrictHostKeyChecking no/);
+    expect(output).toMatch(/WARNING: SSH_KNOWN_HOSTS is not set/);
+    expect(output).toMatch(/ssh-keyscan -p <port> <host>/);
+  });
+
+  it('treats an empty SSH_KNOWN_HOSTS as not set', () => {
+    const output = runSshSetup(home, { SSH_KNOWN_HOSTS: '' });
+
+    expect(readFileSync(join(home, '.ssh/config'), 'utf8')).toMatch(/StrictHostKeyChecking no/);
+    expect(output).toMatch(/WARNING: SSH_KNOWN_HOSTS is not set/);
+  });
+});
+
+describe('GitLab CI deploy job: registry password (#266)', () => {
+  it('sends the registry password to the deploy host through ssh stdin, never in a remote command', () => {
+    const passwordLines = deployScript
+      .flatMap((command) => command.split('\n'))
+      .filter((line) => line.includes('CI_REGISTRY_PASSWORD'))
+      .map((line) => line.trim());
+
+    expect(passwordLines).toEqual([
+      `printf '%s' "$CI_REGISTRY_PASSWORD" | ssh "$DOCKER_HOST_DOMAIN" -p "$DOCKER_HOST_PORT" "echo Login to $CI_REGISTRY; docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY" || exit 1`,
+    ]);
+  });
+
+  it('leaves the build job registry login as it was', () => {
+    expect(jobScript('build')).toContain(
+      'echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"',
+    );
+  });
+});
 
 describe('GitLab CI deploy template', () => {
   it('does not set NODE_ENV for the whole job', () => {

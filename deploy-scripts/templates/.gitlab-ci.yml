@@ -87,7 +87,19 @@ deploy:
     # SSH setup
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - echo -e "Host *\n\tStrictHostKeyChecking no\n\tControlMaster auto\n\tControlPath ~/.ssh/socket-%C\n\tControlPersist 1\n\n" > ~/.ssh/config
+    # The deploy host's SSH key is verified only when the CI/CD variable SSH_KNOWN_HOSTS holds its
+    # known_hosts lines (output of "ssh-keyscan -p <port> <host>", run from a trusted network).
+    - |
+      if [ -n "$SSH_KNOWN_HOSTS" ]; then
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        chmod 644 ~/.ssh/known_hosts
+        STRICT_HOST_KEY_CHECKING=yes
+      else
+        echo "WARNING: SSH_KNOWN_HOSTS is not set, so the deploy host's SSH key is NOT verified."
+        echo "WARNING: set the CI/CD variable SSH_KNOWN_HOSTS to the output of 'ssh-keyscan -p <port> <host>' run from a trusted network."
+        STRICT_HOST_KEY_CHECKING=no
+      fi
+      printf 'Host *\n\tStrictHostKeyChecking %s\n\tControlMaster auto\n\tControlPath ~/.ssh/socket-%%C\n\tControlPersist 1\n\n' "$STRICT_HOST_KEY_CHECKING" > ~/.ssh/config
     - chmod 600 ~/.ssh/config
     - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
@@ -111,9 +123,10 @@ deploy:
           rsync -arvz -e "ssh -p $DOCKER_HOST_PORT" --rsync-path "mkdir -p $TARGET_DIR && /usr/bin/rsync" --progress --delete installations/docker-compose.yml installations/docker-compose.net.yml "$i/docker.env" "${DOCKER_HOST_DOMAIN}:$TARGET_DIR"
           export IMAGE_TAG_FRONTEND
           echo "IMAGE TAG FRONTEND $IMAGE_TAG_FRONTEND"
+          # The registry password reaches docker login through ssh's stdin, so it never appears in
+          # the command line of a process on the deploy host.
+          printf '%s' "$CI_REGISTRY_PASSWORD" | ssh "$DOCKER_HOST_DOMAIN" -p "$DOCKER_HOST_PORT" "echo Login to $CI_REGISTRY; docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY" || exit 1
           ssh -n "$DOCKER_HOST_DOMAIN" -p "$DOCKER_HOST_PORT" "
-            echo Login to $CI_REGISTRY
-            echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY || exit 1
             export IMAGE_TAG_FRONTEND=$IMAGE_TAG_FRONTEND
             echo CD into $TARGET_DIR
             cd $TARGET_DIR
