@@ -297,6 +297,8 @@ function Header() {
 
 **Renovación del token desde la respuesta** (`renewTokenFromResponse: true`): cada respuesta 2xx de una instancia creada por `createAxiosInstances` que lleve un nuevo token de sesión en el header `Token` sustituye al token actual, y el logout de la sesión a punto de expirar pasa a la expiración del nuevo token. Las respuestas se ignoran cuando no hay ningún token de sesión almacenado, con autologin, y cuando el header contiene el token actual o no es un JWT con un `exp` futuro. El backend debe exponer el header mediante CORS (`Access-Control-Expose-Headers: Token`); de lo contrario el navegador lo oculta y no se renueva nada. Las instancias creadas directamente con `fetchAxiosConfig` solo renuevan si pasas `{ onTokenRenewed }` como quinto argumento ([referencia](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/utils/fetchAxiosConfig.md)).
 
+**Solo backends de confianza**: una instancia creada por `createAxiosInstances` envía `Authorization: Bearer <token>` con cada petición, también a URLs absolutas fuera de `baseUri`, y con `renewTokenFromResponse: true` adopta un nuevo token del header `Token` de cualquier respuesta 2xx. Úsala solo hacia backends de confianza; para URLs de terceros (APIs públicas, CDN, otros servicios) usa una instancia simple como `axios.create()` del re-export de `axios`, de modo que el token de sesión nunca salga de tus backends. Las instancias creadas directamente con `fetchAxiosConfig` envían el token de la misma forma, y lo renuevan mediante el `onTokenRenewed` que pases.
+
 **Textos de error de axios desde código** (prop `getAxiosErrorMessage`): pasa una función a `AuthProvider` para decidir el texto de cada alerta de error de axios, por ejemplo desde tu capa de i18n. Recibe el estado y el error completo de axios (los códigos de error del cuerpo son accesibles) y se ejecuta en el momento de la alerta, de modo que un cambio de idioma se refleja en la siguiente alerta. Se aplica también a las peticiones del propio paquete (login, heartbeat, autologin).
 
 ```jsx
@@ -1179,6 +1181,37 @@ Sobreescribe los design tokens del paquete en tu propio archivo CSS:
   --radius-primary-button: 0.5rem;
 }
 ```
+
+---
+
+## Configuración del deploy (`setup-deploy`)
+
+`npx setup-deploy`, ejecutado en la raíz de la app host, crea la carpeta `installations/` (archivos
+Docker, `abslabs_dev/docker_host`, `abslabs_dev/docker.env`) y copia la plantilla GitLab CI del paquete
+en `.gitlab-ci.yml`. Volver a ejecutarlo actualiza a la plantilla un `.gitlab-ci.yml` existente.
+
+El job `deploy` se conecta por SSH a cada host listado en un archivo `installations/*/docker_host`. Lee
+estas variables CI/CD de GitLab:
+
+| Variable | Obligatoria | Contenido |
+|----------|-------------|-----------|
+| `SSH_PRIVATE_KEY` | sí | Clave privada que el runner usa para acceder a los hosts de deploy. |
+| `SSH_KNOWN_HOSTS` | no (recomendada) | Líneas `known_hosts` de los hosts de deploy. |
+
+Con `SSH_KNOWN_HOSTS` definida, el job comprueba la clave SSH de cada host de deploy contra ella
+(`StrictHostKeyChecking yes`): un host cuya clave no coincide hace fallar el job antes de enviar
+cualquier archivo o secreto. Sin ella (ausente o vacía) el job acepta cualquier clave de host, como
+las versiones anteriores de la plantilla, y registra una advertencia.
+
+Para rellenarla, ejecuta desde una red de confianza, una vez por cada host de deploy, y pega la salida
+combinada como valor de la variable (tipo *Variable*; no hace falta enmascararla, porque las claves de host
+son públicas):
+
+```bash
+ssh-keyscan -p <port> <host>
+```
+
+Cuando cambie la clave de un host de deploy, actualiza la variable.
 
 ---
 

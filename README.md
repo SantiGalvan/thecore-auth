@@ -302,6 +302,8 @@ function Header() {
 
 **Response token renewal** (`renewTokenFromResponse: true`): every 2xx response of an instance from `createAxiosInstances` that carries a new session token in the `Token` header replaces the current token, and the expiring-session logout moves to the new token's expiry. Responses are ignored when no session token is stored, with autologin, and when the header holds the current token or is not a JWT with a future `exp`. The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed. Instances created directly with `fetchAxiosConfig` renew only if you pass `{ onTokenRenewed }` as its fifth argument ([reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/utils/fetchAxiosConfig.md)).
 
+**Trusted backends only**: an instance from `createAxiosInstances` sends `Authorization: Bearer <token>` with every request, also to absolute URLs outside `baseUri`, and with `renewTokenFromResponse: true` it adopts a new token from the `Token` header of any 2xx response. Use it only toward backends you trust; for third-party URLs (public APIs, CDNs, other services) use a plain instance such as `axios.create()` from the `axios` re-export, so the session token never leaves your backends. Instances created directly with `fetchAxiosConfig` send the token the same way, and renew it through the `onTokenRenewed` you pass.
+
 **Axios error texts from code** (`getAxiosErrorMessage` prop): pass a function to `AuthProvider` to decide the text of each axios error alert, for example from your i18n layer. It receives the status and the full axios error (error codes in the body are reachable) and runs at alert time, so a language change shows up in the next alert. It applies to the package's own requests too (login, heartbeat, autologin).
 
 ```jsx
@@ -1184,6 +1186,36 @@ Override the package's design tokens in your own CSS file:
   --radius-primary-button: 0.5rem;
 }
 ```
+
+---
+
+## Deploy setup (`setup-deploy`)
+
+`npx setup-deploy`, run in the host app root, creates the `installations/` folder (Docker files,
+`abslabs_dev/docker_host`, `abslabs_dev/docker.env`) and copies the package's GitLab CI template to
+`.gitlab-ci.yml`. Re-running it brings an existing `.gitlab-ci.yml` up to date with the template.
+
+The `deploy` job connects over SSH to every host listed in an `installations/*/docker_host` file. It
+reads these GitLab CI/CD variables:
+
+| Variable | Required | Content |
+|----------|----------|---------|
+| `SSH_PRIVATE_KEY` | yes | Private key the runner uses to log in to the deploy hosts. |
+| `SSH_KNOWN_HOSTS` | no (recommended) | `known_hosts` lines of the deploy hosts. |
+
+With `SSH_KNOWN_HOSTS` set, the job checks each deploy host's SSH key against it
+(`StrictHostKeyChecking yes`): a host whose key does not match fails the job before any file or
+secret is sent. Without it (missing or empty) the job accepts any host key, as earlier versions of
+the template did, and logs a warning.
+
+To fill it, run from a trusted network, once per deploy host, and paste the combined output as the
+variable's value (type *Variable*; it need not be masked, since host keys are public):
+
+```bash
+ssh-keyscan -p <port> <host>
+```
+
+When a deploy host's key changes, update the variable.
 
 ---
 
