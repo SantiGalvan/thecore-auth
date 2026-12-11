@@ -28,7 +28,7 @@ const loadConfig = () => {
 // callbacks of the caller that requested it, not those of the first caller.
 // options.onTokenRenewed(token): called with the `Token` header of every 2xx
 // response that carries one (response token renewal, ADR 0005). Whether the
-// token is actually adopted is the callback's decision.
+// token is actually adopted is the callback's decision (unless isStale, below).
 // options.getErrorMessage(status, error): decides the alert text of each error
 // response, called at alert time. A non-empty string is shown verbatim;
 // undefined falls back to the config.json text; null or '' shows no alert.
@@ -59,13 +59,15 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
             }
         );
 
+        const isStale = () => options?.isStale?.() === true;
+
         instance.interceptors.response.use(
             (response) => {
                 const onTokenRenewed = options?.onTokenRenewed;
                 const isSuccess = response.status >= 200 && response.status < 300;
                 const renewedToken = response.headers?.get?.('token');
 
-                if (onTokenRenewed && isSuccess && renewedToken && !options?.isStale?.()) {
+                if (onTokenRenewed && isSuccess && renewedToken && !isStale()) {
                     onTokenRenewed(renewedToken);
                 }
 
@@ -73,7 +75,7 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
             },
             (error) => {
 
-                if (error.response && !options?.isStale?.()) {
+                if (error.response && !isStale()) {
 
                     const { status } = error.response;
                     const showAlert = (configText) => {

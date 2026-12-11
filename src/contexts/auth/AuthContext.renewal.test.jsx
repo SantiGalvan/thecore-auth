@@ -361,6 +361,21 @@ describe("AuthProvider - heartbeat answered after its session ended (#269)", () 
         expect(storedToken()).toBe(newSessionToken);
     });
 
+    it("shows no alert when the heartbeat gets an error after a logout", async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60 * 60)));
+        const auth = renderAuth();
+        const heartbeatDone = auth.result.current.fetchHeartbeat();
+        await vi.waitFor(() => expect(heartbeat).toBeDefined());
+        act(() => auth.result.current.logout());
+
+        heartbeat.answer({ status: 500 });
+        await act(() => heartbeatDone);
+
+        expect(storedToken()).toBeNull();
+        expect(auth.result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).not.toHaveBeenCalled();
+    });
+
     it("still logs out with the alert when the heartbeat of the current session gets a 401", async () => {
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60 * 60)));
         const auth = renderAuth();

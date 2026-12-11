@@ -110,7 +110,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
     // Internal: `isStale` (#269) is passed only by fetchHeartbeat; the public
     // createAxiosInstances keeps its signature.
-    const makeAxiosInstance = async (onUnauthorized = logout, onNotFound, onGenericError, isStale) => {
+    const makeAxiosInstance = async ({ onUnauthorized = logout, onNotFound, onGenericError, isStale } = {}) => {
 
         const options = { getErrorMessage };
         if (renewTokenFromResponse) options.onTokenRenewed = renewSessionToken;
@@ -122,7 +122,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     }
 
     const createAxiosInstances = (onUnauthorized, onNotFound, onGenericError) =>
-        makeAxiosInstance(onUnauthorized, onNotFound, onGenericError);
+        makeAxiosInstance({ onUnauthorized, onNotFound, onGenericError });
 
     const login = async (e = null, formData) => {
 
@@ -208,7 +208,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
             // The interceptors skip their side effects (alert, 401 logout, response
             // token renewal) for a response of an ended session (#269).
-            const axiosInstance = await makeAxiosInstance(undefined, undefined, undefined, () => !isSameSession());
+            const axiosInstance = await makeAxiosInstance({ isStale: () => !isSameSession() });
 
             // The request interceptor reads the stored token when it sends:
             // a login that landed while the config loaded is the session asked for.
