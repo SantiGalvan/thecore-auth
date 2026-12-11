@@ -1183,6 +1183,37 @@ Sovrascrivi i design token del pacchetto nel tuo file CSS:
 
 ---
 
+## Setup del deploy (`setup-deploy`)
+
+`npx setup-deploy`, eseguito nella root dell'app host, crea la cartella `installations/` (file Docker,
+`abslabs_dev/docker_host`, `abslabs_dev/docker.env`) e copia il template GitLab CI del pacchetto in
+`.gitlab-ci.yml`. Rieseguirlo aggiorna al template un `.gitlab-ci.yml` esistente.
+
+Il job `deploy` si collega via SSH a ogni host elencato in un file `installations/*/docker_host`. Legge
+queste variabili CI/CD di GitLab:
+
+| Variabile | Obbligatoria | Contenuto |
+|-----------|--------------|-----------|
+| `SSH_PRIVATE_KEY` | sì | Chiave privata che il runner usa per accedere agli host di deploy. |
+| `SSH_KNOWN_HOSTS` | no (consigliata) | Righe `known_hosts` degli host di deploy. |
+
+Con `SSH_KNOWN_HOSTS` impostata, il job verifica la chiave SSH di ogni host di deploy rispetto ad essa
+(`StrictHostKeyChecking yes`): un host la cui chiave non corrisponde fa fallire il job prima che
+venga inviato qualsiasi file o segreto. Senza (assente o vuota) il job accetta qualsiasi chiave host,
+come le versioni precedenti del template, e registra un avviso.
+
+Per valorizzarla, esegui da una rete fidata, una volta per ogni host di deploy, e incolla l'output
+combinato come valore della variabile (tipo *Variable*; non serve mascherarla, perché le chiavi host
+sono pubbliche):
+
+```bash
+ssh-keyscan -p <port> <host>
+```
+
+Quando la chiave di un host di deploy cambia, aggiorna la variabile.
+
+---
+
 ## Esempio completo di app React
 
 Di seguito un esempio minimo ma completo di un'applicazione React che usa `thecore-auth`.
