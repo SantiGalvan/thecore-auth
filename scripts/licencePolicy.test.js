@@ -1,0 +1,54 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const LICENCE_CHECK = fileURLToPath(new URL('./licenceCheck.js', import.meta.url));
+const RUNTIME_SBOM = fileURLToPath(new URL('./runtimeSbom.js', import.meta.url));
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+
+// Il runtime tree reale serve npm: questi test girano sul repo, non su fixture.
+const run = (script) => spawnSync('node', [script], { cwd: ROOT, encoding: 'utf8' });
+
+describe('licence policy of thecore-auth', () => {
+  it('is valid and accepts the current runtime tree with its defaults', () => {
+    const { status, stdout, stderr } = run(LICENCE_CHECK);
+
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(stdout).toContain('Licence check passed');
+  });
+
+  it('starts with no exceptions', () => {
+    const policy = JSON.parse(readFileSync(new URL('../licence-policy.json', import.meta.url), 'utf8'));
+
+    expect(policy.exceptions).toEqual([]);
+  });
+
+  it('is run by the licence-check npm script', () => {
+    expect(pkg.scripts['licence-check']).toBe('node ./scripts/licenceCheck.js');
+  });
+});
+
+describe('runtime SBOM of thecore-auth', () => {
+  const sbom = JSON.parse(run(RUNTIME_SBOM).stdout);
+  const names = sbom.components.map((c) => c.name);
+
+  it('covers every dependency and peer dependency of package.json', () => {
+    const declared = [...Object.keys(pkg.dependencies), ...Object.keys(pkg.peerDependencies)];
+
+    expect(names).toEqual(expect.arrayContaining(declared));
+  });
+
+  it('covers transitive packages that npm sbom --omit=dev leaves out', () => {
+    // tslib arriva da sileo → motion; follow-redirects da axios.
+    expect(names).toEqual(expect.arrayContaining(['tslib', 'follow-redirects']));
+  });
+
+  it('leaves out the devDependencies', () => {
+    expect(names).not.toEqual(expect.arrayContaining(['vitest']));
+    expect(names).not.toContain('eslint');
+  });
+});
