@@ -43,13 +43,13 @@ both lists, so the built-in flags cover only part of what host apps install (#28
      on it before tests, build and `npm publish`: a failure leaves npm untouched.
    - `.github/workflows/nightly-supply-chain.yml` runs both checks on `main` every night (and on
      manual dispatch). On failure it opens an issue labelled `supply-chain`, or comments on the
-     open one; when green it closes it. At most one such issue is open.
+     oldest open one instead of opening another; when green it closes it.
 4. **JSON licence policy, modelled on the ATOM CI rules.** The rules are copied, the Ruby scripts
    are not: `scripts/licenceCheck.js` (`npm run licence-check`) is a Node script tested with vitest
    as a CLI. It reads the runtime SBOM and `licence-policy.json`:
-   - `allowed`: the accepted SPDX identifiers (today MIT, MIT-0, ISC, 0BSD, BSD-2-Clause,
-     BSD-3-Clause, Apache-2.0, BlueOak-1.0.0, CC0-1.0, Unlicense), enough for the current tree to
-     pass with no exceptions;
+   - `allowed`: the accepted SPDX identifiers, permissive licences only (MIT, ISC, BSD,
+     Apache-2.0 and the like; the list lives in the file), enough for the runtime tree to pass
+     with no exceptions on day one;
    - **deny by default**: a licence not allowed and not validly excepted fails, and so does a
      package with no declared licence;
    - `never_excepted`: `GPL-*`, `AGPL-*`, `SSPL-*`, `BUSL-*`, which no exception can allow; an
@@ -79,20 +79,15 @@ both lists, so the built-in flags cover only part of what host apps install (#28
 
 - **Audit and licence-check every dependency, devDependencies included**: rejected. Findings in the
   build and test toolchain (vite, eslint) would block a package that does not ship them.
-- **Use `npm audit --omit=dev` and `npm sbom --omit=dev`**: rejected. They miss runtime
-  dependencies that are also devDependencies, 19 of the 27 for the audit and 6 for the SBOM at the
-  time of the spec.
+- **Use `npm audit --omit=dev` and `npm sbom --omit=dev`**: rejected during #283 and #281. On the
+  tree of that time the audit covered 8 of the 27 runtime dependencies and the SBOM listed 6 of
+  the 27.
 - **Block pull requests on the audit**: rejected. An advisory published upstream would freeze
   unrelated work; the nightly run and the publish gate catch it instead.
 - **Port the ATOM CI Ruby scripts**: rejected. They would add a Ruby runtime to a Node repo; the
   rules are what matters, and a Node script is testable with the existing vitest suite.
-- **A third-party licence checker (e.g. `license-checker`) or a licence policy in YAML**: rejected.
-  An off-the-shelf tool does not express the never-excepted list and expiring exceptions; JSON is
-  read with no extra dependency and changes through a reviewed PR like any other file.
 - **Start the licence check as report-only**: rejected. The runtime tree is already clean after
   #278 and #279, so blocking costs nothing and prevents a regression from day one.
-- **One Dependabot PR per package**: rejected. Weekly grouped minor/patch PRs keep review cost low;
-  majors stay separate because they are never trivial.
 
 ## Consequences
 

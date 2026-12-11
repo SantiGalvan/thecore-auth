@@ -46,14 +46,13 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
      licenze prima di test, build e `npm publish`: un fallimento lascia npm intatto.
    - `.github/workflows/nightly-supply-chain.yml` esegue entrambi i controlli su `main` ogni notte
      (e su dispatch manuale). In caso di fallimento apre una issue con etichetta `supply-chain`, o
-     commenta quella aperta; quando torna verde la chiude. Al massimo una issue di questo tipo è
-     aperta.
+     commenta la più vecchia già aperta invece di aprirne un'altra; quando torna verde la chiude.
 4. **Policy di licenze in JSON, modellata sulle regole della CI ATOM.** Le regole sono copiate, gli
    script Ruby no: `scripts/licenceCheck.js` (`npm run licence-check`) è uno script Node testato
    con vitest come CLI. Legge l'SBOM runtime e `licence-policy.json`:
-   - `allowed`: gli identificatori SPDX accettati (oggi MIT, MIT-0, ISC, 0BSD, BSD-2-Clause,
-     BSD-3-Clause, Apache-2.0, BlueOak-1.0.0, CC0-1.0, Unlicense), sufficienti perché l'albero
-     attuale passi senza eccezioni;
+   - `allowed`: gli identificatori SPDX accettati, solo licenze permissive (MIT, ISC, BSD,
+     Apache-2.0 e simili; la lista sta nel file), sufficienti perché l'albero runtime passi senza
+     eccezioni fin dal primo giorno;
    - **deny by default**: una licenza non consentita e non validamente in eccezione fallisce, così
      come un pacchetto senza licenza dichiarata;
    - `never_excepted`: `GPL-*`, `AGPL-*`, `SSPL-*`, `BUSL-*`, che nessuna eccezione può consentire;
@@ -86,22 +85,16 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
 
 - **Audit e controllo licenze su ogni dipendenza, devDependencies incluse**: scartata. I risultati
   sulla toolchain di build e test (vite, eslint) bloccherebbero un pacchetto che non le distribuisce.
-- **Usare `npm audit --omit=dev` e `npm sbom --omit=dev`**: scartata. Perdono le Runtime
-  dependencies che sono anche devDependencies, 19 su 27 per l'audit e 6 per l'SBOM al momento della
-  spec.
+- **Usare `npm audit --omit=dev` e `npm sbom --omit=dev`**: scartata durante #283 e #281.
+  Sull'albero di allora l'audit copriva 8 delle 27 Runtime dependencies e l'SBOM ne elencava 6 su
+  27.
 - **Bloccare le pull request sull'audit**: scartata. Un advisory pubblicato a monte bloccherebbe
   lavoro non correlato; lo intercettano invece la run notturna e il gate di publish.
 - **Portare gli script Ruby della CI ATOM**: scartata. Aggiungerebbero un runtime Ruby a un
   repository Node; ciò che conta sono le regole, e uno script Node è testabile con la suite vitest
   esistente.
-- **Un verificatore di licenze di terze parti (es. `license-checker`) o una policy di licenze in
-  YAML**: scartata. Uno strumento pronto non esprime la lista never-excepted e le eccezioni con
-  scadenza; il JSON si legge senza dipendenze aggiuntive e cambia tramite una PR rivista come
-  qualsiasi altro file.
 - **Avviare il controllo licenze come solo report**: scartata. L'albero runtime è già pulito dopo
   #278 e #279, quindi bloccare non costa nulla e previene una regressione fin dal primo giorno.
-- **Una PR Dependabot per pacchetto**: scartata. Le PR minor/patch raggruppate settimanalmente
-  tengono basso il costo di revisione; le major restano separate perché non sono mai trivial.
 
 ## Conseguenze
 
