@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.224
 
 - [fix-heartbeat-after-logout](docs/en/changelog/2026-12-10-0.0.224-fix-heartbeat-after-logout.md) — Heartbeat response after logout no longer restores the ended session
+- [fix-stale-heartbeat-interceptors](docs/en/changelog/2026-12-11-0.0.224-fix-stale-heartbeat-interceptors.md) — Stale heartbeat no longer triggers axios interceptor side effects
 
 ## 0.0.223
 
