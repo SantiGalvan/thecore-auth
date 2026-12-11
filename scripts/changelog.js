@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// Scaffolds a changelog entry (AGENTS.md §2.9): the EN + IT skeletons and the CHANGELOG.md index
-// line. --issue and --odoo can be repeated.
+// Genera lo scheletro di una voce di changelog (AGENTS.md §2.9): i file EN + IT e la riga di indice
+// in CHANGELOG.md. --issue e --odoo si possono ripetere.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
-// The template lives in the changelog conventions doc, so there is a single source of truth.
+// Il template sta nel doc delle convenzioni del changelog, così c'è un'unica fonte di verità.
 const TEMPLATE_DOC = new URL('../docs/agents/changelog.md', import.meta.url);
 const USAGE = 'Usage: npm run changelog -- "<Title>" [--issue N] [--odoo N]';
 const ODOO_TASK_URL = 'https://odoo.labs.bancolini.com/odoo/project.task/';
@@ -22,7 +22,7 @@ const readTemplate = () => {
 const replaceSection = (text, heading, body) =>
   text.replace(new RegExp(`(## ${heading}\\n)[\\s\\S]*?(?=\\n## |$)`), (_, head) => `${head}${body}\n`);
 
-// A function replacement keeps `$&`, `$1`… in the title literal.
+// Una funzione di sostituzione lascia `$&`, `$1`… letterali nel titolo.
 const setTitle = (text, title) => text.replace(/^# .*$/m, () => `# ${title}`);
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -31,8 +31,8 @@ const today = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-// Inserts `line` after the last non-blank line of the `## <version>` section. A missing section is
-// created above the first version heading (newest first), or at the end if there is none yet.
+// Inserisce `line` dopo l'ultima riga non vuota della sezione `## <version>`. Se la sezione manca viene
+// creata sopra il primo heading di versione (dal più recente), o in fondo se non ce n'è ancora nessuno.
 const addIndexLine = (changelog, version, line) => {
   const lines = changelog.split('\n');
   const heading = lines.indexOf(`## ${version}`);
@@ -49,7 +49,7 @@ const addIndexLine = (changelog, version, line) => {
   return lines.join('\n');
 };
 
-// Tracking lines are language-neutral, so EN and IT share them; without ids the placeholder stays.
+// Le righe di tracking non dipendono dalla lingua, quindi EN e IT le condividono; senza id resta il placeholder.
 const trackingBody = (repositoryUrl, issues, odooTasks) => {
   const links = (ids, base) => ids.map((id) => `[#${id}](${base}${id})`).join(', ');
   const lines = [];
@@ -74,7 +74,7 @@ const main = () => {
   if (!title) throw new Error(`missing title\n${USAGE}`);
 
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-  // Paths are relative to the repository root, wherever the command is run from.
+  // I path sono relativi alla root del repository, da qualunque cartella venga lanciato il comando.
   const root = git('rev-parse', '--show-toplevel');
   const atRoot = (path) => join(root, path);
 
@@ -86,7 +86,7 @@ const main = () => {
   const enPath = `docs/en/changelog/${filename}`;
   const itPath = `docs/it/changelog/${filename}`;
 
-  // Every check runs before the first write, so a refusal leaves the repo untouched.
+  // Tutti i controlli girano prima della prima scrittura, così un rifiuto lascia il repo intatto.
   const existing = [enPath, itPath].filter((path) => existsSync(atRoot(path)));
   if (existing.length > 0) throw new Error(`entry already exists: ${existing.join(', ')}`);
 
@@ -104,7 +104,7 @@ const main = () => {
   );
 
   writeFileSync(atRoot(enPath), setTitle(skeleton, title));
-  // The Italian title is left for the translator rather than guessed here.
+  // Il titolo italiano è lasciato al translator invece di indovinarlo qui.
   writeFileSync(atRoot(itPath), setTitle(skeleton, 'TODO'));
   writeFileSync(atRoot('CHANGELOG.md'), changelog);
   console.log(`Created ${enPath}\nCreated ${itPath}\nIndexed in CHANGELOG.md under ## ${version}`);

@@ -1,11 +1,12 @@
 /**
- * Builds the Rollup `external` predicate for the library build from package.json.
+ * Costruisce dal package.json il predicato `external` di Rollup per la build della libreria.
  *
- * Every `dependencies` and `peerDependencies` entry is imported by the bundle instead of
- * being copied into it, bare (`react`) or through a subpath (`react/jsx-runtime`,
- * `react-icons/fa`). The host app installs those packages anyway, so its bundler resolves
- * and tree-shakes them once, and React's JSX runtime follows the host's build mode.
- * A dependency added later is excluded without touching the Vite config.
+ * Ogni voce di `dependencies` e `peerDependencies` viene importata dal bundle invece di
+ * esservi copiata, sia diretta (`react`) sia tramite subpath (`react/jsx-runtime`,
+ * `react-icons/fa`). La host app installa comunque quei pacchetti, quindi il suo bundler li
+ * risolve e ne fa il tree-shaking una sola volta, e il JSX runtime di React segue la build
+ * mode dell'host.
+ * Una dipendenza aggiunta in seguito viene esclusa senza toccare la config di Vite.
  */
 export const createLibraryExternal = ({ dependencies = {}, peerDependencies = {} }) => {
   const packages = [...Object.keys(dependencies), ...Object.keys(peerDependencies)];

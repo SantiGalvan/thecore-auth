@@ -1,21 +1,21 @@
 default:
-  # Defines the Docker image used for the CI/CD pipeline.
-  # This is a Node.js development container from Microsoft's devcontainers registry.
-  # The tag "1-22-bookworm" specifies the Node.js version (22) and the Debian base image (Bookworm).
+  # Definisce l'immagine Docker usata per la pipeline CI/CD.
+  # È un container di sviluppo Node.js dal registry devcontainers di Microsoft.
+  # Il tag "1-22-bookworm" indica la versione di Node.js (22) e l'immagine base Debian (Bookworm).
   image: docker:28.0.4
   services:
     - docker:28.0.4-dind  # Abilita Docker-in-Docker
 # mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
 
-# Defines the stages of the pipeline.
-# In this case, only a "build" stage is defined.
+# Definisce gli stage della pipeline.
+# In questo caso è definito solo uno stage "build".
 stages:
   - build
   - deploy
 
-# NODE_ENV is not set for the whole job: with NODE_ENV=production, "npm install" would skip
-# devDependencies (Vite), and with NODE_ENV=development, "npm run build" would produce a
-# development build (React's development runtime). Only the build step sets it, below.
+# NODE_ENV non è impostata per tutto il job: con NODE_ENV=production, "npm install" salterebbe
+# le devDependencies (Vite), e con NODE_ENV=development, "npm run build" produrrebbe una
+# build di sviluppo (runtime di sviluppo di React). Solo lo step di build la imposta, più sotto.
 
 before_script:
   # Installa Node.js 22 e npm
@@ -24,39 +24,39 @@ before_script:
   # Verifica che Node.js e npm siano installati
   - node -v
   - npm -v
-  # Get the version from the package.json file
+  # Legge la versione dal file package.json
   - export VERSION=$(node -p -e "require('./package.json').version")
   - export NAME=$(node -p -e "require('./package.json').name")
   - export IMAGE_TAG_FRONTEND=${CI_REGISTRY_IMAGE}/frontend:$VERSION
 
-# Defines a job named "build" that runs during the "build" stage.
+# Definisce un job chiamato "build" che gira durante lo stage "build".
 build:
   stage: build 
   only:
     refs:
-      - release/3  # Ensures this job runs only on the "release/3" branch.
+      - release/3  # Garantisce che questo job giri solo sul branch "release/3".
     changes:     
-      - package.json  # Runs this job only if "package.json" is modified in a commit.
+      - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
 
   script:
-    # Cleans up previous build artifacts and dependencies to ensure a fresh installation.
+    # Rimuove gli artifact di build e le dipendenze precedenti per garantire un'installazione pulita.
     - rm -rf dist node_modules package-lock.json
 
-    # Configures npm authentication for the GitLab package registry.
-    # This writes an authentication token to the ".npmrc" file, allowing npm to publish the package.
+    # Configura l'autenticazione npm per il package registry di GitLab.
+    # Scrive un token di autenticazione nel file ".npmrc", permettendo a npm di pubblicare il pacchetto.
     - echo "//devops.bancolini.com/api/v4/packages/npm/:_authToken=${CI_JOB_TOKEN}" > .npmrc
     - echo "@dev:registry=https://devops.bancolini.com/api/v4/packages/npm/" >> .npmrc
-    # DHTMLX npm registry configuration
+    # Configurazione del registry npm di DHTMLX
     - echo "@dhx:registry=https://npm.dhtmlx.com/" >> .npmrc
     - echo "//npm.dhtmlx.com/:_authToken=\"${DHTMLX_AUTH_TOKEN}\"" >> .npmrc
 
-    # Installs project dependencies based on package.json.
+    # Installa le dipendenze del progetto in base al package.json.
     - npm install  
 
-    # Runs the build script defined in package.json in production mode (minified, React's production runtime).
+    # Esegue lo script di build definito nel package.json in modalità production (minificato, runtime di produzione di React).
     - NODE_ENV=production npm run build  
 
-    # After generating the dist folder, the Dockerfile is used to build the frontend image.
+    # Dopo aver generato la cartella dist, il Dockerfile viene usato per fare la build dell'immagine frontend.
     - cp installations/Dockerfile .
     - docker version
     - docker build --no-cache --pull -t "${IMAGE_TAG_FRONTEND}" .
@@ -64,31 +64,31 @@ build:
     - docker image push "${IMAGE_TAG_FRONTEND}"
 
 deploy:
-  stage: deploy  # Specifies that this job belongs to the "deploy" stage.
+  stage: deploy  # Indica che questo job appartiene allo stage "deploy".
 
-  # This job must run only if thw build one is successful
+  # Questo job deve girare solo se quello di build è andato a buon fine
   dependencies:
     - build
 
   only:
     refs:
-      - release/3  # Ensures this job runs only on the "release/3" branch.
+      - release/3  # Garantisce che questo job giri solo sul branch "release/3".
     changes:     
-      - package.json  # Runs this job only if "package.json" is modified in a commit.
+      - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
 
   script:
-    # Install rsync and ssh to alpine
+    # Installa rsync e ssh su alpine
     - apk add --no-cache rsync openssh-client
-    # Image correctly pushed to the registry, now we can send the image to the Labs
+    # Immagine pushata correttamente sul registry, ora possiamo inviarla ai Labs
     - export UUID=$(cat /proc/sys/kernel/random/uuid)
     - export RELATIVE_DIR="/installers/$UUID"
     - export TARGET_DIR="/tmp$RELATIVE_DIR"
 
-    # SSH setup
+    # Setup SSH
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    # The deploy host's SSH key is verified only when the CI/CD variable SSH_KNOWN_HOSTS holds its
-    # known_hosts lines (output of "ssh-keyscan -p <port> <host>", run from a trusted network).
+    # La chiave SSH del deploy host viene verificata solo quando la variabile CI/CD SSH_KNOWN_HOSTS contiene
+    # le sue righe known_hosts (output di "ssh-keyscan -p <port> <host>", eseguito da una rete fidata).
     - |
       if [ -n "$SSH_KNOWN_HOSTS" ]; then
         printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
@@ -104,7 +104,7 @@ deploy:
     - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
-    # cycle into the installations folder for all the folders containing the docker_host file
+    # cicla nella cartella installations su tutte le cartelle che contengono il file docker_host
     - |
       for i in $(ls -d installations/*/); do
         if [ -f "$i/docker_host" ]; then
@@ -123,8 +123,8 @@ deploy:
           rsync -arvz -e "ssh -p $DOCKER_HOST_PORT" --rsync-path "mkdir -p $TARGET_DIR && /usr/bin/rsync" --progress --delete installations/docker-compose.yml installations/docker-compose.net.yml "$i/docker.env" "${DOCKER_HOST_DOMAIN}:$TARGET_DIR"
           export IMAGE_TAG_FRONTEND
           echo "IMAGE TAG FRONTEND $IMAGE_TAG_FRONTEND"
-          # The registry password reaches docker login through ssh's stdin, so it never appears in
-          # the command line of a process on the deploy host.
+          # La password del registry arriva a docker login tramite lo stdin di ssh, così non compare mai
+          # nella command line di un processo sul deploy host.
           printf '%s' "$CI_REGISTRY_PASSWORD" | ssh "$DOCKER_HOST_DOMAIN" -p "$DOCKER_HOST_PORT" "echo Login to $CI_REGISTRY; docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY" || exit 1
           ssh -n "$DOCKER_HOST_DOMAIN" -p "$DOCKER_HOST_PORT" "
             export IMAGE_TAG_FRONTEND=$IMAGE_TAG_FRONTEND

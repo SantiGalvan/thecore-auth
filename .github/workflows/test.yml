@@ -22,7 +22,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Runs the whole suite and enforces the coverage thresholds in vite.config.js:
-      # a failing test or a coverage drop fails the check.
+      # Esegue l'intera suite e applica le soglie di coverage di vite.config.js:
+      # un test fallito o un calo di coverage fa fallire il check.
       - name: Run tests with coverage
         run: npm run test:coverage

@@ -37,7 +37,7 @@ export default [
     },
   },
   {
-    // Build and maintenance scripts run in Node, not in the browser.
+    // Gli script di build e manutenzione girano in Node, non nel browser.
     files: ['deploy-scripts/**/*.js', 'scripts/**/*.js'],
     languageOptions: {
       globals: globals.node,
