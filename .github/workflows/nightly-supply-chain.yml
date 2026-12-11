@@ -10,10 +10,6 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
-  # TEMPORANEO (#285): verifica del ciclo di vita dell'issue sul branch del ticket, da togliere prima del merge.
-  push:
-    branches:
-      - chore/nightly-supply-chain-run
 
 # Unica scrittura concessa al token: le issue (etichetta, apertura, commento, chiusura).
 # contents: read serve solo al checkout.
@@ -51,7 +47,7 @@ jobs:
         id: audit
         continue-on-error: true
         shell: bash
-        run: echo "TEMPORANEO (#285) - audit forzato verde per verificare la chiusura" | tee audit.txt
+        run: npm run --silent audit:runtime 2>&1 | tee audit.txt
 
       - name: Check runtime licences
         id: licences
