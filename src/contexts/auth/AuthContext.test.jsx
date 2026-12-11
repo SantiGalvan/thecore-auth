@@ -684,31 +684,31 @@ describe("AuthProvider - infinite session", () => {
         expect(axios.get).toHaveBeenCalledTimes(1);
     });
 
-    // A heartbeat whose response the test settles by hand, to act while it is in flight.
-    const pendingHeartbeat = () => {
-        const pending = {};
-        pending.get = vi.fn(() => new Promise((resolve, reject) => {
-            pending.resolve = resolve;
-            pending.reject = reject;
+    // An infinite session whose first heartbeat is in flight: the test settles it by hand
+    // (resolve / reject) after changing the session.
+    const renderWithHeartbeatInFlight = async ({ post } = {}) => {
+        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
+        storeSessionToken(sessionTokenExpiringIn(600));
+        const heartbeat = {};
+        heartbeat.get = vi.fn(() => new Promise((resolve, reject) => {
+            heartbeat.resolve = resolve;
+            heartbeat.reject = reject;
         }));
-        return pending;
+        fakeAxios({ get: heartbeat.get, post });
+        const { result } = renderAuth();
+        await advance(540_000);
+        expect(heartbeat.get).toHaveBeenCalledTimes(1);
+        return { result, heartbeat };
     };
 
     it("does not restore the session when a heartbeat answers after logout (#265)", async () => {
-        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
-        storeSessionToken(sessionTokenExpiringIn(600));
-        const heartbeat = pendingHeartbeat();
-        fakeAxios({ get: heartbeat.get });
-        const { result } = renderAuth();
-
-        await advance(540_000);
-        expect(heartbeat.get).toHaveBeenCalledTimes(1);
+        const { result, heartbeat } = await renderWithHeartbeatInFlight();
 
         act(() => result.current.logout());
         heartbeat.resolve({ headers: { token: sessionTokenExpiringIn(600) }, data: { id: 42 } });
         await advance();
 
-        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(storedSessionToken()).toBeNull();
         expect(result.current.isAuthenticated).toBe(false);
         expect(fakes.activeAlert).not.toHaveBeenCalled();
 
@@ -716,16 +716,25 @@ describe("AuthProvider - infinite session", () => {
         expect(heartbeat.get).toHaveBeenCalledTimes(1);
     });
 
-    it("does not overwrite a session token stored while the heartbeat was in flight (#265)", async () => {
-        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
-        storeSessionToken(sessionTokenExpiringIn(600));
-        const heartbeat = pendingHeartbeat();
-        fakeAxios({ get: heartbeat.get });
-        const { result } = renderAuth();
+    it("does not show the session expired alert when a heartbeat without a session token answers after logout (#265)", async () => {
+        const { result, heartbeat } = await renderWithHeartbeatInFlight();
 
-        await advance(540_000);
+        act(() => result.current.logout());
+        heartbeat.resolve({ headers: {}, data: { id: 42 } });
+        await advance();
+
+        expect(storedSessionToken()).toBeNull();
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("does not overwrite a session token stored while the heartbeat was in flight (#265)", async () => {
         const newSessionToken = sessionTokenExpiringIn(3600);
-        storeSessionToken(newSessionToken);
+        const { result, heartbeat } = await renderWithHeartbeatInFlight({
+            post: vi.fn().mockResolvedValue({ headers: { token: newSessionToken }, data: { id: 7 } }),
+        });
+
+        await act(() => result.current.login(null, {}));
         heartbeat.resolve({ headers: { token: sessionTokenExpiringIn(600) }, data: { id: 42 } });
         await advance();
 
@@ -734,15 +743,12 @@ describe("AuthProvider - infinite session", () => {
     });
 
     it("does not log out a session stored while a failing heartbeat was in flight (#265)", async () => {
-        givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
-        storeSessionToken(sessionTokenExpiringIn(600));
-        const heartbeat = pendingHeartbeat();
-        fakeAxios({ get: heartbeat.get });
-        const { result } = renderAuth();
-
-        await advance(540_000);
         const newSessionToken = sessionTokenExpiringIn(3600);
-        storeSessionToken(newSessionToken);
+        const { result, heartbeat } = await renderWithHeartbeatInFlight({
+            post: vi.fn().mockResolvedValue({ headers: { token: newSessionToken }, data: { id: 7 } }),
+        });
+
+        await act(() => result.current.login(null, {}));
         heartbeat.reject(new Error("Network Error"));
         await advance();
 
@@ -750,19 +756,21 @@ describe("AuthProvider - infinite session", () => {
         expect(result.current.isAuthenticated).toBe(true);
     });
 
-    it("discards a heartbeat answer without a session token after logout (#265)", async () => {
+    it("adopts the heartbeat's session token when a login landed before the heartbeat was sent (#265)", async () => {
         givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
-        const heartbeat = pendingHeartbeat();
-        fakeAxios({ get: heartbeat.get });
+        const renewedToken = sessionTokenExpiringIn(600);
+        const instance = { get: vi.fn().mockResolvedValue({ headers: { token: renewedToken }, data: { id: 7 } }) };
+        let loadConfig;
+        fetchAxiosConfig.mockReturnValue(new Promise((resolve) => { loadConfig = resolve; }));
         const { result } = renderAuth();
 
-        await advance(540_000);
-        act(() => result.current.logout());
-        heartbeat.resolve({ headers: {}, data: { id: 42 } });
-        await advance();
+        const heartbeatDone = result.current.fetchHeartbeat();
+        storeSessionToken(sessionTokenExpiringIn(3600));
+        loadConfig(instance);
+        await act(() => heartbeatDone);
 
-        expect(fakes.activeAlert).not.toHaveBeenCalled();
+        expect(storedSessionToken()).toBe(renewedToken);
     });
 });
 

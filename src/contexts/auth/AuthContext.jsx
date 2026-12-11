@@ -192,7 +192,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         // The session the request is sent for. A response that arrives after a
         // logout, or after another login, belongs to an ended session: it must
         // neither restore it nor end the current one (#265).
-        const requestToken = readStoredToken();
+        let requestToken = readStoredToken();
         const isSameSession = () => {
             const storedToken = readStoredToken();
             return !!storedToken && storedToken === requestToken;
@@ -201,6 +201,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         try {
 
             const axiosInstance = await createAxiosInstances();
+
+            // The request interceptor reads the stored token when it sends:
+            // a login that landed while the config loaded is the session asked for.
+            requestToken = readStoredToken();
 
             const res = await axiosInstance.get(`${heartbeatEndpoint}`);
 
