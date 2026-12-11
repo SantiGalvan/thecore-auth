@@ -45,17 +45,30 @@ describe('publish workflow of thecore-auth', () => {
 
   it.each(['audit:runtime', 'licence-check'])('lets a failing "%s" stop the workflow', (gate) => {
     // Un gate che non blocca lascerebbe arrivare su npm una versione vulnerabile o con licenze vietate.
-    expect(step(gate)).not.toMatch(/continue-on-error/);
-    expect(step(gate)).not.toMatch(/\|\|\s*true/);
+    expect(step(gate)).not.toMatch(/\|\|\s*true|set \+e/);
+  });
+
+  it('never lets a failing step continue or a later step run anyway', () => {
+    // continue-on-error (step o job) o un `if:` (always(), failure()…) farebbero arrivare al publish
+    // anche dopo un gate rosso.
+    expect(workflow).not.toMatch(/continue-on-error/);
+    expect(workflow).not.toMatch(/^\s+if:/m);
   });
 
   it('keeps running the tests before the build', () => {
     expect(stepIndex('npm test')).toBeLessThan(stepIndex('npm run build'));
   });
 
-  it('writes the runtime SBOM before publishing, so a failure leaves npm untouched', () => {
+  it('writes the runtime SBOM after install and before the gates', () => {
+    const index = stepIndex('npm run --silent sbom:runtime');
     expect(step('npm run --silent sbom:runtime')).toMatch(/--out sbom\.cdx\.json/);
-    expect(stepIndex('npm run --silent sbom:runtime')).toBeLessThan(stepIndex('npm publish'));
+    expect(index).toBeGreaterThan(stepIndex('npm install'));
+    expect(index).toBeLessThan(stepIndex('audit:runtime'));
+    expect(index).toBeLessThan(stepIndex('licence-check'));
+  });
+
+  it.each(['audit:runtime', 'licence-check'])('runs "%s" on the same SBOM file attached to the Release', (gate) => {
+    expect(step(gate)).toMatch(/-- --sbom sbom\.cdx\.json/);
   });
 
   it('attaches the runtime SBOM to a GitHub Release for the version tag after publishing', () => {
