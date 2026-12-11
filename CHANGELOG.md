@@ -13,6 +13,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-supply-chain-pr-report](docs/en/changelog/2026-12-11-0.0.226-chore-supply-chain-pr-report.md) — Non-blocking supply-chain report on pull requests
 - [chore-publish-provenance-release](docs/en/changelog/2026-12-11-0.0.226-chore-publish-provenance-release.md) — Gate publish on audit and licences, add provenance and GitHub Release with SBOM
 - [chore-nightly-supply-chain-run](docs/en/changelog/2026-12-11-0.0.226-chore-nightly-supply-chain-run.md) — Nightly supply-chain run with automatic issue
+- [docs-adr-supply-chain-checks](docs/en/changelog/2026-12-11-0.0.226-docs-adr-supply-chain-checks.md) — ADR 0007 supply-chain checks
 
 ## 0.0.225
 
