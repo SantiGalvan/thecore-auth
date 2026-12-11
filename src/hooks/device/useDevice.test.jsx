@@ -11,6 +11,8 @@ const USER_AGENTS = {
     windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     smartTv: "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36",
     playStation: "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",
+    androidFirefox: "Mozilla/5.0 (Android 14; Mobile; rv:121.0) Gecko/121.0 Firefox/121.0",
+    chromebook:"Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 };
 
 // jsdom espone i touch event sul document; un browser desktop no.
@@ -184,6 +186,30 @@ describe("useDevice", () => {
             isIPad: false,
             isAndroid: false,
         });
+    });
+
+    it("names the browser of Chrome on an Android phone Mobile Chrome (#276)", async () => {
+        stubBrowser({ userAgent: USER_AGENTS.androidPhone, platform: "Linux armv8l", touch: true });
+
+        const { result } = await renderUseDevice();
+
+        expect(result.current.browser).toBe("Mobile Chrome");
+    });
+
+    it("names the browser of Firefox on an Android phone Mobile Firefox (#276)", async () => {
+        stubBrowser({ userAgent: USER_AGENTS.androidFirefox, platform: "Linux armv8l", touch: true });
+
+        const { result } = await renderUseDevice();
+
+        expect(result.current).toMatchObject({ browser: "Mobile Firefox", isMobile: true });
+    });
+
+    it("names the operating system of a Chromebook Chrome OS (#276)", async () => {
+        stubBrowser({ userAgent: USER_AGENTS.chromebook, platform: "Linux x86_64" });
+
+        const { result } = await renderUseDevice();
+
+        expect(result.current).toMatchObject({ os: "Chrome OS", browser: "Chrome", isDesktop: true });
     });
 
     it("reports a smart TV by its own type, and as a desktop because it is neither mobile nor tablet", async () => {

@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.226
+
+- [fix-ua-parser-js-mit-licence](docs/en/changelog/2026-12-11-0.0.226-fix-ua-parser-js-mit-licence.md) — Downgrade ua-parser-js to the MIT-licensed 1.x line
+
 ## 0.0.225
 
 - [docs-italian-code-comments](docs/en/changelog/2026-12-11-0.0.225-docs-italian-code-comments.md) — Code comments in Italian
