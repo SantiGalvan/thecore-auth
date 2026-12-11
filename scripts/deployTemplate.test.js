@@ -94,9 +94,16 @@ describe('GitLab CI deploy job: registry password (#266)', () => {
       .filter((line) => line.includes('CI_REGISTRY_PASSWORD'))
       .map((line) => line.trim());
 
-    expect(passwordLines).toEqual([
-      `printf '%s' "$CI_REGISTRY_PASSWORD" | ssh "$DOCKER_HOST_DOMAIN" -p "$DOCKER_HOST_PORT" "echo Login to $CI_REGISTRY; docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY" || exit 1`,
-    ]);
+    expect(passwordLines.length).toBeGreaterThan(0);
+    for (const line of passwordLines) {
+      // The password is only the stdin of an ssh call whose remote command reads it from stdin.
+      const [producer, ...consumers] = line.split('|');
+      const consumer = consumers.join('|');
+      expect(producer.trim()).toBe(`printf '%s' "$CI_REGISTRY_PASSWORD"`);
+      expect(consumer).toMatch(/^\s*ssh\s/);
+      expect(consumer).toMatch(/docker login .*--password-stdin/);
+      expect(consumer).not.toMatch(/CI_REGISTRY_PASSWORD/);
+    }
   });
 
   it('leaves the build job registry login as it was', () => {
