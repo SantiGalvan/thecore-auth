@@ -1,11 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 // Il workflow si legge come testo, come in publishWorkflow.test.js: niente parser YAML solo per questo.
 // Il ciclo di vita dell'issue (apre, aggiorna, chiude) non ha test vitest: si verifica con run reali (#285).
-const path = new URL('../.github/workflows/nightly-supply-chain.yml', import.meta.url);
-const workflow = existsSync(path) ? readFileSync(path, 'utf8') : '';
+const workflow = readFileSync(new URL('../.github/workflows/nightly-supply-chain.yml', import.meta.url), 'utf8');
 
 // Blocco YAML di primo livello `key:` fino alla chiave successiva di primo livello.
 const block = (key) => workflow.match(new RegExp(`^${key}:\\n((?: .*\\n|\\n)*)`, 'm'))?.[1] ?? '';
@@ -31,8 +30,12 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
 
   it('has no trigger other than the schedule and manual dispatch', () => {
     // Il trigger push temporaneo usato per verificare il ciclo dell'issue non deve arrivare su main.
-    const triggers = block('on').match(/^ {2}[a-z_]+(?=:)/gm).map((t) => t.trim());
+    const triggers = (block('on').match(/^ {2}[a-z_]+(?=:)/gm) ?? []).map((t) => t.trim());
     expect(triggers).toEqual(['schedule', 'workflow_dispatch']);
+  });
+
+  it('runs the job only on main, so a dispatch from another branch never touches the issue', () => {
+    expect(workflow).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
   });
 
   it('grants the workflow token no write permission other than issues', () => {
@@ -49,9 +52,10 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
     },
   );
 
-  it('opens, updates or closes the supply-chain issue even after a failed check', () => {
+  it('opens, updates or closes the supply-chain issue after a failed check but not after a cancel', () => {
     const issue = step('gh issue list');
-    expect(issue).toMatch(/^\s+if: always\(\)$/m);
+    // !cancelled() e non always(): una run annullata non deve aprire o commentare l'issue.
+    expect(issue).toMatch(/^\s+if: \$\{\{ !cancelled\(\) \}\}$/m);
     expect(issue).toMatch(/--label "\$LABEL"/);
     expect(issue).toMatch(/LABEL=supply-chain/);
     for (const command of ['gh issue create', 'gh issue comment', 'gh issue close', 'gh label create']) {

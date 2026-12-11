@@ -24,6 +24,9 @@ concurrency:
 
 jobs:
   supply-chain:
+    # Solo main: un dispatch lanciato su un altro branch non deve commentare o chiudere l'issue che
+    # segue main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -57,8 +60,9 @@ jobs:
 
       # Apre, aggiorna o chiude l'issue supply-chain. Gira anche quando uno step precedente è
       # fallito: un controllo saltato (install fallita) conta come fallito, perché non prova nulla.
+      # !cancelled() e non always(): una run annullata non è un fallimento da segnalare.
       - name: Open, update or close the supply-chain issue
-        if: always()
+        if: ${{ !cancelled() }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,7 +75,7 @@ jobs:
           LABEL=supply-chain
 
           # Esito di un controllo in una riga di tabella Markdown.
-          status() {
+          check_result() {
             case "$1" in
               success) echo "✅ passed" ;;
               failure) echo "❌ failed" ;;
@@ -80,8 +84,8 @@ jobs:
           }
 
           # Sezione con l'output di un controllo, troncato perché il corpo dell'issue resti sotto il
-          # limite di GitHub (65536 caratteri).
-          output() {
+          # limite di GitHub (65536 caratteri); il troncamento si dichiara e rimanda al log della run.
+          output_section() {
             local title="$1" file="$2"
             [ -s "$file" ] || return 0
             echo
@@ -91,6 +95,10 @@ jobs:
             head -c 25000 "$file"
             echo
             echo '```'
+            if [ "$(wc -c < "$file")" -gt 25000 ]; then
+              echo
+              echo "Output truncated: the full output is in the run log."
+            fi
             echo "</details>"
           }
 
@@ -115,10 +123,10 @@ jobs:
             echo
             echo "| Check | Result |"
             echo "|-------|--------|"
-            echo "| Audit (high and critical advisories, \`npm run audit:runtime\`) | $(status "$AUDIT_OUTCOME") |"
-            echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | $(status "$LICENCES_OUTCOME") |"
-            output "Audit" audit.txt
-            output "Licence check" licences.txt
+            echo "| Audit (high and critical advisories, \`npm run audit:runtime\`) | $(check_result "$AUDIT_OUTCOME") |"
+            echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | $(check_result "$LICENCES_OUTCOME") |"
+            output_section "Audit" audit.txt
+            output_section "Licence check" licences.txt
           } > report.md
 
           if [ -n "$OPEN_ISSUE" ]; then
