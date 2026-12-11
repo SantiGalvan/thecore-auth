@@ -58,7 +58,8 @@ const runtimePaths = (lock) => {
   return seen;
 };
 
-const packagePath = (component) => component.properties?.find((p) => p.name === PATH_PROPERTY)?.value;
+// Esportata anche per l'audit runtime, che confronta gli stessi percorsi con i `nodes` di npm audit.
+export const packagePath = (component) => component.properties?.find((p) => p.name === PATH_PROPERTY)?.value;
 
 // Costruisce l'SBOM runtime del progetto in `cwd` (deve avere package.json e package-lock.json).
 export const buildRuntimeSbom = (cwd) => {

@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildRuntimeSbom } from './runtimeSbom.js';
+import { buildRuntimeSbom, packagePath } from './runtimeSbom.js';
 
 const EXIT_FINDINGS = 1;
 const EXIT_INPUT_ERROR = 3;
@@ -40,10 +40,6 @@ const readJson = (path, label) => {
     return fail(EXIT_INPUT_ERROR, `${label}: cannot read ${path} (${error.message})`);
   }
 };
-
-// La proprietà con cui npm registra in ogni componente il suo percorso in node_modules.
-const PATH_PROPERTY = 'cdx:npm:package:path';
-const packagePath = (component) => component.properties?.find((p) => p.name === PATH_PROPERTY)?.value;
 
 // Senza --sbom: l'SBOM runtime del repo, come nel licence check.
 const loadDefaultSbom = () => {
@@ -81,6 +77,11 @@ if (audit?.error) fail(EXIT_INPUT_ERROR, `Invalid audit report: npm audit failed
 if (typeof audit?.vulnerabilities !== 'object' || audit.vulnerabilities === null) {
   fail(EXIT_INPUT_ERROR, 'Invalid audit report: no "vulnerabilities" object');
 }
+// Una voce senza le liste `nodes` e `via` è un report rotto, non un advisory: esce con 3, non con 1.
+const malformed = Object.entries(audit.vulnerabilities).find(
+  ([, v]) => !Array.isArray(v?.nodes) || !Array.isArray(v?.via),
+);
+if (malformed) fail(EXIT_INPUT_ERROR, `Invalid audit report: entry "${malformed[0]}" has no "nodes" or "via" list`);
 
 // Componente runtime per percorso in node_modules: due versioni dello stesso pacchetto restano distinte.
 const runtimeByPath = new Map(components.map((c) => [packagePath(c), c]));

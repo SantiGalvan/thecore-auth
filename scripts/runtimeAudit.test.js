@@ -115,6 +115,40 @@ describe('runtime audit CLI', () => {
     expect(output).toContain('follow-redirects@1.15.6 — critical');
   });
 
+  it('judges each installed copy of a package on its own: an advisory of the dev-only copy does not count', () => {
+    // npm elenca in `nodes` solo le copie nel range vulnerabile: qui la 1.x di primo livello, solo dev.
+    const { status } = run({
+      components: [component('axios', '1.7.9'), component('qs', '6.13.0', 'node_modules/axios/node_modules/qs')],
+      vulnerabilities: { qs: vulnerability('qs', 'high', { path: 'node_modules/qs' }) },
+    });
+
+    expect(status).toBe(0);
+  });
+
+  it('reports an inherited problem once, on the package that carries the advisory', () => {
+    const { status, output } = run({
+      components: [component('axios', '1.7.9'), component('form-data', '4.0.1')],
+      vulnerabilities: {
+        axios: { ...vulnerability('axios', 'critical'), via: ['form-data'] },
+        'form-data': vulnerability('form-data', 'critical', { title: 'Unsafe boundary' }),
+      },
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('form-data@4.0.1 — critical: Unsafe boundary');
+    expect(output).not.toContain('axios@');
+  });
+
+  it('fails with exit code 3 when an audit entry has no nodes or via list', () => {
+    const { status, output } = run({
+      components: [component('axios', '1.7.9')],
+      vulnerabilities: { axios: { name: 'axios', severity: 'high' } },
+    });
+
+    expect(status).toBe(3);
+    expect(output).toContain('Invalid audit report');
+  });
+
   it('fails with exit code 3 when the audit report is not JSON', () => {
     const { status, output } = run({ components: [component('axios', '1.7.9')], audit: 'not json' });
 
