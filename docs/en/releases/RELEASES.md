@@ -1,5 +1,18 @@
 # Release Notes
 
+## [0.0.226] — 2026-12-11
+
+### Documentation
+- **Code comments are now in Italian.** Every comment in the repository (library source, tests,
+  scripts, git hooks, config, CI and deploy templates) is written in Italian; technical terms and
+  identifiers stay in English. Tool directives (`eslint-disable…`, `v8 ignore…`,
+  `secret-check: allow`) are unchanged. No code change: the library behaves exactly as in 0.0.225.
+  If you use the `setup-deploy` templates, their comments are now Italian too; re-running
+  `setup-deploy` is not needed.
+
+### Details
+- [Code comments in Italian](../changelog/2026-12-11-0.0.225-docs-italian-code-comments.md)
+
 ## [0.0.225] — 2026-12-11
 
 ### Fixed

@@ -1,5 +1,18 @@
 # Note di rilascio
 
+## [0.0.226] — 2026-12-11
+
+### Documentazione
+- **I commenti nel codice ora sono in italiano.** Ogni commento del repository (sorgenti della
+  libreria, test, script, git hook, configurazione, template CI e di deploy) è scritto in italiano;
+  i termini tecnici e gli identificatori restano in inglese. Le direttive dei tool
+  (`eslint-disable…`, `v8 ignore…`, `secret-check: allow`) sono invariate. Nessuna modifica al
+  codice: la libreria si comporta esattamente come nella 0.0.225. Se usi i template di
+  `setup-deploy`, anche i loro commenti ora sono in italiano; non serve rieseguire `setup-deploy`.
+
+### Dettagli
+- [Commenti nel codice in italiano](../changelog/2026-12-11-0.0.225-docs-italian-code-comments.md)
+
 ## [0.0.225] — 2026-12-11
 
 ### Corretti
