@@ -1,0 +1,79 @@
+name: Supply-chain report
+
+# Report non bloccante su ogni PR verso main: npm audit (advisory high e critical) e licence check,
+# entrambi sulle sole Runtime dependency. Gli esiti finiscono nel job summary; il check della PR
+# resta verde anche quando un controllo fallisce, così un advisory pubblicato a monte non blocca
+# lavoro che non c'entra (#283). Il gate bloccante è nel publish e nella run notturna.
+# Workflow separato da test.yml perché il job test + coverage resti invariato.
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  supply-chain:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # continue-on-error: un fallimento segna lo step con outcome "failure" ma lascia verde il job.
+      # shell bash attiva pipefail, quindi tee non nasconde l'exit code del comando.
+      - name: Audit runtime dependencies
+        id: audit
+        continue-on-error: true
+        shell: bash
+        run: npm audit --omit=dev --audit-level=high 2>&1 | tee audit.txt
+
+      - name: Check runtime licences
+        id: licences
+        continue-on-error: true
+        shell: bash
+        run: npm run --silent licence-check 2>&1 | tee licences.txt
+
+      # Scrive gli esiti nel job summary anche quando uno step precedente è fallito o saltato.
+      - name: Write job summary
+        if: always()
+        shell: bash
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          LICENCES_OUTCOME: ${{ steps.licences.outcome }}
+        run: |
+          # Stampa la sezione di un controllo: titolo, esito e output catturato.
+          report() {
+            local title="$1" outcome="$2" output="$3"
+            echo "## $title"
+            echo
+            case "$outcome" in
+              success) echo "✅ **Passed.**" ;;
+              failure) echo "❌ **Failed.** This report does not block the pull request, but the publish workflow will refuse to release until it passes." ;;
+              *) echo "⚠️ **Not run** (outcome: \`${outcome:-unknown}\`): an earlier step failed." ;;
+            esac
+            echo
+            if [ -s "$output" ]; then
+              echo '```'
+              cat "$output"
+              echo '```'
+            fi
+            echo
+          }
+          {
+            echo "# Supply-chain report (runtime dependencies)"
+            echo
+            report "npm audit (high and critical advisories)" "$AUDIT_OUTCOME" audit.txt
+            report "Licence check (licence-policy.json)" "$LICENCES_OUTCOME" licences.txt
+          } >> "$GITHUB_STEP_SUMMARY"
