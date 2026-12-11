@@ -23,6 +23,9 @@ describe('shared dependencies in package.json', () => {
     const devRange = pkg.devDependencies['react-router-dom'];
 
     expect(devRange).toBeDefined();
-    expect(semver.satisfies(semver.minVersion(devRange), pkg.peerDependencies['react-router-dom'])).toBe(true);
+    expect(
+      semver.satisfies(semver.minVersion(devRange), pkg.peerDependencies['react-router-dom']),
+      `devDependency react-router-dom ${devRange} must sit inside the peer range`,
+    ).toBe(true);
   });
 });
