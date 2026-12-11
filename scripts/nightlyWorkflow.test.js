@@ -29,6 +29,12 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
     expect(block('on')).toMatch(/^ {2}workflow_dispatch:/m);
   });
 
+  it('has no trigger other than the schedule and manual dispatch', () => {
+    // Il trigger push temporaneo usato per verificare il ciclo dell'issue non deve arrivare su main.
+    const triggers = block('on').match(/^ {2}[a-z_]+(?=:)/gm).map((t) => t.trim());
+    expect(triggers).toEqual(['schedule', 'workflow_dispatch']);
+  });
+
   it('grants the workflow token no write permission other than issues', () => {
     const permissions = block('permissions').trim().split('\n').map((line) => line.trim());
     expect(permissions).toContain('issues: write');
