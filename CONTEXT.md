@@ -80,6 +80,10 @@ _Avoid_: time deducted, offset
 The backend call that confirms the session is valid, returning the current user and a fresh token.
 _Avoid_: ping, refresh call
 
+**Stale heartbeat**:
+A heartbeat whose response arrives after the session it was sent for has ended (a logout, or another login, while it was in flight). Its response is ignored: it neither restores nor ends a session, shows no alert and renews no session token.
+_Avoid_: late heartbeat, old heartbeat
+
 **Response token renewal**:
 An installation option (config key `renewTokenFromResponse`, off by default): every successful backend response that carries a new session token replaces the current one, so the session lasts as long as the user keeps using the app. Independent of the session type: it lengthens an expiring session and runs alongside the heartbeat of an infinite session. It never applies to autologin, whose backend token does not expire, nor before a session token exists.
 _Avoid_: sliding session, token refresh, auto-refresh
