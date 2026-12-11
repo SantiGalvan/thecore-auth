@@ -1,0 +1,119 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = fileURLToPath(new URL('./runtimeSbom.js', import.meta.url));
+
+let dir;
+
+const pkg = (version, extra = {}) => ({ version, license: 'MIT', ...extra });
+
+// Albero fixture: `app` ha una dependency (prod-a), una peer (peer-p) e due devDependencies
+// (dev-d e prod-a, duplicata come nel package.json reale). prod-a e dev-d condividono `shared`;
+// `nested` esiste in due versioni, una solo dev in radice e una runtime annidata sotto prod-a.
+const MANIFEST = {
+  name: 'app',
+  version: '1.0.0',
+  dependencies: { 'prod-a': '^1.0.0' },
+  peerDependencies: { 'peer-p': '^1.0.0' },
+  devDependencies: { 'dev-d': '^1.0.0', 'prod-a': '^1.0.0', 'peer-p': '^1.0.0' },
+};
+
+const LOCK = {
+  name: 'app',
+  version: '1.0.0',
+  lockfileVersion: 3,
+  requires: true,
+  packages: {
+    '': MANIFEST,
+    'node_modules/prod-a': pkg('1.0.0', {
+      dev: true,
+      dependencies: { shared: '^1.0.0', nested: '^2.0.0' },
+      optionalDependencies: { 'opt-o': '^1.0.0', 'opt-missing': '^1.0.0' },
+      peerDependencies: { 'peer-p': '^1.0.0', 'peer-unmet': '^1.0.0' },
+      peerDependenciesMeta: { 'peer-unmet': { optional: true } },
+    }),
+    'node_modules/prod-a/node_modules/nested': pkg('2.0.0', { dev: true, license: 'ISC' }),
+    'node_modules/opt-o': pkg('1.0.0', { dev: true, optional: true }),
+    'node_modules/shared': pkg('1.0.0', { license: '0BSD' }),
+    'node_modules/peer-p': pkg('1.0.0', { dev: true, dependencies: { 'peer-child': '^1.0.0' } }),
+    'node_modules/peer-child': pkg('1.0.0', { dev: true }),
+    'node_modules/dev-d': pkg('1.0.0', { dev: true, dependencies: { shared: '^1.0.0', nested: '^1.0.0' } }),
+    'node_modules/nested': pkg('1.0.0', { dev: true }),
+  },
+};
+
+const run = (...args) => {
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
+  writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(LOCK));
+  const result = spawnSync('node', [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
+
+const refs = (sbom) => sbom.components.map((c) => `${c.name}@${c.version}`).sort();
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'runtime-sbom-'));
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe('runtime SBOM CLI', () => {
+  it('lists dependencies, peers and their transitive packages, leaving out the dev-only ones', () => {
+    const { status, stdout } = run();
+
+    expect(status).toBe(0);
+    const sbom = JSON.parse(stdout);
+    expect(sbom.bomFormat).toBe('CycloneDX');
+    expect(refs(sbom)).toEqual([
+      'nested@2.0.0',
+      'opt-o@1.0.0',
+      'peer-child@1.0.0',
+      'peer-p@1.0.0',
+      'prod-a@1.0.0',
+      'shared@1.0.0',
+    ]);
+  });
+
+  it('keeps the licences npm reports for each component', () => {
+    const sbom = JSON.parse(run().stdout);
+
+    const licence = (name) => sbom.components.find((c) => c.name === name).licenses;
+    expect(licence('shared')).toEqual([{ license: { id: '0BSD' } }]);
+    expect(licence('nested')).toEqual([{ license: { id: 'ISC' } }]);
+  });
+
+  it('keeps only runtime packages in the dependency graph', () => {
+    const sbom = JSON.parse(run().stdout);
+
+    const graphRefs = sbom.dependencies.flatMap((d) => [d.ref, ...(d.dependsOn ?? [])]);
+    expect(graphRefs).not.toContain('dev-d@1.0.0');
+    expect(graphRefs).not.toContain('nested@1.0.0');
+    expect(graphRefs).toContain('shared@1.0.0');
+  });
+
+  it('writes the SBOM to the path given with --out', () => {
+    const out = join(dir, 'runtime-sbom.json');
+
+    const { status, stdout } = run('--out', out);
+
+    expect(status).toBe(0);
+    expect(stdout).toContain(out);
+    expect(refs(JSON.parse(readFileSync(out, 'utf8')))).toContain('prod-a@1.0.0');
+  });
+
+  it('fails with the npm error when there is no lockfile', () => {
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
+
+    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('npm sbom');
+  });
+});

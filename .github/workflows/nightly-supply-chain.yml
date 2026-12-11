@@ -1,0 +1,156 @@
+name: Nightly supply-chain check
+
+# Run notturno su main di audit (advisory high e critical) e licence check, entrambi sulle sole
+# Runtime dependency: trova gli advisory pubblicati dopo un merge senza aspettare la PR successiva.
+# Quando fallisce apre un'issue con l'etichetta supply-chain, o commenta quella già aperta; quando
+# torna verde la chiude. Mai più di un'issue aperta con quell'etichetta (#285).
+
+on:
+  # schedule e workflow_dispatch partono solo dal branch di default (main).
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+# Unica scrittura concessa al token: le issue (etichetta, apertura, commento, chiusura).
+# contents: read serve solo al checkout.
+permissions:
+  contents: read
+  issues: write
+
+# Due run sovrapposte (schedule + dispatch) aprirebbero due issue: la seconda aspetta la prima.
+concurrency:
+  group: nightly-supply-chain
+  cancel-in-progress: false
+
+jobs:
+  supply-chain:
+    # Solo main: un dispatch lanciato su un altro branch non deve commentare o chiudere l'issue che
+    # segue main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # continue-on-error: entrambi i controlli girano anche se il primo fallisce, e lo step
+      # dell'issue legge gli esiti; l'ultimo step fa poi fallire la run. shell bash attiva pipefail,
+      # quindi tee non nasconde l'exit code. audit:runtime e non `npm audit --omit=dev`: npm scarta
+      # i pacchetti che stanno anche nelle devDependencies (scripts/runtimeAudit.js).
+      - name: Audit runtime dependencies
+        id: audit
+        continue-on-error: true
+        shell: bash
+        run: npm run --silent audit:runtime 2>&1 | tee audit.txt
+
+      - name: Check runtime licences
+        id: licences
+        continue-on-error: true
+        shell: bash
+        run: npm run --silent licence-check 2>&1 | tee licences.txt
+
+      # Apre, aggiorna o chiude l'issue supply-chain. Gira anche quando uno step precedente è
+      # fallito: un controllo saltato (install fallita) conta come fallito, perché non prova nulla.
+      # !cancelled() e non always(): una run annullata non è un fallimento da segnalare.
+      - name: Open, update or close the supply-chain issue
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # gh punta al repository anche senza checkout riuscito.
+          GH_REPO: ${{ github.repository }}
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          LICENCES_OUTCOME: ${{ steps.licences.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          LABEL=supply-chain
+
+          # Esito di un controllo in una riga di tabella Markdown.
+          check_result() {
+            case "$1" in
+              success) echo "✅ passed" ;;
+              failure) echo "❌ failed" ;;
+              *) echo "⚠️ not run (\`${1:-unknown}\`)" ;;
+            esac
+          }
+
+          # Sezione con l'output di un controllo, troncato perché il corpo dell'issue resti sotto il
+          # limite di GitHub (65536 caratteri); il troncamento si dichiara e rimanda al log della run.
+          output_section() {
+            local title="$1" file="$2"
+            [ -s "$file" ] || return 0
+            echo
+            echo "<details><summary>$title output</summary>"
+            echo
+            echo '```'
+            head -c 25000 "$file"
+            echo
+            echo '```'
+            if [ "$(wc -c < "$file")" -gt 25000 ]; then
+              echo
+              echo "Output truncated: the full output is in the run log."
+            fi
+            echo "</details>"
+          }
+
+          # L'issue aperta più vecchia con l'etichetta: se per errore ce n'è più d'una, si aggiorna
+          # sempre la stessa invece di aprirne un'altra.
+          OPEN_ISSUE=$(gh issue list --label "$LABEL" --state open --limit 100 \
+            --json number --jq 'map(.number) | min // empty')
+
+          if [ "$AUDIT_OUTCOME" = success ] && [ "$LICENCES_OUTCOME" = success ]; then
+            if [ -n "$OPEN_ISSUE" ]; then
+              gh issue close "$OPEN_ISSUE" \
+                --comment "✅ The nightly supply-chain check is green again: audit and licence check pass on the runtime dependencies. Run: $RUN_URL"
+              echo "Closed issue #$OPEN_ISSUE."
+            else
+              echo "All checks passed, no open $LABEL issue."
+            fi
+            exit 0
+          fi
+
+          {
+            echo "The nightly supply-chain check on \`$GITHUB_REF_NAME\` failed. Run: $RUN_URL"
+            echo
+            echo "| Check | Result |"
+            echo "|-------|--------|"
+            echo "| Audit (high and critical advisories, \`npm run audit:runtime\`) | $(check_result "$AUDIT_OUTCOME") |"
+            echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | $(check_result "$LICENCES_OUTCOME") |"
+            output_section "Audit" audit.txt
+            output_section "Licence check" licences.txt
+          } > report.md
+
+          if [ -n "$OPEN_ISSUE" ]; then
+            gh issue comment "$OPEN_ISSUE" --body-file report.md
+            echo "Commented on issue #$OPEN_ISSUE."
+          else
+            # --force crea l'etichetta se manca e, se esiste già, ne riallinea colore e descrizione.
+            gh label create "$LABEL" --force --color B60205 \
+              --description "Failing nightly supply-chain check (audit or licences)"
+            {
+              echo "Opened and kept up to date by \`.github/workflows/nightly-supply-chain.yml\`: each failing night adds a comment, the first green night closes this issue."
+              echo
+              cat report.md
+            } > body.md
+            gh issue create --title "Nightly supply-chain check failing" --label "$LABEL" --body-file body.md
+          fi
+
+      # La run è rossa quando un controllo fallisce, così il fallimento si vede anche in Actions.
+      - name: Fail when a check failed
+        if: steps.audit.outcome != 'success' || steps.licences.outcome != 'success'
+        shell: bash
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          LICENCES_OUTCOME: ${{ steps.licences.outcome }}
+        run: |
+          echo "::error::Supply-chain check failed (audit: $AUDIT_OUTCOME, licences: $LICENCES_OUTCOME)."
+          exit 1

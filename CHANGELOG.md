@@ -8,6 +8,12 @@ of every entry lives under `docs/it/changelog/`.
 
 - [fix-ua-parser-js-mit-licence](docs/en/changelog/2026-12-11-0.0.226-fix-ua-parser-js-mit-licence.md) — Downgrade ua-parser-js to the MIT-licensed 1.x line
 - [chore-tailwind-vite-dev-dependency](docs/en/changelog/2026-12-11-0.0.226-chore-tailwind-vite-dev-dependency.md) — Move @tailwindcss/vite to devDependencies
+- [feature-licence-check](docs/en/changelog/2026-12-11-0.0.226-feature-licence-check.md) — Licence check on runtime dependencies with a JSON policy
+- [chore-dependabot-weekly-updates](docs/en/changelog/2026-12-11-0.0.226-chore-dependabot-weekly-updates.md) — Weekly grouped Dependabot updates and trivial rule for agents
+- [chore-supply-chain-pr-report](docs/en/changelog/2026-12-11-0.0.226-chore-supply-chain-pr-report.md) — Non-blocking supply-chain report on pull requests
+- [chore-publish-provenance-release](docs/en/changelog/2026-12-11-0.0.226-chore-publish-provenance-release.md) — Gate publish on audit and licences, add provenance and GitHub Release with SBOM
+- [chore-nightly-supply-chain-run](docs/en/changelog/2026-12-11-0.0.226-chore-nightly-supply-chain-run.md) — Nightly supply-chain run with automatic issue
+- [docs-adr-supply-chain-checks](docs/en/changelog/2026-12-11-0.0.226-docs-adr-supply-chain-checks.md) — ADR 0007 supply-chain checks
 
 ## 0.0.225
 

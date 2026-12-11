@@ -1,0 +1,36 @@
+# Aggiornamenti delle dipendenze ogni lunedì (controlli di supply chain, #280 / #282).
+# Una PR Dependabot minor/patch segue il workflow `trivial`: vedi docs/agents/dependabot.md.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # Commit e titoli in Conventional Commits (AGENTS.md §2.4): "chore(deps): bump …".
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    # Minor e patch arrivano in due PR raggruppate; ogni major resta in una PR a sé.
+    groups:
+      runtime:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+      dev:
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+    ignore:
+      # ua-parser-js 2.x è AGPL-3.0-or-later (#276): restiamo sulla linea 1.x, MIT.
+      - dependency-name: "ua-parser-js"
+        update-types: ["version-update:semver-major"]
+
+  # Le action usate dai workflow in .github/workflows, aggiornate con la stessa cadenza.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    # Commit e titoli in Conventional Commits (AGENTS.md §2.4): "chore(deps): bump …".
+    commit-message:
+      prefix: "chore"
+      include: "scope"
