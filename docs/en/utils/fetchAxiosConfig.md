@@ -26,7 +26,7 @@ Creates an Axios instance configured for the current application, bound to the c
 | `onUnauthorized` | `() => void` \| `undefined` | Called when a `401` response is received. Use this to redirect the user to the login page. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Called when a `404` response is received. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Called for any other HTTP error status. |
-| `options` | `{ onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined }` \| `undefined` | Optional. `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). Called with four arguments, the function behaves as before. |
+| `options` | `{ onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Optional. `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). `isStale` marks the response of a session that has ended (see below). Called with four arguments, the function behaves as before. |
 
 **Returns:** `Promise<AxiosInstance>` — a configured Axios instance for this caller (`undefined` if `/config.json` cannot be loaded).
 
@@ -58,6 +58,8 @@ Creates an Axios instance configured for the current application, bound to the c
 | Other errors | Calls `alert('danger', defaultMessage + status + data.error)`, calls `onGenericError(error)` |
 
 All error cases re-reject the promise so the caller's `.catch()` / `try-catch` still runs.
+
+**Responses of an ended session** (`options.isStale`): when given, it is called as each response arrives. If it returns `true`, the session the request was sent for has ended (for example a logout, or another login, while the request was in flight): the interceptor skips every action of the table above (no `onTokenRenewed`, no alert, no `accessToken` removal, no callback) and only returns the response or re-rejects the error. `AuthProvider` passes it for the heartbeat, so a late heartbeat answer cannot end or replace the session that came after it.
 
 **Error texts from code** (`options.getErrorMessage`): when given, it is called with the status and the full axios error (so error codes in the response body are reachable) at the moment of each error alert, and its return value decides the text:
 
