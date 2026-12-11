@@ -72,7 +72,7 @@ const AlertProvider = ({ children }) => {
         }
     }
 
-    // Always hides the banner: a toggle would reopen the last alert, or an empty one (#132).
+    // Nasconde sempre il banner: un toggle riaprirebbe l'ultimo alert, o uno vuoto (#132).
     const closeAlert = () => {
         setShowAlert(false);
     }

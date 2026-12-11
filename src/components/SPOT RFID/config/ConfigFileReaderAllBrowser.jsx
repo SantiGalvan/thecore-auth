@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-// iPadOS 13+ Safari sends a macOS user agent by default: a touch screen tells that iPad from a Mac.
+// Safari su iPadOS 13+ invia di default uno user agent macOS: il touch screen distingue quell'iPad da un Mac.
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
     || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
@@ -9,9 +9,9 @@ const ConfigFileReaderAllBrowser = ({ show, isConfigPage, handleFileChange }) =>
     const fileInputRef = useRef(null);
 
     const handleSelectFile = () => {
-        // Browsers fire change only when the selection differs: clear the previous pick so the
-        // same config.json can be picked again. Cleared here, not after onChange, so the host's
-        // handleFileChange still reads event.target.files after an await.
+        // I browser emettono change solo se la selezione cambia: azzera la scelta precedente così
+        // lo stesso config.json può essere scelto di nuovo. Azzerata qui, non dopo onChange, così
+        // handleFileChange dell'host legge ancora event.target.files dopo un await.
         fileInputRef.current.value = "";
         fileInputRef.current.click();
     };

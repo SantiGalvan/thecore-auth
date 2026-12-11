@@ -19,7 +19,7 @@ export default defineConfig({
       formats: ['esm', 'cjs']
     },
     rollupOptions: {
-      // Every dependency and peer dependency, subpaths included, stays an import of the bundle.
+      // Ogni dependency e peer dependency, subpath inclusi, resta un import del bundle.
       external: createLibraryExternal(pkg),
       output: {
         globals: {
@@ -38,11 +38,11 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**'],
-      // Assets, styles, shared test helpers and the tests themselves are not code under test (ADR 0002).
+      // Asset, stili, helper di test condivisi e i test stessi non sono codice sotto test (ADR 0002).
       exclude: ['src/**/*.svg', 'src/**/*.css', 'src/test/**', 'src/**/*.test.{js,jsx}'],
       reportsDirectory: './coverage',
       reporter: ['text', 'html'],
-      // Full coverage is the gate for every change (ADR 0002): exclude code only with a justified v8 ignore.
+      // La coverage completa è il gate di ogni modifica (ADR 0002): escludi codice solo con un v8 ignore motivato.
       thresholds: {
         lines: 100,
         functions: 100,

@@ -21,14 +21,14 @@ const getDevice = () => {
 
   cachedDevice = {
     type: device.type || (isIPad ? "tablet" : "desktop"),
-    // A masked iPad sends a Mac user agent, which the parser reads as "Macintosh" on "macOS".
+    // Un iPad mascherato invia uno user agent Mac, che il parser legge come "Macintosh" su "macOS".
     os: isIPad ? "iOS" : os.name,
     browser: browser.name,
     vendor: device.vendor || null,
     model: isIPad ? "iPad" : device.model || null,
     isMobile,
     isTablet,
-    // Smart TVs, consoles, wearables, XR and embedded devices keep their own `type`, but count as desktops.
+    // Smart TV, console, wearable, XR e dispositivi embedded mantengono il proprio `type`, ma contano come desktop.
     isDesktop: !isMobile && !isTablet,
     isIPhone: device.model === "iPhone",
     isIPad: isIPad,

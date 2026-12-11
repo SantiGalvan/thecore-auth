@@ -59,9 +59,9 @@ import ReactDOM from "react-dom";
 import './css/index.css';
 import './css/loader.css';
 
-// react-router-dom is a shared dependency (ADR 0004): host apps import the whole router API from
-// this package, so they use the same copy, and the same Router context, as the package.
-// A local export with a router export's name would silently shadow it: src/index.test.js fails on it.
+// react-router-dom è una dipendenza condivisa (ADR 0004): le host app importano tutta l'API del router
+// da questo package, così usano la stessa copia, e lo stesso Router context, del package.
+// Un export locale con il nome di un export del router lo oscurerebbe in silenzio: src/index.test.js lo segnala.
 export * from 'react-router-dom';
 
 export {

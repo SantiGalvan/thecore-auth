@@ -1,4 +1,4 @@
-# Logs
+# Log
 logs
 *.log
 npm-debug.log*
@@ -14,7 +14,7 @@ dist-ssr
 coverage
 *.local
 
-# Editor directories and files
+# Directory e file degli editor
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -25,10 +25,10 @@ coverage
 *.sln
 *.sw?
 
-# Config files
+# File di configurazione
 public/config.json
 
-# Claude Code — local-only, machine-specific
+# Claude Code — solo in locale, specifici della macchina
 .claude/settings.local.json
 .claude/.credentials.json
 .mcp.json

@@ -14,7 +14,7 @@ const AuthPage = ({ children }) => {
 
   useEffect(() => {
 
-    // A credential login (#213) is guarded as with autologin off.
+    // Un login con credenziali (#213) viene protetto come con autologin disattivato.
     if (!isAuthenticated && !token && (!autoLogin || isCredentialLogin)) {
 
       activeAlert('danger', 'Non sei autorizzato');
@@ -29,7 +29,7 @@ const AuthPage = ({ children }) => {
     return null;
   }
 
-  // Children given (e.g. <AuthPage><Dashboard /></AuthPage>) win over the nested route (#119).
+  // I children passati (es. <AuthPage><Dashboard /></AuthPage>) vincono sulla route annidata (#119).
   return isAuthenticated ? (children ?? <Outlet />) : <Navigate to="/" replace />
 
 };

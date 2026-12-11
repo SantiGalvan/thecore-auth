@@ -3,7 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 import { useUserActivity } from "./useUserActivity";
 import { trackListeners } from "../../test/listeners.js";
 
-// Internal hook (not exported): ConfigProvider exposes its value as the config's `activity`.
+// Hook interno (non esportato): ConfigProvider espone il suo valore come `activity` della config.
 
 const setVisibilityState = (state) => {
     Object.defineProperty(document, "visibilityState", { value: state, configurable: true });

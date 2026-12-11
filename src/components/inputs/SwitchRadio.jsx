@@ -25,8 +25,8 @@ const SwitchRadio = ({ value, defaultValue = false, onChange, ...rest }) => {
 
   return (
     <button
-      // Extra props (aria-label, id, data-*…) let a host app name the switch;
-      // spread first so the props below, which make it a switch, always win.
+      // Le props extra (aria-label, id, data-*…) permettono alla host app di dare un nome allo switch;
+      // vanno in spread per prime, così le props sotto, che lo rendono uno switch, vincono sempre.
       {...rest}
       type="button"
       onClick={toggle}

@@ -26,12 +26,12 @@ const CONFIG = {
 };
 
 const USER = { id: 7, email: "ada@example.it", admin: false };
-const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
+const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Credenziali di test finte. secret-check: allow
 const LANDING_PAGE = `${CONFIG.firstPrivatePath}${USER.id}`;
 const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 
-// The backend authenticates CREDENTIALS, answering with `returning` and a session token in the
-// `token` header; any other credentials get a 401.
+// Il backend autentica CREDENTIALS, rispondendo con `returning` e un session token nell'header
+// `token`; qualsiasi altra credenziale riceve un 401.
 const backendAuthenticates = ({ returning = USER } = {}) => {
     fakeAdapter.mockImplementation(async (config) => {
         if (config.method === "post" && config.url === CONFIG.authenticatedEndpoint) {
@@ -45,7 +45,7 @@ const backendAuthenticates = ({ returning = USER } = {}) => {
     });
 };
 
-// The host app with a link to `path` beside it: the user's way back to a URL (address bar, history).
+// La host app con accanto un link a `path`: il modo dell'utente per tornare a un URL (barra degli indirizzi, cronologia).
 const appWithLinkTo = async (path) => {
     const { default: App } = await import("../App.jsx");
     return (
@@ -56,7 +56,7 @@ const appWithLinkTo = async (path) => {
     );
 };
 
-// A host app that adds an admin route, guarded by AuthAdmin, to the private routes.
+// Una host app che aggiunge alle route private una route admin, protetta da AuthAdmin.
 const hostAppWithAdminRoute = async () => {
     const { RouteProvider } = await import("../contexts/route/RouteContext.jsx");
     const { default: PackageRoutes } = await import("../routes/PackageRoutes.jsx");
@@ -74,7 +74,7 @@ const hostAppWithAdminRoute = async () => {
 
 const alertMessages = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 
-// Waits until the alert on screen shows `message`.
+// Attende finché l'alert a schermo mostra `message`.
 const expectAlert = (message) => waitFor(() => expect(alertMessages()).toEqual([message]));
 
 const expectLoginPage = async () => {
@@ -94,8 +94,8 @@ const logInToLandingPage = async (user) => {
 };
 
 describe("login, logout and route access with the real provider tree", () => {
-    // Re-imported per test: fetchAxiosConfig caches its instance, with the alert of the tree that
-    // created it, in module state (see "Isolation traps" in docs/agents/testing.md).
+    // Reimportato per ogni test: fetchAxiosConfig mette in cache la sua istanza, con l'alert dell'albero che
+    // l'ha creata, nello stato del modulo (vedi "Isolation traps" in docs/agents/testing.md).
     let renderAppTree;
 
     beforeEach(async () => {
@@ -151,7 +151,7 @@ describe("login, logout and route access with the real provider tree", () => {
         await expectAlert("Non sei autorizzato");
         await expectLoginPage();
 
-        // Reopening the landing page in a fresh page load: the session is gone from storage too.
+        // Riapre la landing page con un nuovo caricamento di pagina: la sessione è sparita anche dallo storage.
         unmount();
         renderAppTree({ route: LANDING_PAGE });
 

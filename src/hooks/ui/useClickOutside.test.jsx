@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useClickOutside } from "./useClickOutside";
 
-// A host app panel that reports clicks outside itself.
+// Un pannello di una host app che segnala i click al di fuori di sé.
 const Panel = ({ onOutside, attach = true }) => {
     const ref = useRef(null);
     useClickOutside(ref, onOutside);

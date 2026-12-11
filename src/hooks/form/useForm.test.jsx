@@ -6,7 +6,7 @@ const photo = new File(["p"], "photo.png", { type: "image/png" });
 const scan = new File(["s"], "scan.png", { type: "image/png" });
 const report = new File(["r"], "report.pdf", { type: "application/pdf" });
 
-// jsdom has no object URLs (seam S4): each file gets a predictable preview URL.
+// jsdom non ha gli object URL (seam S4): ogni file riceve un URL di anteprima prevedibile.
 const originalCreate = URL.createObjectURL;
 const originalRevoke = URL.revokeObjectURL;
 
@@ -85,7 +85,7 @@ describe("useForm", () => {
 
         expect(result.current.files).toEqual({ photos: [photo, report] });
         expect(result.current.previews).toEqual({ photos: ["blob:photo.png", "blob:report.pdf"] });
-        // Documented in docs/en/hooks/useForm.md: revoking object URLs is the host app's job.
+        // Documentato in docs/en/hooks/useForm.md: revocare gli object URL è compito della host app.
         expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     });
 
@@ -116,7 +116,7 @@ describe("useForm", () => {
     });
 
     it("ignores removing a file from a field that has none (#142)", () => {
-        // Intended (#142): a no-op that leaves files and previews unchanged, no empty key added.
+        // Intenzionale (#142): un no-op che lascia invariati file e anteprime, senza aggiungere chiavi vuote.
         const { result } = renderHook(() => useForm());
 
         act(() => result.current.removeFile("photos", 0));

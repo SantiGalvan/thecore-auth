@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      # Runs the test suite: a failing test stops the build and the publish
+      # Esegue la suite di test: un test fallito blocca la build e il publish
       - name: Run tests
         run: npm test
 

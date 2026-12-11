@@ -278,9 +278,18 @@ más comunes en cada commit; marca un falso positivo confirmado con `secret-chec
 
 ## 4. REGLAS DE IDIOMA (OBLIGATORIO)
 
-**Inglés** para el código (identificadores, archivos, carpetas), los comentarios en el código, los
-mensajes de commit y las PR. Excepciones: textos de UI para el usuario final requeridos en un idioma
-específico, y nombres/descripciones/comentarios de tareas Odoo (siempre en italiano, §2.6).
+**Inglés** para el código (identificadores, archivos, carpetas), los mensajes de commit y las PR.
+Excepciones: textos de UI para el usuario final requeridos en un idioma específico, y
+nombres/descripciones/comentarios de tareas Odoo (siempre en italiano, §2.6).
+
+**Italiano** para los comentarios en el código, en todos los archivos del repositorio (fuentes,
+tests, scripts, hooks, config, plantillas de CI y de deploy):
+
+- Los términos técnicos y los identificadores quedan en inglés dentro de la frase italiana ("Rinnova
+  il token quando l'interceptor riceve un 401").
+- Las directivas de las herramientas (`eslint-disable…`, `v8 ignore…`, `secret-check: allow`)
+  mantienen su palabra clave sin cambios; solo la explicación va en italiano.
+- Las URL, los encabezados de licencia y los fragmentos de terceros quedan como están.
 
 **Traducciones Markdown** — la documentación pública es trilingüe; la documentación de proceso
 interna es solo EN+IT:
@@ -328,7 +337,7 @@ lenguaje de dominio.
       (§2.1, §2.3, §2.10)
 - [ ] Workflow seguido: grilling → spec/implement → `/tdd`, tests pasando; para `trivial`,
       confirmación del maintainer + `npm test` y `npm run lint` en verde (§1)
-- [ ] Conventional Commits; código, comentarios y commits en inglés (§2.4, §4)
+- [ ] Conventional Commits; código y commits en inglés, comentarios en italiano (§2.4, §4)
 - [ ] Sin credenciales en el diff; hook de secretos superado sin `--no-verify` (§3)
 - [ ] GitHub Issue + tarea/subtarea Odoo existen, en la columna del sprint actual (§2.5, §2.6)
 - [ ] Changelog EN + IT + línea de índice en `CHANGELOG.md` (§2.9)

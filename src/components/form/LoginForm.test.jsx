@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import LoginForm from "./LoginForm";
 import { CREDENTIALS, renderInLoginForm, typeCredentials } from "../../test/loginPage.jsx";
 
-// Collaborators of the real LoginFormProvider, mocked through their hooks (seam S3).
+// Collaboratori del vero LoginFormProvider, mockati tramite i loro hook (seam S3).
 const fakes = vi.hoisted(() => ({
     config: {},
     login: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
 
 const renderLoginForm = (options) => renderInLoginForm(<LoginForm />, options);
 
-// A login that ends with `isLoggedIn` as its outcome, as the real one does.
+// Un login che termina con `isLoggedIn` come esito, come fa quello vero.
 const loginEndingWith = (isLoggedIn) => fakes.login.mockImplementation(async (event) => {
     event.preventDefault();
     return isLoggedIn;
@@ -30,7 +30,7 @@ describe("LoginForm", () => {
     beforeEach(() => {
         fakes.config = { clearLoginFormOnError: false };
         fakes.login.mockReset();
-        // The real login stops the browser from submitting the form.
+        // Il login vero impedisce al browser di inviare il form.
         fakes.login.mockImplementation((event) => event.preventDefault());
     });
 
@@ -80,7 +80,7 @@ describe("LoginForm", () => {
     });
 
     it("keeps the credentials typed while the login is pending when clearLoginFormOnError is on", async () => {
-        // Intended (#109): the fields clear only once the outcome of the login is known.
+        // Intenzionale (#109): i campi si svuotano solo quando l'esito del login è noto.
         fakes.config = { clearLoginFormOnError: true };
         fakes.login.mockImplementation((event) => {
             event.preventDefault();
@@ -97,7 +97,7 @@ describe("LoginForm", () => {
     });
 
     it("empties both fields after a failed login when clearLoginFormOnError is on", async () => {
-        // Intended (#109): a failed login empties both fields when the host app asks for it.
+        // Intenzionale (#109): un login fallito svuota entrambi i campi quando la host app lo chiede.
         fakes.config = { clearLoginFormOnError: true };
         loginEndingWith(false);
         const user = userEvent.setup();
@@ -111,7 +111,7 @@ describe("LoginForm", () => {
     });
 
     it.each([false, true])("empties only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
-        // Intended (#109): no password stays in the form once the user is authenticated.
+        // Intenzionale (#109): nessuna password resta nel form una volta che l'utente è autenticato.
         fakes.config = { clearLoginFormOnError };
         loginEndingWith(true);
         const user = userEvent.setup();
@@ -158,7 +158,7 @@ describe("LoginForm", () => {
             form: "my-form",
             title: "my-title",
             containerEmail: "my-email",
-            containerPassword: "my-password", // A class name. secret-check: allow
+            containerPassword: "my-password", // Un nome di classe. secret-check: allow
             containerButton: "my-button-box",
             button: "my-button",
         };

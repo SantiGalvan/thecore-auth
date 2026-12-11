@@ -9,7 +9,7 @@ import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
 
 const AuthContext = createContext();
 
-// Alerts for a session that ended and for a corrupt or exp-less token (#105).
+// Alert per una sessione terminata e per un token corrotto o senza exp (#105).
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
 const INVALID_TOKEN_MESSAGE = 'Token non valido';
 
@@ -30,37 +30,37 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     const tokenRef = useRef(token);
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [autoLoginError, setAutoLoginError] = useState(null);
-    // True while an autologin request started by the effect below is pending (#96).
-    // A ref, not isLoggingIn: it must not add a render or change what the context exposes.
+    // True mentre è pending una richiesta di autologin avviata dall'effect sotto (#96).
+    // Un ref, non isLoggingIn: non deve aggiungere un render né cambiare ciò che il context espone.
     const autoLoginPendingRef = useRef(false);
 
-    // After autologin the accessToken slot holds the backend token: the axios interceptor
-    // sends it with every request. It is not a JWT and never expires, so the session token
-    // checks must not run on it (#97).
+    // Dopo l'autologin lo slot accessToken contiene il backend token: l'interceptor di axios
+    // lo invia con ogni richiesta. Non è un JWT e non scade mai, quindi i controlli sul
+    // session token non devono girare su di esso (#97).
     const isBackendToken = (credential) => Boolean(autoLogin && backendToken && credential === backendToken);
 
-    // A page reload after autologin: the stored backend token and user restore the session,
-    // so autologin does not run again and the user stays on the reloaded page (#97).
+    // Un reload della pagina dopo l'autologin: backend token e user salvati ripristinano la sessione,
+    // così l'autologin non riparte e l'utente resta sulla pagina ricaricata (#97).
     const hasBackendSession = isBackendToken(token) && user != null;
 
-    // Credential login fallback (#213): with autologin on, a failed autologin leaves the login form.
+    // Fallback di login con credenziali (#213): con autologin attivo, un autologin fallito lascia il form di login.
     const hasCredentialFallback = Boolean(autoLogin && autoLoginCredentialFallback);
 
-    // True once a user of a credential login fallback logs in through the form, or reloads with a
-    // stored session token, until the next autologin retry. While true the session behaves as with
-    // autologin off: autologin does not run on its own, not even after the session ends.
+    // True quando un utente del fallback di login con credenziali accede dal form, o ricarica con un
+    // session token salvato, fino al successivo retry dell'autologin. Finché è true la sessione si comporta
+    // come con autologin disattivato: l'autologin non parte da solo, nemmeno dopo la fine della sessione.
     const [isCredentialLogin, setIsCredentialLogin] = useState(() => Boolean(hasCredentialFallback && token && !isBackendToken(token)));
 
-    // Axios error texts from code: instances read the latest prop through this
-    // ref at alert time, so a language change shows up in the next alert even
-    // on an instance created before it.
+    // Testi degli errori axios da codice: le istanze leggono l'ultima prop tramite questo
+    // ref al momento dell'alert, così un cambio di lingua compare nell'alert successivo
+    // anche su un'istanza creata prima del cambio.
     const getAxiosErrorMessageRef = useRef(getAxiosErrorMessage);
     getAxiosErrorMessageRef.current = getAxiosErrorMessage;
     const getErrorMessage = (status, error) => getAxiosErrorMessageRef.current?.(status, error);
 
-    // Session expired alert text from code: read through a ref at alert time,
-    // like getAxiosErrorMessage. undefined keeps the default text; any other
-    // falsy value (null, '') shows no alert (the caller logs out either way).
+    // Testo dell'alert di sessione scaduta da codice: letto tramite un ref al momento
+    // dell'alert, come getAxiosErrorMessage. undefined mantiene il testo di default;
+    // qualsiasi altro valore falsy (null, '') non mostra alcun alert (il logout avviene comunque).
     const getSessionExpiredMessageRef = useRef(getSessionExpiredMessage);
     getSessionExpiredMessageRef.current = getSessionExpiredMessage;
     const showSessionExpiredAlert = () => {
@@ -69,7 +69,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         else if (message) activeAlert('danger', message);
     };
 
-    // The session token in localStorage, or null when there is none or it is unreadable.
+    // Il session token in localStorage, o null se non c'è o è illeggibile.
     const readStoredToken = () => {
         try {
             return JSON.parse(localStorage.getItem('accessToken'));
@@ -78,23 +78,23 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         }
     };
 
-    // Response token renewal (ADR 0005): adopts the session token a successful
-    // response carries through the same setter login() uses, so state,
-    // localStorage and the expiring-session timer follow it. Reads the stored
-    // token at response time, not the one captured when the instance was made.
+    // Rinnovo del token dalla response (ADR 0005): adotta il session token portato da
+    // una response riuscita tramite lo stesso setter usato da login(), così state,
+    // localStorage e il timer della sessione con scadenza lo seguono. Legge il token
+    // salvato al momento della response, non quello catturato alla creazione dell'istanza.
     const renewSessionToken = (newToken) => {
 
         const currentToken = readStoredToken();
 
-        // No session yet (login() response) or already logged out.
+        // Ancora nessuna sessione (response di login()) o logout già avvenuto.
         if (!currentToken) return;
 
-        // Autologin: the backend token never expires and is never replaced.
+        // Autologin: il backend token non scade mai e non viene mai sostituito.
         if (autoLogin || (backendToken && currentToken === backendToken)) return;
 
         if (newToken === currentToken) return;
 
-        // A header must never log the user out: tokens without a future exp are ignored.
+        // Un header non deve mai causare il logout dell'utente: i token senza un exp futuro vengono ignorati.
         try {
             const { exp } = jwt_decode(newToken);
             if (!exp) throw new Error('Token senza data di scadenza');
@@ -108,8 +108,8 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         setToken(newToken);
     }
 
-    // Internal: `isStale` (#269) is passed only by fetchHeartbeat; the public
-    // createAxiosInstances keeps its signature.
+    // Interno: `isStale` (#269) viene passato solo da fetchHeartbeat; la
+    // createAxiosInstances pubblica mantiene la sua firma.
     const makeAxiosInstance = async ({ onUnauthorized = logout, onNotFound, onGenericError, isStale } = {}) => {
 
         const options = { getErrorMessage };
@@ -195,9 +195,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
     const fetchHeartbeat = async () => {
 
-        // The session the request is sent for. A response that arrives after a
-        // logout, or after another login, belongs to an ended session: it must
-        // neither restore it nor end the current one (#265).
+        // La sessione per cui viene inviata la richiesta. Una response che arriva dopo
+        // un logout, o dopo un altro login, appartiene a una sessione terminata: non
+        // deve né ripristinarla né terminare quella corrente (#265).
         let requestToken = readStoredToken();
         const isSameSession = () => {
             const storedToken = readStoredToken();
@@ -206,12 +206,12 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         try {
 
-            // The interceptors skip their side effects (alert, 401 logout, response
-            // token renewal) for a response of an ended session (#269).
+            // Gli interceptor saltano i loro side effect (alert, logout sul 401, rinnovo
+            // del token dalla response) per una response di una sessione terminata (#269).
             const axiosInstance = await makeAxiosInstance({ isStale: () => !isSameSession() });
 
-            // The request interceptor reads the stored token when it sends:
-            // a login that landed while the config loaded is the session asked for.
+            // Il request interceptor legge il token salvato al momento dell'invio:
+            // un login arrivato mentre il config si caricava è la sessione richiesta.
             requestToken = readStoredToken();
 
             const res = await axiosInstance.get(`${heartbeatEndpoint}`);
@@ -220,8 +220,8 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
             const newToken = res.headers.token;
 
-            // A renewal without a session token cannot keep the session alive:
-            // storing it would leave "undefined" in storage and stop the heartbeat.
+            // Un rinnovo senza session token non può tenere viva la sessione:
+            // salvarlo lascerebbe "undefined" nello storage e fermerebbe l'heartbeat.
             if (!newToken) {
                 logout();
                 showSessionExpiredAlert();
@@ -243,10 +243,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         }
     }
 
-    // Returns the milliseconds the session token has left, or undefined when it is
-    // missing, expired or invalid (logging the user out with an alert if there is one).
-    // Internal: getTokenExpiry exposes the time to renewal, the expiring-session
-    // timer uses the remaining lifetime itself.
+    // Restituisce i millisecondi rimasti al session token, o undefined se è mancante,
+    // scaduto o non valido (facendo il logout dell'utente con un alert, se presente).
+    // Interno: getTokenExpiry espone il tempo al rinnovo, il timer della sessione con
+    // scadenza usa direttamente la durata residua.
     const checkRemainingLifetime = (tokenToCheck) => {
         const checkToken = tokenToCheck || token;
 
@@ -295,7 +295,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         }
     };
 
-    // Time to renewal: the remaining lifetime minus the renewal lead time.
+    // Tempo al rinnovo: la durata residua meno l'anticipo del rinnovo.
     const toRenewalDelay = (remainingLifetime) => remainingLifetime && remainingLifetime - timeDeducted;
 
     const getTokenExpiry = (tokenToCheck) => toRenewalDelay(checkRemainingLifetime(tokenToCheck));
@@ -346,10 +346,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         }
     }
 
-    // Autologin retry (#212): clearing the autologin error (and, with a credential login fallback,
-    // the credential login, #213) lets the autologin effect below run again, so the login page
-    // shows the loader until it ends. Does nothing with autologin off, while an autologin
-    // request is pending, or while the user is authenticated (a credential login stays one).
+    // Retry dell'autologin (#212): azzerare l'errore di autologin (e, con un fallback di login con
+    // credenziali, il login con credenziali, #213) fa ripartire l'effect di autologin sotto, così la
+    // pagina di login mostra il loader finché non termina. Non fa nulla con autologin disattivato, mentre
+    // una richiesta di autologin è pending, o mentre l'utente è autenticato (un login con credenziali resta tale).
     const retryAutoLogin = () => {
         if (!autoLogin || autoLoginPendingRef.current || isAuthenticated) return;
 
@@ -397,12 +397,12 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
     // Effettua automaticamente il login con il backendToken se l'utente non è autenticato. Evita richieste duplicate controllando che non sia già in corso un login manuale.
     useEffect(() => {
-        // Also skips while an autologin request is pending: the mount-time token
-        // check turning isAuthenticated from null to false must not send another.
+        // Salta anche mentre è pending una richiesta di autologin: il controllo del token
+        // al mount che porta isAuthenticated da null a false non deve inviarne un'altra.
         if (autoLoginPendingRef.current) return;
 
-        // On the first check (isAuthenticated still null) a stored backend session needs no
-        // autologin; later, a host app setting isAuthenticated to false still triggers one (#97).
+        // Al primo controllo (isAuthenticated ancora null) una sessione backend salvata non ha bisogno
+        // dell'autologin; dopo, una host app che imposta isAuthenticated a false lo avvia comunque (#97).
         const restoresBackendSession = isAuthenticated === null && hasBackendSession;
 
         if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession && !isCredentialLogin) {
@@ -431,12 +431,12 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     // UseEffect per la sessione infinita e la sessione con scadenza del Token
     useEffect(() => {
 
-        // The backend token never expires: only its session skips the timers. A session token
-        // keeps them even when autologin is configured (#99).
+        // Il backend token non scade mai: solo la sua sessione salta i timer. Un session token
+        // li mantiene anche quando l'autologin è configurato (#99).
         if (isBackendToken(token)) return;
 
-        // Arm the expiring-session timer with the lifetime computed now, not with
-        // state that only updates on the next render (#104).
+        // Arma il timer della sessione con scadenza con la durata calcolata ora, non con
+        // uno state che si aggiorna solo al render successivo (#104).
         const remainingLifetime = checkRemainingLifetime(token);
         const timer = toRenewalDelay(remainingLifetime);
 

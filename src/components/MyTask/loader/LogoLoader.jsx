@@ -17,7 +17,7 @@ const LogoLoader = ({ sizeContainer, Logo, spinnerColor }) => {
                 />
             </svg>
 
-            {/* LOGO: optional, without it only the ring is shown */}
+            {/* LOGO: opzionale, senza viene mostrato solo l'anello */}
             {Logo && (
                 <figure className="h-full w-full rounded-full overflow-hidden relative">
                     <Logo className="h-full w-full" />

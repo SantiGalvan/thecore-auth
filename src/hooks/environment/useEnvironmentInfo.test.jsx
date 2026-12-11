@@ -320,8 +320,8 @@ describe("useEnvironmentInfo - config-gated logging", () => {
     });
 });
 
-// A browser event target standing in for screen.orientation, navigator.connection or a
-// MediaQueryList, none of which jsdom provides.
+// Un event target del browser al posto di screen.orientation, navigator.connection o di una
+// MediaQueryList, nessuno dei quali è fornito da jsdom.
 const fakeEventTarget = (fields) => Object.assign(new EventTarget(), fields);
 
 const defineScreenOrientation = (value) => {

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Blocks commits whose staged diff adds a line that looks like a secret.
-# Activated by `git config core.hooksPath .githooks` (devcontainer postCreateCommand).
-# Bash 3.2-compatible (stock macOS), so hand-made commits outside the container work too.
+# Blocca i commit il cui diff in stage aggiunge una riga che sembra un secret.
+# Attivato da `git config core.hooksPath .githooks` (postCreateCommand del devcontainer).
+# Compatibile con Bash 3.2 (macOS di serie), così funzionano anche i commit fatti a mano fuori dal container.
 
 set -euo pipefail
 
-# Known token formats, matched case-sensitively.
+# Formati di token noti, confrontati in modo case-sensitive.
 token_names=(
   'GitHub token'
   'sk- API key'
@@ -19,10 +19,10 @@ token_regexes=(
   '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
 )
 
-# `key: "value"` / `KEY='value'` / `"key": "value"`, matched case-insensitively. The key may carry an
-# identifier prefix (`client_secret`, `DB_PASSWORD`, `apiKey`); the quoted value is 8+ chars with no
-# whitespace (prose like `"Show password"` is not a secret). backendToken comes before token so it
-# is reported under its own name.
+# `key: "value"` / `KEY='value'` / `"key": "value"`, confrontati in modo case-insensitive. La chiave può avere
+# un prefisso nell'identificatore (`client_secret`, `DB_PASSWORD`, `apiKey`); il valore tra virgolette ha 8+
+# caratteri senza spazi (un testo come `"Show password"` non è un secret). backendToken viene prima di token
+# così è segnalato con il suo nome.
 quote_class="[\"']"
 assignment_names=(backendToken password secret token api_key)
 assignment_regexes=()
@@ -30,19 +30,19 @@ for key in backendToken password secret token 'api_?key'; do
   assignment_regexes+=("${quote_class}?[A-Za-z0-9_]*${key}${quote_class}?[[:space:]]*[:=][[:space:]]*${quote_class}([^\"'[:space:]]{8,})${quote_class}")
 done
 
-# Obvious placeholders: anything containing `xxx`, `<...>`, or starting with `your-`/`your_`.
-# Call with nocasematch on.
+# Placeholder evidenti: tutto ciò che contiene `xxx`, `<...>` o inizia con `your-`/`your_`.
+# Da chiamare con nocasematch attivo.
 is_placeholder() {
   [[ "$1" == *xxx* || "$1" == '<'*'>' || "$1" == your[-_]* ]]
 }
 
-# Sets `matched` to the name of the first pattern the line matches, or to ''. A global instead of
-# command substitution: no fork per added line, so large diffs (package-lock.json) stay fast.
+# Imposta `matched` al nome del primo pattern che la riga soddisfa, oppure a ''. Una globale invece della
+# command substitution: nessun fork per riga aggiunta, così i diff grandi (package-lock.json) restano veloci.
 matched=''
 match_secret() {
   local content="$1" i
   matched=''
-  # Inline exemption, visible in review on the line itself.
+  # Esenzione inline, visibile in review sulla riga stessa.
   if [[ "$content" == *'secret-check: allow'* ]]; then
     return
   fi
@@ -67,20 +67,20 @@ file=''
 line_no=0
 in_hunk=0
 
-# Diff lines are read as a state machine: file headers only before the first `@@` of each file, so
-# an added line whose content starts with `++ b/` is scanned, never mistaken for a header.
+# Le righe del diff sono lette come una state machine: header di file solo prima del primo `@@` di ogni file,
+# così una riga aggiunta che inizia con `++ b/` viene analizzata, mai scambiata per un header.
 while IFS= read -r diff_line; do
   if [[ "$diff_line" == 'diff --git '* ]]; then
     in_hunk=0
   elif [[ "$diff_line" == '@@ '* ]]; then
-    # "@@ -a,b +c,d @@": the first added line is number c in the new file.
+    # "@@ -a,b +c,d @@": la prima riga aggiunta è la numero c nel nuovo file.
     new_range="${diff_line#*+}"
     line_no="${new_range%%[, ]*}"
     in_hunk=1
   elif [ "$in_hunk" -eq 0 ]; then
     if [[ "$diff_line" == '+++ '* ]]; then
-      # `+++ b/path`, with a trailing tab when the path has spaces; still quoted for paths with
-      # `"`, `\` or control characters even with core.quotePath=false.
+      # `+++ b/path`, con un tab finale quando il path contiene spazi; resta comunque tra virgolette per i path con
+      # `"`, `\` o caratteri di controllo anche con core.quotePath=false.
       file="${diff_line#+++ }"
       file="${file%$'\t'}"
       file="${file#\"}"
@@ -90,7 +90,7 @@ while IFS= read -r diff_line; do
   elif [[ "$diff_line" == '+'* ]]; then
     match_secret "${diff_line#+}"
     if [ -n "$matched" ]; then
-      # Never print the matched value: only where it is and which pattern fired.
+      # Non stampare mai il valore trovato: solo dove si trova e quale pattern è scattato.
       echo "secret-check: $file:$line_no matches $matched" >&2
       findings=$((findings + 1))
     fi

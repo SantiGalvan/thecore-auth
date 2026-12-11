@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { useIndexedDB } from "./useIndexedDB";
 
-// fake-indexeddb keeps its databases for the whole file: each test opens its own.
+// fake-indexeddb conserva i suoi database per tutto il file: ogni test apre il proprio.
 let dbCount = 0;
 const freshDbName = () => `test-db-${++dbCount}`;
 
@@ -14,7 +14,7 @@ const renderOpenDb = async (dbName = freshDbName(), storeName = "notes", version
     return hook;
 };
 
-// Resolves "deleted" once the database is gone, "blocked" if a connection is still open.
+// Risolve "deleted" quando il database non c'è più, "blocked" se una connessione è ancora aperta.
 const deleteDb = (dbName) =>
     new Promise((resolve, reject) => {
         const request = indexedDB.deleteDatabase(dbName);
@@ -142,8 +142,8 @@ describe("useIndexedDB", () => {
     });
 
     describe("failed requests", () => {
-        // A conforming IndexedDB rarely fails a request asynchronously (a disk or quota error):
-        // the store method returns a request that fires its error event instead.
+        // Un IndexedDB conforme raramente fa fallire una richiesta in modo asincrono (un errore di disco o di quota):
+        // il metodo dello store restituisce una richiesta che invece emette il suo evento error.
         const failRequestsOf = (method) => {
             const error = new DOMException("Disk failure", "UnknownError");
             vi.spyOn(IDBObjectStore.prototype, method).mockImplementation(() => {
@@ -236,8 +236,8 @@ describe("useIndexedDB", () => {
 
     describe("close", () => {
         it("keeps the connection open while the database is being deleted", async () => {
-            // Kept from before #112 on purpose: closing would either recreate the deleted database
-            // on reconnect or leave a hook that looks ready on a closed connection.
+            // Mantenuto di proposito da prima di #112: chiudere ricreerebbe il database cancellato
+            // alla riconnessione o lascerebbe un hook che sembra pronto su una connessione chiusa.
             const dbName = freshDbName();
             const { result } = await renderOpenDb(dbName);
 

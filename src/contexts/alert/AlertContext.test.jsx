@@ -7,8 +7,8 @@ import { AlertProvider, useAlert } from "./AlertContext";
 import Alert from "../../components/alert/Alert";
 import { stubResizeObserver } from "../../test/hostPage.js";
 
-// ConfigContext mocked through its hook (seam S3). The alert banner is the real one, shown the
-// way DefaultLayout shows it; toasts go through the real Sileo toaster.
+// ConfigContext mockato tramite il suo hook (seam S3). Il banner dell'alert è quello vero, mostrato
+// come lo mostra DefaultLayout; i toast passano dal vero toaster Sileo.
 const fakes = vi.hoisted(() => ({ config: {} }));
 
 vi.mock("../config/ConfigContext", () => ({
@@ -17,7 +17,7 @@ vi.mock("../config/ConfigContext", () => ({
 
 const ALERT_TIMEOUT = 3000;
 
-// A host app page raising alerts, inside a frame that shows them like DefaultLayout.
+// Una pagina di una host app che lancia alert, dentro un frame che li mostra come DefaultLayout.
 const Page = () => {
     const { showAlert, activeAlert, closeAlert } = useAlert();
     return (
@@ -38,7 +38,7 @@ const Page = () => {
 
 const renderPage = () => render(<AlertProvider><Page /></AlertProvider>);
 
-// Catches a render crash so it shows as a missing alert instead of an unhandled error.
+// Intercetta un crash di render così appare come alert mancante invece che come errore non gestito.
 class CrashGuard extends Component {
     state = { crashed: false };
     static getDerivedStateFromError() { return { crashed: true }; }
@@ -51,8 +51,8 @@ describe("AlertProvider", () => {
 
     beforeEach(() => {
         fakes.config = { alertTimeout: ALERT_TIMEOUT, sileoToastEnabled: false };
-        // The faked clock still runs in real time, so Testing Library and user-event keep working;
-        // the checks before a deadline leave a margin for that drift.
+        // L'orologio finto scorre comunque in tempo reale, così Testing Library e user-event continuano a funzionare;
+        // i controlli prima di una scadenza lasciano un margine per questa deriva.
         vi.useFakeTimers({
             shouldAdvanceTime: true,
             toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
@@ -82,7 +82,7 @@ describe("AlertProvider", () => {
 
             expect(alert).toHaveTextContent(message);
             expect(alert).toHaveClass(color);
-            // Each type has its own icon next to the message.
+            // Ogni tipo ha la propria icona accanto al messaggio.
             expect(alert.querySelector("svg")).toBeInTheDocument();
         });
 
@@ -131,7 +131,7 @@ describe("AlertProvider", () => {
             await screen.findByRole("alert");
             await user.click(screen.getByRole("button", { name: "Close" }));
 
-            // Intended (#132): closeAlert always hides the banner, it does not toggle it.
+            // Intenzionale (#132): closeAlert nasconde sempre il banner, non lo alterna.
             await user.click(screen.getByRole("button", { name: "Close from page" }));
             expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
@@ -139,12 +139,12 @@ describe("AlertProvider", () => {
         it("shows no alert when closeAlert is called before any alert was raised", async () => {
             renderPage();
 
-            // Intended (#132): no empty banner appears.
+            // Intenzionale (#132): non compare nessun banner vuoto.
             await user.click(screen.getByRole("button", { name: "Close from page" }));
             expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
 
-        // An object's inherited name, like toString, is not an alert type either.
+        // Anche un nome ereditato da un oggetto, come toString, non è un tipo di alert.
         it.each(["Raise unknown type", "Raise inherited name"])("shows an alert of a type it does not know with the info look (#126): %s", async (button) => {
             render(<CrashGuard><AlertProvider><Page /></AlertProvider></CrashGuard>);
 
@@ -155,7 +155,7 @@ describe("AlertProvider", () => {
             const alert = await screen.findByText("Heads up").then(() => screen.getByRole("alert"));
 
             expect(alert).toHaveClass("bg-info");
-            // The icon next to the message is the info one.
+            // L'icona accanto al messaggio è quella info.
             expect(alert.querySelector("svg").outerHTML).toBe(infoIcon);
         });
 

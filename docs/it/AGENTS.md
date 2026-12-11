@@ -277,9 +277,18 @@ commit; segna un falso positivo confermato con `secret-check: allow` su quella r
 
 ## 4. REGOLE DI LINGUA (OBBLIGATORIO)
 
-**Inglese** per il codice (identificatori, file, cartelle), i commenti nel codice, i messaggi di
-commit e le PR. Eccezioni: stringhe UI per l'utente finale richieste in una lingua specifica, e
-nomi/descrizioni/commenti dei task Odoo (sempre in italiano, §2.6).
+**Inglese** per il codice (identificatori, file, cartelle), i messaggi di commit e le PR. Eccezioni:
+stringhe UI per l'utente finale richieste in una lingua specifica, e nomi/descrizioni/commenti dei
+task Odoo (sempre in italiano, §2.6).
+
+**Italiano** per i commenti nel codice, in ogni file del repository (sorgenti, test, script, hook,
+config, template di CI e di deploy):
+
+- Termini tecnici e identificatori restano in inglese dentro la frase italiana ("Rinnova il token
+  quando l'interceptor riceve un 401").
+- Le direttive degli strumenti (`eslint-disable…`, `v8 ignore…`, `secret-check: allow`) mantengono
+  la parola chiave invariata; solo la spiegazione è in italiano.
+- URL, intestazioni di licenza e snippet di terzi restano come sono.
 
 **Traduzioni Markdown** — la documentazione pubblica è trilingue; la documentazione di processo
 interna è solo EN+IT:
@@ -327,7 +336,7 @@ linguaggio di dominio.
       §2.3, §2.10)
 - [ ] Workflow seguito: grilling → spec/implement → `/tdd`, test che passano; per `trivial`,
       conferma del maintainer + `npm test` e `npm run lint` verdi (§1)
-- [ ] Conventional Commits; codice, commenti e commit in inglese (§2.4, §4)
+- [ ] Conventional Commits; codice e commit in inglese, commenti in italiano (§2.4, §4)
 - [ ] Nessuna credenziale nel diff; hook dei segreti superato senza `--no-verify` (§3)
 - [ ] GitHub Issue + task/subtask Odoo esistono, nella colonna dello sprint corrente (§2.5, §2.6)
 - [ ] Changelog EN + IT + riga di indice in `CHANGELOG.md` (§2.9)

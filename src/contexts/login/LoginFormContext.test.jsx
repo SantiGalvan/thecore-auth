@@ -3,7 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 import { LoginFormProvider, useLoginForm } from "./LoginFormContext";
 import { CREDENTIALS } from "../../test/loginPage.jsx";
 
-// Collaborators mocked through their hooks (seam S3).
+// Collaboratori mockati tramite i loro hook (seam S3).
 const fakes = vi.hoisted(() => ({
     config: {},
     login: vi.fn(),
@@ -168,7 +168,7 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("keeps the fields while the login is pending, even when clearLoginFormOnError is on", () => {
-        // Intended (#109): the form clears only once the outcome of the login is known.
+        // Intenzionale (#109): il form si svuota solo quando l'esito del login è noto.
         fakes.config = { clearLoginFormOnError: true };
         fakes.login.mockReturnValue(new Promise(() => {}));
         const { result } = renderUseLoginForm();
@@ -190,7 +190,7 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it("clears both fields after a failed login when clearLoginFormOnError is on", async () => {
-        // Intended (#109): a failed login empties both fields when the host app asks for it.
+        // Intenzionale (#109): un login fallito svuota entrambi i campi quando la host app lo chiede.
         fakes.config = { clearLoginFormOnError: true };
         fakes.login.mockResolvedValue(false);
         const { result } = renderUseLoginForm();
@@ -202,7 +202,7 @@ describe("LoginFormProvider / useLoginForm", () => {
     });
 
     it.each([false, true])("clears only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
-        // Intended (#109): no password stays in the form once the user is authenticated.
+        // Intenzionale (#109): nessuna password resta nel form una volta che l'utente è autenticato.
         fakes.config = { clearLoginFormOnError };
         fakes.login.mockResolvedValue(true);
         const { result } = renderUseLoginForm();

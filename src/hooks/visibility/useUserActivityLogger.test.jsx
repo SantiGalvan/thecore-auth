@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useUserActivityLogger } from "./useUserActivityLogger";
 
-// Not exported from the package and used nowhere in src/: a debugging aid that mirrors the
-// user's activity to the console.
+// Non esportato dal package e non usato da nessuna parte in src/: un aiuto per il debug che riporta
+// l'attività dell'utente in console.
 
 const setVisibilityState = (state) => {
     Object.defineProperty(document, "visibilityState", { value: state, configurable: true });

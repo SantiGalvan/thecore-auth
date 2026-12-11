@@ -104,7 +104,7 @@ The suite records bugs; it fixes none until the last suite ticket (#80) is merge
   turns red when the fix lands, and the fix removes `.fails`.
 - **Doubtful behavior**: open an issue labeled `needs-triage`, `found-by-tests`, then write a
   normal test pinning the *current* behavior, with a comment linking the issue:
-  `// Current behavior, intent unclear: #124`.
+  `// Comportamento attuale, intento non chiaro: #124`.
 
 Create the issues with `gh` (`docs/agents/issue-tracker.md`). No Odoo task for these issues: it is
 created when a fix starts.

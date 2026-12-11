@@ -46,7 +46,7 @@ export function useUserActivity() {
         return visibilityState === "visible" && hasFocus;
     }, [visibilityState, hasFocus]);
 
-    // Same object until a value changes, so ConfigProvider's context value stays stable across re-renders.
+    // Stesso oggetto finché un valore non cambia, così il context value di ConfigProvider resta stabile tra i re-render.
     return useMemo(() => ({
         visibilityState,
         isVisible: visibilityState === "visible",

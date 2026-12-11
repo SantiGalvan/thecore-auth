@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import Loader from "./Loader";
 
-// ConfigContext and LoadingContext mocked through their hooks (seam S3).
+// ConfigContext e LoadingContext mockati tramite i loro hook (seam S3).
 const fakes = vi.hoisted(() => ({ isLoading: true }));
 
 vi.mock("../../../contexts/config/ConfigContext", () => ({
@@ -22,7 +22,7 @@ const overlay = (container) => container.firstChild;
 const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
 const logo = () => screen.queryByRole("img", { name: "Company logo" });
 
-// Fades in, then loading ends and the 300 ms fade-out runs to its end.
+// Compare in fade-in, poi il loading finisce e il fade-out di 300 ms arriva alla fine.
 const loadThenFinish = (rerender) => {
     advance(10);
     fakes.isLoading = false;
@@ -148,7 +148,7 @@ describe("Loader", () => {
             expect(overlay(container)).toHaveClass("bg-extra");
         });
 
-        // With one extra gradient the palette has nine entries: 0.85 picks the eighth built-in one.
+        // Con un gradient in più la palette ha nove voci: 0.85 sceglie l'ottava predefinita.
         it("counts each extra gradient once (#125)", () => {
             Math.random.mockReturnValue(0.85);
             const { container } = render(<Loader Logo={Logo} moreGradients={["bg-extra"]} />);

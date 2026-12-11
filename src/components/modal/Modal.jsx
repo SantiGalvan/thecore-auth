@@ -22,12 +22,12 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
     const bgOverlay = style.bgOverlay ?? 'bg-black/50';
     const zIndex = style.zIndex ?? "z-50";
 
-    //* Escape and backdrop click share one rule: onCancel replaces onClose when given
+    //* Escape e click sul backdrop seguono la stessa regola: onCancel sostituisce onClose se presente
     const dismiss = onCancel || onClose;
 
-    //* Focus trap: Tab past the last focusable element wraps to the first, Shift+Tab the other way
-    //* React events bubble through portals: a key pressed in a nested modal's portal reaches this
-    //* overlay too, so the DOM check leaves it to that modal's own trap.
+    //* Focus trap: Tab dopo l'ultimo elemento focusable torna al primo, Shift+Tab al contrario
+    //* Gli eventi React risalgono attraverso i portal: un tasto premuto nel portal di una modale
+    //* annidata raggiunge anche questo overlay, quindi il controllo sul DOM lo lascia al trap di quella modale.
     const trapFocus = (e) => {
         if (e.key !== 'Tab' || !e.currentTarget.contains(e.target)) return;
 
@@ -36,7 +36,7 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const active = document.activeElement;
-        //* The panel itself and the overlay around it come before the first focusable element
+        //* Il pannello stesso e l'overlay intorno vengono prima del primo elemento focusable
         const atStart = active === first || active === panel || !panel.contains(active);
 
         if (!focusables.length) {
@@ -57,8 +57,8 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
         if (isOpen) setShow(true);
     }, [isOpen]);
 
-    //* The only Escape handler: it sees every press wherever the focus is, and runs dismiss once.
-    //* DefaultLayout keeps a closed modal mounted: listening only while open keeps Escape inert.
+    //* L'unico handler di Escape: vede ogni pressione ovunque sia il focus, ed esegue dismiss una volta.
+    //* DefaultLayout tiene montata una modale chiusa: ascoltare solo quando è aperta rende Escape inerte.
     useEffect(() => {
         if (!isOpen) return;
 
@@ -70,8 +70,8 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
         return () => document.removeEventListener("keydown", handleEsc);
     }, [isOpen, dismiss]);
 
-    //* Moves the focus into the dialog on open and gives it back on close. It waits for show too:
-    //* a modal mounted closed (as DefaultLayout keeps it) has no portal yet when isOpen turns true.
+    //* Sposta il focus nel dialog all'apertura e lo restituisce alla chiusura. Aspetta anche show:
+    //* una modale montata chiusa (come la tiene DefaultLayout) non ha ancora il portal quando isOpen diventa true.
     useEffect(() => {
         if (!isOpen || !show) return;
 

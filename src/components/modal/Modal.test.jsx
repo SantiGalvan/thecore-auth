@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "./Modal";
 
-// A host app page opening the modal from a button, the way DefaultLayout drives it.
+// Una pagina di una host app che apre la modale da un pulsante, come la pilota DefaultLayout.
 const Page = ({ startOpen = true, onClose, ...props }) => {
     const [isOpen, setIsOpen] = useState(startOpen);
     const close = () => {
@@ -20,10 +20,10 @@ const Page = ({ startOpen = true, onClose, ...props }) => {
 };
 
 const dialog = () => screen.getByRole("dialog");
-// The overlay is a button labeled like the header's close button: it is the one that wraps the dialog.
+// L'overlay è un button con la stessa label del pulsante di chiusura dell'header: è quello che avvolge il dialog.
 const overlay = () => dialog().parentElement;
 const saveButton = () => within(dialog()).getByRole("button", { name: "Salva" });
-// The header's close button shares its name with the overlay: it is the dialog's first button.
+// Il pulsante di chiusura dell'header ha lo stesso nome dell'overlay: è il primo button del dialog.
 const firstButton = () => within(dialog()).getAllByRole("button")[0];
 
 describe("Modal", () => {
@@ -58,7 +58,7 @@ describe("Modal", () => {
         });
 
         it("moves the focus into a dialog mounted open, and back to the page when it closes", async () => {
-            // A host app page that mounts the modal only while it is open.
+            // Una pagina di una host app che monta la modale solo mentre è aperta.
             const MountOnOpen = () => {
                 const [isOpen, setIsOpen] = useState(false);
                 return (
@@ -163,7 +163,7 @@ describe("Modal", () => {
             await user.click(screen.getByRole("button", { name: "Annulla" }));
             expect(dialog()).toHaveClass("opacity-0");
 
-            // jsdom runs no CSS transitions: the end of the fade is signalled by hand.
+            // jsdom non esegue transizioni CSS: la fine del fade viene segnalata a mano.
             fireEvent.transitionEnd(overlay());
             expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         });

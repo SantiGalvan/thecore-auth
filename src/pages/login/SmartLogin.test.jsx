@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import SmartLogin from "./SmartLogin";
 import { CREDENTIALS, LANDING_PAGE_HEADING, renderLoginPage, storeSession, typeCredentials } from "../../test/loginPage.jsx";
 
-// Collaborator contexts mocked through their hooks (seam S3); LoginFormProvider is the real one.
+// Context collaboratori mockati tramite i loro hook (seam S3); LoginFormProvider è quello vero.
 const fakes = vi.hoisted(() => ({
     config: {},
     login: vi.fn(),
@@ -24,7 +24,7 @@ const Logo = (props) => <svg {...props} />;
 const renderSmartLogin = ({ props = {}, customize, providerProps } = {}) =>
     renderLoginPage(<SmartLogin {...props} />, { customize, providerProps });
 
-// A login the test settles when it wants: the page waits for it.
+// Un login che il test risolve quando vuole: la pagina lo attende.
 const pendingLogin = () => {
     let settle;
     fakes.login.mockImplementation(() => new Promise((resolve) => { settle = resolve; }));
@@ -142,15 +142,15 @@ describe("SmartLogin", () => {
             const form = screen.getByRole("form", { name: "Form di accesso" });
 
             await user.click(screen.getByRole("button", { name: "Accedi" }));
-            // Exception to "drive every interaction with user-event": the button and the fields are
-            // disabled by now, so no user can submit again; a host app's script still can.
+            // Eccezione a "pilota ogni interazione con user-event": il pulsante e i campi sono
+            // ormai disabilitati, quindi nessun utente può reinviare; uno script della host app invece sì.
             await act(async () => form.requestSubmit());
 
             expect(fakes.login).toHaveBeenCalledOnce();
         });
 
         it("lets the user retry after a failed login", async () => {
-            // The real login handles a failure itself: it resolves without leaving the page.
+            // Il login vero gestisce da sé un fallimento: si risolve senza lasciare la pagina.
             const user = userEvent.setup();
             renderSmartLogin();
             await typeCredentials(user, { email: CREDENTIALS.email, password: "wrong-password" }); // secret-check: allow
@@ -178,7 +178,7 @@ describe("SmartLogin", () => {
         });
 
         it("empties both fields once a login fails when clearLoginFormOnError is on", async () => {
-            // Intended (#109): same as Login, and only once the outcome is known.
+            // Intenzionale (#109): come in Login, e solo quando l'esito è noto.
             fakes.config.clearLoginFormOnError = true;
             const settleLogin = pendingLogin();
             const user = userEvent.setup();
@@ -195,7 +195,7 @@ describe("SmartLogin", () => {
         });
 
         it.each([false, true])("empties only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
-            // Intended (#109): no password stays in the form once the user is authenticated.
+            // Intenzionale (#109): nessuna password resta nel form una volta che l'utente è autenticato.
             fakes.config.clearLoginFormOnError = clearLoginFormOnError;
             fakes.login.mockResolvedValue(true);
             const user = userEvent.setup();
@@ -267,7 +267,7 @@ describe("SmartLogin", () => {
         });
     });
 
-    // jsdom loads no CSS: the classes and data attributes are the only trace of the layout props.
+    // jsdom non carica CSS: le classi e i data attribute sono l'unica traccia delle prop di layout.
     describe("card", () => {
         it.each([
             [undefined, ["lp-card-glass", "lp-card-minimal"]],
@@ -373,7 +373,7 @@ describe("SmartLogin", () => {
                         form: "my-form",
                         title: "my-title",
                         containerEmail: "my-email",
-                        containerPassword: "my-password", // A class name. secret-check: allow
+                        containerPassword: "my-password", // Un nome di classe. secret-check: allow
                         containerButton: "my-button-box",
                         button: "my-button",
                     });
@@ -381,7 +381,7 @@ describe("SmartLogin", () => {
             });
 
             const button = screen.getByRole("button", { name: "Accedi" });
-            // Overrides of the card, logo and button add to the page's classes; the others replace them.
+            // Gli override di card, logo e pulsante si aggiungono alle classi della pagina; gli altri le sostituiscono.
             await vi.waitFor(() => expect(button).toHaveClass("bg-primary", "my-button"));
             const logo = screen.getByRole("img", { name: "Logo aziendale" });
             expect(logo).toHaveClass("login-logo", "my-logo");
@@ -411,7 +411,7 @@ describe("SmartLogin", () => {
     });
 
     it("throws outside a LoginFormProvider", () => {
-        // Intended (#108): like Login, SmartLogin must be mounted inside a LoginFormProvider.
+        // Intenzionale (#108): come Login, SmartLogin va montato dentro un LoginFormProvider.
         vi.spyOn(console, "error").mockImplementation(() => {});
 
         expect(() => render(<MemoryRouter><SmartLogin /></MemoryRouter>)).toThrow("Non puoi modificare La login");

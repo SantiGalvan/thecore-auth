@@ -1,9 +1,9 @@
 import { sileo } from "sileo";
 
-// Sileo only reads option objects: a plain string message becomes the toast title.
+// Sileo legge solo oggetti di opzioni: un messaggio passato come semplice stringa diventa il titolo del toast.
 const toOptions = (message) => typeof message === "string" ? { title: message } : message;
 
-// success/error may also be functions of the outcome: their result follows the same rule.
+// success/error possono anche essere funzioni dell'esito: il loro risultato segue la stessa regola.
 const toOutcomeOptions = (message) => typeof message === "function"
   ? (outcome) => toOptions(message(outcome))
   : toOptions(message);

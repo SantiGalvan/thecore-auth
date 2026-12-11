@@ -34,7 +34,7 @@ const parseUtcToLocal = (utcString) => {
     return new Date(date.getTime() + date.getTimezoneOffset() * 60000);
 };
 
-//* Converts a Date to a "YYYY-MM-DD" string for <input type="date">, from its local calendar day
+//* Converte una Date in una stringa "YYYY-MM-DD" per <input type="date">, dal suo giorno di calendario locale
 const toDateValue = (date) => {
     if (!(date instanceof Date)) return '';
     const pad = (n) => String(n).padStart(2, '0');

@@ -6,9 +6,9 @@ import Dashboard from "./Dashboard";
 import { USER, storeSession } from "../../test/loginPage.jsx";
 import { stubResizeObserver } from "../../test/hostPage.js";
 
-// Collaborator contexts mocked through their hooks (seam S3). The axios instance comes from
-// useAuth's createAxiosInstances, so the fake instance is handed out there. The session is the
-// real useAuthStorage reading localStorage; the toasts are the real Sileo toaster.
+// Context collaboratori mockati tramite i loro hook (seam S3). L'istanza axios arriva da
+// createAxiosInstances di useAuth, quindi l'istanza finta viene fornita lì. La sessione è il
+// vero useAuthStorage che legge localStorage; i toast sono il vero toaster Sileo.
 const fakes = vi.hoisted(() => ({ auth: {}, alert: {}, loading: {} }));
 
 vi.mock("../../contexts/auth/AuthContext.jsx", () => ({ useAuth: () => fakes.auth }));
@@ -34,7 +34,7 @@ describe("Dashboard", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         vi.spyOn(console, "log").mockImplementation(() => {});
 
-        // The users request stays pending until the test settles it.
+        // La richiesta degli utenti resta in sospeso finché il test non la risolve.
         usersRequest = {};
         axiosInstance = {
             get: vi.fn(() => new Promise((resolve, reject) => Object.assign(usersRequest, { resolve, reject }))),

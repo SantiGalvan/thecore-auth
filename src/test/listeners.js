@@ -1,12 +1,12 @@
 import { vi } from "vitest";
 
-// Records the listeners a hook attaches to a browser event target (S4 seam), so a test can check
-// that unmounting removes every one of them. Call before rendering; vi.restoreAllMocks() undoes it.
+// Registra i listener che un hook aggancia a un event target del browser (seam S4), così un test può verificare
+// che l'unmount li rimuova tutti. Chiamare prima del render; vi.restoreAllMocks() lo annulla.
 export const trackListeners = (target) => {
     const add = vi.spyOn(target, "addEventListener");
     const remove = vi.spyOn(target, "removeEventListener");
 
-    // Number of listeners for `type` added and not removed yet.
+    // Numero di listener per `type` aggiunti e non ancora rimossi.
     const attached = (type) => {
         const removed = remove.mock.calls.filter(([t]) => t === type).map(([, handler]) => handler);
         return add.mock.calls.filter(([t, handler]) => {

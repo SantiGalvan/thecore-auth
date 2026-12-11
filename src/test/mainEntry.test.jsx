@@ -6,8 +6,8 @@ import { ensureHostPageChrome } from "./hostPage.js";
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
 
-// src/main.jsx mounts the demo app as a side effect of its import and keeps no handle on the root:
-// record each root it creates, so every test can unmount the app it mounted.
+// src/main.jsx monta l'app demo come side effect del suo import e non tiene riferimenti alla root:
+// registra ogni root che crea, così ogni test può smontare l'app che ha montato.
 const mountedRoots = vi.hoisted(() => []);
 
 vi.mock("react-dom/client", async (importOriginal) => {
@@ -34,7 +34,7 @@ const CONFIG = {
     isDevelopment: false,
 };
 
-// The host page of index.html: the #root element, with the browser at `url`.
+// La host page di index.html: l'elemento #root, con il browser su `url`.
 const openHostPage = (url) => {
     ensureHostPageChrome();
     const root = document.createElement("div");
@@ -43,7 +43,7 @@ const openHostPage = (url) => {
     window.history.replaceState({}, "", url);
 };
 
-// Loads the demo entry point afresh, which mounts the app.
+// Carica da capo l'entry point della demo, che monta l'app.
 const loadEntryPoint = async () => {
     vi.resetModules();
     await import("../main.jsx");

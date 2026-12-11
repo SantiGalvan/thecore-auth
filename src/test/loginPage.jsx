@@ -3,14 +3,14 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { LoginFormProvider, useLoginForm } from "../contexts/login/LoginFormContext.jsx";
 
-// Shared by the unit tests of the login pages and the login form. They mock AuthContext and
-// ConfigContext through their hooks (seam S3) and render the real LoginFormProvider.
+// Condiviso dagli unit test delle pagine di login e del form di login. Mockano AuthContext e
+// ConfigContext tramite i loro hook (seam S3) e renderizzano il vero LoginFormProvider.
 
 export const USER = { id: 7, email: "ada@example.it" };
-export const CREDENTIALS = { email: USER.email, password: "correct-horse" }; // Fake test credentials. secret-check: allow
+export const CREDENTIALS = { email: USER.email, password: "correct-horse" }; // Credenziali di test finte. secret-check: allow
 export const LANDING_PAGE_HEADING = "Landing page";
 
-// A host app customizing the login form through useLoginForm, once, as the docs show.
+// Una host app che personalizza il form di login tramite useLoginForm, una volta, come mostra la documentazione.
 const HostCustomization = ({ customize }) => {
     const loginForm = useLoginForm();
     useEffect(() => {
@@ -20,8 +20,8 @@ const HostCustomization = ({ customize }) => {
     return null;
 };
 
-// Renders `ui` inside the real LoginFormProvider, which gets `providerProps`; `customize` receives
-// useLoginForm's value.
+// Renderizza `ui` dentro il vero LoginFormProvider, che riceve `providerProps`; `customize` riceve
+// il valore di useLoginForm.
 export const renderInLoginForm = (ui, { customize, providerProps } = {}) => render(
     <LoginFormProvider {...providerProps}>
         {customize && <HostCustomization customize={customize} />}
@@ -29,7 +29,7 @@ export const renderInLoginForm = (ui, { customize, providerProps } = {}) => rend
     </LoginFormProvider>
 );
 
-// Renders a login page at "/", with a landing page at /dashboard/:id to be sent to.
+// Renderizza una pagina di login su "/", con una landing page su /dashboard/:id verso cui essere mandati.
 export const renderLoginPage = (page, options) => renderInLoginForm(
     <MemoryRouter initialEntries={["/"]}>
         <Routes>
@@ -40,7 +40,7 @@ export const renderLoginPage = (page, options) => renderInLoginForm(
     options
 );
 
-export const storeSession = ({ token = "session-token", user = USER } = {}) => { // A fake session token. secret-check: allow
+export const storeSession = ({ token = "session-token", user = USER } = {}) => { // Un session token finto. secret-check: allow
     localStorage.setItem("accessToken", JSON.stringify(token));
     localStorage.setItem("user", JSON.stringify(user));
 };

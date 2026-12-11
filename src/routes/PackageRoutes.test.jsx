@@ -11,9 +11,9 @@ import { LoginFormProvider } from "../contexts/login/LoginFormContext";
 import { storeSession } from "../test/session.js";
 import { ensureFavicon, ensureHostPageChrome } from "../test/hostPage.js";
 
-// AuthContext and ConfigContext mocked through their hooks (seam S3): the authentication state is
-// an input here, AuthProvider's own behavior is covered by its tests. The loading, alert, modal and
-// login form providers are the real ones; none of them calls the backend.
+// AuthContext e ConfigContext mockati tramite i loro hook (seam S3): lo stato di autenticazione è
+// un input qui, il comportamento di AuthProvider è coperto dai suoi test. I provider di loading, alert, modal e
+// login form sono quelli veri; nessuno di essi chiama il backend.
 const fakes = vi.hoisted(() => ({ auth: {}, config: {} }));
 
 vi.mock("../contexts/auth/AuthContext", () => ({
@@ -43,7 +43,7 @@ const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 const PUBLIC_ROUTES = [{ path: "/about", element: <h1>About us</h1> }];
 const PRIVATE_ROUTES = [{ path: "/reports", element: <h1>Reports</h1> }];
 
-// A host app mounting PackageRoutes with `props`, its own routes, and links to move around.
+// Una host app che monta PackageRoutes con `props`, le proprie route e link per spostarsi.
 const renderHostApp = ({ route = "/", props = {}, publicRoutes = PUBLIC_ROUTES, privateRoutes = PRIVATE_ROUTES } = {}) => render(
     <MemoryRouter initialEntries={[route]}>
         <LoadingProvider>
@@ -65,13 +65,13 @@ const renderHostApp = ({ route = "/", props = {}, publicRoutes = PUBLIC_ROUTES, 
     </MemoryRouter>
 );
 
-// An authenticated user, with the session the login stores (the landing page reads its user).
+// Un utente autenticato, con la sessione che salva il login (la landing page legge il suo utente).
 const authenticate = () => {
     fakes.auth.isAuthenticated = true;
     storeSession({ user: USER });
 };
 
-// A host app provider: a labeled region, so a test sees which pages it wraps.
+// Un provider della host app: una region con label, così un test vede quali pagine avvolge.
 const regionProvider = (label) => {
     const Provider = ({ children }) => <section aria-label={label}>{children}</section>;
     return <Provider />;
@@ -239,8 +239,8 @@ describe("PackageRoutes", () => {
             expect(favicon.getAttribute("href")).toBe("/assets/warehouse.svg");
         });
 
-        // Intended (#121): with no pathImg the favicon is the package's own icon, embedded in the
-        // href itself, so it shows in a host app that has no copy of the package's source files.
+        // Intenzionale (#121): senza pathImg la favicon è l'icona propria del package, incorporata
+        // nell'href stesso, così appare in una host app che non ha copia dei file sorgente del package.
         it("sets the favicon to the package's bundled icon by default (#121)", () => {
             const favicon = ensureFavicon();
             favicon.removeAttribute("href");
@@ -250,7 +250,7 @@ describe("PackageRoutes", () => {
             const href = favicon.getAttribute("href");
             expect(href.startsWith(SVG_DATA_URI)).toBe(true);
             const svg = decodeURIComponent(href.slice(SVG_DATA_URI.length));
-            // The MyWarehouse icon's own root attributes.
+            // Gli attributi root propri dell'icona MyWarehouse.
             expect(svg).toMatch(/^<svg /);
             expect(svg).toMatch(/viewBox=["']0 0 108\.413 108\.413["']/);
         });

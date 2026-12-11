@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AuthAdmin from "./AuthAdmin";
 
-// AlertContext mocked through its hook (seam S3); useAuthStorage reads the real jsdom
-// localStorage (seam S4).
+// AlertContext mockato tramite il suo hook (seam S3); useAuthStorage legge il vero localStorage
+// di jsdom (seam S4).
 const fakes = vi.hoisted(() => ({ activeAlert: null }));
 
 vi.mock("../../contexts/alert/AlertContext", () => ({
@@ -16,7 +16,7 @@ const DENIED_MESSAGE = "Non puoi accedere a questa pagina";
 
 const storeUser = (user) => localStorage.setItem("user", JSON.stringify(user));
 
-// AuthAdmin guarding /admin, reached from `entry` (a path, or a location with state).
+// AuthAdmin a guardia di /admin, raggiunto da `entry` (un path, o una location con state).
 const renderAdminRoute = (entry = "/admin") => render(
     <MemoryRouter initialEntries={[entry]}>
         <Routes>

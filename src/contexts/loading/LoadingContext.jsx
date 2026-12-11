@@ -10,8 +10,8 @@ const LoadingProvider = ({ children, defaultComponent }) => {
     const [loadingProps, setLoadingProps] = useState({});
     const [loadingComponent, setLoadingComponent] = useState(defaultComponent);
 
-    // One pending hide timer at most: overlapping showLoadingFor calls keep the overlay
-    // until the furthest deadline, so an earlier call never hides a later one early (#136).
+    // Al massimo un timer di hide pending: chiamate sovrapposte a showLoadingFor tengono l'overlay
+    // fino alla scadenza più lontana, così una chiamata precedente non nasconde mai in anticipo una successiva (#136).
     const hideTimer = useRef(NO_TIMER);
 
     const cancelHideTimer = useCallback(() => {
@@ -21,8 +21,8 @@ const LoadingProvider = ({ children, defaultComponent }) => {
 
     useEffect(() => cancelHideTimer, [cancelHideTimer]);
 
-    // Driving the overlay by hand takes over from any pending showLoadingFor timer. Stable like
-    // the useState setter it wraps, so host apps can list it in effect dependencies.
+    // Gestire l'overlay a mano prende il posto di qualsiasi timer showLoadingFor pending. Stabile come
+    // il setter di useState che incapsula, così le host app possono metterlo nelle dipendenze degli effect.
     const setIsLoading = useCallback((value) => {
         cancelHideTimer();
         setLoadingState(value);

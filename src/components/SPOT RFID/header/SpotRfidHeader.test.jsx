@@ -5,7 +5,7 @@ import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import Header from "./SpotRfidHeader";
 import { ensureTailwindHidden } from "../../../test/hostPage.js";
 
-// Auth, alert, config and loading contexts mocked through their hooks (seam S3).
+// Context di auth, alert, config e loading mockati tramite i loro hook (seam S3).
 const fakes = vi.hoisted(() => ({
     logout: null,
     isCredentialLogin: false,

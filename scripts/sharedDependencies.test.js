@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-// Shared dependencies carry a React context or state that must be unique in the host app, so the
-// host app installs one copy of them, next to thecore-auth: they are peer dependencies (ADR 0004).
+// Le dipendenze condivise portano un context o uno stato React che deve essere unico nella host app, quindi la
+// host app ne installa una sola copia, accanto a thecore-auth: sono peer dependencies (ADR 0004).
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 describe('shared dependencies in package.json', () => {

@@ -3,9 +3,9 @@ services:
     networks:
       - webproxy
 
-# This network is fixed to webproxy since is the name used in
-# our production environments for the nginx-proxy docker image
-# this way it can pickup the new rails app automatically and proxy it
+# Questa network è fissata a webproxy perché è il nome usato
+# nei nostri ambienti di produzione per l'immagine docker nginx-proxy:
+# così può rilevare automaticamente la nuova app rails e farle da proxy
 # via http(s)
 networks:
   webproxy:

@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// The template setup-deploy copies into host apps as their .gitlab-ci.yml.
+// Il template che setup-deploy copia nelle host app come loro .gitlab-ci.yml.
 const template = readFileSync(new URL('../deploy-scripts/templates/.gitlab-ci.yml', import.meta.url), 'utf8');
 const commands = template
   .split('\n')
@@ -13,8 +13,8 @@ const commands = template
   .filter((line) => line.startsWith('- '))
   .map((line) => line.slice(2).trim());
 
-// The `script:` commands of a top-level job, in order. A `- |` item becomes one command holding
-// its whole block, as GitLab runs it.
+// I comandi `script:` di un job di primo livello, in ordine. Un item `- |` diventa un unico comando con
+// tutto il suo blocco, come lo esegue GitLab.
 const jobScript = (job) => {
   const lines = template.split('\n');
   const start = lines.indexOf(`${job}:`);
@@ -39,8 +39,8 @@ const jobScript = (job) => {
 
 const deployScript = jobScript('deploy');
 
-// Runs the deploy job's SSH setup (from `mkdir -p ~/.ssh` up to the installations loop) in a
-// POSIX shell with HOME in a temp dir, and returns its stdout.
+// Esegue il setup SSH del job di deploy (da `mkdir -p ~/.ssh` fino al loop delle installazioni) in una
+// shell POSIX con HOME in una directory temporanea, e ne restituisce lo stdout.
 const runSshSetup = (home, env) => {
   const first = deployScript.indexOf('mkdir -p ~/.ssh');
   const last = deployScript.findIndex((command) => command.startsWith('for i in'));
@@ -96,7 +96,7 @@ describe('GitLab CI deploy job: registry password (#266)', () => {
 
     expect(passwordLines.length).toBeGreaterThan(0);
     for (const line of passwordLines) {
-      // The password is only the stdin of an ssh call whose remote command reads it from stdin.
+      // La password è solo lo stdin di una chiamata ssh il cui comando remoto la legge da stdin.
       const [producer, ...consumers] = line.split('|');
       const consumer = consumers.join('|');
       expect(producer.trim()).toBe(`printf '%s' "$CI_REGISTRY_PASSWORD"`);

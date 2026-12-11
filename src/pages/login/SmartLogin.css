@@ -1,4 +1,4 @@
-/* ─── Section base ─────────────────────────────────────────────────────────── */
+/* ─── Sezione base ─────────────────────────────────────────────────────────── */
 #smart-login-page {
   position: relative;
   height: calc(var(--vh, 1vh) * 100);
@@ -10,12 +10,12 @@
   overflow: hidden;
 }
 
-/* Fix iOS Safari min-height */
+/* Fix min-height su iOS Safari */
 #smart-login-page > div {
   min-height: calc(var(--vh, 1vh) * 100);
 }
 
-/* ─── Background layer (div React invece di ::before) ─────────────────────── */
+/* ─── Layer di sfondo (div React invece di ::before) ──────────────────────── */
 .lp-bg {
   position: fixed;
   inset: 0;
@@ -27,7 +27,7 @@
   pointer-events: none;
 }
 
-/* ─── Entrance animation ──────────────────────────────────────────────────── */
+/* ─── Animazione di ingresso ──────────────────────────────────────────────── */
 @keyframes lp-fade-slide-up {
   from {
     opacity: 0;
@@ -43,7 +43,7 @@
   animation: lp-fade-slide-up 0.35s ease-out both;
 }
 
-/* ─── Version badge ───────────────────────────────────────────────────────── */
+/* ─── Badge della versione ────────────────────────────────────────────────── */
 .lp-version {
   position: absolute;
   top: calc(0.75rem + env(safe-area-inset-top));
@@ -53,7 +53,7 @@
   pointer-events: none;
 }
 
-/* ─── Card variants ───────────────────────────────────────────────────────── */
+/* ─── Varianti della card ─────────────────────────────────────────────────── */
 
 /* Glassmorphism */
 .lp-card-glass {
@@ -80,14 +80,14 @@
   margin: 1.5rem 0.5rem;
 }
 
-/* ─── Submit button loading state ─────────────────────────────────────────── */
+/* ─── Stato di loading del pulsante submit ────────────────────────────────── */
 .lp-btn-loading {
   opacity: 0.72;
   cursor: not-allowed;
   pointer-events: none;
 }
 
-/* ─── Inline spinner ──────────────────────────────────────────────────────── */
+/* ─── Spinner inline ──────────────────────────────────────────────────────── */
 .lp-spinner {
   display: inline-block;
   width: 16px;
@@ -105,7 +105,7 @@
   }
 }
 
-/* ─── Password toggle button ──────────────────────────────────────────────── */
+/* ─── Bottone toggle della password ───────────────────────────────────────── */
 .lp-pw-toggle {
   position: absolute;
   right: 0.65rem;
@@ -130,7 +130,7 @@
   border-radius: 4px;
 }
 
-/* ─── Logo top position (portrait o prop logoPosition='top') ──────────────── */
+/* ─── Logo in alto (portrait o prop logoPosition='top') ───────────────────── */
 #smart-login-page[data-logo-pos="top"] .login-logo-container {
   flex-basis: auto !important;
   max-height: none !important;

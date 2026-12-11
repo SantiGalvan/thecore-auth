@@ -20,15 +20,15 @@ const useStorage = (initialValue, itemKey) => {
         }
     });
 
-    // remove() resets to the latest initialValue without depending on it: an inline
-    // object/array initialValue would otherwise give remove a new identity on every render.
+    // remove() torna all'ultimo initialValue senza dipenderne: altrimenti un initialValue
+    // object/array inline darebbe a remove una nuova identità a ogni render.
     const initialValueRef = useRef(initialValue);
     useLayoutEffect(() => {
         initialValueRef.current = initialValue;
     });
 
     // ✅ Aggiorna stato + localStorage
-    // Stable across renders like useState's setter (#116): it changes only with itemKey.
+    // Stabile tra i render come il setter di useState (#116): cambia solo con itemKey.
     const changeState = useCallback((value) => {
         setState((prev) => {
 
@@ -36,8 +36,8 @@ const useStorage = (initialValue, itemKey) => {
 
             const serialized = JSON.stringify(newValue);
 
-            // A failed write (storage blocked, quota exceeded) must not break the render:
-            // the new value stays in state, only persistence is lost.
+            // Una scrittura fallita (storage bloccato, quota superata) non deve rompere il render:
+            // il nuovo valore resta nello state, si perde solo la persistenza.
             try {
                 localStorage.setItem(itemKey, serialized);
             } catch (error) {

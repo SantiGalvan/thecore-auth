@@ -1,9 +1,9 @@
 import { vi } from "vitest";
 
-// What the host page provides and jsdom lacks. Shared by renderAppTree and the unit tests that
-// assert visibility or show toasts.
+// Ciò che la host page fornisce e a jsdom manca. Condiviso da renderAppTree e dagli unit test che
+// verificano la visibilità o mostrano toast.
 
-// Tailwind's `hidden` utility, so toBeVisible() sees what a user sees: jsdom loads no CSS.
+// La utility `hidden` di Tailwind, così toBeVisible() vede ciò che vede un utente: jsdom non carica CSS.
 export const ensureTailwindHidden = () => {
     if (!document.getElementById("test-tailwind-hidden")) {
         const style = document.createElement("style");
@@ -13,7 +13,7 @@ export const ensureTailwindHidden = () => {
     }
 };
 
-// The `link[rel='icon']` of index.html, which PackageRoutes updates.
+// Il `link[rel='icon']` di index.html, che PackageRoutes aggiorna.
 export const ensureFavicon = () => {
     if (!document.querySelector("link[rel='icon']")) {
         const icon = document.createElement("link");
@@ -28,7 +28,7 @@ export const ensureHostPageChrome = () => {
     ensureFavicon();
 };
 
-// Sileo's toaster measures its toasts with ResizeObserver, which jsdom lacks. Undo with
+// Il toaster di Sileo misura i suoi toast con ResizeObserver, che a jsdom manca. Si annulla con
 // vi.unstubAllGlobals().
 export const stubResizeObserver = () => {
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });

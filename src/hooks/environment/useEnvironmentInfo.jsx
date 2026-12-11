@@ -55,8 +55,8 @@ const getLocaleInfo = (enabled) => {
     const language = navigator.language;
     const languages = navigator.languages;
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    // resolvedOptions() fills in the language's default numbering system and calendar;
-    // Intl.Locale only reports them when the tag spells out a -u-nu-/-u-ca- extension.
+    // resolvedOptions() riempie numbering system e calendar di default della lingua;
+    // Intl.Locale li riporta solo quando il tag specifica un'estensione -u-nu-/-u-ca-.
     const { numberingSystem, calendar } = language
         ? new Intl.DateTimeFormat(language).resolvedOptions()
         : {};

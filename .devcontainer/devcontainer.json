@@ -27,20 +27,20 @@
 	},
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
-	// Creates the host-side folder odooly.ini is mounted from, so the bind mount below doesn't fail
-	// on a host that has never run this devcontainer before.
+	// Crea sull'host la cartella da cui viene montato odooly.ini, così il bind mount sotto non fallisce
+	// su un host che non ha mai avviato questo devcontainer.
 	"initializeCommand": "mkdir -p \"$HOME/.odooly\"",
-	// Read-only: odooly.ini holds a personal Odoo API key and must never be copied into the
-	// container filesystem or the repo — see README.md "Dev container" section.
+	// Read-only: odooly.ini contiene una API key Odoo personale e non va mai copiato nel
+	// filesystem del container né nel repo — vedi la sezione "Dev container" del README.md.
 	"mounts": [
 		"source=${localEnv:HOME}/.odooly,target=/home/node/.odooly,type=bind,readonly",
-		// Named volume so Claude Code's user state (installed plugins, marketplaces, login, memory)
-		// survives "Rebuild Container" instead of being wiped with the container filesystem.
+		// Named volume, così lo stato utente di Claude Code (plugin installati, marketplace, login, memoria)
+		// sopravvive a "Rebuild Container" invece di essere cancellato con il filesystem del container.
 		"source=thecore-auth-claude-config-${devcontainerId},target=/home/node/.claude,type=volume"
 	],
 	// Use 'postCreateCommand' to run commands after the container is created.
-	// The chown on ~/.claude is needed because Docker creates a fresh named volume owned by root.
-	// core.hooksPath activates the versioned hooks in .githooks/ (secret-scanning pre-commit).
+	// Il chown su ~/.claude serve perché Docker crea un named volume nuovo con owner root.
+	// core.hooksPath attiva gli hook versionati in .githooks/ (pre-commit che cerca i secret).
 	"postCreateCommand": "sudo chown -R node:node /workspaces/ /home/node/.claude && git config core.hooksPath .githooks && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7"
 	// Configure tool-specific properties.
 	// "customizations": {},

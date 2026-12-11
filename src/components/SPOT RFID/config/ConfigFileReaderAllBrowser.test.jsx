@@ -5,21 +5,21 @@ import userEvent from "@testing-library/user-event";
 const DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 const MAC_SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
-// iPadOS 13+ Safari asks for desktop sites by default and sends the macOS user agent.
+// Safari su iPadOS 13+ chiede i siti desktop di default e invia lo user agent di macOS.
 const IPAD_DESKTOP_MODE = MAC_SAFARI;
 
 const IOS_HINT = /Su iPhone\/iPad: ricevi il file/;
 const configFile = new File(['{"deviceKey":"abc"}'], "config.json", { type: "application/json" });
 const image = new File(["p"], "photo.png", { type: "image/png" });
 
-// The iOS check runs when the module loads (seam S4): stub the browser, then import a fresh copy.
+// Il controllo iOS gira al caricamento del modulo (seam S4): stubba il browser, poi importa una copia nuova.
 const loadReader = async ({ userAgent = DESKTOP, maxTouchPoints = 0 } = {}) => {
     vi.stubGlobal("navigator", { ...navigator, userAgent, maxTouchPoints });
     vi.resetModules();
     return (await import("./ConfigFileReaderAllBrowser")).default;
 };
 
-// The file input is hidden behind the "Seleziona file" button and has no label of its own.
+// L'input file è nascosto dietro il pulsante "Seleziona file" e non ha una label propria.
 const fileInput = (container) => container.querySelector("input[type='file']");
 
 describe("ConfigFileReaderAllBrowser", () => {
@@ -62,7 +62,7 @@ describe("ConfigFileReaderAllBrowser", () => {
     });
 
     it("clears the previous pick when the user opens the file picker again", async () => {
-        // Lets the user pick the same config.json again (#162).
+        // Permette all'utente di scegliere di nuovo lo stesso config.json (#162).
         const user = userEvent.setup();
         const ConfigFileReaderAllBrowser = await loadReader();
         const { container } = render(<ConfigFileReaderAllBrowser handleFileChange={() => {}} />);
@@ -84,7 +84,7 @@ describe("ConfigFileReaderAllBrowser", () => {
         const { container } = render(<ConfigFileReaderAllBrowser handleFileChange={handleFileChange} />);
 
         expect(fileInput(container)).toHaveAttribute("accept", ".json");
-        // user-event applies `accept` as the browser's picker does: the image cannot be picked.
+        // user-event applica `accept` come fa il picker del browser: l'immagine non si può scegliere.
         await user.upload(fileInput(container), image);
 
         expect(handleFileChange).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe("ConfigFileReaderAllBrowser", () => {
         expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
     });
 
-    // The entrance animation has no role or text: the panel is the heading's container.
+    // L'animazione d'ingresso non ha ruolo né testo: il pannello è il container dell'heading.
     describe("entrance animation", () => {
         const panel = () => screen.getByRole("heading").parentElement;
 

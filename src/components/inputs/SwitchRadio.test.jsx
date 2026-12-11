@@ -74,7 +74,7 @@ describe("SwitchRadio", () => {
     });
 
     it("forwards extra props to its button, so a host app can name it (#141)", () => {
-        // Intended (#141): props other than value/defaultValue/onChange land on the button.
+        // Intenzionale (#141): le prop diverse da value/defaultValue/onChange finiscono sul button.
         render(<SwitchRadio aria-label="Email notifications" id="notifications" data-testid="switch" />);
 
         const toggle = screen.getByRole("button", { name: "Email notifications" });
@@ -83,7 +83,7 @@ describe("SwitchRadio", () => {
     });
 
     it("keeps its own type, state and toggle over forwarded props (#141)", async () => {
-        // Intended (#141): forwarded props cannot override what makes it a switch.
+        // Intenzionale (#141): le prop inoltrate non possono sovrascrivere ciò che lo rende uno switch.
         const user = userEvent.setup();
         const onClick = vi.fn();
         render(<SwitchRadio aria-label="Beta" type="submit" aria-pressed="mixed" className="x" onClick={onClick} />);
