@@ -3,8 +3,8 @@ import { renderHook, act } from "@testing-library/react";
 import axios, { AxiosError } from "axios";
 import { AuthProvider, useAuth } from "./AuthContext";
 
-// Response token renewal (ADR 0005), exercised through AuthProvider with the
-// real axios module and real JWTs: only the network adapter is stubbed.
+// Rinnovo del token dalla response (ADR 0005), esercitato tramite AuthProvider con il
+// vero modulo axios e JWT veri: viene stubbato solo l'adapter di rete.
 
 vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),
@@ -57,15 +57,15 @@ const makeJwt = (payload) => `${base64Url({ alg: "HS256", typ: "JWT" })}.${base6
 
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
-// A session token expiring `seconds` from now.
+// Un session token che scade tra `seconds` secondi.
 const tokenExpiringIn = (seconds) => makeJwt({ sub: "42", exp: nowInSeconds() + seconds });
 
 const MINUTE = 60 * 1000;
 
 const storedToken = () => JSON.parse(localStorage.getItem("accessToken"));
 
-// Every request goes through this adapter: `nextResponse` decides what the
-// backend answers, `requestedUrls` records what was asked.
+// Ogni richiesta passa da questo adapter: `nextResponse` decide cosa
+// risponde il backend, `requestedUrls` registra cosa è stato chiesto.
 let nextResponse;
 let requestedUrls;
 
@@ -184,7 +184,7 @@ describe("AuthProvider - response token renewal", () => {
 
         await requestWith(auth, {
             get headers() {
-                // Another tab or script overwrote the slot while the request was in flight.
+                // Un'altra tab o script ha sovrascritto lo slot mentre la richiesta era in corso.
                 localStorage.setItem("accessToken", "{not json");
                 return { Token: tokenExpiringIn(60 * 60) };
             },
@@ -200,7 +200,7 @@ describe("AuthProvider - response token renewal", () => {
 
         await requestWith(auth, {
             get headers() {
-                // The backend token reached the slot while the request was in flight.
+                // Il backend token è arrivato nello slot mentre la richiesta era in corso.
                 localStorage.setItem("accessToken", JSON.stringify("backend-token"));
                 return { Token: tokenExpiringIn(60 * 60) };
             },
@@ -291,7 +291,7 @@ describe("AuthProvider - heartbeat answered after its session ended (#269)", () 
     let originalAdapter;
     let heartbeat;
 
-    // The heartbeat request stays in flight until the test settles it.
+    // La richiesta di heartbeat resta in corso finché il test non la risolve.
     const pendingAdapter = (requestConfig) => new Promise((resolve, reject) => {
         heartbeat = {
             answer: ({ status = 200, headers = {}, data = {} }) => {
@@ -302,7 +302,7 @@ describe("AuthProvider - heartbeat answered after its session ended (#269)", () 
         };
     });
 
-    // Session A sends a heartbeat; session B is stored while it is in flight.
+    // La sessione A invia un heartbeat; la sessione B viene salvata mentre è in corso.
     const heartbeatInFlightThenNewSession = async () => {
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60 * 60)));
         const auth = renderAuth();

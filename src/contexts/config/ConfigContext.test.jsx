@@ -6,12 +6,12 @@ import { ConfigProvider, useConfig } from "./ConfigContext.jsx";
 import { CONFIG_NOT_FOUND, PACKAGE_JSON_INVALID, stubFetch } from "../../test/network.js";
 import { version as packageVersion } from "../../../package.json";
 
-// A config.json that skips the package.json fetch.
+// Un config.json che salta il fetch di package.json.
 const DEV_CONFIG = { isDevelopment: true };
-// Fixed clock for the id and date helpers.
+// Orologio fisso per gli helper di id e date.
 const NOW = 1_700_000_000_000;
 
-// Renders useConfig inside a real ConfigProvider and waits until config.json is loaded.
+// Renderizza useConfig dentro un vero ConfigProvider e attende che config.json sia caricato.
 const renderLoadedConfigHook = async () => {
     const hook = renderHook(() => useConfig(), { wrapper: ConfigProvider });
     await waitFor(() => expect(hook.result.current).not.toBeNull());
@@ -235,8 +235,8 @@ describe("useConfig", () => {
 });
 
 describe("ConfigProvider IndexedDB helpers", () => {
-    // The get/put onerror handlers are excluded from coverage: only a real browser can make an issued request fail.
-    // Every test opens its own database, so no test sees another test's stores.
+    // Gli handler onerror di get/put sono esclusi dalla coverage: solo un browser reale può far fallire una richiesta inviata.
+    // Ogni test apre il proprio database, così nessun test vede gli store di un altro.
     let dbName;
     let helpers;
 
@@ -336,7 +336,7 @@ describe("ConfigProvider IndexedDB helpers", () => {
         await expect(helpers.generateUniqueId(dbName, "orders")).resolves.toBe(NOW + 2);
     });
 
-    // Writing the generated id into the caller's object is intended (#94, as for setWithAutoId in #115).
+    // Scrivere l'id generato nell'oggetto del chiamante è intenzionale (#94, come per setWithAutoId in #115).
     it("stores a record without id under a generated id, written into the caller's object and resolved (#94)", async () => {
         vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
         const order = { total: 120 };
@@ -456,7 +456,7 @@ describe("ConfigProvider device config (#36)", () => {
     const DEVICE_CONFIG_DB = "thecore-auth-device-config";
 
     beforeEach(async () => {
-        // The device config outlives a mount, like on a real device: start every test without one.
+        // La config del dispositivo sopravvive a un mount, come su un dispositivo reale: ogni test parte senza.
         await new Promise((resolve, reject) => {
             const request = indexedDB.deleteDatabase(DEVICE_CONFIG_DB);
             request.onsuccess = resolve;

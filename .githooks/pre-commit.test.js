@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const HOOK = fileURLToPath(new URL('./pre-commit', import.meta.url));
 
-// Fake credentials are assembled at runtime so this file never contains a literal that the hook
-// itself (or any other scanner) would flag.
+// Le credenziali finte vengono composte a runtime, così questo file non contiene mai un literal che l'hook
+// stesso (o qualsiasi altro scanner) segnalerebbe.
 const GITHUB_TOKEN = 'ghp' + '_' + 'R7kQ2mZx9VbLp4TnW8sYc3HdJf6GaE1uK0iO';
 const FAKE_PASSWORD = 'Tr0ub4dor' + '&3horse'; // secret-check: allow
 
@@ -27,7 +27,7 @@ const runHook = () => {
   return { status: result.status, output: result.stdout + result.stderr };
 };
 
-// An accepted commit exits 0 and prints nothing.
+// Un commit accettato esce con 0 e non stampa nulla.
 const expectAccepted = ({ status, output }) => {
   expect(output).toBe('');
   expect(status).toBe(0);

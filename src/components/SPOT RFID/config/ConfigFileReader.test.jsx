@@ -28,7 +28,7 @@ describe("ConfigFileReader", () => {
         expect(container.querySelector("input")).toBeNull();
     });
 
-    // The entrance animation has no role or text: the panel is the heading's container.
+    // L'animazione d'ingresso non ha ruolo né testo: il pannello è il container dell'heading.
     describe("entrance animation", () => {
         const panel = () => screen.getByRole("heading").parentElement;
 

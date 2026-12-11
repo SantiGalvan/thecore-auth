@@ -5,7 +5,7 @@ import { sileo, Toaster } from "sileo";
 import { useToast } from "./useToast";
 import { stubResizeObserver } from "../../test/hostPage.js";
 
-// The real Sileo toaster renders the toasts, as DefaultLayout mounts it in a host app.
+// Il vero toaster Sileo renderizza i toast, come lo monta DefaultLayout in una host app.
 const toastOf = (title) => screen.getByText(title).closest("[data-sileo-toast]");
 
 const MESSAGES = {
@@ -14,16 +14,16 @@ const MESSAGES = {
     error: { title: "Not saved", description: "Try again." },
 };
 
-// How the test settles the promise the page shows: reset before each test.
+// Come il test risolve la promise che la pagina mostra: azzerato prima di ogni test.
 const settle = {};
 
-// A promise the test settles through `settle`.
+// Una promise che il test risolve tramite `settle`.
 const pendingPromise = () => new Promise((resolve, reject) => {
     settle.resolve = resolve;
     settle.reject = reject;
 });
 
-// Renders the toaster and returns a getter for the hook a host app component would hold.
+// Renderizza il toaster e restituisce un getter per l'hook che terrebbe un componente di una host app.
 const renderHookWithToaster = () => {
     let toast;
     const Probe = () => { toast = useToast(); return <Toaster />; };
@@ -31,7 +31,7 @@ const renderHookWithToaster = () => {
     return () => toast;
 };
 
-// A host app page giving feedback through the hook.
+// Una pagina di una host app che dà feedback tramite l'hook.
 const Page = ({ onPromise }) => {
     const toast = useToast();
     return (
@@ -111,7 +111,7 @@ describe("useToast", () => {
         it("shows a plain string pending message as the toast title", async () => {
             const toast = renderHookWithToaster();
 
-            // Intended (#134): a plain string message is the toast title, as in the README example.
+            // Intenzionale (#134): un messaggio stringa semplice è il titolo del toast, come nell'esempio del README.
             act(() => { toast().promise(new Promise(() => {}), { ...MESSAGES, loading: "Saving..." }); });
 
             expect(await screen.findByText("Saving...")).toBeInTheDocument();
@@ -125,7 +125,7 @@ describe("useToast", () => {
             const toast = renderHookWithToaster();
             let returned;
 
-            // Intended (#134): the README example passes strings for every message.
+            // Intenzionale (#134): l'esempio del README passa stringhe per ogni messaggio.
             act(() => {
                 returned = toast().promise(pendingPromise(), { loading: "Loading...", success: "Done!", error: "Failed" });
                 returned.catch(() => {});
@@ -144,7 +144,7 @@ describe("useToast", () => {
         ])("shows the string returned by the %s function as the final toast title", async (state, finish, title) => {
             const toast = renderHookWithToaster();
 
-            // Intended (#134): the outcome reaches the function, its string becomes the title.
+            // Intenzionale (#134): l'esito arriva alla funzione, la sua stringa diventa il titolo.
             act(() => {
                 toast().promise(pendingPromise(), {
                     loading: "Saving...",

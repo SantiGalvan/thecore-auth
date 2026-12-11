@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import Input from "./Input";
 import InputLabel from "./InputLabel";
 
-// A host app field: the label is tied to the input by id, the value lives in the host's state.
+// Un campo di una host app: la label è legata all'input tramite id, il valore vive nello stato della host app.
 const Field = ({ onValue = () => {}, ...props }) => {
     const [value, setValue] = useState("");
     return (

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import LoadingComponent from "./LoadingComponent";
 
-// The spinner is a decorative icon with no role or text.
+// Lo spinner è un'icona decorativa senza ruolo né testo.
 const spinner = (container) => container.querySelector("svg");
 
 describe("LoadingComponent", () => {

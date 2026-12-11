@@ -3,8 +3,8 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Alert from "./Alert";
 
-// AlertContext and ConfigContext mocked through their hooks (seam S3): the banner reports a close
-// through closeAlert and stays mounted, as it does when a host app renders it on its own.
+// AlertContext e ConfigContext mockati tramite i loro hook (seam S3): il banner segnala la chiusura
+// tramite closeAlert e resta montato, come quando una host app lo renderizza da solo.
 const fakes = vi.hoisted(() => ({ closeAlert: null }));
 
 vi.mock("../../contexts/alert/AlertContext", () => ({
@@ -30,7 +30,7 @@ vi.mock("../../contexts/config/ConfigContext", () => ({
     useConfig: () => ({ alertTimeout: 1000 }),
 }));
 
-// The progress bar has no role or text: it is the only element sized inline.
+// La progress bar non ha ruolo né testo: è l'unico elemento dimensionato inline.
 const progressWidth = (container) => container.querySelector("[style]").style.width;
 const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
 

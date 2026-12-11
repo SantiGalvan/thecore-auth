@@ -4,7 +4,7 @@ import { AuthProvider, useAuth } from "./AuthContext";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import jwt_decode from "jwt-decode";
 
-// Shared fakes of the collaborators (seam S3), so a test can read what the provider asked of them.
+// Fake condivisi dei collaboratori (seam S3), così un test può leggere cosa gli ha chiesto il provider.
 const fakes = vi.hoisted(() => ({
     config: {},
     navigate: vi.fn(),
@@ -57,23 +57,23 @@ vi.mock("jwt-decode", () => ({
 
 const { default: realJwtDecode } = await vi.importActual("jwt-decode");
 
-// Fixed clock, on a whole second so token lifetimes come out exact.
+// Orologio fisso, su un secondo intero così le durate dei token risultano esatte.
 const NOW = 1_700_000_000_000;
 const NOW_SECONDS = NOW / 1000;
 
 const base64Url = (value) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-// An unsigned JWT: the package only decodes it, it never checks the signature.
+// Un JWT non firmato: il package si limita a decodificarlo, non verifica mai la firma.
 const makeJwt = (payload) => `${base64Url({ alg: "none", typ: "JWT" })}.${base64Url(payload)}.signature`;
 
-// A session token that expires `seconds` after the current (fake) time.
+// Un session token che scade `seconds` secondi dopo l'ora corrente (finta).
 const sessionTokenExpiringIn = (seconds) => makeJwt({ exp: Math.floor(Date.now() / 1000) + seconds });
 
 const storeSessionToken = (token) => localStorage.setItem("accessToken", JSON.stringify(token));
 const storedSessionToken = () => JSON.parse(localStorage.getItem("accessToken"));
 const storeUser = (user) => localStorage.setItem("user", JSON.stringify(user));
 
-// The axios instance fetchAxiosConfig hands out (seam S2).
+// L'istanza axios che fetchAxiosConfig fornisce (seam S2).
 const fakeAxios = ({ post = vi.fn(), get = vi.fn() } = {}) => {
     const instance = { post, get };
     fetchAxiosConfig.mockResolvedValue(instance);
@@ -82,15 +82,15 @@ const fakeAxios = ({ post = vi.fn(), get = vi.fn() } = {}) => {
 
 const renderAuth = () => renderHook(() => useAuth(), { wrapper: AuthProvider });
 
-// Lets pending promises settle and runs the timers due by then.
+// Lascia risolvere le promise in sospeso ed esegue i timer scaduti fino a quel momento.
 const advance = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-// A successful login response: a session token valid for `seconds`, and the user.
+// Una response di login riuscito: un session token valido per `seconds`, e l'utente.
 const loginResponse = (seconds = 3600, user = { id: 42 }) =>
     vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(seconds) }, data: user });
 
-// Registers, for the calling describe, the fake clock at NOW and a console silenced for the
-// errors and warnings the provider logs on its failure paths.
+// Registra, per il describe chiamante, l'orologio finto a NOW e una console silenziata per gli
+// errori e i warning che il provider logga nei suoi percorsi di errore.
 const withFakeClockAndQuietConsole = () => {
     beforeEach(() => {
         vi.useFakeTimers({ now: NOW });
@@ -148,10 +148,10 @@ describe("AuthProvider - window 'load' listener", () => {
             get: vi.fn(),
         });
 
-        // AuthProvider mounts here, while `document.readyState` is still
-        // "loading" (simulating the slow hard-reload window before the
-        // native `load` event fires) — this registers the listener instead
-        // of running the check synchronously.
+        // AuthProvider si monta qui, mentre `document.readyState` è ancora
+        // "loading" (simula la finestra lenta di hard reload prima che
+        // scatti l'evento nativo `load`): così registra il listener invece
+        // di eseguire il controllo in modo sincrono.
         const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
         await act(async () => {
@@ -161,8 +161,8 @@ describe("AuthProvider - window 'load' listener", () => {
         expect(result.current.isAuthenticated).toBe(true);
         expect(JSON.parse(localStorage.getItem("accessToken"))).toBe("fresh-token");
 
-        // The deferred native `load` event finally fires, AFTER the login
-        // already completed successfully.
+        // L'evento nativo `load` differito finalmente scatta, DOPO che il login
+        // è già andato a buon fine.
         act(() => {
             window.dispatchEvent(new Event("load"));
         });
@@ -182,10 +182,10 @@ describe("AuthProvider - window 'load' listener", () => {
 
         const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
 
-        // Valid at mount time -> the mount-time check must NOT log out.
+        // Valido al momento del mount -> il controllo al mount NON deve fare logout.
         expect(result.current.isAuthenticated).toBe(true);
 
-        // Token expires while the (slow) hard reload is still fetching assets.
+        // Il token scade mentre l'hard reload (lento) sta ancora scaricando gli asset.
         tokenIsValid = false;
 
         act(() => {
@@ -201,7 +201,7 @@ describe("AuthProvider - window 'load' listener after autologin", () => {
     withFakeClockAndQuietConsole();
 
     beforeEach(() => {
-        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
         defineReadyState("loading");
     });
 
@@ -424,7 +424,7 @@ describe("AuthProvider - session token check on page reload", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
     });
 
-    // The session ended, the token is not corrupt (#105).
+    // La sessione è terminata, il token non è corrotto (#105).
     it("tells a returning user whose stored session token has expired that the session expired (#105)", () => {
         storeSessionToken(makeJwt({ exp: NOW_SECONDS - 1 }));
 
@@ -434,7 +434,7 @@ describe("AuthProvider - session token check on page reload", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
 
-    // Every check treats the token as expired from its exp second on (#170).
+    // Ogni controllo considera il token scaduto dal suo secondo exp in poi (#170).
     it("tells a returning user whose stored session token expires this second that the session expired, once (#170)", () => {
         storeSessionToken(makeJwt({ exp: NOW_SECONDS }));
 
@@ -503,7 +503,7 @@ describe("AuthProvider - session token expiry", () => {
     it.each([
         ["valid", () => sessionTokenExpiringIn(600), true],
         ["expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), false],
-        // RFC 7519: a token must not be accepted on or after its exp, as the other checks do (#170).
+        // RFC 7519: un token non va accettato al momento del suo exp o dopo, come fanno gli altri controlli (#170).
         ["just-expired", () => makeJwt({ exp: NOW_SECONDS }), false],
         ["expiry-less", () => makeJwt({ sub: "42" }), false],
         ["malformed", () => "not-a-jwt", false],
@@ -540,10 +540,10 @@ describe("AuthProvider - session token expiry", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
 
-    // Bug #104: the expiring-session timer was first armed with the previous render's session length
-    // (none yet: an undefined delay, which fires as 0 ms), cancelled only by the next re-render.
-    // React and act arm their own timers too (seam S4), with native bound callbacks: those are left
-    // out, so a session timer of 0 ms still fails the check.
+    // Bug #104: il timer della sessione in scadenza veniva armato prima con la durata di sessione del render precedente
+    // (ancora nessuna: un delay undefined, che scatta come 0 ms), cancellato solo dal re-render successivo.
+    // Anche React e act armano i propri timer (seam S4), con callback native bound: quelli restano
+    // esclusi, così un timer di sessione di 0 ms fa comunque fallire il controllo.
     const isNativeCallback = (callback) => /\[native code\]/.test(String(callback));
     const expectOnlySessionTimersOf = (setTimeoutSpy, lifetime) => {
         const delays = setTimeoutSpy.mock.calls
@@ -597,13 +597,13 @@ describe("AuthProvider - session token expiry", () => {
 describe("AuthProvider - infinite session", () => {
     withFakeClockAndQuietConsole();
 
-    // One act per renewal lead time period: React re-renders only when an act ends, so a single
-    // long advance would keep firing the interval of the first render.
+    // Un act per ogni periodo di anticipo del rinnovo: React ri-renderizza solo quando un act finisce, quindi un unico
+    // avanzamento lungo continuerebbe a far scattare l'interval del primo render.
     const advanceRenewalPeriods = async (count) => {
         for (let period = 0; period < count; period++) await advance(540_000);
     };
 
-    // A heartbeat that answers each call with a new session token valid for another `seconds`.
+    // Un heartbeat che risponde a ogni chiamata con un nuovo session token valido per altri `seconds` secondi.
     const renewingHeartbeat = (seconds, issuedTokens = []) =>
         vi.fn().mockImplementation(async () => {
             const token = makeJwt({ exp: Math.floor(Date.now() / 1000) + seconds, renewal: issuedTokens.length + 1 });
@@ -684,8 +684,8 @@ describe("AuthProvider - infinite session", () => {
         expect(axios.get).toHaveBeenCalledTimes(1);
     });
 
-    // An infinite session whose first heartbeat is in flight: the test settles it by hand
-    // (resolve / reject) after changing the session.
+    // Una sessione infinita il cui primo heartbeat è in corso: il test lo risolve a mano
+    // (resolve / reject) dopo aver cambiato la sessione.
     const renderWithHeartbeatInFlight = async ({ post } = {}) => {
         givenConfig({ infiniteSession: true, timeDeducted: 60_000 });
         storeSessionToken(sessionTokenExpiringIn(600));
@@ -778,7 +778,7 @@ describe("AuthProvider - autologin", () => {
     withFakeClockAndQuietConsole();
 
     beforeEach(() => {
-        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
     });
 
     it("logs the user in with the backend token and sends them to their landing page", async () => {
@@ -829,7 +829,7 @@ describe("AuthProvider - autologin", () => {
         expect(result.current.isAuthenticated).toBe(false);
     });
 
-    // The accessToken slot holds the current credential: the axios interceptor sends it (#97).
+    // Lo slot accessToken contiene la credenziale corrente: l'interceptor axios la invia (#97).
     it("stores the backend token under accessToken after autologin", async () => {
         fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
         renderAuth();
@@ -844,7 +844,7 @@ describe("AuthProvider - autologin", () => {
         const { result } = renderAuth();
         await advance();
 
-        // With no argument, getTokenExpiry checks the stored credential: here the backend token.
+        // Senza argomenti, getTokenExpiry controlla la credenziale salvata: qui il backend token.
         let expiry;
         act(() => { expiry = result.current.getTokenExpiry(); });
 
@@ -862,7 +862,7 @@ describe("AuthProvider - autologin", () => {
     });
 
     it("treats the backend token as an invalid session token when autologin is off (#97)", () => {
-        givenConfig({ autoLogin: false, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: false, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
         const { result } = renderAuth();
 
         expect(result.current.checkTokenValidity("installation-backend-token")).toBe(false);
@@ -938,7 +938,7 @@ describe("AuthProvider - autologin", () => {
         expect(result.current.isAuthenticated).toBe(true);
     });
 
-    // Only the backend token session skips the session timers; a session token keeps them (#99).
+    // Solo la sessione con backend token salta i timer di sessione; un session token li mantiene (#99).
     it("ends a credential login's expiring session with the session expired alert when autologin is configured (#99)", async () => {
         fakeAxios({ get: vi.fn().mockRejectedValue(new Error("Network Error")), post: loginResponse(300) });
         const { result } = renderAuth();
@@ -956,7 +956,7 @@ describe("AuthProvider - autologin", () => {
     });
 
     it("renews a credential login's infinite session through the heartbeat when autologin is configured (#99)", async () => {
-        givenConfig({ autoLogin: true, backendToken: "installation-backend-token", infiniteSession: true, timeDeducted: 60_000 }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token", infiniteSession: true, timeDeducted: 60_000 }); // Placeholder, non una credenziale. secret-check: allow
         const renewed = sessionTokenExpiringIn(1200);
         const get = vi.fn()
             .mockRejectedValueOnce(new Error("Network Error"))
@@ -993,7 +993,7 @@ describe("AuthProvider - autologin", () => {
     });
 
     it("sends no heartbeat in an autologin session when the infinite session is configured (#99)", async () => {
-        givenConfig({ autoLogin: true, backendToken: "installation-backend-token", infiniteSession: true, timeDeducted: 60_000 }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token", infiniteSession: true, timeDeducted: 60_000 }); // Placeholder, non una credenziale. secret-check: allow
         const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
         const { result } = renderAuth();
         await advance();
@@ -1021,7 +1021,7 @@ describe("AuthProvider - autologin retry (#212)", () => {
     withFakeClockAndQuietConsole();
 
     beforeEach(() => {
-        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
     });
 
     const failedAutologin = async (get) => {
@@ -1112,7 +1112,7 @@ describe("AuthProvider - autologin retry (#212)", () => {
     });
 
     it("sends no request when autologin is off", async () => {
-        givenConfig({ autoLogin: false, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ autoLogin: false, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
         const axios = fakeAxios();
         const { result } = renderAuth();
         await advance();
@@ -1128,7 +1128,7 @@ describe("AuthProvider - autologin retry (#212)", () => {
 describe("AuthProvider - credential login fallback (#213)", () => {
     withFakeClockAndQuietConsole();
 
-    const BACKEND_TOKEN = "installation-backend-token"; // Placeholder, not a credential. secret-check: allow
+    const BACKEND_TOKEN = "installation-backend-token"; // Placeholder, non una credenziale. secret-check: allow
 
     beforeEach(() => {
         localStorage.clear();
@@ -1139,7 +1139,7 @@ describe("AuthProvider - credential login fallback (#213)", () => {
         const axios = fakeAxios({ post: loginResponse(3600, { id: 7 }), get: vi.fn().mockRejectedValue(new Error("Network Error")) });
         const rendered = renderAuth();
         await advance();
-        await act(() => rendered.result.current.login(null, { email: "ada@example.it", password: "pw" })); // Fake test credentials. secret-check: allow
+        await act(() => rendered.result.current.login(null, { email: "ada@example.it", password: "pw" })); // Credenziali di test finte. secret-check: allow
         return { axios, ...rendered };
     };
 
@@ -1256,7 +1256,7 @@ describe("AuthProvider - debug logs", () => {
     });
 
     it("logs each autologin attempt when tokenLog is on", async () => {
-        givenConfig({ tokenLog: true, autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, not a credential. secret-check: allow
+        givenConfig({ tokenLog: true, autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
         fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
 
         renderAuth();

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { ModalProvider, useModal } from "./ModalContext";
 import Modal from "../../components/modal/Modal";
 
-// The modal DefaultLayout renders from the context.
+// Il modal che DefaultLayout renderizza dal context.
 const LayoutModal = () => {
     const { isOpen, closeModal, onCancel, content, title, onConfirm, item, type, formId, style, headerContent, footerContent } = useModal();
     return (
@@ -16,7 +16,7 @@ const LayoutModal = () => {
     );
 };
 
-// A form a host app shows in the modal, bound to the modal data.
+// Un form che una host app mostra nel modal, legato ai dati del modal.
 const UserForm = () => {
     const { modalData, handleChange, handleSubmit } = useModal();
     return (
@@ -27,7 +27,7 @@ const UserForm = () => {
     );
 };
 
-// A host app page opening modals through the hook.
+// Una pagina di una host app che apre i modal tramite l'hook.
 const Page = ({ options = {} }) => {
     const { openModal, closeModal, setHeaderContent, setFooterContent, setOnCancel } = useModal();
     return (
@@ -192,7 +192,7 @@ describe("ModalProvider", () => {
             await user.click(screen.getByRole("button", { name: "Close from page" }));
             await user.click(screen.getByRole("button", { name: "Open" }));
 
-            // Intended (#133): they belong to the modal they were set for; the next one starts clean.
+            // Intenzionale (#133): appartengono al modal per cui sono stati impostati; il successivo parte pulito.
             expect(within(dialog()).getByRole("heading", { name: "Edit user" })).toBeInTheDocument();
             expect(within(dialog()).queryByRole("heading", { name: "Custom header" })).not.toBeInTheDocument();
             expect(within(dialog()).queryByText("Custom footer")).not.toBeInTheDocument();
@@ -211,7 +211,7 @@ describe("ModalProvider", () => {
             expect(onConfirm).toHaveBeenCalledTimes(1);
             await user.click(screen.getByRole("button", { name: "Open" }));
 
-            // Intended (#133): a save closes the modal like closeModal does, so the header goes too.
+            // Intenzionale (#133): un salvataggio chiude il modal come fa closeModal, quindi sparisce anche l'header.
             expect(within(dialog()).getByRole("heading", { name: "Edit user" })).toBeInTheDocument();
             expect(within(dialog()).queryByRole("heading", { name: "Custom header" })).not.toBeInTheDocument();
         });
@@ -299,7 +299,7 @@ describe("ModalProvider", () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(cancel).not.toHaveBeenCalled();
 
-        // Intended (#133): the option closed the modal, and a close clears the setOnCancel callback too.
+        // Intenzionale (#133): l'opzione ha chiuso il modal, e una chiusura svuota anche la callback di setOnCancel.
         await user.click(screen.getByRole("button", { name: "Open plain" }));
         await user.click(screen.getByRole("button", { name: "Annulla" }));
         expect(cancel).not.toHaveBeenCalled();

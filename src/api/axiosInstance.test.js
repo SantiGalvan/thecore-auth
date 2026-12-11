@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fakeAdapter, httpError, respond, stubFetch } from "../test/network.js";
 
-// Seam S1: the real axios library and its real interceptors run against a fake fakeAdapter.
+// Seam S1: la vera libreria axios e i suoi veri interceptor girano contro un fakeAdapter finto.
 vi.mock("axios", async (importOriginal) =>
     (await import("../test/network.js")).mockAxiosModule(importOriginal));
 
@@ -19,7 +19,7 @@ const stubConfigFetch = (config = CONFIG) => stubFetch({ config });
 const failWith = (status, data = {}) =>
     fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, status, data); });
 
-// config.json is cached at module level: re-import a fresh module for every test.
+// config.json è in cache a livello di modulo: reimporta un modulo nuovo per ogni test.
 const loadFetchAxiosConfig = async () => {
     vi.resetModules();
     return (await import("./axiosInstance.js")).fetchAxiosConfig;
@@ -303,7 +303,7 @@ describe("fetchAxiosConfig", () => {
     it("calls onTokenRenewed with the Token header of a 2xx response", async () => {
         stubConfigFetch();
         const onTokenRenewed = vi.fn();
-        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config), headers: { Token: "renewed-jwt" } })); // secret-check: allow (token di test finto)
         const fetchAxiosConfig = await loadFetchAxiosConfig();
         const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed });
 
@@ -318,7 +318,7 @@ describe("fetchAxiosConfig", () => {
         fakeAdapter.mockImplementationOnce(async (config) => respond(config));
         fakeAdapter.mockImplementationOnce(async (config) => {
             const error = httpError(config, 500);
-            error.response.headers = { Token: "error-jwt" }; // secret-check: allow (fake test token)
+            error.response.headers = { Token: "error-jwt" }; // secret-check: allow (token di test finto)
             throw error;
         });
         const fetchAxiosConfig = await loadFetchAxiosConfig();
@@ -332,7 +332,7 @@ describe("fetchAxiosConfig", () => {
 
     it("leaves the response untouched when called with four arguments", async () => {
         stubConfigFetch();
-        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config, { ok: true }), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config, { ok: true }), headers: { Token: "renewed-jwt" } })); // secret-check: allow (token di test finto)
         const fetchAxiosConfig = await loadFetchAxiosConfig();
         const instance = await fetchAxiosConfig(vi.fn(), vi.fn(), vi.fn(), vi.fn());
 
@@ -426,7 +426,7 @@ describe("fetchAxiosConfig", () => {
     it("does not call onTokenRenewed when isStale() says the response's session ended, and returns the response (#269)", async () => {
         stubConfigFetch();
         const onTokenRenewed = vi.fn();
-        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config, { ok: true }), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config, { ok: true }), headers: { Token: "renewed-jwt" } })); // secret-check: allow (token di test finto)
         const fetchAxiosConfig = await loadFetchAxiosConfig();
         const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed, isStale: () => true });
 
@@ -442,7 +442,7 @@ describe("fetchAxiosConfig", () => {
         const unauthorized = vi.fn();
         const onTokenRenewed = vi.fn();
         localStorage.setItem("accessToken", JSON.stringify("session-token"));
-        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config), headers: { Token: "renewed-jwt" } })); // secret-check: allow (token di test finto)
         const fetchAxiosConfig = await loadFetchAxiosConfig();
         const instance = await fetchAxiosConfig(alert, unauthorized, undefined, undefined, { onTokenRenewed, isStale: () => false });
 

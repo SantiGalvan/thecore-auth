@@ -3,8 +3,8 @@ import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { useSafeArea } from "./useSafeArea";
 
-// Renders the hook as a host app page would, inside a router starting at `route`; returns
-// navigate so the test can move the user to another page.
+// Renderizza l'hook come farebbe una pagina di una host app, dentro un router che parte da `route`; restituisce
+// navigate così il test può portare l'utente su un'altra pagina.
 const renderSafeArea = (route, ...args) =>
     renderHook(
         () => {

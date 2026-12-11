@@ -11,7 +11,7 @@ const ROUTES = [
     { path: "/reports", title: "Second reports entry" },
 ];
 
-// A host app page frame calling the hook, with links to move between pages.
+// Un frame di pagina di una host app che chiama l'hook, con link per spostarsi tra le pagine.
 const PageFrame = ({ args }) => {
     UsePageTitle(...args);
     return (

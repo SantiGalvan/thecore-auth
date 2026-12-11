@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import InputStartEndDate from "./InputStartEndDate";
 
-// A host app keeping both dates in one object, told apart by the fields' names.
+// Una host app che tiene entrambe le date in un oggetto, distinte dai name dei campi.
 const Host = ({ onValues = () => {}, ...props }) => {
     const [range, setRange] = useState({ start: "", end: "" });
     return (

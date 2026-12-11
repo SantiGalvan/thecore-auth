@@ -10,9 +10,9 @@ import { LoginFormProvider } from "../contexts/login/LoginFormContext.jsx";
 import { ModalProvider } from "../contexts/modal/ModalContext.jsx";
 import { ensureHostPageChrome } from "./hostPage.js";
 
-// Renders the provider tree of src/main.jsx around `ui` (default: the demo <App />).
-// MemoryRouter replaces BrowserRouter so a test picks the starting URL with `route`.
-// Network must be stubbed first: stubFetch() from ./network.js, plus the axios mock.
+// Renderizza l'albero dei provider di src/main.jsx attorno a `ui` (default: la <App /> della demo).
+// MemoryRouter sostituisce BrowserRouter così un test sceglie l'URL di partenza con `route`.
+// La rete va stubbata prima: stubFetch() da ./network.js, più il mock di axios.
 export const renderAppTree = ({ route = "/", ui = <App /> } = {}) => {
     ensureHostPageChrome();
     return render(

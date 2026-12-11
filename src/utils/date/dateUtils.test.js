@@ -69,7 +69,7 @@ describe("dateUtils", () => {
         });
 
         it("shows the UTC clock time as the local clock time", () => {
-            // Intended (#153): the local clock shows the UTC clock time, so 10:00Z reads 10:00 in UTC+2.
+            // Intenzionale (#153): l'orologio locale mostra l'ora UTC, quindi 10:00Z si legge 10:00 in UTC+2.
             setTimeZone("Europe/Rome");
 
             const local = parseUtcToLocal("2025-06-23T10:00:00Z");
@@ -80,7 +80,7 @@ describe("dateUtils", () => {
 
     describe("toDateValue", () => {
         it("formats a date for a date input from its local calendar day", () => {
-            // Intended (#154): the local day, like toDatetimeLocalValue, so a local midnight east of UTC keeps its day.
+            // Intenzionale (#154): il giorno locale, come toDatetimeLocalValue, così una mezzanotte locale a est di UTC mantiene il suo giorno.
             setTimeZone("Europe/Rome");
 
             expect(toDateValue(new Date(2026, 11, 25))).toBe("2026-12-25");
@@ -94,7 +94,7 @@ describe("dateUtils", () => {
         });
 
         it("gives the previous local day for a UTC midnight west of UTC", () => {
-            // Intended (#154): behavior change west of UTC, recorded in the changelog.
+            // Intenzionale (#154): cambio di comportamento a ovest di UTC, registrato nel changelog.
             setTimeZone("America/New_York");
 
             expect(toDateValue(new Date("2025-06-23T00:00:00Z"))).toBe("2025-06-22");

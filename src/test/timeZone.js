@@ -1,11 +1,11 @@
 import process from "node:process";
 import { vi } from "vitest";
 
-// The user's time zone and the current date (seam S4).
+// Il fuso orario dell'utente e la data corrente (seam S4).
 //
-// Node re-reads process.env.TZ on assignment, so dates built after setTimeZone use that zone.
-// TZ belongs to the whole process: this relies on Vitest's default `forks` pool, which runs each
-// test file in its own process. Call restoreTimeZone in afterEach.
+// Node rilegge process.env.TZ all'assegnazione, così le date create dopo setTimeZone usano quel fuso.
+// TZ appartiene all'intero processo: questo si basa sul pool `forks` di default di Vitest, che esegue ogni
+// file di test nel proprio processo. Chiamare restoreTimeZone in afterEach.
 
 const ORIGINAL_TZ = process.env.TZ;
 
@@ -18,14 +18,14 @@ export const restoreTimeZone = () => {
     else process.env.TZ = ORIGINAL_TZ;
 };
 
-// Only Date is faked, so Testing Library's and user-event's timers keep running. Undo with
+// Viene finto solo Date, così i timer di Testing Library e di user-event continuano a girare. Si annulla con
 // vi.useRealTimers().
 export const setToday = (date) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(date);
 };
 
-// A local date as "YYYY-MM-DD", to compare calendar days in assertions.
+// Una data locale come "YYYY-MM-DD", per confrontare giorni di calendario nelle asserzioni.
 export const localDay = (date) => [
     date.getFullYear(),
     String(date.getMonth() + 1).padStart(2, "0"),

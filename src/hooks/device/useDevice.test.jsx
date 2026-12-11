@@ -4,7 +4,7 @@ import { renderHook } from "@testing-library/react";
 const USER_AGENTS = {
     iPhone: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
     iPad: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-    // Safari on macOS, and on an iPad asking for the desktop site (iPadOS 13+).
+    // Safari su macOS, e su un iPad che chiede il sito desktop (iPadOS 13+).
     macSafari: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
     androidPhone: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
     androidTablet: "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -13,7 +13,7 @@ const USER_AGENTS = {
     playStation: "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0 Safari/605.1.15",
 };
 
-// jsdom exposes touch events on document; a desktop browser does not.
+// jsdom espone i touch event sul document; un browser desktop no.
 const touchOwner = (() => {
     let proto = document;
     while (proto && !Object.prototype.hasOwnProperty.call(proto, "ontouchend")) proto = Object.getPrototypeOf(proto);
@@ -27,7 +27,7 @@ const stubBrowser = ({ userAgent, platform = "", touch = false }) => {
     if (!touch) delete touchOwner.ontouchend;
 };
 
-// The device is parsed once per module instance: each test loads a fresh one.
+// Il dispositivo viene analizzato una volta per istanza del modulo: ogni test ne carica una nuova.
 const renderUseDevice = async () => {
     const { useDevice } = await import("./useDevice");
     return renderHook(() => useDevice());
@@ -134,7 +134,7 @@ describe("useDevice", () => {
     });
 
     it("names the model iPad and iOS for a touch Mac platform whose user agent names no device", async () => {
-        // An app's web view on an iPad can send its own user agent, which the parser cannot read.
+        // La web view di un'app su iPad può inviare un proprio user agent, che il parser non sa leggere.
         stubBrowser({ userAgent: "KioskApp/1.0", platform: "MacIntel", touch: true });
 
         const { result } = await renderUseDevice();
@@ -187,7 +187,7 @@ describe("useDevice", () => {
     });
 
     it("reports a smart TV by its own type, and as a desktop because it is neither mobile nor tablet", async () => {
-        // Intended (#145): `type` keeps the real device type, `isDesktop` means neither mobile nor tablet.
+        // Intenzionale (#145): `type` mantiene il vero tipo di dispositivo, `isDesktop` significa né mobile né tablet.
         stubBrowser({ userAgent: USER_AGENTS.smartTv, platform: "Linux armv7l" });
 
         const { result } = await renderUseDevice();
@@ -201,7 +201,7 @@ describe("useDevice", () => {
     });
 
     it("reports a game console by its own type, and as a desktop because it is neither mobile nor tablet", async () => {
-        // Intended (#145): any device that is neither mobile nor tablet counts as a desktop, not only smart TVs.
+        // Intenzionale (#145): qualsiasi dispositivo né mobile né tablet conta come desktop, non solo le smart TV.
         stubBrowser({ userAgent: USER_AGENTS.playStation, platform: "PlayStation 5" });
 
         const { result } = await renderUseDevice();

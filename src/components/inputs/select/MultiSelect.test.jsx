@@ -10,7 +10,7 @@ const PEOPLE = [
     { id: 3, firstName: "Cleo", lastName: "Fox", code: "CF" },
 ];
 
-// A host app storing the selection, in direct mode (updateFilter gets the new array).
+// Una host app che salva la selezione, in modalità diretta (updateFilter riceve il nuovo array).
 const Host = ({ onSelection = () => {}, initial = [], ...props }) => {
     const [value, setValue] = useState(initial);
     return (
@@ -31,7 +31,7 @@ const Host = ({ onSelection = () => {}, initial = [], ...props }) => {
     );
 };
 
-// Mouse tests click the trigger through the text it shows, as a user does.
+// I test col mouse cliccano il trigger tramite il testo che mostra, come fa un utente.
 const clickTrigger = (user, text = "Pick people") => user.click(screen.getByText(text));
 const listTexts = () => screen.getAllByRole("option").map((li) => li.textContent);
 const tagTexts = () => screen.queryAllByRole("button", { name: "✕" }).map((b) => b.parentElement.textContent.replace("✕", ""));
@@ -245,7 +245,7 @@ describe("MultiSelect", () => {
     });
 
     it("shows an empty text for an item that has no id, code, name or label", async () => {
-        // The item has no id, so React warns about its missing list key: silenced, not under test.
+        // L'item non ha id, quindi React avvisa per la key mancante nella lista: silenziato, non è sotto test.
         const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
         const user = userEvent.setup();
         render(<Host items={[{ id: 1 }, {}]} />);
@@ -299,7 +299,7 @@ describe("MultiSelect", () => {
     });
 
     describe("keyboard and assistive technology (#141)", () => {
-        // jsdom has no layout, so it lacks scrollIntoView, which the highlighted option calls.
+        // jsdom non ha layout, quindi manca scrollIntoView, che l'opzione evidenziata chiama.
         const scrollIntoView = vi.fn();
         beforeEach(() => {
             scrollIntoView.mockReset();
@@ -310,7 +310,7 @@ describe("MultiSelect", () => {
         });
 
         it("is reached with Tab, named by its label, and opened with Enter", async () => {
-            // Intended (#141): the trigger is a labelled combobox the keyboard can open.
+            // Intenzionale (#141): il trigger è una combobox con label che la tastiera può aprire.
             const user = userEvent.setup();
             render(<Host />);
 
@@ -389,7 +389,7 @@ describe("MultiSelect", () => {
         });
 
         it("keeps an open list's Escape to itself, and lets Escape through while closed", async () => {
-            // An enclosing Modal closes on an Escape keydown that reaches document.
+            // Un Modal che lo contiene si chiude su un keydown Escape che arriva al document.
             const user = userEvent.setup();
             const onDocumentEscape = vi.fn();
             const listener = (e) => e.key === "Escape" && onDocumentEscape();

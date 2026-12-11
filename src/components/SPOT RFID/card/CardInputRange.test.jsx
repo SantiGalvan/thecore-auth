@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import CardInputRange from "./CardInputRange";
 
-// A host app power page that keeps the slider value in its own state, as the docs show.
+// Una pagina power di una host app che tiene il valore dello slider nel proprio stato, come mostrano i docs.
 const PowerConfig = ({ initial = 20, onChange, ...props }) => {
     const [power, setPower] = useState(initial);
     return (
@@ -39,7 +39,7 @@ describe("CardInputRange", () => {
         const onChange = vi.fn();
         render(<PowerConfig initial={20} onChange={onChange} />);
 
-        // user-event cannot drag a range thumb: fireEvent sends the change a browser sends.
+        // user-event non sa trascinare il thumb di un range: fireEvent invia il change che invierebbe un browser.
         fireEvent.change(slider(), { target: { value: "25" } });
 
         expect(onChange).toHaveBeenCalledWith(25);
@@ -68,7 +68,7 @@ describe("CardInputRange", () => {
         expect(handleClick).toHaveBeenCalledWith(12);
     });
 
-    // The entrance animation has no role or text: the card is the heading's container.
+    // L'animazione d'ingresso non ha ruolo né testo: la card è il container dell'heading.
     it("fades in when shown", () => {
         const card = () => screen.getByRole("heading", { name: "Configurazione Potenza" }).parentElement;
         const { rerender } = render(<PowerConfig show={false} />);

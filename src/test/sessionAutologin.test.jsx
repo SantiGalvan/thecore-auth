@@ -30,8 +30,8 @@ const MINUTE = 60 * 1000;
 const SESSION_LENGTH = 60 * MINUTE;
 
 const USER = { id: 7, email: "ada@example.it", admin: false };
-const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Fake test credentials. secret-check: allow
-const BACKEND_TOKEN = "fake-backend-token"; // Fake test credential. secret-check: allow
+const CREDENTIALS = { email: "ada@example.it", password: "correct-horse" }; // Credenziali di test finte. secret-check: allow
+const BACKEND_TOKEN = "fake-backend-token"; // Credenziale di test finta. secret-check: allow
 const LANDING_PAGE = `/dashboard/${USER.id}`;
 const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 
@@ -39,8 +39,8 @@ const isLogin = (config) => config.method === "post" && config.url === CONFIG.au
 const isHeartbeat = (config) => config.method === "get" && config.url === CONFIG.heartbeatEndpoint;
 const heartbeatCalls = () => fakeAdapter.mock.calls.filter(([config]) => isHeartbeat(config));
 
-// The backend: CREDENTIALS log in with a fresh session token in the `token` header; the heartbeat
-// answers with `heartbeat(config)`, by default the user and a fresh session token.
+// Il backend: CREDENTIALS fa login con un session token nuovo nell'header `token`; l'heartbeat
+// risponde con `heartbeat(config)`, di default l'utente e un session token nuovo.
 const backendWithLoginAndHeartbeat = ({ heartbeat = (config) => ({ ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } }) } = {}) => {
     fakeAdapter.mockImplementation(async (config) => {
         if (isLogin(config)) {
@@ -55,12 +55,12 @@ const backendWithLoginAndHeartbeat = ({ heartbeat = (config) => ({ ...respond(co
     });
 };
 
-// Moves the fake clock forward, running the timers due in that span.
+// Manda avanti l'orologio finto, eseguendo i timer che scadono in quell'intervallo.
 const advanceTime = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 const alertMessages = () => screen.queryAllByRole("alert").map((alert) => alert.textContent);
 
-// Waits until the alert on screen shows `message`.
+// Attende finché l'alert a schermo mostra `message`.
 const expectAlert = (message) => waitFor(() => expect(alertMessages()).toEqual([message]));
 
 const expectLandingPage = async () =>
@@ -79,8 +79,8 @@ const logInToLandingPage = async (user) => {
 };
 
 describe("sessions and autologin with the real provider tree", () => {
-    // Re-imported per test: fetchAxiosConfig caches its instance, with the alert of the tree that
-    // created it, in module state (see "Isolation traps" in docs/agents/testing.md).
+    // Reimportato per ogni test: fetchAxiosConfig mette in cache la sua istanza, con l'alert dell'albero che
+    // l'ha creata, nello stato del modulo (vedi "Isolation traps" in docs/agents/testing.md).
     let renderAppTree;
     let user;
 
@@ -90,8 +90,8 @@ describe("sessions and autologin with the real provider tree", () => {
     };
 
     beforeEach(async () => {
-        // Only the clock the session timers read is faked; it still runs in real time, so
-        // Testing Library's polling and user-event delays keep working between jumps.
+        // Viene finto solo l'orologio letto dai timer di sessione; scorre comunque in tempo reale, così
+        // il polling di Testing Library e i ritardi di user-event continuano a funzionare tra un salto e l'altro.
         vi.useFakeTimers({
             shouldAdvanceTime: true,
             toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
@@ -159,12 +159,12 @@ describe("sessions and autologin with the real provider tree", () => {
             await advanceTime(2000);
             await waitFor(() => expect(heartbeatCalls()).toHaveLength(1));
 
-            // Past the first session token's expiry: the renewed one keeps the user in.
+            // Oltre la scadenza del primo session token: quello rinnovato tiene dentro l'utente.
             await advanceTime(10 * MINUTE);
             await expectLandingPage();
             expect(alertMessages()).toEqual([]);
 
-            // The renewed session token is renewed in turn, before its own expiry.
+            // Il session token rinnovato viene rinnovato a sua volta, prima della propria scadenza.
             await advanceTime(SESSION_LENGTH);
             await waitFor(() => expect(heartbeatCalls()).toHaveLength(2));
             await expectLandingPage();
@@ -312,8 +312,8 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
         };
 
-        // The backend: CREDENTIALS log in with a session token; the heartbeat rejects the backend
-        // token while `backendTokenWorks()` is false and answers a session token's heartbeat.
+        // Il backend: CREDENTIALS fa login con un session token; l'heartbeat rifiuta il backend
+        // token finché `backendTokenWorks()` è false e risponde all'heartbeat di un session token.
         const backendRejectingBackendToken = ({ backendTokenWorks = () => false } = {}) => {
             backendWithLoginAndHeartbeat({
                 heartbeat: (config) => {
@@ -421,8 +421,8 @@ describe("sessions and autologin with the real provider tree", () => {
             await expectLandingPage();
             await advanceTime(MINUTE);
             await expectLandingPage();
-            // An expiring session sends no heartbeat: any heartbeat would be an autologin, which
-            // the request interceptor sends with the stored session token.
+            // Una sessione in scadenza non invia heartbeat: qualsiasi heartbeat sarebbe un autologin, che
+            // il request interceptor invia con il session token salvato.
             expect(heartbeatCalls()).toHaveLength(0);
         });
 

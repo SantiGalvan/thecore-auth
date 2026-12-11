@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import * as entryPoint from "./index.js";
 import * as reactRouterDom from "react-router-dom";
 
-// The package's own public API, without the react-router-dom re-export (#241). Written out by
-// hand, not derived from src/index.js: adding, removing or renaming an export must show up as a
-// change to this list in review.
+// L'API pubblica del package, senza il re-export di react-router-dom (#241). Scritta a
+// mano, non derivata da src/index.js: aggiungere, rimuovere o rinominare un export deve comparire come
+// modifica di questa lista in review.
 const PUBLIC_EXPORTS = [
-    // Contexts: providers and hooks
+    // Context: provider e hook
     "AlertProvider",
     "AuthProvider",
     "ConfigProvider",
@@ -22,7 +22,7 @@ const PUBLIC_EXPORTS = [
     "useModal",
     "useRoutesInjection",
 
-    // Hooks
+    // Hook
     "UsePageTitle",
     "useAuthStorage",
     "useClickOutside",
@@ -36,7 +36,7 @@ const PUBLIC_EXPORTS = [
     "useToast",
     "useViewportHeight",
 
-    // Routing, middlewares, layout and pages
+    // Routing, middleware, layout e pagine
     "AuthAdmin",
     "AuthPage",
     "Dashboard",
@@ -46,7 +46,7 @@ const PUBLIC_EXPORTS = [
     "PackageRoutes",
     "SmartLogin",
 
-    // Components
+    // Componenti
     "Alert",
     "CardInputRange",
     "CardInputTag",
@@ -68,7 +68,7 @@ const PUBLIC_EXPORTS = [
     "SingleSelect",
     "SwitchRadio",
 
-    // API and utilities
+    // API e utility
     "fetchAxiosConfig",
     "parseUtcToLocal",
     "setTime",
@@ -76,12 +76,12 @@ const PUBLIC_EXPORTS = [
     "toDateValue",
     "toDatetimeLocalValue",
 
-    // Re-exported third-party symbols (react-router-dom is re-exported whole, below)
+    // Simboli di terze parti riesportati (react-router-dom è riesportato per intero, sotto)
     "ReactDOM",
     "axios",
 ];
 
-// react-router-dom is a shared dependency: the entry re-exports its whole runtime API (#241, ADR 0004).
+// react-router-dom è una dipendenza condivisa: l'entry riesporta tutta la sua API runtime (#241, ADR 0004).
 const ROUTER_EXPORTS = Object.keys(reactRouterDom);
 
 describe("package entry point", () => {
@@ -105,9 +105,9 @@ describe("package entry point", () => {
     });
 });
 
-// With `export * from 'react-router-dom'`, a local export of the same name wins over the router's
-// one without any error (ES modules): host apps would get the package's symbol in place of the
-// router's. This guard stops such an export in CI (#241).
+// Con `export * from 'react-router-dom'`, un export locale con lo stesso nome vince su quello del router
+// senza alcun errore (ES modules): le host app riceverebbero il simbolo del package al posto di quello
+// del router. Questa guardia blocca un export del genere in CI (#241).
 describe("collision guard between the package's exports and react-router-dom", () => {
     const renameHint = (name) =>
         `"${name}" is both a thecore-auth export and a react-router-dom export: ` +

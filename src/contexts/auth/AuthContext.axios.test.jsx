@@ -3,8 +3,8 @@ import { renderHook, act } from "@testing-library/react";
 import { AxiosError } from "axios";
 import { AuthProvider, useAuth } from "./AuthContext";
 
-// Unlike AuthContext.test.jsx, this file uses the real axios module, so the
-// callbacks AuthProvider passes through createAxiosInstances are exercised.
+// A differenza di AuthContext.test.jsx, questo file usa il vero modulo axios, così
+// le callback che AuthProvider passa tramite createAxiosInstances vengono esercitate.
 
 vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),

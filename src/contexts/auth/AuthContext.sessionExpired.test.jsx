@@ -3,8 +3,8 @@ import { renderHook, act } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 
-// The session expired alert text from code (getSessionExpiredMessage prop),
-// exercised through AuthProvider with real JWTs and fake timers.
+// Il testo dell'alert di sessione scaduta da codice (prop getSessionExpiredMessage),
+// esercitato tramite AuthProvider con JWT veri e fake timers.
 
 vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),
@@ -50,7 +50,7 @@ vi.mock("../alert/AlertContext.jsx", () => ({
 const base64Url = (value) =>
     btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-// A session token expiring `seconds` from now.
+// Un session token che scade tra `seconds` secondi.
 const tokenExpiringIn = (seconds) =>
     `${base64Url({ alg: "HS256", typ: "JWT" })}.${base64Url({ sub: "42", exp: Math.floor(Date.now() / 1000) + seconds })}.signature`;
 
@@ -126,15 +126,15 @@ describe("AuthProvider - session expired alert text from code", () => {
         expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired: log in again.");
     });
 
-    // The other ways a session ends with the session expired alert (#263): the prop decides
-    // their text too.
+    // Gli altri modi in cui una sessione termina con l'alert di sessione scaduta (#263): la prop decide
+    // anche il loro testo.
     const endings = [
         {
             name: "a stored session token has already expired",
             arrange: () => {
                 localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(-1)));
             },
-            // The check runs on the first render: nothing to wait for.
+            // Il controllo gira al primo render: non c'è nulla da attendere.
             endSession: async () => {},
         },
         {
@@ -151,7 +151,7 @@ describe("AuthProvider - session expired alert text from code", () => {
                 config.current = { ...BASE_CONFIG, infiniteSession: true, timeDeducted: 10_000 };
                 fetchAxiosConfig.mockResolvedValue({ get: vi.fn().mockResolvedValue({ headers: {}, data: {} }) });
             },
-            // One heartbeat period: 60 s of lifetime minus the 10 s renewal lead time.
+            // Un periodo di heartbeat: 60 s di durata meno i 10 s di anticipo del rinnovo.
             endSession: () => act(async () => vi.advanceTimersByTime(50_000)),
         },
     ];

@@ -6,7 +6,7 @@ import { trackListeners } from "../../test/listeners.js";
 const originalWidth = Object.getOwnPropertyDescriptor(window, "innerWidth");
 const originalHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
 
-// jsdom never resizes the window: tests set its size and dispatch the resize event themselves.
+// jsdom non ridimensiona mai la finestra: i test ne impostano le dimensioni e inviano da soli l'evento resize.
 const setWindowSize = (width, height) => {
     Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
     Object.defineProperty(window, "innerHeight", { value: height, configurable: true });

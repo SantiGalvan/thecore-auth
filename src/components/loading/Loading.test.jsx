@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Loading from "./Loading";
 
-// LoadingContext mocked through its hook (seam S3).
+// LoadingContext mockato tramite il suo hook (seam S3).
 const fakes = vi.hoisted(() => ({ loading: {} }));
 
 vi.mock("../../contexts/loading/LoadingContext", () => ({
@@ -13,7 +13,7 @@ const withProps = (loadingProps, loadingComponent) => {
     fakes.loading = { loadingProps, loadingComponent };
 };
 
-// The spinner is a decorative icon with no role or text.
+// Lo spinner è un'icona decorativa senza ruolo né testo.
 const spinner = (container) => container.querySelector("svg");
 
 describe("Loading", () => {

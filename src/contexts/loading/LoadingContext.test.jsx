@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { LoadingProvider, useLoading } from "./LoadingContext";
 import Loading from "../../components/loading/Loading";
 
-// A host app page that shows the global loading overlay the way DefaultLayout does.
+// Una pagina di una host app che mostra l'overlay di loading globale come fa DefaultLayout.
 const Page = ({ duration, props }) => {
     const { isLoading, setIsLoading, showLoadingFor, setLoadingComponent } = useLoading();
     return (
@@ -77,8 +77,8 @@ describe("LoadingProvider", () => {
 
     describe("showLoadingFor", () => {
         beforeEach(() => {
-            // The faked clock still runs in real time, so Testing Library and user-event keep working;
-            // the checks before the deadline leave a margin for that drift.
+            // L'orologio finto scorre comunque in tempo reale, così Testing Library e user-event continuano a funzionare;
+            // i controlli prima della scadenza lasciano un margine per questa deriva.
             vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "Date"] });
         });
 
@@ -123,7 +123,7 @@ describe("LoadingProvider", () => {
             await user.click(screen.getByRole("button", { name: "Load longer" }));
             expect(screen.getByText("Long job")).toBeInTheDocument();
 
-            // Intended (#136): the earlier timer no longer ends the later loading; the latest deadline wins.
+            // Intenzionale (#136): il timer precedente non termina più il loading successivo; vince la scadenza più lontana.
             act(() => vi.advanceTimersByTime(400));
             expect(screen.getByText("Long job")).toBeInTheDocument();
 
@@ -140,7 +140,7 @@ describe("LoadingProvider", () => {
             await user.click(screen.getByRole("button", { name: "Load quickly" }));
             expect(screen.getByText("Quick job")).toBeInTheDocument();
 
-            // Intended (#136): the shorter call shows its props but keeps the earlier, later deadline.
+            // Intenzionale (#136): la chiamata più breve mostra le sue prop ma mantiene la scadenza precedente, più lontana.
             act(() => vi.advanceTimersByTime(200));
             expect(screen.getByText("Quick job")).toBeInTheDocument();
 
@@ -156,7 +156,7 @@ describe("LoadingProvider", () => {
             act(() => vi.advanceTimersByTime(1950));
             await user.click(screen.getByRole("button", { name: "Load briefly" }));
 
-            // Intended (#136): 1950 + 500 ends after 2000, so the later deadline wins.
+            // Intenzionale (#136): 1950 + 500 finisce dopo 2000, quindi vince la scadenza più lontana.
             act(() => vi.advanceTimersByTime(250));
             expect(screen.getByText("Syncing")).toBeInTheDocument();
 
@@ -172,7 +172,7 @@ describe("LoadingProvider", () => {
             act(() => vi.advanceTimersByTime(200));
             await user.click(screen.getByRole("button", { name: "Start loading" }));
 
-            // Intended (#136): setIsLoading cancels the pending timer; the page now drives the overlay.
+            // Intenzionale (#136): setIsLoading cancella il timer in sospeso; ora è la pagina a pilotare l'overlay.
             act(() => vi.advanceTimersByTime(400));
             expect(screen.getByText("Syncing")).toBeInTheDocument();
 
@@ -190,7 +190,7 @@ describe("LoadingProvider", () => {
 
             await user.click(screen.getByRole("button", { name: "Start loading" }));
 
-            // Intended (#136): the timer cancelled by setIsLoading(false) never fires.
+            // Intenzionale (#136): il timer cancellato da setIsLoading(false) non scatta mai.
             act(() => vi.advanceTimersByTime(600));
             expect(screen.getByText("Syncing")).toBeInTheDocument();
         });

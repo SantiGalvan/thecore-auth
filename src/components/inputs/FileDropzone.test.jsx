@@ -6,7 +6,7 @@ import FileDropzone from "./FileDropzone";
 const photo = new File(["p"], "photo.png", { type: "image/png" });
 const report = new File(["r"], "report.pdf", { type: "application/pdf" });
 
-// The drop overlay has no role or text: it is found by the class a host app passes for it.
+// L'overlay di drop non ha ruolo né testo: si trova tramite la classe che una host app gli passa.
 const OVERLAY = "drop-overlay";
 const overlay = (container) => container.querySelector(`.${OVERLAY}`);
 const renderDropzone = (props) =>
@@ -14,7 +14,7 @@ const renderDropzone = (props) =>
 const dropzoneText = () => screen.getByText("Clicca per caricare");
 const fileInput = () => screen.getByLabelText(/Clicca per caricare/);
 
-// user-event has no drag and drop: drag events are dispatched with fireEvent.
+// user-event non ha il drag and drop: gli eventi di drag vengono inviati con fireEvent.
 describe("FileDropzone", () => {
     it("reports the files the user picks through its file input", async () => {
         const user = userEvent.setup();
@@ -32,8 +32,8 @@ describe("FileDropzone", () => {
         const onFilesSelect = vi.fn();
         renderDropzone({ onFilesSelect });
 
-        // user-event dispatches no change for an empty selection: fireEvent sends the one a
-        // browser sends when the user clears the picked files.
+        // user-event non invia alcun change per una selezione vuota: fireEvent invia quello che un
+        // browser invia quando l'utente svuota i file scelti.
         fireEvent.change(fileInput(), { target: { files: [] } });
 
         expect(onFilesSelect).not.toHaveBeenCalled();

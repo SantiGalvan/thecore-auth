@@ -4,7 +4,7 @@ import LogoLoader from "./LogoLoader";
 
 const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
 
-// The spinning ring is a decorative circle with no role or text.
+// L'anello che gira è un cerchio decorativo senza ruolo né testo.
 const ring = (container) => container.querySelector("circle");
 
 describe("LogoLoader", () => {

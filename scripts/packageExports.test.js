@@ -5,15 +5,15 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Resolves specifiers through Node's own resolver against the real package.json,
-// installed in a throwaway node_modules with empty dist files (dist/ is not committed).
+// Risolve gli specifier con il resolver di Node contro il vero package.json,
+// installato in un node_modules usa e getta con file dist vuoti (dist/ non è nel repo).
 const pkgJson = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
 const distFiles = ['thecore-auth.esm.js', 'thecore-auth.cjs.js', 'thecore-auth.css'];
 
 let root;
 let pkgDir;
 
-// How Node resolves a specifier under each export condition.
+// Come Node risolve uno specifier sotto ogni export condition.
 const resolvers = {
   import: (specifier) => ['--input-type=module', '-e', `console.log(import.meta.resolve(${JSON.stringify(specifier)}))`],
   require: (specifier) => ['-e', `console.log(require.resolve(${JSON.stringify(specifier)}))`],

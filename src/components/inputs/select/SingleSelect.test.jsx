@@ -6,7 +6,7 @@ import SingleSelect from "./SingleSelect";
 
 const OPTIONS = ["Morning", "Evening"];
 
-// A host app that stores the selection, as SingleSelect is controlled.
+// Una host app che salva la selezione, dato che SingleSelect è controllato.
 const Host = ({ onChange = () => {} }) => {
     const [value, setValue] = useState("Morning");
     return (

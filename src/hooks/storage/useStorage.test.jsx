@@ -38,7 +38,7 @@ describe("useStorage", () => {
                 "Errore nel recupero dal localStorage:",
                 expect.any(SyntaxError),
             );
-            // The unreadable value is left in place, not replaced by the initial value.
+            // Il valore illeggibile resta al suo posto, non viene sostituito dal valore iniziale.
             expect(localStorage.getItem("theme")).toBe("{not json");
         });
 
@@ -94,7 +94,7 @@ describe("useStorage", () => {
         });
 
         it("keeps the setter and remove across renders, like useState's setter", () => {
-            // Intended (#116): host apps list them as effect dependencies without re-running effects.
+            // Intenzionale (#116): le host app le elencano come dipendenze degli effect senza rieseguire gli effect.
             const { result, rerender } = renderHook(() => useStorage(0, "counter"));
             const [, firstSetter, firstRemove] = result.current;
 
@@ -105,7 +105,7 @@ describe("useStorage", () => {
         });
 
         it("writes to and removes the new key after the key changes", () => {
-            // Intended (#116): the stable functions follow the current key.
+            // Intenzionale (#116): le funzioni stabili seguono la key corrente.
             const { result, rerender } = renderHook(({ itemKey }) => useStorage(0, itemKey), {
                 initialProps: { itemKey: "first" },
             });
@@ -147,7 +147,7 @@ describe("useStorage", () => {
         });
 
         it("resets to the latest initial value while staying the same function", () => {
-            // Intended (#116): an inline initial value neither changes remove nor goes stale.
+            // Intenzionale (#116): un valore iniziale inline non cambia remove né diventa obsoleto.
             const { result, rerender } = renderHook(({ initial }) => useStorage(initial, "list"), {
                 initialProps: { initial: ["a"] },
             });

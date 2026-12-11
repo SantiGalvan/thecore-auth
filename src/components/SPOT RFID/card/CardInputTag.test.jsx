@@ -74,7 +74,7 @@ describe("CardInputTag", () => {
         expect(writeButton()).not.toBeInTheDocument();
     });
 
-    // The entrance animation has no role or text: the card is the heading's container.
+    // L'animazione d'ingresso non ha ruolo né testo: la card è il container dell'heading.
     it("fades in when the tag is shown", () => {
         const card = (title) => screen.getByRole("heading", { name: title }).parentElement;
         const { rerender } = render(<CardInputTag title="TAG A" showTag={false} />);

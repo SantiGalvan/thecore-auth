@@ -8,8 +8,8 @@ import { AlertProvider, useAlert } from "../contexts/alert/AlertContext";
 import { ModalProvider, useModal } from "../contexts/modal/ModalContext";
 import { ensureTailwindHidden } from "../test/hostPage.js";
 
-// ConfigContext mocked through its hook (seam S3). The loading, alert and modal providers are the
-// real ones: a page in the layout drives them through their hooks, as a host app page does.
+// ConfigContext mockato tramite il suo hook (seam S3). I provider di loading, alert e modal sono quelli
+// veri: una pagina nel layout li pilota tramite i loro hook, come fa una pagina di una host app.
 const fakes = vi.hoisted(() => ({ config: {} }));
 
 vi.mock("../contexts/config/ConfigContext", () => ({
@@ -19,7 +19,7 @@ vi.mock("../contexts/config/ConfigContext", () => ({
 const HEADER = "App header";
 const FOOTER = "App footer";
 
-// A host app page using the layout's services.
+// Una pagina di una host app che usa i servizi del layout.
 const Page = ({ name }) => {
     const { setIsLoading } = useLoading();
     const { activeAlert } = useAlert();

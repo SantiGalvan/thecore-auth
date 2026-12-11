@@ -58,7 +58,7 @@ describe("useAuthStorage", () => {
     });
 
     it("keeps setToken, setUser and storageLogout across renders", () => {
-        // Intended (#116): stable like useState's setter, so host apps can list them as dependencies.
+        // Intenzionale (#116): stabili come il setter di useState, così le host app possono elencarli come dipendenze.
         const { result, rerender } = renderHook(() => useAuthStorage());
         const { setToken, setUser, storageLogout } = result.current;
 

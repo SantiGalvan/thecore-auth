@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AuthPage from "./AuthPage";
 
-// Collaborator contexts mocked through their hooks (seam S3); useAuthStorage reads the real
-// jsdom localStorage (seam S4).
+// Context collaboratori mockati tramite i loro hook (seam S3); useAuthStorage legge il vero
+// localStorage di jsdom (seam S4).
 const fakes = vi.hoisted(() => ({
     auth: {},
     config: {},
@@ -27,7 +27,7 @@ const LOGIN_HEADING = "Login page";
 const PRIVATE_HEADING = "Private page";
 const WRAPPED_HEADING = "Wrapped page";
 
-// AuthPage guarding a private route, as PackageRoutes and the docs wire it.
+// AuthPage a guardia di una route privata, come la collegano PackageRoutes e i docs.
 const renderPrivateRoute = ({ element = <AuthPage /> } = {}) => render(
     <MemoryRouter initialEntries={["/private"]}>
         <Routes>
@@ -39,7 +39,7 @@ const renderPrivateRoute = ({ element = <AuthPage /> } = {}) => render(
     </MemoryRouter>
 );
 
-const storeSessionToken = () => localStorage.setItem("accessToken", JSON.stringify("session-token")); // A fake session token. secret-check: allow
+const storeSessionToken = () => localStorage.setItem("accessToken", JSON.stringify("session-token")); // Un session token finto. secret-check: allow
 
 describe("AuthPage", () => {
     beforeEach(() => {
@@ -93,8 +93,8 @@ describe("AuthPage", () => {
     });
 
     it("shows its children, in place of the nested route, to an authenticated user (#119)", () => {
-        // Intended (#119): children given → AuthPage renders them, as in the README's
-        // <AuthPage><Dashboard /></AuthPage>; without children it falls back to <Outlet />.
+        // Intenzionale (#119): con children → AuthPage li renderizza, come in
+        // <AuthPage><Dashboard /></AuthPage> del README; senza children ripiega su <Outlet />.
         fakes.auth.isAuthenticated = true;
         renderPrivateRoute({ element: <AuthPage><h1>{WRAPPED_HEADING}</h1></AuthPage> });
 

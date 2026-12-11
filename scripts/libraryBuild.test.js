@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Builds the library for real: the externals only show their effect in the emitted bundle.
+// Esegue davvero la build della libreria: gli externals mostrano il loro effetto solo nel bundle generato.
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const VITE = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 
@@ -42,7 +42,7 @@ describe('library build', () => {
   it('re-exports the whole react-router-dom API from the external package, without bundling it (#241)', () => {
     expect(esm).toMatch(/export \* from "react-router-dom"/);
     expect(cjs).toContain('require("react-router-dom")');
-    // A message from react-router's own source: present only if the router got bundled.
+    // Un messaggio dal sorgente di react-router: presente solo se il router è finito nel bundle.
     for (const bundle of [esm, cjs]) {
       expect(bundle).not.toContain('You cannot render a <Router> inside another <Router>');
     }

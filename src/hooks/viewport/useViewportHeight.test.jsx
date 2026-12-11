@@ -8,7 +8,7 @@ const setInnerHeight = (height) => {
     Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
 };
 
-// jsdom has no visualViewport: a browser's is an EventTarget with its own height.
+// jsdom non ha visualViewport: quello di un browser è un EventTarget con una propria altezza.
 const stubVisualViewport = (height) => {
     const visualViewport = Object.assign(new EventTarget(), { height });
     vi.stubGlobal("visualViewport", visualViewport);
@@ -86,11 +86,11 @@ describe("useViewportHeight", () => {
     });
 
     it("ignores a resize of the visual viewport alone", () => {
-        // Intended (#146): --vh does not follow the on-screen keyboard.
+        // Intenzionale (#146): --vh non segue la tastiera a schermo.
         const visualViewport = stubVisualViewport(800);
         renderHook(() => useViewportHeight());
 
-        // On iOS, opening the on-screen keyboard shrinks only the visual viewport.
+        // Su iOS, aprire la tastiera a schermo riduce solo il visual viewport.
         visualViewport.height = 450;
         act(() => {
             visualViewport.dispatchEvent(new Event("resize"));
@@ -112,7 +112,7 @@ describe("useViewportHeight", () => {
         expect(result.current).toEqual({ height: 800, vh: 8 });
     });
 
-    // The last --vh stays on <html> after unmount: the docs promise only that listeners go away.
+    // L'ultimo --vh resta su <html> dopo l'unmount: i docs promettono solo che i listener vengono rimossi.
     it("stops updating --vh once unmounted", () => {
         setInnerHeight(800);
         const { unmount } = renderHook(() => useViewportHeight());

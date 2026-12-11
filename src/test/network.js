@@ -1,15 +1,15 @@
 import { vi } from "vitest";
 
-// Seam S1, network: the only place integration tests and axiosInstance tests replace anything.
-// See docs/agents/testing.md ("Seams" and "Isolation traps").
+// Seam S1, rete: l'unico punto in cui i test di integrazione e i test di axiosInstance sostituiscono qualcosa.
+// Vedi docs/agents/testing.md ("Seams" e "Isolation traps").
 
-// Fake axios adapter: (config) => Promise<{ data, status, statusText, headers, config }>.
-// Kept on globalThis because vi.resetModules() also reloads this module: the axios re-imported
-// after a reset must still call the adapter the test configured.
+// Adapter axios finto: (config) => Promise<{ data, status, statusText, headers, config }>.
+// Tenuto su globalThis perché vi.resetModules() ricarica anche questo modulo: l'axios reimportato
+// dopo un reset deve comunque chiamare l'adapter configurato dal test.
 export const fakeAdapter = (globalThis.__thecoreFakeAxiosAdapter ??= vi.fn());
 
-// Factory for vi.mock("axios", ...): the real axios library, every instance wired to fakeAdapter.
-// Usage in a test file (vi.mock is hoisted, so import the factory lazily):
+// Factory per vi.mock("axios", ...): la vera libreria axios, con ogni istanza collegata a fakeAdapter.
+// Uso in un file di test (vi.mock subisce l'hoisting, quindi importa la factory in modo lazy):
 //   vi.mock("axios", async (importOriginal) =>
 //       (await import("../test/network.js")).mockAxiosModule(importOriginal));
 export const mockAxiosModule = async (importOriginal) => {
@@ -18,30 +18,30 @@ export const mockAxiosModule = async (importOriginal) => {
     return { default: { ...actual, create } };
 };
 
-// A successful adapter response.
+// Una response riuscita dell'adapter.
 export const respond = (config, data = {}, status = 200) =>
     ({ data, status, statusText: String(status), headers: {}, config });
 
-// An adapter rejection carrying `response`, as the response interceptor expects.
+// Un reject dell'adapter che porta `response`, come si aspetta il response interceptor.
 export const httpError = (config, status, data = {}) =>
     Object.assign(new Error(`Request failed with status ${status}`), {
         config,
         response: { status, data, headers: {}, config },
     });
 
-// Special `config` values for stubFetch.
+// Valori speciali di `config` per stubFetch.
 export const CONFIG_NOT_FOUND = Symbol("config.json answers 404 with a non-JSON body");
 export const CONFIG_PENDING = Symbol("config.json never answers");
 
-// Special `packageJson` value for stubFetch.
+// Valore speciale di `packageJson` per stubFetch.
 export const PACKAGE_JSON_INVALID = Symbol("package.json answers with a body that is not JSON");
 
-// Stubs global fetch, answering by URL:
-// - "/config.json": `config`; an Error rejects the fetch, CONFIG_NOT_FOUND answers 404 with a
-//   body that is not JSON, CONFIG_PENDING never settles;
-// - "/package.json": `packageJson` with status `packageJsonStatus` (default 200); an Error rejects
-//   the fetch, PACKAGE_JSON_INVALID answers a body that is not JSON.
-// Call vi.unstubAllGlobals() in afterEach.
+// Stubba il fetch globale, rispondendo in base all'URL:
+// - "/config.json": `config`; un Error fa fallire il fetch, CONFIG_NOT_FOUND risponde 404 con un
+//   body che non è JSON, CONFIG_PENDING non si risolve mai;
+// - "/package.json": `packageJson` con status `packageJsonStatus` (default 200); un Error fa fallire
+//   il fetch, PACKAGE_JSON_INVALID risponde con un body che non è JSON.
+// Chiamare vi.unstubAllGlobals() in afterEach.
 export const stubFetch = ({ config, packageJson = { version: "0.0.0-test" }, packageJsonStatus = 200 } = {}) => {
     const fetchMock = vi.fn(async (url) => {
         if (url === "/config.json") {

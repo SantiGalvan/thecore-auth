@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import Login from "./Login";
 import { LANDING_PAGE_HEADING, USER, renderLoginPage, storeSession } from "../../test/loginPage.jsx";
 
-// Collaborator contexts mocked through their hooks (seam S3); LoginFormProvider is the real one.
+// Context collaboratori mockati tramite i loro hook (seam S3); LoginFormProvider è quello vero.
 const fakes = vi.hoisted(() => ({
     config: {},
     auth: {},
@@ -60,7 +60,7 @@ describe("Login", () => {
     });
 
     it("does not show a logo set with setLogoImg", async () => {
-        // Intended (#108): the page shows only its Logo prop; LogoImg is not rendered.
+        // Intenzionale (#108): la pagina mostra solo la sua prop Logo; LogoImg non viene renderizzato.
         const customized = vi.fn();
         renderLogin({ customize: ({ setLogoImg }) => { setLogoImg(() => Logo); customized(); } });
 
@@ -113,13 +113,13 @@ describe("Login", () => {
         it("is not shown without a version", () => {
             const { container } = renderLogin();
 
-            // The page shows the login form and nothing else.
+            // La pagina mostra il form di login e nient'altro.
             expect(container).toHaveTextContent(/^AccediEmailPasswordAccedi$/);
         });
     });
 
-    // jsdom loads no CSS: the classes are the only trace of the host app's styles. The page's own
-    // classes are asserted only to tell "adds to" from "replaces".
+    // jsdom non carica CSS: le classi sono l'unica traccia degli stili della host app. Le classi proprie
+    // della pagina vengono verificate solo per distinguere "aggiunge" da "sostituisce".
     describe("styles", () => {
         it("adds the host app's classes to the card and the logo", async () => {
             renderLogin({
