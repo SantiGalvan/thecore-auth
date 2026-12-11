@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.224
 
 - [fix-heartbeat-after-logout](docs/en/changelog/2026-12-10-0.0.224-fix-heartbeat-after-logout.md) — Heartbeat response after logout no longer restores the ended session
+- [fix-deploy-ssh-host-key-registry-password](docs/en/changelog/2026-12-11-0.0.224-fix-deploy-ssh-host-key-registry-password.md) — Deploy job verifies the deploy host SSH key and keeps the registry password off the ssh command line
 
 ## 0.0.223
 
