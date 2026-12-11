@@ -29,8 +29,9 @@ dimensione del build.
    stato che deve essere unico nell'app host e in thecore-auth. Ogni altra dipendenza è
    **interna** (internal).
 2. **Le dipendenze condivise sono peer dependencies**: `react`, `react-dom` e ora
-   `react-router-dom` (`^7.1.3`, la versione minima testata). Restano in `devDependencies` per i
-   test e per l'app demo.
+   `react-router-dom` (`^7.1.3`, la versione minima che un'app host può usare). Restano in
+   `devDependencies` per i test e per l'app demo, a una versione dentro il range della peer che può
+   essere più alta del suo floor (#310).
 3. **L'intera API del router viene riesportata** dall'entry point del package
    (`export * from 'react-router-dom'`). Le app host importano il router dal package e non
    dichiarano `react-router-dom` da sole.
