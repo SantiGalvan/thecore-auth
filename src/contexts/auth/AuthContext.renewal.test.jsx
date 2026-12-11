@@ -286,3 +286,92 @@ describe("AuthProvider - response token renewal", () => {
         expect(storedToken()).toBeNull();
     });
 });
+
+describe("AuthProvider - heartbeat answered after its session ended (#269)", () => {
+    let originalAdapter;
+    let heartbeat;
+
+    // The heartbeat request stays in flight until the test settles it.
+    const pendingAdapter = (requestConfig) => new Promise((resolve, reject) => {
+        heartbeat = {
+            answer: ({ status = 200, headers = {}, data = {} }) => {
+                const response = { status, data, headers, config: requestConfig };
+                if (status >= 200 && status < 300) resolve(response);
+                else reject(new AxiosError("Request failed", "ERR_BAD_RESPONSE", requestConfig, null, response));
+            },
+        };
+    });
+
+    // Session A sends a heartbeat; session B is stored while it is in flight.
+    const heartbeatInFlightThenNewSession = async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60 * 60)));
+        const auth = renderAuth();
+        const heartbeatDone = auth.result.current.fetchHeartbeat();
+        await vi.waitFor(() => expect(heartbeat).toBeDefined());
+        const newSessionToken = tokenExpiringIn(2 * 60 * 60);
+        localStorage.setItem("accessToken", JSON.stringify(newSessionToken));
+        return { auth, heartbeatDone, newSessionToken };
+    };
+
+    beforeEach(() => {
+        Object.keys(config).forEach((key) => delete config[key]);
+        Object.assign(config, defaultConfig);
+        activeAlert.mockClear();
+        localStorage.clear();
+        heartbeat = undefined;
+        originalAdapter = axios.defaults.adapter;
+        axios.defaults.adapter = pendingAdapter;
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
+        vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        axios.defaults.adapter = originalAdapter;
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it("keeps the new session and shows no alert when the stale heartbeat gets a 401", async () => {
+        const { auth, heartbeatDone, newSessionToken } = await heartbeatInFlightThenNewSession();
+
+        heartbeat.answer({ status: 401 });
+        await act(() => heartbeatDone);
+
+        expect(storedToken()).toBe(newSessionToken);
+        expect(auth.result.current.isAuthenticated).toBe(true);
+        expect(activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("shows no alert when the stale heartbeat gets another error", async () => {
+        const { heartbeatDone, newSessionToken } = await heartbeatInFlightThenNewSession();
+
+        heartbeat.answer({ status: 500 });
+        await act(() => heartbeatDone);
+
+        expect(storedToken()).toBe(newSessionToken);
+        expect(activeAlert).not.toHaveBeenCalled();
+    });
+
+    it("does not replace the new session token with the stale heartbeat's renewed one", async () => {
+        const { heartbeatDone, newSessionToken } = await heartbeatInFlightThenNewSession();
+
+        heartbeat.answer({ headers: { Token: tokenExpiringIn(60 * 60) } });
+        await act(() => heartbeatDone);
+
+        expect(storedToken()).toBe(newSessionToken);
+    });
+
+    it("still logs out with the alert when the heartbeat of the current session gets a 401", async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60 * 60)));
+        const auth = renderAuth();
+        const heartbeatDone = auth.result.current.fetchHeartbeat();
+        await vi.waitFor(() => expect(heartbeat).toBeDefined());
+
+        heartbeat.answer({ status: 401 });
+        await act(() => heartbeatDone);
+
+        expect(storedToken()).toBeNull();
+        expect(auth.result.current.isAuthenticated).toBe(false);
+        expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired");
+    });
+});
