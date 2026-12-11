@@ -28,6 +28,7 @@
     "setup-deploy": "node ./deploy-scripts/setupDeploy.js",
     "changelog": "node ./scripts/changelog.js",
     "licence-check": "node ./scripts/licenceCheck.js",
+    "audit:runtime": "node ./scripts/runtimeAudit.js",
     "sbom:runtime": "node ./scripts/runtimeSbom.js"
   },
   "peerDependencies": {
