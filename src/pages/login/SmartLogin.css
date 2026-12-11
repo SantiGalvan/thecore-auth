@@ -80,7 +80,7 @@
   margin: 1.5rem 0.5rem;
 }
 
-/* ─── Stato di loading del bottone submit ─────────────────────────────────── */
+/* ─── Stato di loading del pulsante submit ────────────────────────────────── */
 .lp-btn-loading {
   opacity: 0.72;
   cursor: not-allowed;

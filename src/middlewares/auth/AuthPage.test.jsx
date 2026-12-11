@@ -27,7 +27,7 @@ const LOGIN_HEADING = "Login page";
 const PRIVATE_HEADING = "Private page";
 const WRAPPED_HEADING = "Wrapped page";
 
-// AuthPage a guardia di una route privata, come la collegano PackageRoutes e i docs.
+// AuthPage a guardia di una route privata, come la collegano PackageRoutes e la documentazione.
 const renderPrivateRoute = ({ element = <AuthPage /> } = {}) => render(
     <MemoryRouter initialEntries={["/private"]}>
         <Routes>

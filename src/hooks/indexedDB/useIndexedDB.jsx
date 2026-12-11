@@ -122,7 +122,7 @@ const useIndexedDB = (dbName, storeName, version = 1) => {
                 }
             };
 
-            // Un'altra connessione (un altro tab, la host app) non si è chiusa al versionchange:
+            // Un'altra connessione (un'altra tab, la host app) non si è chiusa al versionchange:
             // l'upgrade aspetta finché non lo fa, quindi spiega perché l'hook non è ancora pronto.
             request.onblocked = () => {
                 console.warn(`IndexedDB: adding the store "${storeName}" to "${dbName}" waits for another open connection to close`);

@@ -119,7 +119,7 @@ const MultiSelect = ({
     const labelledBy = label ? labelId : undefined;
 
     const handleTriggerKeyDown = (e) => {
-        // I tasti premuti sul bottone di rimozione di un tag appartengono a quel bottone.
+        // I tasti premuti sul pulsante di rimozione di un tag appartengono a quel pulsante.
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
             e.preventDefault();
@@ -184,7 +184,7 @@ const MultiSelect = ({
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     toggleOption(item);
-                                    // Il bottone viene smontato con il suo tag: mantiene il focus nel componente.
+                                    // Il pulsante viene smontato con il suo tag: mantiene il focus nel componente.
                                     triggerRef.current.focus();
                                 }}
                             >

@@ -98,7 +98,7 @@ Esempio di config.json:
                 e.target.result.createObjectStore(storeName, { keyPath: "id" });
             }
 
-            // Un'altra connessione (un altro tab, useIndexedDB, una host app) non si è chiusa al versionchange:
+            // Un'altra connessione (un'altra tab, useIndexedDB, una host app) non si è chiusa al versionchange:
             // reject invece di aspettarla per sempre.
             request.onblocked = () => {
                 blocked = true;

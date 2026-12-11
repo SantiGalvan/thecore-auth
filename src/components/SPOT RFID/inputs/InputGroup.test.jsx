@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import InputGroup from "./InputGroup";
 
-// Un campo di una host app che tiene il valore digitato nel proprio stato, come mostrano i docs.
+// Un campo di una host app che tiene il valore digitato nel proprio stato, come mostra la documentazione.
 const EditableField = ({ onChange, ...props }) => {
     const [value, setValue] = useState("");
     return (

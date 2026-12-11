@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "./Modal";
 
-// Una pagina di una host app che apre il modal da un pulsante, come lo pilota DefaultLayout.
+// Una pagina di una host app che apre la modale da un pulsante, come la pilota DefaultLayout.
 const Page = ({ startOpen = true, onClose, ...props }) => {
     const [isOpen, setIsOpen] = useState(startOpen);
     const close = () => {
@@ -58,7 +58,7 @@ describe("Modal", () => {
         });
 
         it("moves the focus into a dialog mounted open, and back to the page when it closes", async () => {
-            // Una pagina di una host app che monta il modal solo mentre è aperto.
+            // Una pagina di una host app che monta la modale solo mentre è aperta.
             const MountOnOpen = () => {
                 const [isOpen, setIsOpen] = useState(false);
                 return (

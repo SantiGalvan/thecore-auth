@@ -39,7 +39,7 @@ const isLogin = (config) => config.method === "post" && config.url === CONFIG.au
 const isHeartbeat = (config) => config.method === "get" && config.url === CONFIG.heartbeatEndpoint;
 const heartbeatCalls = () => fakeAdapter.mock.calls.filter(([config]) => isHeartbeat(config));
 
-// Il backend: CREDENTIALS fa login con un session token nuovo nell'header `token`; l'heartbeat
+// Il backend: il login con CREDENTIALS restituisce un session token nuovo nell'header `token`; l'heartbeat
 // risponde con `heartbeat(config)`, di default l'utente e un session token nuovo.
 const backendWithLoginAndHeartbeat = ({ heartbeat = (config) => ({ ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } }) } = {}) => {
     fakeAdapter.mockImplementation(async (config) => {
@@ -312,7 +312,7 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
         };
 
-        // Il backend: CREDENTIALS fa login con un session token; l'heartbeat rifiuta il backend
+        // Il backend: il login con CREDENTIALS restituisce un session token; l'heartbeat rifiuta il backend
         // token finché `backendTokenWorks()` è false e risponde all'heartbeat di un session token.
         const backendRejectingBackendToken = ({ backendTokenWorks = () => false } = {}) => {
             backendWithLoginAndHeartbeat({
@@ -421,7 +421,7 @@ describe("sessions and autologin with the real provider tree", () => {
             await expectLandingPage();
             await advanceTime(MINUTE);
             await expectLandingPage();
-            // Una sessione in scadenza non invia heartbeat: qualsiasi heartbeat sarebbe un autologin, che
+            // Una sessione con scadenza non invia heartbeat: qualsiasi heartbeat sarebbe un autologin, che
             // il request interceptor invia con il session token salvato.
             expect(heartbeatCalls()).toHaveLength(0);
         });

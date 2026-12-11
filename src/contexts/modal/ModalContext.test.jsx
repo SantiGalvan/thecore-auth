@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { ModalProvider, useModal } from "./ModalContext";
 import Modal from "../../components/modal/Modal";
 
-// Il modal che DefaultLayout renderizza dal context.
+// La modale che DefaultLayout renderizza dal context.
 const LayoutModal = () => {
     const { isOpen, closeModal, onCancel, content, title, onConfirm, item, type, formId, style, headerContent, footerContent } = useModal();
     return (
@@ -16,7 +16,7 @@ const LayoutModal = () => {
     );
 };
 
-// Un form che una host app mostra nel modal, legato ai dati del modal.
+// Un form che una host app mostra nella modale, legato ai dati della modale.
 const UserForm = () => {
     const { modalData, handleChange, handleSubmit } = useModal();
     return (
@@ -192,7 +192,7 @@ describe("ModalProvider", () => {
             await user.click(screen.getByRole("button", { name: "Close from page" }));
             await user.click(screen.getByRole("button", { name: "Open" }));
 
-            // Intenzionale (#133): appartengono al modal per cui sono stati impostati; il successivo parte pulito.
+            // Intenzionale (#133): appartengono alla modale per cui sono stati impostati; il successivo parte pulito.
             expect(within(dialog()).getByRole("heading", { name: "Edit user" })).toBeInTheDocument();
             expect(within(dialog()).queryByRole("heading", { name: "Custom header" })).not.toBeInTheDocument();
             expect(within(dialog()).queryByText("Custom footer")).not.toBeInTheDocument();
@@ -211,7 +211,7 @@ describe("ModalProvider", () => {
             expect(onConfirm).toHaveBeenCalledTimes(1);
             await user.click(screen.getByRole("button", { name: "Open" }));
 
-            // Intenzionale (#133): un salvataggio chiude il modal come fa closeModal, quindi sparisce anche l'header.
+            // Intenzionale (#133): un salvataggio chiude la modale come fa closeModal, quindi sparisce anche l'header.
             expect(within(dialog()).getByRole("heading", { name: "Edit user" })).toBeInTheDocument();
             expect(within(dialog()).queryByRole("heading", { name: "Custom header" })).not.toBeInTheDocument();
         });
@@ -299,7 +299,7 @@ describe("ModalProvider", () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(cancel).not.toHaveBeenCalled();
 
-        // Intenzionale (#133): l'opzione ha chiuso il modal, e una chiusura svuota anche la callback di setOnCancel.
+        // Intenzionale (#133): l'opzione ha chiuso la modale, e una chiusura svuota anche la callback di setOnCancel.
         await user.click(screen.getByRole("button", { name: "Open plain" }));
         await user.click(screen.getByRole("button", { name: "Annulla" }));
         expect(cancel).not.toHaveBeenCalled();

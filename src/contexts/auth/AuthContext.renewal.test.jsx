@@ -134,7 +134,7 @@ describe("AuthProvider - response token renewal", () => {
     it.each([
         ["has no Token header", () => ({ headers: {} })],
         ["carries the current token", (current) => ({ headers: { Token: current } })],
-        ["carries a token that is not a JWT", () => ({ headers: { Token: "not-a-jwt" } })], // secret-check: allow (fake test token)
+        ["carries a token that is not a JWT", () => ({ headers: { Token: "not-a-jwt" } })], // secret-check: allow (token di test finto)
         ["carries a JWT without exp", () => ({ headers: { Token: makeJwt({ sub: "42" }) } })],
         ["carries an already expired JWT", () => ({ headers: { Token: makeJwt({ sub: "42", exp: nowInSeconds() - 10 }) } })],
         ["is not 2xx", () => ({ status: 500, headers: { Token: tokenExpiringIn(60 * 60) } })],
@@ -159,13 +159,13 @@ describe("AuthProvider - response token renewal", () => {
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
         const auth = renderAuth();
 
-        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (fake test token)
+        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (token di test finto)
         expect(warn).not.toHaveBeenCalled();
 
         config.tokenLog = true;
         vi.spyOn(console, "log").mockImplementation(() => {});
         auth.rerender();
-        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (fake test token)
+        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (token di test finto)
         expect(warn).toHaveBeenCalled();
     });
 
@@ -194,7 +194,7 @@ describe("AuthProvider - response token renewal", () => {
     });
 
     it("never replaces the backend token, even with autologin off", async () => {
-        config.backendToken = "backend-token"; // secret-check: allow (fake test token)
+        config.backendToken = "backend-token"; // secret-check: allow (token di test finto)
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
         const auth = renderAuth();
 
@@ -211,7 +211,7 @@ describe("AuthProvider - response token renewal", () => {
 
     it("logs the renewal only when tokenLog is on", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
-        config.backendToken = "backend-token"; // secret-check: allow (fake test token)
+        config.backendToken = "backend-token"; // secret-check: allow (token di test finto)
         localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
         const auth = renderAuth();
 
@@ -244,7 +244,7 @@ describe("AuthProvider - response token renewal", () => {
 
     it("never replaces the backend token of an autologin installation", async () => {
         config.autoLogin = true;
-        config.backendToken = "backend-token"; // secret-check: allow (fake test token)
+        config.backendToken = "backend-token"; // secret-check: allow (token di test finto)
         nextResponse = (requestConfig) =>
             requestConfig.url === "/heartbeat" ? { data: { id: 7 } } : {};
         const auth = renderAuth();

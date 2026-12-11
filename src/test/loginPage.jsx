@@ -10,7 +10,7 @@ export const USER = { id: 7, email: "ada@example.it" };
 export const CREDENTIALS = { email: USER.email, password: "correct-horse" }; // Credenziali di test finte. secret-check: allow
 export const LANDING_PAGE_HEADING = "Landing page";
 
-// Una host app che personalizza il form di login tramite useLoginForm, una volta, come mostrano i docs.
+// Una host app che personalizza il form di login tramite useLoginForm, una volta, come mostra la documentazione.
 const HostCustomization = ({ customize }) => {
     const loginForm = useLoginForm();
     useEffect(() => {

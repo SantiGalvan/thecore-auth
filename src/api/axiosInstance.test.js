@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fakeAdapter, httpError, respond, stubFetch } from "../test/network.js";
 
-// Seam S1: la vera libreria axios e i suoi veri interceptor girano contro un fakeAdapter finto.
+// Seam S1: la vera libreria axios e i suoi veri interceptor girano contro un fakeAdapter.
 vi.mock("axios", async (importOriginal) =>
     (await import("../test/network.js")).mockAxiosModule(importOriginal));
 

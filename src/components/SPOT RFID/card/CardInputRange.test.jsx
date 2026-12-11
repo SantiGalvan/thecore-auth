@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import CardInputRange from "./CardInputRange";
 
-// Una pagina power di una host app che tiene il valore dello slider nel proprio stato, come mostrano i docs.
+// Una pagina power di una host app che tiene il valore dello slider nel proprio stato, come mostra la documentazione.
 const PowerConfig = ({ initial = 20, onChange, ...props }) => {
     const [power, setPower] = useState(initial);
     return (

@@ -540,7 +540,7 @@ describe("AuthProvider - session token expiry", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
 
-    // Bug #104: il timer della sessione in scadenza veniva armato prima con la durata di sessione del render precedente
+    // Bug #104: il timer della sessione con scadenza veniva armato prima con la durata di sessione del render precedente
     // (ancora nessuna: un delay undefined, che scatta come 0 ms), cancellato solo dal re-render successivo.
     // Anche React e act armano i propri timer (seam S4), con callback native bound: quelli restano
     // esclusi, così un timer di sessione di 0 ms fa comunque fallire il controllo.

@@ -10,7 +10,7 @@ const LoginForm = () => {
         <form onSubmit={handleLogin} className={overrideStyle.form || `form-size`}>
             <h1 className={overrideStyle.title || `text-form-title-size show-title title-position m-form-title`}>{title}</h1>
 
-            {/* Eamil */}
+            {/* Email */}
             <div className={overrideStyle.containerEmail || `flex justify-center flex-col gap-1 m-input-form input-size mx-auto`}>
                 <InputLabel labelId={'user-email'} label={label} />
                 <Input
