@@ -7,6 +7,12 @@ on:
     paths:
       - 'package.json' # Il workflow parte solo se cambia il package.json
 
+# id-token: write serve a npm per firmare la provenance del tarball (OIDC di GitHub Actions);
+# contents: write serve a creare la GitHub Release della versione con l'SBOM allegato (#284).
+permissions:
+  contents: write
+  id-token: write
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest # Usa una macchina virtuale Ubuntu per il job
@@ -27,6 +33,16 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Gate di sicurezza: un advisory high o critical su una Runtime dependency ferma il workflow
+      # prima di build e publish, quindi npm resta intatto. audit:runtime e non `npm audit --omit=dev`:
+      # npm scarta i pacchetti che stanno anche nelle devDependencies (scripts/runtimeAudit.js).
+      - name: Audit runtime dependencies
+        run: npm run --silent audit:runtime
+
+      # Gate delle licenze: una Runtime dependency fuori da licence-policy.json ferma il workflow.
+      - name: Check runtime licences
+        run: npm run --silent licence-check
+
       # Esegue la suite di test: un test fallito blocca la build e il publish
       - name: Run tests
         run: npm test
@@ -35,8 +51,27 @@ jobs:
       - name: Build the package
         run: npm run build # Assicurati che esista lo script "build" nel package.json
 
-      # Pubblica il pacchetto su npm usando il token con bypass 2FA
+      # SBOM CycloneDX delle sole Runtime dependency, da allegare alla Release. Si genera prima del
+      # publish così un suo errore ferma il workflow con npm ancora intatto. sbom:runtime e non
+      # `npm sbom --omit=dev`, che perde axios, react e altri (scripts/runtimeSbom.js).
+      - name: Generate runtime SBOM
+        run: npm run --silent sbom:runtime -- --out sbom.cdx.json
+
+      # Pubblica il pacchetto su npm usando il token con bypass 2FA. --provenance lega il tarball a
+      # questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
       - name: Publish to npm
-        run: npm publish --access public # Usa --access public per pacchetti pubblici
+        run: npm publish --access public --provenance # Usa --access public per pacchetti pubblici
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Token npm salvato nei GitHub Secrets
+
+      # GitHub Release per il tag della versione appena pubblicata, con l'SBOM come asset. Se il tag
+      # non esiste ancora sul remoto, gh lo crea sul commit di questa run.
+      - name: Create GitHub Release with SBOM
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          gh release create "v$VERSION" sbom.cdx.json \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --generate-notes
