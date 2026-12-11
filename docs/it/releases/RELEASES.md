@@ -1,5 +1,37 @@
 # Note di rilascio
 
+## [0.0.225] — 2026-12-11
+
+### Corretti
+- **Un heartbeat con risposta dopo il logout non riporta più in vita la sessione.** Con
+  `infiniteSession`, un heartbeat ancora in corso quando l'utente faceva logout riscriveva sul
+  dispositivo il token rinnovato, così la persona successiva su un dispositivo condiviso poteva
+  trovare l'utente precedente già loggato. La risposta (o l'errore) di un heartbeat ora conta solo se
+  la sessione per cui è stato inviato è ancora quella corrente: dopo un logout o un nuovo login viene
+  ignorata.
+- **Un heartbeat tardivo non disturba più la nuova sessione.** Anche quando veniva ignorato, un
+  heartbeat obsoleto passava comunque dagli interceptor di axios: un `401` faceva uscire il nuovo
+  utente (con un alert) e, con `renewTokenFromResponse`, il suo token rinnovato poteva sostituire
+  quello della nuova sessione. Le risposte dell'heartbeat ora saltano ogni effetto collaterale degli
+  interceptor quando la loro sessione è terminata. Le richieste dell'app host restano invariate.
+- **Job di deploy più sicuro nel template GitLab CI `setup-deploy`.** La chiave SSH dell'host di
+  deploy ora viene verificata quando imposti la nuova variabile CI/CD opzionale `SSH_KNOWN_HOSTS`
+  (output di `ssh-keyscan`); senza di essa il job funziona come prima e stampa un avviso. La password
+  del registry non compare più nella riga di comando sull'host di deploy. Riesegui `setup-deploy` per
+  ottenere il nuovo template.
+
+### Documentazione
+- **Usare l'istanza axios autenticata solo verso backend fidati.** Invia il token di sessione a
+  qualsiasi URL le venga passato e, con `renewTokenFromResponse`, accetta un token rinnovato da
+  qualsiasi risposta. Per URL di terze parti usa un semplice `axios.create()`. Nessuna modifica al
+  codice.
+
+### Dettagli
+- [Risposta dell'heartbeat dopo il logout](../changelog/2026-12-10-0.0.224-fix-heartbeat-after-logout.md)
+- [Heartbeat obsoleto e interceptor di axios](../changelog/2026-12-11-0.0.224-fix-stale-heartbeat-interceptors.md)
+- [Chiave SSH dell'host e password del registry nel job di deploy](../changelog/2026-12-11-0.0.224-fix-deploy-ssh-host-key-registry-password.md)
+- [Axios autenticato verso backend fidati](../changelog/2026-12-11-0.0.224-docs-authenticated-axios-trusted-backends.md)
+
 ## [0.0.224] — 2026-12-10
 
 ### Corretti

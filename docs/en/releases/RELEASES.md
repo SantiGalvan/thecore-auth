@@ -1,5 +1,35 @@
 # Release Notes
 
+## [0.0.225] — 2026-12-11
+
+### Fixed
+- **A heartbeat answered after logout no longer brings the session back.** With `infiniteSession`,
+  a heartbeat still in flight when the user logged out wrote the renewed token back to the device,
+  so the next person on a shared device could find the previous user logged in. A heartbeat
+  response (or error) now counts only if the session it was sent for is still the current one:
+  after a logout or a new login it is ignored.
+- **A late heartbeat no longer disturbs the new session.** Even when ignored, a stale heartbeat
+  still went through the axios interceptors: a `401` logged out the new user (with an alert), and
+  with `renewTokenFromResponse` its renewed token could replace the new session's token. The
+  heartbeat's responses now skip every interceptor side effect when their session has ended.
+  Requests of the host app are unchanged.
+- **Safer deploy job in the `setup-deploy` GitLab CI template.** The deploy host's SSH key is now
+  verified when you set the new optional CI/CD variable `SSH_KNOWN_HOSTS` (output of
+  `ssh-keyscan`); without it the job works as before and prints a warning. The registry password
+  no longer appears in the command line on the deploy host. Run `setup-deploy` again to get the new
+  template.
+
+### Documentation
+- **Use the authenticated axios instance only toward trusted backends.** It sends the session token
+  to any URL it is given and, with `renewTokenFromResponse`, accepts a renewed token from any
+  response. For third-party URLs use a plain `axios.create()`. No code change.
+
+### Details
+- [Heartbeat response after logout](../changelog/2026-12-10-0.0.224-fix-heartbeat-after-logout.md)
+- [Stale heartbeat and axios interceptors](../changelog/2026-12-11-0.0.224-fix-stale-heartbeat-interceptors.md)
+- [Deploy job SSH host key and registry password](../changelog/2026-12-11-0.0.224-fix-deploy-ssh-host-key-registry-password.md)
+- [Authenticated axios toward trusted backends](../changelog/2026-12-11-0.0.224-docs-authenticated-axios-trusted-backends.md)
+
 ## [0.0.224] — 2026-12-10
 
 ### Fixed
