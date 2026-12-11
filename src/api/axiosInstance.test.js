@@ -400,4 +400,59 @@ describe("fetchAxiosConfig", () => {
             ["danger", "Generic error 500 boom"],
         ]);
     });
+    it("skips the alert, the token removal and the callbacks of an error response when isStale() says its session ended (#269)", async () => {
+        stubConfigFetch();
+        const alert = vi.fn();
+        const unauthorized = vi.fn();
+        const notFound = vi.fn();
+        const generic = vi.fn();
+        localStorage.setItem("accessToken", JSON.stringify("new-session-token"));
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(alert, unauthorized, notFound, generic, { isStale: () => true });
+        failWith(401);
+        failWith(404);
+        failWith(500);
+
+        await expect(instance.get("a")).rejects.toMatchObject({ response: { status: 401 } });
+        await expect(instance.get("b")).rejects.toMatchObject({ response: { status: 404 } });
+        await expect(instance.get("c")).rejects.toMatchObject({ response: { status: 500 } });
+
+        expect(alert).not.toHaveBeenCalled();
+        expect(unauthorized).not.toHaveBeenCalled();
+        expect(notFound).not.toHaveBeenCalled();
+        expect(generic).not.toHaveBeenCalled();
+        expect(JSON.parse(localStorage.getItem("accessToken"))).toBe("new-session-token");
+    });
+    it("does not call onTokenRenewed when isStale() says the response's session ended, and returns the response (#269)", async () => {
+        stubConfigFetch();
+        const onTokenRenewed = vi.fn();
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config, { ok: true }), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed, isStale: () => true });
+
+        const res = await instance.get("heartbeat");
+
+        expect(onTokenRenewed).not.toHaveBeenCalled();
+        expect(res.data).toEqual({ ok: true });
+    });
+
+    it("keeps every side effect when isStale() returns false (#269)", async () => {
+        stubConfigFetch();
+        const alert = vi.fn();
+        const unauthorized = vi.fn();
+        const onTokenRenewed = vi.fn();
+        localStorage.setItem("accessToken", JSON.stringify("session-token"));
+        fakeAdapter.mockImplementationOnce(async (config) => ({ ...respond(config), headers: { Token: "renewed-jwt" } })); // secret-check: allow (fake test token)
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig(alert, unauthorized, undefined, undefined, { onTokenRenewed, isStale: () => false });
+
+        await instance.get("heartbeat");
+        failWith(401);
+        await instance.get("heartbeat").catch(() => {});
+
+        expect(onTokenRenewed).toHaveBeenCalledWith("renewed-jwt");
+        expect(alert).toHaveBeenCalledWith("danger", "Unauthorized message");
+        expect(unauthorized).toHaveBeenCalledTimes(1);
+        expect(localStorage.getItem("accessToken")).toBeNull();
+    });
 });

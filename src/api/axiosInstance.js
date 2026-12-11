@@ -28,11 +28,15 @@ const loadConfig = () => {
 // callbacks of the caller that requested it, not those of the first caller.
 // options.onTokenRenewed(token): called with the `Token` header of every 2xx
 // response that carries one (response token renewal, ADR 0005). Whether the
-// token is actually adopted is the callback's decision.
+// token is actually adopted is the callback's decision (unless isStale, below).
 // options.getErrorMessage(status, error): decides the alert text of each error
 // response, called at alert time. A non-empty string is shown verbatim;
 // undefined falls back to the config.json text; null or '' shows no alert.
 // The callbacks, the 401 token removal and the rejection happen either way.
+// options.isStale(): called when a response arrives; true means the session the
+// request was sent for has ended, so the interceptors skip every side effect
+// above (renewal, alert, 401 token removal, callbacks) and only pass the
+// response or the rejection through (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
         const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();
@@ -55,13 +59,15 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
             }
         );
 
+        const isStale = () => options?.isStale?.() === true;
+
         instance.interceptors.response.use(
             (response) => {
                 const onTokenRenewed = options?.onTokenRenewed;
                 const isSuccess = response.status >= 200 && response.status < 300;
                 const renewedToken = response.headers?.get?.('token');
 
-                if (onTokenRenewed && isSuccess && renewedToken) {
+                if (onTokenRenewed && isSuccess && renewedToken && !isStale()) {
                     onTokenRenewed(renewedToken);
                 }
 
@@ -69,7 +75,7 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
             },
             (error) => {
 
-                if (error.response) {
+                if (error.response && !isStale()) {
 
                     const { status } = error.response;
                     const showAlert = (configText) => {
