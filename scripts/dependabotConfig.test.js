@@ -1,17 +1,18 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
-
-const CONFIG = new URL('../.github/dependabot.yml', import.meta.url);
+import { readFileSync } from 'node:fs';
 
 // La config si legge come testo: niente parser YAML tra le dipendenze solo per questo test.
-const config = existsSync(CONFIG) ? readFileSync(CONFIG, 'utf8') : '';
+const config = readFileSync(new URL('../.github/dependabot.yml', import.meta.url), 'utf8');
 
-// Il blocco di un ecosistema: dalla sua riga `- package-ecosystem:` fino al prossimo ecosistema.
+// I blocchi degli ecosistemi: da ogni riga `- package-ecosystem:` fino alla successiva.
+const blocks = config.split(/^ {2}- package-ecosystem:/m).slice(1);
+
+// Un ecosistema assente fa fallire il test che lo chiede, invece di diventare una stringa vuota.
 const ecosystem = (name) => {
-  const blocks = config.split(/^ {2}- package-ecosystem:/m).slice(1);
   const block = blocks.find((b) => b.trim().startsWith(`"${name}"`));
-  return block ?? '';
+  if (!block) throw new Error(`no "${name}" ecosystem in .github/dependabot.yml`);
+  return block;
 };
 
 const WEEKLY_ON_MONDAY = /schedule:\n {6}interval: "weekly"\n {6}day: "monday"/;
@@ -21,6 +22,11 @@ describe('Dependabot config of thecore-auth', () => {
 
   it('proposes npm updates weekly on Monday', () => {
     expect(npm).toMatch(WEEKLY_ON_MONDAY);
+  });
+
+  it.each(['npm', 'github-actions'])('writes %s commit messages in Conventional Commits format', (name) => {
+    // "chore(deps): bump …" / "chore(deps-dev): bump …" come chiede AGENTS.md §2.4.
+    expect(ecosystem(name)).toMatch(/commit-message:\n {6}prefix: "chore"\n {6}include: "scope"/);
   });
 
   it('keeps the GitHub Actions of the workflows up to date weekly on Monday', () => {

@@ -7,6 +7,10 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # Commit e titoli in Conventional Commits (AGENTS.md §2.4): "chore(deps): bump …".
+    commit-message:
+      prefix: "chore"
+      include: "scope"
     # Minor e patch arrivano in due PR raggruppate; ogni major resta in una PR a sé.
     groups:
       runtime:
@@ -26,3 +30,7 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    # Commit e titoli in Conventional Commits (AGENTS.md §2.4): "chore(deps): bump …".
+    commit-message:
+      prefix: "chore"
+      include: "scope"
