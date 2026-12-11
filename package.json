@@ -26,7 +26,8 @@
     "test:coverage": "vitest run --coverage",
     "increment-version": "npm version patch && git push",
     "setup-deploy": "node ./deploy-scripts/setupDeploy.js",
-    "changelog": "node ./scripts/changelog.js"
+    "changelog": "node ./scripts/changelog.js",
+    "sbom:runtime": "node ./scripts/runtimeSbom.js"
   },
   "peerDependencies": {
     "react": "^19.0.0",
