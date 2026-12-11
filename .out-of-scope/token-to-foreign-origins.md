@@ -23,8 +23,9 @@ await api.get('https://reports.example.com/api/summary');  // second trusted bac
 
 Dropping the header (or ignoring the `Token` header) for every origin other than `baseURL` would
 silently break those calls with a `401` after an update, and this package does not change public
-behavior that way: a fix keeps what host apps already do working. An allow-list option would keep them working, but every app that uses a second backend would
-have to configure it just to keep what it has today.
+behavior that way: a fix keeps what host apps already do working. An allow-list option would keep
+them working, but every app that uses a second backend would have to configure it just to keep what
+it has today.
 
 Neither behavior is exploitable on its own: the token only leaves a trusted backend when the host
 app itself points the authenticated instance at an untrusted URL. That is a usage error the
@@ -41,5 +42,5 @@ await thirdParty.get('https://api.thirdparty.example/rates');
 
 ## Prior requests
 
-- #268: "docs(api): use the authenticated axios instance only toward trusted backends" (found by the
-  security audit of commit 3f01c00)
+- #268: restrict the session token and the response token renewal to the `baseURL` origin (found by
+  the security audit of commit 3f01c00; rejected at triage, the rule is documented instead)
