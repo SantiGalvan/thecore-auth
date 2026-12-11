@@ -9,6 +9,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-ua-parser-js-mit-licence](docs/en/changelog/2026-12-11-0.0.226-fix-ua-parser-js-mit-licence.md) — Downgrade ua-parser-js to the MIT-licensed 1.x line
 - [chore-tailwind-vite-dev-dependency](docs/en/changelog/2026-12-11-0.0.226-chore-tailwind-vite-dev-dependency.md) — Move @tailwindcss/vite to devDependencies
 - [feature-licence-check](docs/en/changelog/2026-12-11-0.0.226-feature-licence-check.md) — Licence check on runtime dependencies with a JSON policy
+- [chore-dependabot-weekly-updates](docs/en/changelog/2026-12-11-0.0.226-chore-dependabot-weekly-updates.md) — Weekly grouped Dependabot updates and trivial rule for agents
 
 ## 0.0.225
 

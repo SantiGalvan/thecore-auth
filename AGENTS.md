@@ -75,6 +75,8 @@ AI session does — same risk as code.
 - **Verification**: no new test, but `npm test` and `npm run lint` pass before push.
 - **Escalation**: if the change crosses the boundary mid-work, stop and give the maintainer
   "Run `/grill-with-docs`" ready to paste; work continues on the same branch and issue.
+- **Dependabot PRs**: read `docs/agents/dependabot.md` before classifying one — when it is
+  `trivial`, what still applies, when it escalates.
 
 ### 1.1 Main flow: idea → ship
 
