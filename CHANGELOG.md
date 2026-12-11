@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.224
+
+- [fix-heartbeat-after-logout](docs/en/changelog/2026-12-10-0.0.224-fix-heartbeat-after-logout.md) — Heartbeat response after logout no longer restores the ended session
+
 ## 0.0.223
 
 - [fix-session-expired-alert-all-paths](docs/en/changelog/2026-12-10-0.0.223-fix-session-expired-alert-all-paths.md) — Session expired alert text from code for every session expired alert
