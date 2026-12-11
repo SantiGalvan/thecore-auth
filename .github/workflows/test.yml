@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# Il job legge solo il codice: il GITHUB_TOKEN resta in sola lettura (alert CodeQL
+# actions/missing-workflow-permissions, #310).
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
