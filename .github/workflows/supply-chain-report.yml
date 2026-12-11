@@ -1,9 +1,9 @@
 name: Supply-chain report
 
-# Report non bloccante su ogni PR verso main: npm audit (advisory high e critical) e licence check,
+# Report non bloccante su ogni PR verso main: audit (advisory high e critical) e licence check,
 # entrambi sulle sole Runtime dependency. Gli esiti finiscono nel job summary; il check della PR
 # resta verde anche quando un controllo fallisce, così un advisory pubblicato a monte non blocca
-# lavoro che non c'entra (#283). Il gate bloccante è nel publish e nella run notturna.
+# lavoro che non c'entra (#283).
 # Workflow separato da test.yml perché il job test + coverage resti invariato.
 
 on:
@@ -33,11 +33,13 @@ jobs:
 
       # continue-on-error: un fallimento segna lo step con outcome "failure" ma lascia verde il job.
       # shell bash attiva pipefail, quindi tee non nasconde l'exit code del comando.
+      # audit:runtime e non `npm audit --omit=dev`: npm scarta ogni pacchetto che sta anche nelle
+      # devDependencies (axios, react-router-dom…) e i suoi transitivi (scripts/runtimeAudit.js).
       - name: Audit runtime dependencies
         id: audit
         continue-on-error: true
         shell: bash
-        run: npm audit --omit=dev --audit-level=high 2>&1 | tee audit.txt
+        run: npm run --silent audit:runtime 2>&1 | tee audit.txt
 
       - name: Check runtime licences
         id: licences
@@ -60,7 +62,7 @@ jobs:
             echo
             case "$outcome" in
               success) echo "✅ **Passed.**" ;;
-              failure) echo "❌ **Failed.** This report does not block the pull request, but the publish workflow will refuse to release until it passes." ;;
+              failure) echo "❌ **Failed.** This report does not block the pull request: fix the findings below before releasing a new version." ;;
               *) echo "⚠️ **Not run** (outcome: \`${outcome:-unknown}\`): an earlier step failed." ;;
             esac
             echo
@@ -74,6 +76,6 @@ jobs:
           {
             echo "# Supply-chain report (runtime dependencies)"
             echo
-            report "npm audit (high and critical advisories)" "$AUDIT_OUTCOME" audit.txt
+            report "Audit (high and critical advisories)" "$AUDIT_OUTCOME" audit.txt
             report "Licence check (licence-policy.json)" "$LICENCES_OUTCOME" licences.txt
           } >> "$GITHUB_STEP_SUMMARY"
