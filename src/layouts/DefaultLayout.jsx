@@ -71,6 +71,8 @@ const DefaultLayout = (props) => {
 
             {showAlert && <Alert />}
 
+            {/* Nessuna prop theme (sileo >= 0.1.6): senza theme sileo non imposta data-theme né un fill
+                legato allo schema colori dell'OS, quindi i toast restano uguali per ogni host app (#311). */}
             <Toaster
                 position={toastPosition || "bottom-right"} // posizione di default
                 options={toastOptions} // opzioni
