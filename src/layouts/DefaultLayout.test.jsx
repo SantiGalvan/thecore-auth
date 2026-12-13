@@ -224,13 +224,15 @@ describe("DefaultLayout", () => {
             vi.unstubAllGlobals();
         });
 
-        it("keep the package look on a dark-mode OS, without a sileo theme (#311)", async () => {
+        it("look the same in every host app, even on a dark-mode OS (#311)", async () => {
             const user = userEvent.setup();
             renderLayout();
 
             await user.click(screen.getByRole("button", { name: "Notify" }));
 
             expect(await screen.findByText("Saved to the cloud")).toBeInTheDocument();
+            // Il colore del toast non ha ruolo né testo: si legge dagli attributi che sileo mette nel DOM.
+            // #000000 è il fill di default del pacchetto (defaultOptions in DefaultLayout), non quello dell'OS.
             const viewport = document.querySelector("[data-sileo-viewport]");
             expect(viewport).not.toHaveAttribute("data-theme");
             expect(viewport.querySelector("[data-sileo-pill]")).toHaveAttribute("fill", "#000000");
