@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
@@ -6,7 +6,8 @@ import DefaultLayout from "./DefaultLayout";
 import { LoadingProvider, useLoading } from "../contexts/loading/LoadingContext";
 import { AlertProvider, useAlert } from "../contexts/alert/AlertContext";
 import { ModalProvider, useModal } from "../contexts/modal/ModalContext";
-import { ensureTailwindHidden } from "../test/hostPage.js";
+import { ensureTailwindHidden, stubResizeObserver } from "../test/hostPage.js";
+import { useToast } from "../hooks/toast/useToast";
 
 // ConfigContext mockato tramite il suo hook (seam S3). I provider di loading, alert e modal sono quelli
 // veri: una pagina nel layout li pilota tramite i loro hook, come fa una pagina di una host app.
@@ -24,6 +25,7 @@ const Page = ({ name }) => {
     const { setIsLoading } = useLoading();
     const { activeAlert } = useAlert();
     const { openModal } = useModal();
+    const toast = useToast();
     return (
         <>
             <h1>{name}</h1>
@@ -31,6 +33,7 @@ const Page = ({ name }) => {
             <button onClick={() => activeAlert("info", "Saved")}>Save</button>
             <button onClick={() => { activeAlert("info", "Saving"); setIsLoading(true); }}>Save in background</button>
             <button onClick={() => openModal({ title: "Delete item", component: <p>Really delete?</p> })}>Open modal</button>
+            <button onClick={() => toast.success("Saved to the cloud")}>Notify</button>
             <nav>
                 <Link to="/">Login</Link>
                 <Link to="/dashboard/7">Dashboard</Link>
@@ -202,6 +205,35 @@ describe("DefaultLayout", () => {
             renderLayout({ props: { promptComponent } });
 
             expect(screen.queryByText("Install the app")).not.toBeInTheDocument();
+        });
+    });
+
+    describe("toasts", () => {
+        // Un OS in dark mode: sileo 0.1.6 legge prefers-color-scheme tramite matchMedia.
+        beforeEach(() => {
+            stubResizeObserver();
+            vi.stubGlobal("matchMedia", (query) => ({
+                media: query,
+                matches: query === "(prefers-color-scheme: dark)",
+                addEventListener: () => {},
+                removeEventListener: () => {},
+            }));
+        });
+
+        afterEach(() => {
+            vi.unstubAllGlobals();
+        });
+
+        it("keep the package look on a dark-mode OS, without a sileo theme (#311)", async () => {
+            const user = userEvent.setup();
+            renderLayout();
+
+            await user.click(screen.getByRole("button", { name: "Notify" }));
+
+            expect(await screen.findByText("Saved to the cloud")).toBeInTheDocument();
+            const viewport = document.querySelector("[data-sileo-viewport]");
+            expect(viewport).not.toHaveAttribute("data-theme");
+            expect(viewport.querySelector("[data-sileo-pill]")).toHaveAttribute("fill", "#000000");
         });
     });
 });
