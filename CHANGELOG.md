@@ -9,6 +9,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-ci-lint](docs/en/changelog/2026-12-14-0.0.228-chore-ci-lint.md) — Lint runs in CI and ignores the coverage report
 - [chore-actions-v7](docs/en/changelog/2026-12-14-0.0.228-chore-actions-v7.md) — Actions checkout and setup-node v7 in every workflow
 - [chore-remove-react-types](docs/en/changelog/2026-12-14-0.0.228-chore-remove-react-types.md) — Remove the unused React type packages
+- [chore-vite-plugin-svgr-5](docs/en/changelog/2026-12-14-0.0.228-chore-vite-plugin-svgr-5.md) — vite-plugin-svgr 5
 
 ## 0.0.227
 
