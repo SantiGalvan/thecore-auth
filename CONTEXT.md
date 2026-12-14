@@ -109,3 +109,7 @@ _Avoid_: bundled dependency
 **Runtime dependency**:
 Any package a host app installs because of thecore-auth: the shared dependencies, the internal dependencies, and all their transitive dependencies. devDependencies are not runtime dependencies, even when a runtime dependency is also listed among them. The audit and the licence check judge runtime dependencies only.
 _Avoid_: production dependency, prod deps, dependencies (unqualified)
+
+**Release evidence**:
+The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report and the coverage summary, all produced by the run that published that version. Permanent, unlike the artifacts of a single run, which expire.
+_Avoid_: release assets, artifacts (artifacts belong to one run and expire)
