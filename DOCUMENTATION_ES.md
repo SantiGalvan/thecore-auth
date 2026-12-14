@@ -1152,6 +1152,37 @@ Pega este bloque en el `AGENTS.md` / `CLAUDE.md` de la app host:
 
 ---
 
+## Release evidence
+
+Cada versión publicada en npm tiene una GitHub Release `vX.Y.Z` que lleva su **release evidence**
+([ADR 0008](docs/en/adr/0008-release-evidence.md)), toda producida por la run que la publicó:
+
+| Asset | Contenido |
+|---|---|
+| `thecore-auth-X.Y.Z.cdx.json` | SBOM runtime (CycloneDX) de las `dependencies` |
+| `thecore-auth-X.Y.Z.cdx.json.sha256` | Su checksum, en formato `sha256sum` |
+| `thecore-auth-X.Y.Z-junit.xml` | Informe de tests (JUnit XML) |
+| `thecore-auth-X.Y.Z-coverage-summary.json` | Resumen de la coverage (istanbul `json-summary`) |
+
+Antes de `npm publish`, la run de publish verifica el SBOM (presente, coincidente con su `.sha256`,
+CycloneDX, referido a este paquete y a esta versión), audita las dependencias runtime en busca de
+advisories high y critical, comprueba sus licencias y ejecuta lint y los tests con los umbrales de
+coverage del 100%. Una comprobación en rojo detiene la run: nada llega a npm. El SBOM de la Release
+es el mismo archivo que esas comprobaciones juzgaron.
+
+Para verificar un SBOM descargado, deja ambos archivos en la misma carpeta y ejecuta:
+
+```bash
+sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256
+# thecore-auth-X.Y.Z.cdx.json: OK
+```
+
+El tarball de npm también lleva provenance: `npm audit signatures` en la app host comprueba que fue
+construido por el workflow de publish de este repositorio. Las Releases publicadas antes de la
+versión 0.0.230 llevan solo el SBOM.
+
+---
+
 ## Personalización CSS
 
 Sobreescribe los design tokens del paquete en tu propio archivo CSS:
