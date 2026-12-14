@@ -15,6 +15,7 @@ of every entry lives under `docs/it/changelog/`.
 - [dependabot-npm_and_yarn-humanfs-node-0.16.8](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-humanfs-node-0.16.8.md) — Bump @humanfs/node to 0.16.8
 - [dependabot-npm_and_yarn-minimatch-3.1.5](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-minimatch-3.1.5.md) — Bump minimatch to 3.1.5
 - [dependabot-npm_and_yarn-flatted-3.6.1](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-flatted-3.6.1.md) — Bump flatted to 3.6.1
+- [dependabot-npm_and_yarn-js-yaml-4.3.3](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-js-yaml-4.3.3.md) — Bump js-yaml to 4.3.3
 
 ## 0.0.226
 
