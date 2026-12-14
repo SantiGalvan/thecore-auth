@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.230
 
+- [fix-alert-close-test-fake-timers](docs/en/changelog/2026-12-14-0.0.230-fix-alert-close-test-fake-timers.md) — Alert close-button test no longer races the alert timeout
 - [fix-provider-tree-test-timeouts](docs/en/changelog/2026-12-14-0.0.230-fix-provider-tree-test-timeouts.md) — Provider-tree integration tests warm up in beforeAll and get a cold-start timeout budget
 - [feature-publish-release-evidence](docs/en/changelog/2026-12-14-0.0.230-feature-publish-release-evidence.md) — Release evidence on published versions
 - [feature-pr-release-evidence](docs/en/changelog/2026-12-14-0.0.230-feature-pr-release-evidence.md) — Release evidence on pull requests: test reports, summary and verified SBOM
