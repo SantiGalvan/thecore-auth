@@ -33,6 +33,8 @@ Cuando `options.getValues` es `true`:
 | `height` | `number` | Altura actual del viewport visible en píxeles. |
 | `vh` | `number` | `height * 0.01` — equivalente a `1vh` en píxeles. |
 
+Los valores se miden en el primer render, por lo que `height` nunca es `0` mientras el hook está montado (#351).
+
 ## Uso
 
 ```jsx

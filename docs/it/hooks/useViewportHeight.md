@@ -33,6 +33,8 @@ Quando `options.getValues` è `true`:
 | `height` | `number` | Altezza della viewport visibile corrente in pixel. |
 | `vh` | `number` | `height * 0.01` — equivalente a `1vh` in pixel. |
 
+I valori vengono misurati al primo render, quindi `height` non è mai `0` finché l'hook è montato (#351).
+
 ## Utilizzo
 
 ```jsx
