@@ -1,10 +1,14 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SCRIPT_TIMEOUTS } from './testTimeouts.js';
+
+// Genera l'SBOM runtime con `npm sbom`: sotto il carico della coverage supera i 5 s di default (#365).
+vi.setConfig(SCRIPT_TIMEOUTS);
 
 const SCRIPT = fileURLToPath(new URL('./sbomVerify.js', import.meta.url));
 const RUNTIME_SBOM = fileURLToPath(new URL('./runtimeSbom.js', import.meta.url));
