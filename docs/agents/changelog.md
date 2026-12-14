@@ -20,6 +20,10 @@ Three files, all in the same commit:
    current `package.json` version at push time — always a real version number, never a
    placeholder like `unreleased`. `<branch-name>` replaces the `/` with `-`
    (`docs/foo-bar` → `docs-foo-bar`).
+   A ticket of an epic (`epic-flow.md`) uses instead the version that will ship the epic: the
+   `package.json` patch + 1, the same as the open Release container (`release-tracking.md`).
+   `npm run changelog` writes the current version, so change it to the next one in both
+   filenames, in **Branch & Version**, and in the `CHANGELOG.md` heading.
 2. `docs/it/changelog/` — the Italian translation, same filename. No Spanish: changelogs are
    internal engineering notes (AGENTS.md §4).
 3. `CHANGELOG.md` — one index line under the heading for that version (create the heading if

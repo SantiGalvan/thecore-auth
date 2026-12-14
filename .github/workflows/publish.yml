@@ -20,11 +20,11 @@ jobs:
     steps:
       # Checkout del codice dal repository
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
       # Imposta Node.js (specifica la versione da usare)
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
           node-version: "22" # Versione di Node.js utilizzata
           registry-url: https://registry.npmjs.org/ # Registry npm ufficiale

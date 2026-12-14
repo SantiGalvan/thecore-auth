@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { sileo, Toaster } from "sileo";
 import { useToast } from "./useToast";
@@ -25,10 +25,9 @@ const pendingPromise = () => new Promise((resolve, reject) => {
 
 // Renderizza il toaster e restituisce un getter per l'hook che terrebbe un componente di una host app.
 const renderHookWithToaster = () => {
-    let toast;
-    const Probe = () => { toast = useToast(); return <Toaster />; };
-    render(<Probe />);
-    return () => toast;
+    const ToasterWrapper = ({ children }) => <>{children}<Toaster /></>;
+    const { result } = renderHook(() => useToast(), { wrapper: ToasterWrapper });
+    return () => result.current;
 };
 
 // Una pagina di una host app che dà feedback tramite l'hook.
