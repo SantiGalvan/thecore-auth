@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.230
+
+- [feature-pr-release-evidence](docs/en/changelog/2026-12-14-0.0.230-feature-pr-release-evidence.md) — Release evidence on pull requests: test reports, summary and verified SBOM
+
 ## 0.0.228
 
 - [chore-ci-lint](docs/en/changelog/2026-12-14-0.0.228-chore-ci-lint.md) — Lint runs in CI and ignores the coverage report
