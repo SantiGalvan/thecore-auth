@@ -1,5 +1,41 @@
 # Release Notes
 
+## [0.0.230] — 2026-12-14
+
+No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
+update with a normal install and no code change. The code shipped in the package is the same as in
+0.0.229.
+
+### Added
+- **Release evidence on every published version.** The GitHub Release `vX.Y.Z` now carries four
+  files: the runtime SBOM `thecore-auth-X.Y.Z.cdx.json`, its `.sha256` checksum, the JUnit test
+  report and the coverage summary of the publish run. Check a downloaded SBOM with
+  `sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256`. See the new "Release evidence" section of the
+  README.
+
+### CI
+- **Stricter publish run.** Before `npm publish` the workflow verifies the SBOM, audits the runtime
+  dependencies, checks their licences, and runs lint and the tests with the 100% coverage
+  thresholds, the same checks every pull request passes. A red check stops the run and nothing
+  reaches npm. If the Release step fails after the publish, re-running the workflow skips
+  `npm publish` and only builds the Release.
+- **Evidence on pull requests.** Every pull request toward `main` gets a test-report artifact, a
+  job summary with test counts and coverage, and a verified runtime SBOM, so a broken SBOM shows up
+  before the release instead of while publishing.
+
+### Internal
+- **More reliable test suite under load.** The integration tests that mount the full provider tree
+  and the script tests that run npm or load ESLint get a 20 s timeout budget (unit tests keep the
+  5 s default); the provider-tree tests warm up once before running. The Alert close-button test no
+  longer races the alert's own close timeout.
+
+### Details
+- [Release evidence on pull requests](../changelog/2026-12-14-0.0.230-feature-pr-release-evidence.md)
+- [Release evidence on published versions](../changelog/2026-12-14-0.0.230-feature-publish-release-evidence.md)
+- [Provider-tree test timeouts](../changelog/2026-12-14-0.0.230-fix-provider-tree-test-timeouts.md)
+- [Alert close-button test](../changelog/2026-12-14-0.0.230-fix-alert-close-test-fake-timers.md)
+- [Script test timeouts](../changelog/2026-12-14-0.0.230-fix-script-test-timeouts.md)
+
 ## [0.0.229] — 2026-12-14
 
 No change to the public API, to the runtime dependencies or to the peer dependencies: host apps

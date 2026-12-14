@@ -1,5 +1,42 @@
 # Note di rilascio
 
+## [0.0.230] — 2026-12-14
+
+Nessuna modifica alla public API, alle dipendenze di runtime o alle peer dependency: le app host
+si aggiornano con una normale installazione e senza modifiche al codice. Il codice distribuito nel
+pacchetto è lo stesso della 0.0.229.
+
+### Aggiunti
+- **Evidenze di rilascio su ogni versione pubblicata.** La GitHub Release `vX.Y.Z` ora contiene
+  quattro file: l'SBOM di runtime `thecore-auth-X.Y.Z.cdx.json`, il suo checksum `.sha256`, il
+  report dei test JUnit e il riepilogo della coverage dell'esecuzione di publish. Per verificare un
+  SBOM scaricato: `sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256`. Vedi la nuova sezione "Release
+  evidence" del README.
+
+### CI
+- **Esecuzione di publish più rigorosa.** Prima di `npm publish` il workflow verifica l'SBOM, esegue
+  l'audit delle dipendenze di runtime, controlla le loro licenze ed esegue lint e test con le soglie
+  di coverage al 100%, gli stessi controlli che ogni pull request deve superare. Un controllo rosso
+  interrompe l'esecuzione e nulla arriva su npm. Se lo step Release fallisce dopo il publish,
+  rieseguire il workflow salta `npm publish` e costruisce soltanto la Release.
+- **Evidenze sulle pull request.** Ogni pull request verso `main` ottiene un artifact con il report
+  dei test, un job summary con numero di test e coverage e un SBOM di runtime verificato, così un
+  SBOM difettoso emerge prima del rilascio invece che durante il publish.
+
+### Interni
+- **Suite di test più affidabile sotto carico.** I test di integrazione che montano l'intero albero
+  dei provider e i test degli script che eseguono npm o caricano ESLint hanno un budget di timeout
+  di 20 s (gli unit test mantengono i 5 s di default); i test dell'albero dei provider fanno un
+  warm-up una sola volta prima di partire. Il test del pulsante di chiusura di Alert non è più in
+  race con il timeout di chiusura dell'alert stesso.
+
+### Dettagli
+- [Evidenze di rilascio sulle pull request](../changelog/2026-12-14-0.0.230-feature-pr-release-evidence.md)
+- [Evidenze di rilascio sulle versioni pubblicate](../changelog/2026-12-14-0.0.230-feature-publish-release-evidence.md)
+- [Timeout dei test dell'albero dei provider](../changelog/2026-12-14-0.0.230-fix-provider-tree-test-timeouts.md)
+- [Test del pulsante di chiusura di Alert](../changelog/2026-12-14-0.0.230-fix-alert-close-test-fake-timers.md)
+- [Timeout dei test degli script](../changelog/2026-12-14-0.0.230-fix-script-test-timeouts.md)
+
 ## [0.0.229] — 2026-12-14
 
 Nessuna modifica alla public API, alle dipendenze di runtime o alle peer dependency: le app host
