@@ -2,9 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { stubFetch } from "./network.js";
 import { renderAppTree } from "./renderAppTree.jsx";
+import { PROVIDER_TREE_TIMEOUTS } from "./timeouts.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
+
+// Primo test del file a freddo: vedi src/test/timeouts.js (#363).
+vi.setConfig(PROVIDER_TREE_TIMEOUTS);
 
 const CONFIG = {
     baseUri: "https://backend.test/api/v2/",

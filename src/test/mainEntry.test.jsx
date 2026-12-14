@@ -2,9 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import { stubFetch } from "./network.js";
 import { ensureHostPageChrome } from "./hostPage.js";
+import { PROVIDER_TREE_TIMEOUTS } from "./timeouts.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
+
+// Primo test del file a freddo: vedi src/test/timeouts.js (#363).
+vi.setConfig(PROVIDER_TREE_TIMEOUTS);
 
 // src/main.jsx monta l'app demo come side effect del suo import e non tiene riferimenti alla root:
 // registra ogni root che crea, così ogni test può smontare l'app che ha montato.

@@ -4,9 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { Link } from "react-router-dom";
 import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
 import { sessionToken } from "./session.js";
+import { PROVIDER_TREE_TIMEOUTS } from "./timeouts.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
+
+// Primo test del file a freddo: vedi src/test/timeouts.js (#363).
+vi.setConfig(PROVIDER_TREE_TIMEOUTS);
 
 const CONFIG = {
     baseUri: "https://backend.test/api/v2/",
