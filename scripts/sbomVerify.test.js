@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./sbomVerify.js', import.meta.url));
@@ -30,12 +30,14 @@ const sbom = (component = { type: 'library', name: 'app', version: '1.2.3' }, ex
 });
 
 // Scrive l'SBOM e, salvo `sha256: false`, il suo .sha256 nel formato di `sha256sum`.
+const writeSha256 = () => {
+  const result = spawnSync('sha256sum', [basename(sbomPath)], { cwd: dir, encoding: 'utf8' });
+  writeFileSync(`${sbomPath}.sha256`, result.stdout);
+};
+
 const writeSbom = (content, { sha256 = true } = {}) => {
   writeFileSync(sbomPath, typeof content === 'string' ? content : JSON.stringify(content));
-  if (sha256) {
-    const result = spawnSync('sha256sum', ['app-1.2.3.cdx.json'], { cwd: dir, encoding: 'utf8' });
-    writeFileSync(`${sbomPath}.sha256`, result.stdout);
-  }
+  if (sha256) writeSha256();
 };
 
 const verify = (...args) => {
@@ -56,8 +58,8 @@ afterEach(() => {
 describe('SBOM verify CLI', () => {
   it('passes on a freshly generated runtime SBOM and its .sha256, printing the SBOM path', () => {
     writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(LOCK));
-    spawnSync('node', [RUNTIME_SBOM, '--out', sbomPath], { cwd: dir, encoding: 'utf8' });
-    spawnSync('sh', ['-c', 'sha256sum app-1.2.3.cdx.json > app-1.2.3.cdx.json.sha256'], { cwd: dir });
+    expect(spawnSync('node', [RUNTIME_SBOM, '--out', sbomPath], { cwd: dir }).status).toBe(0);
+    writeSha256();
 
     const { status, stdout } = verify();
 
