@@ -11,6 +11,7 @@ of every entry lives under `docs/it/changelog/`.
 - [dependabot-npm_and_yarn-undici-7.30.5](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-undici-7.30.5.md) — Bump undici to 7.30.5
 - [dependabot-npm_and_yarn-vite-6.4.6](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-vite-6.4.6.md) — Bump vite to 6.4.6
 - [dependabot-npm_and_yarn-babel-core-7.29.19](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-babel-core-7.29.19.md) — Bump @babel/core to 7.29.19
+- [dependabot-npm_and_yarn-vitest-4.1.11](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-vitest-4.1.11.md) — Bump vitest to 4.1.11
 
 ## 0.0.226
 
