@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.228
 
 - [chore-ci-lint](docs/en/changelog/2026-12-14-0.0.228-chore-ci-lint.md) — Lint runs in CI and ignores the coverage report
+- [chore-actions-v7](docs/en/changelog/2026-12-14-0.0.228-chore-actions-v7.md) — Actions checkout and setup-node v7 in every workflow
 
 ## 0.0.227
 
