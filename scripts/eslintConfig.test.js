@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
-import { SCRIPT_TIMEOUTS } from './testTimeouts.js';
+import { SCRIPT_TIMEOUTS } from './scriptTestTimeouts.js';
 
 // Carica ESLint con tutti i plugin: sotto il carico della coverage supera i 5 s di default (#365).
 vi.setConfig(SCRIPT_TIMEOUTS);

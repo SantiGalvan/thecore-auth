@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SCRIPT_TIMEOUTS } from './testTimeouts.js';
+import { SCRIPT_TIMEOUTS } from './scriptTestTimeouts.js';
 
 // Genera l'SBOM runtime con `npm sbom`: sotto il carico della coverage supera i 5 s di default (#365).
 vi.setConfig(SCRIPT_TIMEOUTS);

@@ -89,11 +89,12 @@ So every such file (through `renderAppTree` or `src/main.jsx`):
   render of the login page with a first `user-event`, then unmount and a module reset, so every test
   still gets fresh module state.
 
-**Script tests** (`scripts/testTimeouts.js`, #365). A script test that generates the runtime SBOM
-(`runtimeSbom.js` runs `npm sbom` through `spawnSync`) or imports ESLint can also exceed 5 s under
-coverage load. Such a file calls `vi.setConfig(SCRIPT_TIMEOUTS)` (20 s test and hook timeouts)
-after its imports; `scripts/scriptTestTimeouts.test.js` fails when a file that references
-`runtimeSbom.js` or imports `eslint` leaves it out, or when any other script test opts in.
+**Script tests** (`scripts/scriptTestTimeouts.js`, #365). A script test that generates the runtime
+SBOM (`runtimeSbom.js` runs `npm sbom` through `spawnSync`), spawns `npm` itself, or imports ESLint
+(statically or with `import()`) can also exceed 5 s under coverage load. Such a file calls
+`vi.setConfig(SCRIPT_TIMEOUTS)` (20 s test and hook timeouts) after its imports;
+`scripts/scriptTestTimeouts.test.js` fails when such a file leaves it out, or when any other script
+test opts in. The library build test keeps its own explicit 120 s on its build hook.
 
 Unit tests keep the 5 s default, so a hung unit test still fails fast. With `shouldAdvanceTime` fake
 timers the fake clock also moves in real time: leave at least a minute between a jump and the

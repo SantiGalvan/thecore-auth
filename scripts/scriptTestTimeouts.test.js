@@ -1,18 +1,22 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // Config contract test sul budget di timeout dei test di script (#365). Si leggono tutti i test di
 // `scripts/`, così anche un test nuovo che lancia npm o carica ESLint è coperto.
 const DIR = new URL('./', import.meta.url);
-const SELF = 'scriptTestTimeouts.test.js';
+const SELF = basename(fileURLToPath(import.meta.url));
 // Questo file cita le stesse parole che cerca: resta fuori dalla scansione.
 const testFiles = readdirSync(DIR).filter((name) => name.endsWith('.test.js') && name !== SELF);
 const source = (name) => readFileSync(new URL(name, DIR), 'utf8');
 
-// Un test lancia npm quando genera l'SBOM runtime (`runtimeSbom.js` chiama `npm sbom`); carica tutti i
-// plugin quando importa ESLint. Sono i due lavori che sotto `npm run test:coverage` superano i 5 s.
-const isSlowScriptTest = (text) => /runtimeSbom\.js/.test(text) || /from ['"]eslint['"]/.test(text);
+// Un test lancia npm quando genera l'SBOM runtime (`runtimeSbom.js` chiama `npm sbom`) o quando lancia npm
+// direttamente; carica tutti i plugin quando importa ESLint, in modo statico o dinamico. Sono i lavori che
+// sotto `npm run test:coverage` superano i 5 s.
+const SLOW_WORK = [/runtimeSbom\.js/, /spawnSync\(\s*['"]npm['"]/, /from ['"]eslint['"]/, /import\(\s*['"]eslint['"]\s*\)/];
+const isSlowScriptTest = (text) => SLOW_WORK.some((pattern) => pattern.test(text));
 const appliesBudget = (text) => /vi\.setConfig\(SCRIPT_TIMEOUTS\)/.test(text);
 
 const slow = testFiles.filter((name) => isSlowScriptTest(source(name))).sort();
