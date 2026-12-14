@@ -145,14 +145,18 @@ const useEnvironmentInfo = () => {
         isStandalonePwa: useMediaQueryPreference(loggingEnabled, "isStandalonePwa", MEDIA_QUERY_FIELDS.isStandalonePwa),
     };
 
-    const readStorageEstimate = async () => {
-        if (!navigator.storage?.estimate) return;
-
-        const { usage, quota } = await navigator.storage.estimate();
+    // Salva (e logga) la stima dello storage letta dal browser.
+    const storeStorageEstimate = ({ usage, quota }) => {
         setStorageEstimate({
             storageUsage: logField(loggingEnabled, "storageUsage", usage),
             storageQuota: logField(loggingEnabled, "storageQuota", quota),
         });
+    };
+
+    const readStorageEstimate = async () => {
+        if (!navigator.storage?.estimate) return;
+
+        storeStorageEstimate(await navigator.storage.estimate());
     };
 
     useEffect(() => {
@@ -200,8 +204,18 @@ const useEnvironmentInfo = () => {
         return () => connectionApi.removeEventListener("change", handleConnectionChange);
     }, [loggingEnabled]);
 
+    // Legge la stima dello storage al mount. Lo state cambia solo nel callback della promise, e una
+    // stima che arriva dopo l'unmount viene scartata (#351).
     useEffect(() => {
-        readStorageEstimate();
+        if (!navigator.storage?.estimate) return undefined;
+
+        let mounted = true;
+        navigator.storage.estimate().then((estimate) => {
+            if (mounted) storeStorageEstimate(estimate);
+        });
+        return () => {
+            mounted = false;
+        };
     }, []);
 
     return {
