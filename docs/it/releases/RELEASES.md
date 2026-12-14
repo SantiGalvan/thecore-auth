@@ -1,5 +1,50 @@
 # Note di rilascio
 
+## [0.0.228] — 2026-12-14
+
+Nessuna modifica alla public API, alle dipendenze di runtime o alle peer dependency: le app host
+si aggiornano con una normale installazione e senza modifiche al codice.
+
+### Modificati
+- **Il pacchetto viene compilato con Vite 8.** I bundle ora sono prodotti da Rolldown, il nuovo
+  bundler di Vite. Gli export, le dipendenze esterne (externals) e il target del browser sono gli
+  stessi della 0.0.227: il target è fissato al default di Vite 6, quindi le app su WebView più
+  vecchie (terminali RFID) continuano a funzionare. Il CSS mantiene tutti i prefissi vendor che
+  aveva e ne ottiene alcuni in più (`-webkit-appearance`, `-moz-appearance`, pulsante di upload
+  file), quindi `thecore-auth.css` passa da circa 70 kB a 78 kB.
+- **Aggiornamenti della toolchain per lo sviluppo della libreria.** Aggiornamenti settimanali di
+  Dependabot (Tailwind 4.3.5, vitest 4.1.11 e gli altri strumenti di sviluppo) e gli aggiornamenti
+  major: vite-plugin-svgr 5, eslint-plugin-react-hooks 7 (regole del React Compiler come warning),
+  GitHub Actions checkout e setup-node v7. I pacchetti `@types/react` inutilizzati sono rimossi.
+  Nessuno di questi viene distribuito nel pacchetto.
+
+### CI
+- **Il lint viene eseguito in CI** su ogni pull request verso `main`, insieme ai test.
+- **Prima pubblicazione su setup-node v7**, che non imposta più un token npm segnaposto: questa
+  release è la prima verifica reale del workflow di pubblicazione su di essa.
+
+### Dettagli
+- [Vite 8 con plugin-react 6 e target del browser fissato](../changelog/2026-12-14-0.0.228-chore-vite-8.md)
+- [vite-plugin-svgr 5](../changelog/2026-12-14-0.0.228-chore-vite-plugin-svgr-5.md)
+- [eslint-plugin-react-hooks 7](../changelog/2026-12-14-0.0.228-chore-react-hooks-7.md)
+- [Actions checkout e setup-node v7](../changelog/2026-12-14-0.0.228-chore-actions-v7.md)
+- [Rimozione dei pacchetti di tipi React inutilizzati](../changelog/2026-12-14-0.0.228-chore-remove-react-types.md)
+- [Lint in CI](../changelog/2026-12-14-0.0.228-chore-ci-lint.md)
+- [Test della build della libreria senza public/](../changelog/2026-12-14-0.0.228-fix-library-build-test-without-public.md)
+- [Come una PR Dependabot major entra in un'epic](../changelog/2026-12-14-0.0.228-docs-dependabot-major-epic.md)
+- [Aggiornamento del gruppo dev di Dependabot](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-dev-612cbbecc8.md)
+- Aggiornamenti di sicurezza Dependabot degli strumenti di sviluppo:
+  [cross-spawn](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-cross-spawn-7.1.2.md),
+  [undici](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-undici-7.30.5.md),
+  [vite 6.4.6](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-vite-6.4.6.md),
+  [@babel/core](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-babel-core-7.29.19.md),
+  [vitest](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-vitest-4.1.11.md),
+  [@humanfs/node](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-humanfs-node-0.16.8.md),
+  [minimatch](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-minimatch-3.1.5.md),
+  [flatted](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-flatted-3.6.1.md),
+  [js-yaml](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-js-yaml-4.3.3.md),
+  [brace-expansion](../changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-brace-expansion-1.1.22.md)
+
 ## [0.0.227] — 2026-12-14
 
 ### Sicurezza
