@@ -29,7 +29,8 @@
     "changelog": "node ./scripts/changelog.js",
     "licence-check": "node ./scripts/licenceCheck.js",
     "audit:runtime": "node ./scripts/runtimeAudit.js",
-    "sbom:runtime": "node ./scripts/runtimeSbom.js"
+    "sbom:runtime": "node ./scripts/runtimeSbom.js",
+    "sbom:verify": "node ./scripts/sbomVerify.js"
   },
   "peerDependencies": {
     "react": "^19.0.0",
