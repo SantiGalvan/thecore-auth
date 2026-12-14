@@ -31,8 +31,9 @@ describe('publish workflow of thecore-auth', () => {
     },
   );
 
-  it.each(['sbom:runtime', 'sbom:verify', 'audit:runtime', 'licence-check'])('lets a failing "%s" stop the workflow', (gate) => {
-    // Un gate che non blocca lascerebbe arrivare su npm una versione vulnerabile o con licenze vietate.
+  it.each([SBOM, VERIFY, 'audit:runtime', 'licence-check', LINT, TESTS])('lets a failing "%s" stop the workflow', (gate) => {
+    // Un gate che non blocca lascerebbe arrivare su npm una versione non verificata, vulnerabile,
+    // con licenze vietate o con test e lint rossi.
     expect(step(gate)).not.toMatch(/\|\|\s*true|set \+e/);
   });
 
@@ -40,7 +41,8 @@ describe('publish workflow of thecore-auth', () => {
     // continue-on-error (step o job) o un `if:` (always(), failure()…) farebbero arrivare al publish
     // anche dopo un gate rosso.
     expect(workflow).not.toMatch(/continue-on-error/);
-    expect(workflow).not.toMatch(/^\s+if:/m);
+    // Anche `- if:` in testa allo step, la forma flow `{ name: x, if: … }` e la chiave tra virgolette.
+    expect(workflow).not.toMatch(/(?:^\s*(?:-\s+)?|[{,]\s*)["']?if["']?\s*:/m);
   });
 
   it('runs the linter, then the tests with coverage, before the build', () => {
@@ -54,10 +56,6 @@ describe('publish workflow of thecore-auth', () => {
     expect(step(TESTS)).toMatch(
       /run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml$/m,
     );
-  });
-
-  it.each(['npm run lint', 'npm run test:coverage'])('lets a failing "%s" stop the workflow', (gate) => {
-    expect(step(gate)).not.toMatch(/\|\|\s*true|set \+e/);
   });
 
   it('writes the runtime SBOM with its versioned name and a sha256sum .sha256 after install', () => {
@@ -92,7 +90,10 @@ describe('publish workflow steps run in a shell', () => {
   const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
   let dir;
 
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+  });
 
   // Esegue lo script `run` dello step che contiene `command`, in una directory temporanea con
   // package.json e i file `files`, e con `npm` e `gh` finti nel PATH. Ogni chiamata finisce in
@@ -112,11 +113,13 @@ describe('publish workflow steps run in a shell', () => {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), content);
     }
-    // Il blocco `run: |` finisce alla prima riga indentata meno del suo contenuto (es. `env:`).
-    const script = step(command)
-      .match(/run: \|\n((?: {10}.*\n)+)/)[1]
-      .replace(/^ {10}/gm, '');
-    const result = spawnSync('bash', ['-e', '-c', script], {
+    // Il blocco `run: |` finisce alla prima riga non vuota indentata meno del suo contenuto (es.
+    // `env:`); le righe vuote ne fanno parte.
+    const block = step(command).match(/run: \|\n((?:(?: {10}.*)?\n)+)/);
+    if (!block) throw new Error(`the step running "${command}" has no multiline run: block`);
+    const script = block[1].replace(/^ {10}/gm, '');
+    // Stessa shell di GitHub Actions per `run`: bash -eo pipefail.
+    const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], {
       cwd: dir,
       env: { ...process.env, ...env, PATH: `${bin}:${process.env.PATH}` },
       encoding: 'utf8',
