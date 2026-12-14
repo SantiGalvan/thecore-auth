@@ -78,11 +78,20 @@ Integration tests live in `src/test/` next to it (prior art: `src/test/configErr
 also wraps `react-dom/client`'s `createRoot` to record each root and unmount it after the test: a
 cleanup exception to the seams, which changes no behavior.
 
-Every test file that mounts the full provider tree (through `renderAppTree` or `src/main.jsx`) calls
-`vi.setConfig(PROVIDER_TREE_TIMEOUTS)` from `src/test/timeouts.js` right after its `vi.mock` of
-axios. The first test of such a file pays the cold transform and first execution of the whole tree,
-which under `npm run test:coverage` load can exceed vitest's default 5 s test and 10 s hook
-timeouts (#363); the file's comment records the measurements behind the budget.
+**Cold start** (`src/test/coldStart.js`, #363). The first test of a file that mounts the full
+provider tree pays the cold transform and first execution of the whole tree; under
+`npm run test:coverage` load that alone can exceed vitest's default 5 s test and 10 s hook timeouts.
+So every such file (through `renderAppTree` or `src/main.jsx`):
+
+- calls `vi.setConfig(PROVIDER_TREE_TIMEOUTS)` right after its `vi.mock` of axios (20 s test and
+  hook timeouts, for that file only);
+- if it calls `vi.resetModules()` per test, also runs `beforeAll(warmUpProviderTree)`: one throwaway
+  render of the login page with a first `user-event`, then unmount and a module reset, so every test
+  still gets fresh module state.
+
+Unit tests keep the 5 s default, so a hung unit test still fails fast. With `shouldAdvanceTime` fake
+timers the fake clock also moves in real time: leave at least a minute between a jump and the
+deadline it must stay before.
 
 ## Isolation traps
 
