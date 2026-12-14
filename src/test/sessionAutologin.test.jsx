@@ -159,10 +159,12 @@ describe("sessions and autologin with the real provider tree", () => {
             renderWith({ infiniteSession: true, timeDeducted: 5 * MINUTE });
             await logInToLandingPage(user);
 
-            await advanceTime(SESSION_LENGTH - 5 * MINUTE - 1000);
+            // Margine di un minuto attorno al lead time: con shouldAdvanceTime l'orologio finto scorre anche in
+            // tempo reale, e sotto il carico della suite con coverage tra login e verifica passa più di un secondo (#363).
+            await advanceTime(SESSION_LENGTH - 5 * MINUTE - MINUTE);
             expect(heartbeatCalls()).toHaveLength(0);
 
-            await advanceTime(2000);
+            await advanceTime(2 * MINUTE);
             await waitFor(() => expect(heartbeatCalls()).toHaveLength(1));
 
             // Oltre la scadenza del primo session token: quello rinnovato tiene dentro l'utente.
