@@ -78,6 +78,12 @@ Integration tests live in `src/test/` next to it (prior art: `src/test/configErr
 also wraps `react-dom/client`'s `createRoot` to record each root and unmount it after the test: a
 cleanup exception to the seams, which changes no behavior.
 
+Every test file that mounts the full provider tree (through `renderAppTree` or `src/main.jsx`) calls
+`vi.setConfig(PROVIDER_TREE_TIMEOUTS)` from `src/test/timeouts.js` right after its `vi.mock` of
+axios. The first test of such a file pays the cold transform and first execution of the whole tree,
+which under `npm run test:coverage` load can exceed vitest's default 5 s test and 10 s hook
+timeouts (#363); the file's comment records the measurements behind the budget.
+
 ## Isolation traps
 
 Two pieces of state outlive a single test; reset both or tests leak into each other.
