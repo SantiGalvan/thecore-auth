@@ -83,7 +83,11 @@ export const buildRuntimeSbom = (cwd) => {
   const dependencies = (sbom.dependencies ?? [])
     .filter((d) => refs.has(d.ref))
     .map((d) => ({ ...d, dependsOn: (d.dependsOn ?? []).filter((ref) => refs.has(ref)) }));
-  return { ...sbom, components, dependencies };
+  // Con --package-lock-only npm dà alla root il nome della cartella: si usa quello di package.json,
+  // che sbom:verify confronta con metadata.component (ADR 0008).
+  const { name } = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8'));
+  const metadata = { ...sbom.metadata, component: { ...sbom.metadata.component, name } };
+  return { ...sbom, metadata, components, dependencies };
 };
 
 // Eseguito come CLI (non importato dal licence check).
