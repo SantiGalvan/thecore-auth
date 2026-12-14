@@ -1182,8 +1182,12 @@ sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256
 ```
 
 The npm tarball also carries provenance: `npm audit signatures` in the host app checks that it was
-built by this repository's publish workflow. Releases published before version 0.0.230 carry only
-the SBOM.
+built by this repository's publish workflow.
+
+If the Release step fails after `npm publish`, re-running the workflow skips `npm publish` (the
+version is already on npm) and creates the Release with the evidence of the re-run, on the same
+commit. Releases published before the release evidence are left as they were: `v0.0.227` to
+`v0.0.229` carry only `sbom.cdx.json`.
 
 ---
 
