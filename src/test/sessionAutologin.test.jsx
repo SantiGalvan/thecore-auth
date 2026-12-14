@@ -1,14 +1,14 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
 import { sessionToken, storeSession } from "./session.js";
-import { PROVIDER_TREE_TIMEOUTS } from "./timeouts.js";
+import { PROVIDER_TREE_TIMEOUTS, warmUpProviderTree } from "./coldStart.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
 
-// Primo test del file a freddo: vedi src/test/timeouts.js (#363).
+// Primo test del file a freddo: vedi src/test/coldStart.js (#363).
 vi.setConfig(PROVIDER_TREE_TIMEOUTS);
 
 const CONFIG = {
@@ -83,6 +83,8 @@ const logInToLandingPage = async (user) => {
 };
 
 describe("sessions and autologin with the real provider tree", () => {
+    beforeAll(warmUpProviderTree);
+
     // Reimportato per ogni test: fetchAxiosConfig mette in cache la sua istanza, con l'alert dell'albero che
     // l'ha creata, nello stato del modulo (vedi "Isolation traps" in docs/agents/testing.md).
     let renderAppTree;
