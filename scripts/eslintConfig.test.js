@@ -8,6 +8,30 @@ import { ESLint } from 'eslint';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd: root });
 
+// Regole React Compiler di eslint-plugin-react-hooks 7 che restano warning finché `src/` non è
+// allineato (issue #351, follow-up dell'epic #338).
+const compilerRules = [
+  'static-components',
+  'use-memo',
+  'preserve-manual-memoization',
+  'immutability',
+  'globals',
+  'refs',
+  'set-state-in-effect',
+  'error-boundaries',
+  'purity',
+  'set-state-in-render',
+  'config',
+  'gating',
+];
+
+// Severità effettiva di una regola, normalizzata alla stringa ("off" | "warn" | "error").
+const severityOf = (config, rule) => {
+  const entry = config.rules[rule];
+  const level = Array.isArray(entry) ? entry[0] : entry;
+  return ['off', 'warn', 'error'][level] ?? level;
+};
+
 describe('ESLint config of thecore-auth', () => {
   it.each(['dist/thecore-auth.esm.js', 'coverage/prettify.js'])('ignores the generated file "%s"', async (file) => {
     expect(await eslint.isPathIgnored(file)).toBe(true);
@@ -15,5 +39,17 @@ describe('ESLint config of thecore-auth', () => {
 
   it('still lints the source files', async () => {
     expect(await eslint.isPathIgnored('src/index.js')).toBe(false);
+  });
+
+  describe('react-hooks rules on a source file', () => {
+    it.each(compilerRules)('reports the React Compiler rule "%s" as a warning', async (rule) => {
+      const config = await eslint.calculateConfigForFile('src/index.js');
+      expect(severityOf(config, `react-hooks/${rule}`)).toBe('warn');
+    });
+
+    it('keeps rules-of-hooks as an error', async () => {
+      const config = await eslint.calculateConfigForFile('src/index.js');
+      expect(severityOf(config, 'react-hooks/rules-of-hooks')).toBe('error');
+    });
   });
 });
