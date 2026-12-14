@@ -18,17 +18,13 @@ export default defineConfig({
       fileName: (format) => `thecore-auth.${format}.js`,
       formats: ['esm', 'cjs']
     },
-    rollupOptions: {
+    // Target fissato al default di Vite 6: alcune Host app girano su terminali RFID con WebView datate e
+    // un target più recente toglie dal CSS i prefissi -webkit-/-moz- (#344). Allargarlo è una decisione esplicita.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    cssTarget: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    rolldownOptions: {
       // Ogni dependency e peer dependency, subpath inclusi, resta un import del bundle.
       external: createLibraryExternal(pkg),
-      output: {
-        globals: {
-          react: 'React',
-          'react-dom': 'ReactDOM',
-          axios: 'axios',
-          'react-router-dom': 'ReactRouterDOM',
-        }
-      }
     },
   },
   test: {
