@@ -1,5 +1,29 @@
 # Release Notes
 
+## [0.0.229] — 2026-12-14
+
+No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
+update with a normal install and no code change.
+
+### Changed
+- **`useViewportHeight` returns the real height from the first render.** With
+  `{ getValues: true }`, the first render already returns the measured `height` and `vh`; before,
+  it returned `{ height: 0, vh: 0 }` until the first effect ran. A host app that showed a
+  placeholder while `height` was `0` no longer sees that frame. The `--vh` CSS variable behaves as
+  before.
+- **Fewer renders in `Modal`, `Loader` and `SwitchRadio`.** They update their internal state during
+  render instead of in an effect: the modal and the loader overlay appear one render earlier, with
+  the same animations, focus handling and timings.
+- **`useEnvironmentInfo` ignores a storage estimate that arrives after unmount**, so no state update
+  or log happens on an unmounted component.
+
+### Internal
+- The React Compiler lint rules of `eslint-plugin-react-hooks` 7 are errors again: `src/` is aligned
+  with them. The authentication flow (autologin, fallback, session timers) is unchanged.
+
+### Details
+- [Align src/ with the React Compiler lint rules](../changelog/2026-12-14-0.0.228-refactor-react-compiler-lint-rules.md)
+
 ## [0.0.228] — 2026-12-14
 
 No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
