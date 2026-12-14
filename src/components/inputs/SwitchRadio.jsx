@@ -21,9 +21,9 @@ const SwitchRadio = ({ value, defaultValue = false, onChange, ...rest }) => {
   // Se il componente è uncontrolled e defaultValue (o la modalità) cambia, aggiorna lo stato interno.
   // Il confronto con i valori precedenti avviene durante il render, così non serve un render in più
   // causato da un setState dentro un effect.
-  const [seed, setSeed] = useState({ defaultValue, isControlled });
-  if (seed.defaultValue !== defaultValue || seed.isControlled !== isControlled) {
-    setSeed({ defaultValue, isControlled });
+  const [lastProps, setLastProps] = useState({ defaultValue, isControlled });
+  if (lastProps.defaultValue !== defaultValue || lastProps.isControlled !== isControlled) {
+    setLastProps({ defaultValue, isControlled });
     if (!isControlled) setInternalValue(defaultValue);
   }
 
