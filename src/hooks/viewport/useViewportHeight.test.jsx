@@ -125,6 +125,18 @@ describe("useViewportHeight", () => {
         expect(result.current).toEqual({ height: 800, vh: 8 });
     });
 
+    it("stops returning values when the host app no longer asks for them", () => {
+        setInnerHeight(800);
+        const { result, rerender } = renderHook(({ getValues }) => useViewportHeight({ getValues }), {
+            initialProps: { getValues: true },
+        });
+
+        rerender({ getValues: false });
+
+        expect(result.current).toBeNull();
+        expect(vhProperty()).toBe("8px");
+    });
+
     // L'ultimo --vh resta su <html> dopo l'unmount: la documentazione promette solo che i listener vengono rimossi.
     it("stops updating --vh once unmounted", () => {
         setInnerHeight(800);
