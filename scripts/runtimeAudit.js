@@ -3,7 +3,7 @@
 // su ogni advisory high o critical di un pacchetto runtime.
 //
 // Non usa `npm audit --omit=dev`: npm marca `dev` ogni pacchetto che sta anche nelle devDependencies
-// (axios, jwt-decode, react-icons, react-router-dom) e con lui i suoi transitivi, quindi l'audit
+// (oggi react-router-dom, dipendenza condivisa) e con lui i suoi transitivi, quindi l'audit
 // filtrato da npm ne salta la maggior parte. Qui l'audit gira sull'albero completo e si tengono
 // i pacchetti che stanno nell'SBOM runtime (lo stesso perimetro del licence check).
 //

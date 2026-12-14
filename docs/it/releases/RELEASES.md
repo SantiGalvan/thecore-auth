@@ -1,5 +1,52 @@
 # Note di rilascio
 
+## [0.0.227] — 2026-12-14
+
+### Sicurezza
+- **axios aggiornato oltre le sue advisory di runtime.** Il pacchetto ora richiede `axios` `^1.22.0`
+  (prima `^1.7.9`), che elimina le advisory high di axios e della sua dipendenza `form-data`.
+  Le app host lo ricevono con una normale installazione; nessuna modifica al codice da parte loro.
+- **Aggiorna il router nella tua app.** Il peer range di `react-router-dom` resta `^7.1.3`, quindi
+  nessuna app host è obbligata ad aggiornare, ma le versioni del router precedenti alla 7.18.7
+  hanno advisory high (react-router e `turbo-stream`). La libreria ora è testata con la 7.18.7:
+  consigliamo `npm install react-router-dom@^7.18.7` in ogni app host.
+
+### Modificati
+- **`ua-parser-js` torna sulla linea 1.x con licenza MIT.** La versione 2.x, usata fino alla 0.0.226,
+  ha licenza AGPL-3.0-or-later ed è finita in ogni app host tramite `useDevice`. La libreria ora
+  usa la 1.0.42 (MIT). Il valore restituito da `useDevice` è invariato: i pochi nomi che la 1.x
+  riporta in modo diverso (`macOS`, `Chrome OS`, `Mobile Chrome`, `Mobile Firefox`) vengono
+  rimappati alla forma precedente.
+- **`@tailwindcss/vite` non viene più installato da thecore-auth.** Era indicato come dipendenza
+  anche se la libreria non lo usa mai: portava nelle app host l'intera catena di build di vite. Se
+  la tua app usa `@tailwindcss/vite` nel proprio `vite.config`, deve dichiararlo nel proprio
+  `package.json` (le app verificate il 2026-12-11 lo fanno già).
+- **sileo 0.1.6.** La libreria dei toast è aggiornata; i toast hanno esattamente lo stesso aspetto
+  di prima, dark mode inclusa, perché non è impostato alcun tema per i toast.
+
+### Controlli sulla supply chain
+- **Ogni versione pubblicata ora è verificata e tracciabile.** Prima della pubblicazione, le
+  dipendenze di runtime vengono sottoposte ad audit (advisory high e critical) e le loro licenze
+  vengono confrontate con una allowlist; un errore blocca la pubblicazione. Ogni versione viene
+  pubblicata con la provenance di npm e ottiene una GitHub Release con l'SBOM (`sbom.cdx.json`)
+  delle sue dipendenze di runtime.
+- **Controlli continui.** Un'esecuzione notturna su `main` apre una issue con l'etichetta
+  `supply-chain` quando compare una nuova advisory o un problema di licenza, le pull request
+  ricevono un report non bloccante e Dependabot propone aggiornamenti ogni lunedì. Le decisioni
+  sono registrate nell'ADR 0007.
+
+### Dettagli
+- [Licenza MIT di ua-parser-js](../changelog/2026-12-11-0.0.226-fix-ua-parser-js-mit-licence.md)
+- [@tailwindcss/vite nelle devDependencies](../changelog/2026-12-11-0.0.226-chore-tailwind-vite-dev-dependency.md)
+- [Controllo delle licenze](../changelog/2026-12-11-0.0.226-feature-licence-check.md)
+- [Aggiornamenti Dependabot settimanali](../changelog/2026-12-11-0.0.226-chore-dependabot-weekly-updates.md)
+- [Report supply-chain sulle pull request](../changelog/2026-12-11-0.0.226-chore-supply-chain-pr-report.md)
+- [Gate di pubblicazione, provenance e GitHub Release](../changelog/2026-12-11-0.0.226-chore-publish-provenance-release.md)
+- [Esecuzione notturna supply-chain](../changelog/2026-12-11-0.0.226-chore-nightly-supply-chain-run.md)
+- [ADR 0007 controlli supply-chain](../changelog/2026-12-11-0.0.226-docs-adr-supply-chain-checks.md)
+- [Advisory di runtime di axios e react-router](../changelog/2026-12-11-0.0.226-fix-unblock-runtime-advisories.md)
+- [sileo 0.1.6 senza tema per i toast](../changelog/2026-12-13-0.0.226-chore-sileo-0-1-6-no-theme.md)
+
 ## [0.0.226] — 2026-12-11
 
 ### Documentazione

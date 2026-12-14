@@ -26,8 +26,8 @@ own router and icon packages as a problem, and the build size was being investig
 1. **The criterion.** A dependency is **shared** when it carries a React context or state that
    must be unique across the host app and thecore-auth. Every other dependency is **internal**.
 2. **Shared dependencies are peer dependencies**: `react`, `react-dom` and now `react-router-dom`
-   (`^7.1.3`, the lowest tested version). They stay in `devDependencies` for the tests and the
-   demo app.
+   (`^7.1.3`, the lowest version a host app may use). They stay in `devDependencies` for the tests
+   and the demo app, at a version inside the peer range that may be higher than its floor (#310).
 3. **The whole router API is re-exported** from the package entry
    (`export * from 'react-router-dom'`). Host apps import the router from the package and do not
    declare `react-router-dom` themselves.

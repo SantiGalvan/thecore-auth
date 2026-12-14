@@ -14,6 +14,8 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-publish-provenance-release](docs/en/changelog/2026-12-11-0.0.226-chore-publish-provenance-release.md) — Gate publish on audit and licences, add provenance and GitHub Release with SBOM
 - [chore-nightly-supply-chain-run](docs/en/changelog/2026-12-11-0.0.226-chore-nightly-supply-chain-run.md) — Nightly supply-chain run with automatic issue
 - [docs-adr-supply-chain-checks](docs/en/changelog/2026-12-11-0.0.226-docs-adr-supply-chain-checks.md) — ADR 0007 supply-chain checks
+- [fix-unblock-runtime-advisories](docs/en/changelog/2026-12-11-0.0.226-fix-unblock-runtime-advisories.md) — Unblock the npm publish: axios and react-router runtime advisories
+- [chore-sileo-0-1-6-no-theme](docs/en/changelog/2026-12-13-0.0.226-chore-sileo-0-1-6-no-theme.md) — Bump sileo to 0.1.6 without a toast theme
 
 ## 0.0.225
 
