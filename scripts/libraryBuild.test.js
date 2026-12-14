@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,7 +35,9 @@ afterAll(() => {
 describe('library build', () => {
   it('emits exactly the ESM, CJS and CSS files', () => {
     // I file di public/ sono copiati così come sono e restano fuori dal pacchetto (campo files).
-    const publicFiles = readdirSync(join(ROOT, 'public'));
+    // public/ contiene solo config.json, ignorato da git: in CI la cartella manca e Vite non copia nulla (#355).
+    const publicDir = join(ROOT, 'public');
+    const publicFiles = existsSync(publicDir) ? readdirSync(publicDir) : [];
     const emitted = readdirSync(outDir).filter((file) => !publicFiles.includes(file));
 
     expect(emitted.sort()).toEqual(['thecore-auth.cjs.js', 'thecore-auth.css', 'thecore-auth.esm.js']);
