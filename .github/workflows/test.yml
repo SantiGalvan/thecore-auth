@@ -27,6 +27,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Un errore di lint fa fallire il check come un test rosso: senza questo step una PR che
+      # rompe il lint risultava verde (#298, #339).
+      - name: Run lint
+        run: npm run lint
+
       # Esegue l'intera suite e applica le soglie di coverage di vite.config.js:
       # un test fallito o un calo di coverage fa fallire il check.
       - name: Run tests with coverage

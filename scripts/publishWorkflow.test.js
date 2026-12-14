@@ -1,26 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readWorkflowSteps } from './workflowSteps.js';
 
-// Il workflow si legge come testo: niente parser YAML tra le dipendenze solo per questo test.
-const workflow = readFileSync(new URL('../.github/workflows/publish.yml', import.meta.url), 'utf8');
-
-// Gli step in ordine: da ogni riga `- name:` del job fino alla successiva. Le righe di commento
-// (che descrivono lo step seguente ma cadono in coda al blocco precedente) si tolgono prima.
-const steps = workflow
-  .replace(/^\s*#.*\n/gm, '')
-  .split(/^ {6}- name: /m)
-  .slice(1);
-
-// Indice del primo step il cui `run` (anche multilinea) contiene `command`; uno step assente fa
-// fallire il test.
-const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const stepIndex = (command) => {
-  const index = steps.findIndex((s) => new RegExp(`run:[\\s\\S]*${escape(command)}`).test(s));
-  if (index === -1) throw new Error(`no step running "${command}" in .github/workflows/publish.yml`);
-  return index;
-};
-const step = (command) => steps[stepIndex(command)];
+const { workflow, stepIndex, step } = readWorkflowSteps('publish.yml');
 
 describe('publish workflow of thecore-auth', () => {
   it('publishes to npm with provenance', () => {
