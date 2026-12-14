@@ -42,6 +42,9 @@ export default defineConfig({
       // json-summary scrive coverage/coverage-summary.json, letto da test-report:summary e allegato come
       // Release evidence (ADR 0008).
       reporter: ['text', 'html', 'json-summary'],
+      // Report scritti anche quando un test fallisce: l'artifact test-reports di una run rossa porta
+      // la coverage oltre al JUnit (ADR 0008). Le soglie fanno fallire la run comunque.
+      reportOnFailure: true,
       // La coverage completa è il gate di ogni modifica (ADR 0002): escludi codice solo con un v8 ignore motivato.
       thresholds: {
         lines: 100,

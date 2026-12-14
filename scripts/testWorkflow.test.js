@@ -69,6 +69,11 @@ describe('test report configuration', () => {
     expect(viteConfig).toMatch(/reporter: \[[^\]]*'json-summary'[^\]]*\]/);
   });
 
+  it('writes the coverage reports also when a test fails', () => {
+    // Senza reportOnFailure una run rossa non scrive coverage/ e l'artifact resta senza coverage.
+    expect(viteConfig).toMatch(/^\s+reportOnFailure: true,$/m);
+  });
+
   it('keeps the JUnit reporter out of the vitest configuration', () => {
     expect(viteConfig).not.toMatch(/junit/);
   });
