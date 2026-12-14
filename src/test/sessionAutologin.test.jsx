@@ -1,11 +1,15 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
 import { sessionToken, storeSession } from "./session.js";
+import { PROVIDER_TREE_TIMEOUTS, warmUpProviderTree } from "./coldStart.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
+
+// Primo test del file a freddo: vedi src/test/coldStart.js (#363).
+vi.setConfig(PROVIDER_TREE_TIMEOUTS);
 
 const CONFIG = {
     baseUri: "https://backend.test/api/v2/",
@@ -79,6 +83,8 @@ const logInToLandingPage = async (user) => {
 };
 
 describe("sessions and autologin with the real provider tree", () => {
+    beforeAll(warmUpProviderTree);
+
     // Reimportato per ogni test: fetchAxiosConfig mette in cache la sua istanza, con l'alert dell'albero che
     // l'ha creata, nello stato del modulo (vedi "Isolation traps" in docs/agents/testing.md).
     let renderAppTree;
@@ -153,10 +159,12 @@ describe("sessions and autologin with the real provider tree", () => {
             renderWith({ infiniteSession: true, timeDeducted: 5 * MINUTE });
             await logInToLandingPage(user);
 
-            await advanceTime(SESSION_LENGTH - 5 * MINUTE - 1000);
+            // Margine di un minuto attorno al lead time: con shouldAdvanceTime l'orologio finto scorre anche in
+            // tempo reale, e sotto il carico della suite con coverage tra login e verifica passa più di un secondo (#363).
+            await advanceTime(SESSION_LENGTH - 5 * MINUTE - MINUTE);
             expect(heartbeatCalls()).toHaveLength(0);
 
-            await advanceTime(2000);
+            await advanceTime(2 * MINUTE);
             await waitFor(() => expect(heartbeatCalls()).toHaveLength(1));
 
             // Oltre la scadenza del primo session token: quello rinnovato tiene dentro l'utente.

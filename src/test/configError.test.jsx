@@ -2,9 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import { CONFIG_NOT_FOUND, CONFIG_PENDING, stubFetch } from "./network.js";
 import { renderAppTree } from "./renderAppTree.jsx";
+import { PROVIDER_TREE_TIMEOUTS } from "./coldStart.js";
 
 vi.mock("axios", async (importOriginal) =>
     (await import("./network.js")).mockAxiosModule(importOriginal));
+
+// Primo test del file a freddo: vedi src/test/coldStart.js (#363).
+vi.setConfig(PROVIDER_TREE_TIMEOUTS);
 
 describe("host app with a failed config.json load", () => {
     beforeEach(() => {
