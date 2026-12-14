@@ -13,6 +13,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-react-hooks-7](docs/en/changelog/2026-12-14-0.0.228-chore-react-hooks-7.md) — eslint-plugin-react-hooks 7 with React Compiler rules as warnings
 - [chore-vite-8](docs/en/changelog/2026-12-14-0.0.228-chore-vite-8.md) — Vite 8 with plugin-react 6 and a pinned browser target
 - [docs-dependabot-major-epic](docs/en/changelog/2026-12-14-0.0.228-docs-dependabot-major-epic.md) — Document how a major Dependabot PR joins an epic
+- [fix-library-build-test-without-public](docs/en/changelog/2026-12-14-0.0.228-fix-library-build-test-without-public.md) — Library build test passes without public/
 
 ## 0.0.227
 
