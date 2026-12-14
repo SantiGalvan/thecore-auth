@@ -75,7 +75,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
 6. **GitHub Release con SBOM e provenance npm.** Il workflow di publish esegue `npm publish
    --provenance` (`id-token: write`), che lega il tarball a questo repository e a questa run; un'app
    host lo verifica con `npm audit signatures`. Poi crea la GitHub Release `vX.Y.Z` con, come
-   asset, l'SBOM runtime verificato dai gate (`contents: write`).
+   asset, l'SBOM runtime verificato dai gate (`contents: write`). L'ADR 0008 estende gli asset
+   della Release alla release evidence e verifica l'SBOM prima di `npm publish`.
 7. **Impostazioni manuali del repository.** Fuori dal codice, il maintainer abilita a mano nelle
    impostazioni del repository GitHub:
    - **Dependabot security updates** (Settings → Code security);
@@ -112,6 +113,7 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
   porta la provenance. La provenance richiede runner ospitati da GitHub e un `NPM_TOKEN` valido.
 - Se lo step della Release fallisce dopo `npm publish`, rieseguire il job fallisce sulla versione
   già pubblicata: la Release si crea a mano con `gh release create` e `npm run sbom:runtime`.
+  Superata dall'ADR 0008, dove una riesecuzione salta `npm publish` e crea la Release.
 - Dependabot security updates e CodeQL dipendono dalle impostazioni del repository, non dal
   codice: sono efficaci solo dopo che il maintainer le abilita.
 - `ua-parser-js` resta sulla linea 1.x (MIT) finché non viene rimosso o sostituito; questa scelta è

@@ -39,7 +39,12 @@ export default defineConfig({
       // Asset, stili, helper di test condivisi e i test stessi non sono codice sotto test (ADR 0002).
       exclude: ['src/**/*.svg', 'src/**/*.css', 'src/test/**', 'src/**/*.test.{js,jsx}'],
       reportsDirectory: './coverage',
-      reporter: ['text', 'html'],
+      // json-summary scrive coverage/coverage-summary.json, letto da test-report:summary e allegato come
+      // Release evidence (ADR 0008).
+      reporter: ['text', 'html', 'json-summary'],
+      // Report scritti anche quando un test fallisce: l'artifact test-reports di una run rossa porta
+      // la coverage oltre al JUnit (ADR 0008). Le soglie fanno fallire la run comunque.
+      reportOnFailure: true,
       // La coverage completa è il gate di ogni modifica (ADR 0002): escludi codice solo con un v8 ignore motivato.
       thresholds: {
         lines: 100,

@@ -33,6 +33,25 @@ jobs:
         run: npm run lint
 
       # Esegue l'intera suite e applica le soglie di coverage di vite.config.js:
-      # un test fallito o un calo di coverage fa fallire il check.
+      # un test fallito o un calo di coverage fa fallire il check. Il reporter JUnit si aggiunge solo
+      # qui, così un `npm test` locale non scrive report (ADR 0008).
       - name: Run tests with coverage
-        run: npm run test:coverage
+        run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+
+      # Report della run come artifact, anche quando lint o test falliscono: JUnit, coverage HTML e
+      # coverage-summary.json. if: always() solo su questo step e sul summary, che non cambiano
+      # l'esito del job.
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            reports/junit.xml
+            coverage/
+          retention-days: 30
+
+      # Test passati, falliti e saltati e coverage nel job summary, senza action di terze parti.
+      - name: Write test summary
+        if: always()
+        run: npm run --silent test-report:summary -- --junit reports/junit.xml --coverage coverage/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"

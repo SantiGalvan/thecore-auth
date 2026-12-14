@@ -98,6 +98,13 @@ describe('runtime SBOM CLI', () => {
     expect(graphRefs).toContain('shared@1.0.0');
   });
 
+  it('names the package of package.json in metadata.component, whatever the folder is called', () => {
+    // npm sbom --package-lock-only usa il nome della cartella: qui `runtime-sbom-XXXXXX`.
+    const sbom = JSON.parse(run().stdout);
+
+    expect(sbom.metadata.component).toMatchObject({ name: 'app', version: '1.0.0' });
+  });
+
   it('writes the SBOM to the path given with --out', () => {
     const out = join(dir, 'runtime-sbom.json');
 

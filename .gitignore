@@ -12,6 +12,8 @@ node_modules
 dist
 dist-ssr
 coverage
+# Report JUnit scritti solo in CI (ADR 0008)
+reports
 *.local
 
 # Directory e file degli editor

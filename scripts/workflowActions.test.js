@@ -25,3 +25,20 @@ describe.each(workflows)('workflow %s', (name) => {
     for (const [, major] of versions) expect(Number(major)).toBeGreaterThanOrEqual(7);
   });
 });
+
+describe('actions/upload-artifact', () => {
+  const uses = workflows.flatMap((name) => [...readWorkflowSteps(name).workflow.matchAll(/uses: actions\/upload-artifact@(\S+)/g)]);
+
+  it('is used by the workflows that keep run artifacts', () => {
+    // Senza nessun uso il test sotto passerebbe a vuoto.
+    expect(uses).not.toHaveLength(0);
+  });
+
+  it('is pinned to a vN tag at major 7 or later', () => {
+    // Stessa convenzione di checkout e setup-node (#340): tag di major, aggiornato da Dependabot.
+    for (const [, ref] of uses) {
+      expect(ref).toMatch(/^v\d+$/);
+      expect(Number(ref.slice(1))).toBeGreaterThanOrEqual(7);
+    }
+  });
+});
