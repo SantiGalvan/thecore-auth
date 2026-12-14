@@ -57,6 +57,19 @@ describe("useViewportHeight", () => {
         expect(vhProperty()).toBe("7px");
     });
 
+    it("returns the real height already on the first render (#351)", () => {
+        setInnerHeight(700);
+        const renders = [];
+
+        renderHook(() => {
+            const values = useViewportHeight({ getValues: true });
+            renders.push(values);
+            return values;
+        });
+
+        expect(renders[0]).toEqual({ height: 700, vh: 7 });
+    });
+
     it("updates --vh and the returned values on resize and on orientation change", () => {
         setInnerHeight(800);
         const { result } = renderHook(() => useViewportHeight({ getValues: true }));
