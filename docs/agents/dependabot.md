@@ -39,13 +39,14 @@ and links the issue and the Odoo task:
 ## A major Dependabot PR
 
 A major goes through the full workflow; the bump itself is redone on a branch of ours, and the
-Dependabot PR is only the signal. Done when every major is merged through its ticket and every
-Dependabot PR it replaces is closed as superseded.
+Dependabot PR is only the signal. Done when every Dependabot PR the spec covers is closed as
+superseded, each with a link to the ticket PR that replaces it.
 
-1. **Grilling**: the full workflow above. Majors that are open together can join one spec: the grilling decides the grouping and the order (a plugin
-   that needs the new toolchain lands after it). `/to-spec` → `/to-tickets` then gives one ticket
-   per major, and with more than one ticket the spec runs as an epic
-   (`docs/agents/epic-flow.md`). A spec with a single ticket keeps the trunk flow (AGENTS.md §2.3).
+1. **Grilling**: the full workflow above. Majors that are open together can join one spec: the
+   grilling decides the grouping and the order (a plugin that needs the new toolchain lands after
+   it). `/to-spec` → `/to-tickets` gives one ticket per major, and the spec runs as an epic
+   (`docs/agents/epic-flow.md`). A spec with a single ticket follows the trunk flow instead
+   (AGENTS.md §2.3, §2.7): read `main` wherever the steps below say the epic.
 2. **Tracking**: the spec issue and one issue per ticket come from `/to-tickets`; `odoo-tracker`
    creates the Odoo main task for the spec and one subtask per ticket (AGENTS.md §2.5, §2.6). List
    the Dependabot PRs each ticket supersedes in the epic PR description.
@@ -55,11 +56,16 @@ Dependabot PR it replaces is closed as superseded.
    `package-lock.json`; `git diff --stat -- package-lock.json` shows only the bump. The Dependabot
    PR keeps its branch and its `main` target untouched: Dependabot force-pushes its branch on every
    rebase, which would wipe commits of ours, so its PR is never retargeted to the epic or built on.
-4. **Changelog** (§2.9): each ticket's entry goes under the version that will ship the epic, the
-   `package.json` patch + 1, as for the Release container (`release-tracking.md`).
-   `npm run changelog` writes the current version, so change it to the next one in both filenames,
-   in **Branch & Version**, and in the `CHANGELOG.md` heading.
-5. **Close the Dependabot PR** once the ticket PR is open:
-   `gh pr close <PR> --comment "Superseded by #<ticket PR> (ticket #<ticket> of epic #<spec>): the bump was redone on the ticket branch."`
-   Dependabot then skips that version; a later release of the package opens a new PR, which is
-   classified again.
+   When the grilling drops the package instead of bumping it, the ticket removes it and supersedes
+   the PR all the same.
+4. **Changelog** (§2.9): the version an epic ticket's entry goes under is in
+   `docs/agents/changelog.md`.
+5. **Close the Dependabot PR** once the ticket PR is open, linking it:
+
+   ```bash
+   gh pr close <PR> --comment "Superseded by #<ticket PR> (ticket #<ticket> of epic #<spec>): \
+   the bump was redone on the ticket branch."
+   ```
+
+   For a dropped package, say so in the comment ("this bump no longer applies"). Dependabot then
+   skips that version; a later release of the package opens a new PR, which is classified again.
