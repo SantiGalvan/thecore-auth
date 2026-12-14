@@ -31,7 +31,7 @@ export default [
       ...reactHooks.configs.recommended.rules,
       // Scelta voluta e temporanea: eslint-plugin-react-hooks 7 attiva come error le regole del
       // React Compiler, che in `src/` segnalano codice da riscrivere con modifiche di comportamento.
-      // Restano warning finché l'issue di follow-up dell'epic #338 non allinea `src/` con test
+      // Restano warning finché l'issue #351 (follow-up dell'epic #338) non allinea `src/` con test
       // dedicati; rules-of-hooks resta error ed exhaustive-deps mantiene il livello del preset.
       'react-hooks/static-components': 'warn',
       'react-hooks/use-memo': 'warn',

@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd: root });
 
 // Regole React Compiler di eslint-plugin-react-hooks 7 che restano warning finché `src/` non è
-// allineato (issue di follow-up dell'epic #338).
+// allineato (issue #351, follow-up dell'epic #338).
 const compilerRules = [
   'static-components',
   'use-memo',
