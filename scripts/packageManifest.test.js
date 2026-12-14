@@ -33,4 +33,14 @@ describe('package.json of thecore-auth', () => {
 
     expect(semver.gte(minimum, '4.2.2'), `declared minimum ${minimum}`).toBe(true);
   });
+
+  // Il plugin installato deve accettare la major di Vite dichiarata: un bump di Vite che il plugin non
+  // accetta ancora fallisce qui, non con ERESOLVE in npm ci (#344).
+  it('installs a @tailwindcss/vite whose peer range accepts the declared Vite', () => {
+    const plugin = JSON.parse(
+      readFileSync(new URL('../node_modules/@tailwindcss/vite/package.json', import.meta.url), 'utf8'),
+    );
+
+    expect(semver.intersects(plugin.peerDependencies.vite, pkg.devDependencies.vite)).toBe(true);
+  });
 });
