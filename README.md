@@ -1157,6 +1157,40 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 
 ---
 
+## Release evidence
+
+Every version published to npm has a GitHub Release `vX.Y.Z` carrying its **release evidence**
+([ADR 0008](docs/en/adr/0008-release-evidence.md)), all produced by the run that published it:
+
+| Asset | Content |
+|---|---|
+| `thecore-auth-X.Y.Z.cdx.json` | Runtime SBOM (CycloneDX) of the `dependencies` |
+| `thecore-auth-X.Y.Z.cdx.json.sha256` | Its checksum, in `sha256sum` format |
+| `thecore-auth-X.Y.Z-junit.xml` | Test report (JUnit XML) |
+| `thecore-auth-X.Y.Z-coverage-summary.json` | Coverage summary (istanbul `json-summary`) |
+
+Before `npm publish`, the publish run verifies the SBOM (present, matching its `.sha256`, CycloneDX,
+about this package and version), audits the runtime dependencies for high and critical advisories,
+checks their licences, and runs lint and the tests with the 100% coverage thresholds. A red check
+stops the run: nothing reaches npm. The SBOM in the Release is the same file those checks judged.
+
+To verify a downloaded SBOM, keep both files in the same folder and run:
+
+```bash
+sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256
+# thecore-auth-X.Y.Z.cdx.json: OK
+```
+
+The npm tarball also carries provenance: `npm audit signatures` in the host app checks that it was
+built by this repository's publish workflow.
+
+If the Release step fails after `npm publish`, re-running the workflow skips `npm publish` (the
+version is already on npm) and creates the Release with the evidence of the re-run, on the same
+commit. Releases published before the release evidence are left as they were: `v0.0.227` to
+`v0.0.229` carry only `sbom.cdx.json`.
+
+---
+
 ## CSS Customization
 
 Override the package's design tokens in your own CSS file:
