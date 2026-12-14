@@ -78,9 +78,11 @@ describe("Alert", () => {
     });
 
     it("asks to close when the user presses the close button", async () => {
+        // L'Alert si monta sul fake clock, fermo: il suo alertTimeout di 1000 ms non può scattare anche se il
+        // click è lento sotto carico (#366). Solo dopo si passa ai timer reali, che servono a user-event.
+        render(<Alert />);
         vi.useRealTimers();
         const user = userEvent.setup();
-        render(<Alert />);
 
         await user.click(screen.getByRole("button", { name: "Close" }));
 
