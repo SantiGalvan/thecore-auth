@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.227
+
+- [dependabot-npm_and_yarn-dev-612cbbecc8](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-dev-612cbbecc8.md) — Dependabot dev group update (9 packages)
+
 ## 0.0.226
 
 - [fix-ua-parser-js-mit-licence](docs/en/changelog/2026-12-11-0.0.226-fix-ua-parser-js-mit-licence.md) — Downgrade ua-parser-js to the MIT-licensed 1.x line
