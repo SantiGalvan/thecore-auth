@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,7 @@ const VITE = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 let outDir;
 let esm;
 let cjs;
+let css;
 
 beforeAll(() => {
   outDir = mkdtempSync(join(tmpdir(), 'thecore-auth-build-'));
@@ -24,6 +25,7 @@ beforeAll(() => {
   if (result.status !== 0) throw new Error(`vite build failed:\n${result.stdout}${result.stderr}`);
   esm = readFileSync(join(outDir, 'thecore-auth.esm.js'), 'utf8');
   cjs = readFileSync(join(outDir, 'thecore-auth.cjs.js'), 'utf8');
+  css = readFileSync(join(outDir, 'thecore-auth.css'), 'utf8');
 }, 120_000);
 
 afterAll(() => {
@@ -31,6 +33,19 @@ afterAll(() => {
 });
 
 describe('library build', () => {
+  it('emits exactly the ESM, CJS and CSS files', () => {
+    // I file di public/ sono copiati così come sono e restano fuori dal pacchetto (campo files).
+    const publicFiles = readdirSync(join(ROOT, 'public'));
+    const emitted = readdirSync(outDir).filter((file) => !publicFiles.includes(file));
+
+    expect(emitted.sort()).toEqual(['thecore-auth.cjs.js', 'thecore-auth.css', 'thecore-auth.esm.js']);
+  });
+
+  // Alcune Host app girano su terminali RFID con WebView datate: i prefissi devono restare (#344).
+  it.each(['-webkit-appearance', '-moz-appearance', '-moz-tab-size'])('keeps the %s prefix in the CSS', (prefix) => {
+    expect(css).toContain(`${prefix}:`);
+  });
+
   it.each(['react/jsx-runtime', 'sileo', 'ua-parser-js', 'react-icons/fa', 'react-icons/fi'])(
     'imports %s instead of bundling it',
     (name) => {
