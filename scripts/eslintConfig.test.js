@@ -8,8 +8,8 @@ import { ESLint } from 'eslint';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const eslint = new ESLint({ cwd: root });
 
-// Regole React Compiler di eslint-plugin-react-hooks 7 che restano warning finché `src/` non è
-// allineato (issue #351, follow-up dell'epic #338).
+// Regole React Compiler di eslint-plugin-react-hooks 7: `src/` è allineato (#351), quindi tornano al
+// livello error del preset recommended.
 const compilerRules = [
   'static-components',
   'use-memo',
@@ -42,9 +42,9 @@ describe('ESLint config of thecore-auth', () => {
   });
 
   describe('react-hooks rules on a source file', () => {
-    it.each(compilerRules)('reports the React Compiler rule "%s" as a warning', async (rule) => {
+    it.each(compilerRules)('reports the React Compiler rule "%s" as an error', async (rule) => {
       const config = await eslint.calculateConfigForFile('src/index.js');
-      expect(severityOf(config, `react-hooks/${rule}`)).toBe('warn');
+      expect(severityOf(config, `react-hooks/${rule}`)).toBe('error');
     });
 
     it('keeps rules-of-hooks as an error', async () => {
