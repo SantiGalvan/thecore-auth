@@ -33,7 +33,7 @@ When `options.getValues` is `true`:
 | `height` | `number` | Current visible viewport height in pixels. |
 | `vh` | `number` | `height * 0.01` — equivalent to `1vh` in pixels. |
 
-The values are measured on the first render, so `height` is never `0` while the hook is mounted (#351).
+The values are measured already on the first render: the hook no longer returns `height: 0` before its first measurement (#351).
 
 ## Usage
 
