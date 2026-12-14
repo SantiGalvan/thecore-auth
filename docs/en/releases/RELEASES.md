@@ -1,5 +1,50 @@
 # Release Notes
 
+## [0.0.227] — 2026-12-14
+
+### Security
+- **axios updated past its runtime advisories.** The package now requires `axios` `^1.22.0`
+  (was `^1.7.9`), which removes the high advisories in axios and in its `form-data` dependency.
+  Host apps get it with a normal install; no code change on their side.
+- **Update the router in your app.** The peer range of `react-router-dom` stays `^7.1.3`, so no
+  host app is forced to upgrade, but router versions before 7.18.7 carry high advisories
+  (react-router and `turbo-stream`). The library is now tested with 7.18.7: we recommend
+  `npm install react-router-dom@^7.18.7` in every host app.
+
+### Changed
+- **`ua-parser-js` is back on the MIT-licensed 1.x line.** Version 2.x, used until 0.0.226, is
+  licensed AGPL-3.0-or-later and ended up in every host app through `useDevice`. The library now
+  uses 1.0.42 (MIT). The value returned by `useDevice` is unchanged: the few names that 1.x reports
+  differently (`macOS`, `Chrome OS`, `Mobile Chrome`, `Mobile Firefox`) are mapped back to the
+  previous form.
+- **`@tailwindcss/vite` is no longer installed by thecore-auth.** It was listed as a dependency
+  although the library never uses it: it brought the whole vite build chain into host apps. If
+  your app uses `@tailwindcss/vite` in its own `vite.config`, it must declare it in its own
+  `package.json` (the apps checked on 2026-12-11 already do).
+- **sileo 0.1.6.** The toast library is updated; toasts look exactly as before, dark mode included,
+  because no toast theme is set.
+
+### Supply-chain checks
+- **Every published version is now checked and traceable.** Before publishing, the runtime
+  dependencies are audited (high and critical advisories) and their licences are checked against
+  an allowlist; a failure stops the publish. Each version is published with npm provenance and gets
+  a GitHub Release with the SBOM (`sbom.cdx.json`) of its runtime dependencies.
+- **Ongoing checks.** A nightly run on `main` opens an issue labelled `supply-chain` when a new
+  advisory or licence problem appears, pull requests get a non-blocking report, and Dependabot
+  proposes updates every Monday. The decisions are recorded in ADR 0007.
+
+### Details
+- [ua-parser-js MIT licence](../changelog/2026-12-11-0.0.226-fix-ua-parser-js-mit-licence.md)
+- [@tailwindcss/vite to devDependencies](../changelog/2026-12-11-0.0.226-chore-tailwind-vite-dev-dependency.md)
+- [Licence check](../changelog/2026-12-11-0.0.226-feature-licence-check.md)
+- [Weekly Dependabot updates](../changelog/2026-12-11-0.0.226-chore-dependabot-weekly-updates.md)
+- [Supply-chain report on pull requests](../changelog/2026-12-11-0.0.226-chore-supply-chain-pr-report.md)
+- [Publish gates, provenance and GitHub Release](../changelog/2026-12-11-0.0.226-chore-publish-provenance-release.md)
+- [Nightly supply-chain run](../changelog/2026-12-11-0.0.226-chore-nightly-supply-chain-run.md)
+- [ADR 0007 supply-chain checks](../changelog/2026-12-11-0.0.226-docs-adr-supply-chain-checks.md)
+- [axios and react-router runtime advisories](../changelog/2026-12-11-0.0.226-fix-unblock-runtime-advisories.md)
+- [sileo 0.1.6 without a toast theme](../changelog/2026-12-13-0.0.226-chore-sileo-0-1-6-no-theme.md)
+
 ## [0.0.226] — 2026-12-11
 
 ### Documentation

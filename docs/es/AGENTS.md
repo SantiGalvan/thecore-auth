@@ -85,6 +85,8 @@ hará cada futura sesión de IA — mismo riesgo que el código.
 - **Verificación**: ningún test nuevo, pero `npm test` y `npm run lint` pasan antes del push.
 - **Escalado**: si el cambio cruza el límite durante el trabajo, detente y da al maintainer
   "Ejecuta `/grill-with-docs`" listo para pegar; el trabajo continúa en el mismo branch e issue.
+- **PR de Dependabot**: lee `docs/agents/dependabot.md` antes de clasificar una — cuándo es
+  `trivial`, qué sigue aplicándose, cuándo escala.
 
 ### 1.1 Flujo principal: idea → entrega
 
