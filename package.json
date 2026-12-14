@@ -30,7 +30,8 @@
     "licence-check": "node ./scripts/licenceCheck.js",
     "audit:runtime": "node ./scripts/runtimeAudit.js",
     "sbom:runtime": "node ./scripts/runtimeSbom.js",
-    "sbom:verify": "node ./scripts/sbomVerify.js"
+    "sbom:verify": "node ./scripts/sbomVerify.js",
+    "test-report:summary": "node ./scripts/testReportSummary.js"
   },
   "peerDependencies": {
     "react": "^19.0.0",
