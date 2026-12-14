@@ -12,4 +12,13 @@ describe('package.json of thecore-auth', () => {
 
     expect(duplicated).toEqual([]);
   });
+
+  // Nessun file del repo consuma i tipi di React: arrivavano dal template Vite e il loro bump
+  // rompeva npm ci con ERESOLVE (#299). Gli editor scaricano i tipi da soli per i JSDoc (#341).
+  it('declares no React type package', () => {
+    const declared = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+
+    expect(declared).not.toContain('@types/react');
+    expect(declared).not.toContain('@types/react-dom');
+  });
 });
