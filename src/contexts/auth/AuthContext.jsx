@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import jwt_decode from 'jwt-decode';
 import { useNavigate } from "react-router-dom";
 import { useConfig } from "../config/ConfigContext.jsx";
@@ -53,16 +53,21 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
     // Testi degli errori axios da codice: le istanze leggono l'ultima prop tramite questo
     // ref al momento dell'alert, così un cambio di lingua compare nell'alert successivo
-    // anche su un'istanza creata prima del cambio.
+    // anche su un'istanza creata prima del cambio. Il ref si aggiorna in useLayoutEffect, non durante
+    // il render (react-hooks/refs): è già aggiornato prima che giri qualsiasi effect o handler.
     const getAxiosErrorMessageRef = useRef(getAxiosErrorMessage);
-    getAxiosErrorMessageRef.current = getAxiosErrorMessage;
+    useLayoutEffect(() => {
+        getAxiosErrorMessageRef.current = getAxiosErrorMessage;
+    });
     const getErrorMessage = (status, error) => getAxiosErrorMessageRef.current?.(status, error);
 
     // Testo dell'alert di sessione scaduta da codice: letto tramite un ref al momento
     // dell'alert, come getAxiosErrorMessage. undefined mantiene il testo di default;
     // qualsiasi altro valore falsy (null, '') non mostra alcun alert (il logout avviene comunque).
     const getSessionExpiredMessageRef = useRef(getSessionExpiredMessage);
-    getSessionExpiredMessageRef.current = getSessionExpiredMessage;
+    useLayoutEffect(() => {
+        getSessionExpiredMessageRef.current = getSessionExpiredMessage;
+    });
     const showSessionExpiredAlert = () => {
         const message = getSessionExpiredMessageRef.current?.();
         if (message === undefined) activeAlert('danger', SESSION_EXPIRED_MESSAGE);
@@ -262,6 +267,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
                 return;
             }
 
+            // La libreria chiama questo controllo solo da effect e handler, mai durante il render: Date.now
+            // qui è voluto. Il compiler non può saperlo perché getTokenExpiry è esposta nel context.
+            // eslint-disable-next-line react-hooks/purity
             const currentTime = Math.floor(Date.now() / 1000);
             const totalTime = (decoded.exp - currentTime) * 1000;
 
@@ -391,6 +399,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             return;
         }
 
+        // Voluto: il primo passaggio deve vedere isAuthenticated a null, così l'autologin riconosce una
+        // sessione backend salvata (#97); logout() ha side effect (localStorage) che non stanno nel render.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsAuthenticated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -408,6 +419,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession && !isCredentialLogin) {
             if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
             autoLoginPendingRef.current = true;
+            // Voluto: l'effect avvia la richiesta HTTP dell'autologin; fetchUser aggiorna gli state del login
+            // in corso, e spostare l'avvio fuori dall'effect cambierebbe la sequenza dell'autologin (#97, #213).
+            // eslint-disable-next-line react-hooks/set-state-in-effect
             fetchUser(backendToken).finally(() => {
                 autoLoginPendingRef.current = false;
             });
@@ -436,7 +450,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         if (isBackendToken(token)) return;
 
         // Arma il timer della sessione con scadenza con la durata calcolata ora, non con
-        // uno state che si aggiorna solo al render successivo (#104).
+        // uno state che si aggiorna solo al render successivo (#104). Voluto anche il setState del
+        // controllo (logout o timeout del token): i timer devono partire dalla durata letta in questo momento.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         const remainingLifetime = checkRemainingLifetime(token);
         const timer = toRenewalDelay(remainingLifetime);
 

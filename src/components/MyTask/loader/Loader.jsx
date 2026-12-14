@@ -27,17 +27,19 @@ const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogo
     const [selectedGradient] = useState(() => defaulGradients[Math.floor(Math.random() * defaulGradients.length)]);
     const sizeContainer = containerSize || 'h-[420px] w-[420px]';
 
+    // show e fade seguono isLoading già durante il render, non con un setState dentro l'effect:
+    // all'avvio del caricamento l'overlay entra subito nella pagina, alla fine parte subito il fade-out.
+    if (isLoading && !show) setShow(true);
+    if (!isLoading && fade) setFade(false);
+
     useEffect(() => {
         if (isLoading) {
-            setShow(true);
-
             // fade-in dopo pochi ms
             const fadeInTimer = setTimeout(() => setFade(true), 10);
 
             return () => clearTimeout(fadeInTimer);
         } else {
             // fade-out quando isLoading diventa false
-            setFade(false);
             const fadeOutTimer = setTimeout(() => setShow(false), 300); // fade-out
             return () => clearTimeout(fadeOutTimer);
         }

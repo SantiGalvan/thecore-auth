@@ -522,4 +522,20 @@ describe("useEnvironmentInfo - logging of changed values", () => {
         expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageUsage:", 10);
         expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageQuota:", 99);
     });
+
+    it("drops a storage estimate that arrives after unmounting (#351)", async () => {
+        useConfig.mockReturnValue({ environmentInfoLog: true });
+        let resolveEstimate;
+        defineNavigatorProp("storage", { estimate: vi.fn(() => new Promise((resolve) => { resolveEstimate = resolve; })) });
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+        const { unmount } = renderHook(() => useEnvironmentInfo());
+        unmount();
+        await act(async () => {
+            resolveEstimate({ usage: 10, quota: 99 });
+            await Promise.resolve();
+        });
+
+        expect(log).not.toHaveBeenCalledWith("[useEnvironmentInfo] storageUsage:", 10);
+    });
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const SwitchRadio = ({ value, defaultValue = false, onChange, ...rest }) => {
   // Determina se il componente è controllato dal genitore
@@ -18,10 +18,14 @@ const SwitchRadio = ({ value, defaultValue = false, onChange, ...rest }) => {
     onChange && onChange(next); // callback sempre chiamata
   };
 
-  // Se il componente è uncontrolled e defaultValue cambia, aggiorna lo stato interno
-  useEffect(() => {
+  // Se il componente è uncontrolled e defaultValue (o la modalità) cambia, aggiorna lo stato interno.
+  // Il confronto con i valori precedenti avviene durante il render, così non serve un render in più
+  // causato da un setState dentro un effect.
+  const [lastProps, setLastProps] = useState({ defaultValue, isControlled });
+  if (lastProps.defaultValue !== defaultValue || lastProps.isControlled !== isControlled) {
+    setLastProps({ defaultValue, isControlled });
     if (!isControlled) setInternalValue(defaultValue);
-  }, [defaultValue, isControlled]);
+  }
 
   return (
     <button

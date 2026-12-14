@@ -51,12 +51,11 @@ const Modal = ({ isOpen, onClose, onCancel, title, formId, children, item, onCon
         }
     };
 
-    //? -------------------------------------- useEffect --------------------------------------------
-    //* useEffect per l'apertura della modale
-    useEffect(() => {
-        if (isOpen) setShow(true);
-    }, [isOpen]);
+    //* Apertura della modale: show segue isOpen già durante il render, così il portal compare
+    //* nello stesso commit dell'apertura, senza un render in più causato da un setState in un effect.
+    if (isOpen && !show) setShow(true);
 
+    //? -------------------------------------- useEffect --------------------------------------------
     //* L'unico handler di Escape: vede ogni pressione ovunque sia il focus, ed esegue dismiss una volta.
     //* DefaultLayout tiene montata una modale chiusa: ascoltare solo quando è aperta rende Escape inerte.
     useEffect(() => {
