@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.228
+
+- [chore-ci-lint](docs/en/changelog/2026-12-14-0.0.228-chore-ci-lint.md) — Lint runs in CI and ignores the coverage report
+
 ## 0.0.227
 
 - [dependabot-npm_and_yarn-dev-612cbbecc8](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-dev-612cbbecc8.md) — Dependabot dev group update (9 packages)
@@ -17,7 +21,6 @@ of every entry lives under `docs/it/changelog/`.
 - [dependabot-npm_and_yarn-flatted-3.6.1](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-flatted-3.6.1.md) — Bump flatted to 3.6.1
 - [dependabot-npm_and_yarn-js-yaml-4.3.3](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-js-yaml-4.3.3.md) — Bump js-yaml to 4.3.3
 - [dependabot-npm_and_yarn-brace-expansion-1.1.22](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-brace-expansion-1.1.22.md) — Bump brace-expansion to 1.1.22
-- [chore-ci-lint](docs/en/changelog/2026-12-14-0.0.227-chore-ci-lint.md) — Lint runs in CI and ignores the coverage report
 
 ## 0.0.226
 
