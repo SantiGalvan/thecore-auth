@@ -137,6 +137,9 @@ stays untested until the suite is done.
 ## Coverage
 
 `npm run test:coverage` runs the suite with coverage, prints the summary, and writes the HTML
-report to `coverage/` (git-ignored). Thresholds in `vite.config.js` are pinned at 100% for lines,
-functions, branches and statements: every change ships with the tests that cover it. A run below
-100% fails, locally and in CI.
+report and `coverage-summary.json` to `coverage/` (git-ignored), also when a test fails. CI adds
+the JUnit reporter on the command line (`reports/junit.xml`, git-ignored) and uploads both as the
+`test-reports` artifact (ADR 0008); keep the JUnit reporter out of `vite.config.js`.
+
+Thresholds in `vite.config.js` are pinned at 100% for lines, functions, branches and statements:
+every change ships with the tests that cover it. A run below 100% fails, locally and in CI.

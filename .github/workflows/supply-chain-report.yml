@@ -4,6 +4,8 @@ name: Supply-chain report
 # entrambi sulle sole Runtime dependency. Gli esiti finiscono nel job summary; il check della PR
 # resta verde anche quando un controllo fallisce, così un advisory pubblicato a monte non blocca
 # lavoro che non c'entra (#283).
+# Genera e verifica anche l'SBOM runtime e lo carica come artifact `sbom`: quella verifica invece
+# blocca, perché un SBOM rotto fermerebbe il publish (ADR 0008).
 # Workflow separato da test.yml perché il job test + coverage resti invariato.
 
 on:
@@ -46,6 +48,34 @@ jobs:
         continue-on-error: true
         shell: bash
         run: npm run --silent licence-check 2>&1 | tee licences.txt
+
+      # SBOM runtime con il nome versionato della Release evidence e il suo .sha256 in formato
+      # sha256sum (ADR 0008). Dopo audit e licence check, così i due report girano anche se l'SBOM
+      # è rotto; GITHUB_ENV passa il percorso agli step seguenti.
+      - name: Generate runtime SBOM
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          SBOM="thecore-auth-$VERSION.cdx.json"
+          npm run --silent sbom:runtime -- --out "$SBOM"
+          sha256sum "$SBOM" > "$SBOM.sha256"
+          echo "SBOM=$SBOM" >> "$GITHUB_ENV"
+
+      # Bloccante, a differenza di audit e licence check: un SBOM rotto deve emergere sulla PR e non
+      # al rilascio, dove fermerebbe il publish.
+      - name: Verify runtime SBOM
+        run: npm run --silent sbom:verify -- "$SBOM"
+
+      # Solo un SBOM verificato diventa artifact: niente if: always() qui.
+      - name: Upload runtime SBOM
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: |
+            ${{ env.SBOM }}
+            ${{ env.SBOM }}.sha256
+          if-no-files-found: error
+          retention-days: 30
 
       # Scrive gli esiti nel job summary anche quando uno step precedente è fallito o saltato.
       - name: Write job summary
