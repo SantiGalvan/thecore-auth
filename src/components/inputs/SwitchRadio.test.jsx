@@ -39,6 +39,35 @@ describe("SwitchRadio", () => {
         expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
     });
 
+    it("keeps the user's toggle when re-rendered with the same defaultValue (uncontrolled)", async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(<SwitchRadio defaultValue={false} />);
+
+        await user.click(screen.getByRole("button"));
+        rerender(<SwitchRadio defaultValue={false} />);
+
+        expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("ignores a defaultValue change while controlled", () => {
+        const { rerender } = render(<SwitchRadio value={false} defaultValue={false} />);
+
+        rerender(<SwitchRadio value={false} defaultValue />);
+
+        expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+    });
+
+    it("starts again from defaultValue when the parent stops controlling it", async () => {
+        const user = userEvent.setup();
+        const { rerender } = render(<SwitchRadio defaultValue={false} />);
+        await user.click(screen.getByRole("button"));
+
+        rerender(<SwitchRadio value defaultValue={false} />);
+        rerender(<SwitchRadio defaultValue={false} />);
+
+        expect(screen.getByRole("button")).toHaveAttribute("aria-pressed", "false");
+    });
+
     it("shows only the value its parent passes (controlled)", async () => {
         const user = userEvent.setup();
         const onChange = vi.fn();
