@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import semver from 'semver';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -24,5 +25,22 @@ describe('package.json of thecore-auth', () => {
 
     expect(declared).not.toContain('@types/react');
     expect(declared).not.toContain('@types/react-dom');
+  });
+
+  // 4.2.2 è la prima versione di @tailwindcss/vite che accetta Vite 8 come peer dependency (#344).
+  it('declares a @tailwindcss/vite minimum that accepts Vite 8', () => {
+    const minimum = semver.minVersion(pkg.devDependencies['@tailwindcss/vite']);
+
+    expect(semver.gte(minimum, '4.2.2'), `declared minimum ${minimum}`).toBe(true);
+  });
+
+  // Il plugin installato deve accettare la major di Vite dichiarata: un bump di Vite che il plugin non
+  // accetta ancora fallisce qui, non con ERESOLVE in npm ci (#344).
+  it('installs a @tailwindcss/vite whose peer range accepts the declared Vite', () => {
+    const plugin = JSON.parse(
+      readFileSync(new URL('../node_modules/@tailwindcss/vite/package.json', import.meta.url), 'utf8'),
+    );
+
+    expect(semver.intersects(plugin.peerDependencies.vite, pkg.devDependencies.vite)).toBe(true);
   });
 });
