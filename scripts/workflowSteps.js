@@ -23,5 +23,13 @@ export const readWorkflowSteps = (name) => {
   };
   const step = (command) => steps[stepIndex(command)];
 
-  return { workflow, stepIndex, step };
+  // Indice dello step con il `name:` dato, per gli step senza `run` (es. `uses:` di un'action).
+  const namedIndex = (name) => {
+    const index = steps.findIndex((s) => s.split('\n', 1)[0].trim() === name);
+    if (index === -1) throw new Error(`no step named "${name}" in ${path}`);
+    return index;
+  };
+  const named = (name) => steps[namedIndex(name)];
+
+  return { workflow, steps, stepIndex, step, namedIndex, named };
 };
