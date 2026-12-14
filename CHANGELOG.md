@@ -11,6 +11,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-remove-react-types](docs/en/changelog/2026-12-14-0.0.228-chore-remove-react-types.md) — Remove the unused React type packages
 - [chore-vite-plugin-svgr-5](docs/en/changelog/2026-12-14-0.0.228-chore-vite-plugin-svgr-5.md) — Bump vite-plugin-svgr to 5
 - [chore-react-hooks-7](docs/en/changelog/2026-12-14-0.0.228-chore-react-hooks-7.md) — eslint-plugin-react-hooks 7 with React Compiler rules as warnings
+- [chore-vite-8](docs/en/changelog/2026-12-14-0.0.228-chore-vite-8.md) — Vite 8 with plugin-react 6 and a pinned browser target
 
 ## 0.0.227
 
