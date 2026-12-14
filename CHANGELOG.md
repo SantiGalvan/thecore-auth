@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.230
 
+- [feature-publish-release-evidence](docs/en/changelog/2026-12-14-0.0.230-feature-publish-release-evidence.md) — Release evidence on published versions
 - [feature-pr-release-evidence](docs/en/changelog/2026-12-14-0.0.230-feature-pr-release-evidence.md) — Release evidence on pull requests: test reports, summary and verified SBOM
 
 ## 0.0.228
