@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.227
 
+- [dependabot-npm_and_yarn-dev-612cbbecc8](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-dev-612cbbecc8.md) — Dependabot dev group update (9 packages)
 - [dependabot-npm_and_yarn-cross-spawn-7.1.2](docs/en/changelog/2026-12-14-0.0.227-dependabot-npm_and_yarn-cross-spawn-7.1.2.md) — Bump cross-spawn to 7.1.2
 
 ## 0.0.226
