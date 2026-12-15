@@ -78,7 +78,6 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,
@@ -125,13 +124,14 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `firstPrivateTitle` | `string` | Title of the first private page |
 | `infiniteSession` | `boolean` | If `true`, session never expires |
 | `timeDeducted` | `number` | Milliseconds to subtract from token expiry for early refresh |
+| `trustedOrigins` | `string[]` | Origins, besides the one of `baseUri`, that receive the session token and may renew it. When present (even `[]`), requests to any other origin go out without the token and their `Token` header is ignored. Missing: no restriction, as before; **from 1.0.0 missing means `[]`**. Invalid entries are ignored with a warning |
 | `renewTokenFromResponse` | `boolean` | If `true`, every successful (2xx) response carrying a new session token in the `Token` header replaces the current one, so the session lasts as long as the user keeps using the app. Missing or `false` disables it. Never applies to autologin |
 | `alertTimeout` | `number` | Duration (ms) to show alert notifications |
 | `axiosErrors` | `object` | Custom error messages for 401, 404, and generic errors |
 | `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
-| `backendToken` | `string` | Token used for auto-login |
+| `backendToken` | `string` | Token used for auto-login. **⚠️ Public and never expiring:** anyone who can load the app can read it from `config.json`. Leave it empty unless you use `autoLogin`, limit on the backend what it authorizes, and rotate it ([threat model](docs/en/security/threat-model.md#2-backend-token-public-and-never-expiring)) |
 | `isDebug` | `boolean` | Enable debug logging to console |
 | `sileoToastEnabled` | `boolean` | Enable Sileo mobile toast notifications |
 | `sileoToastConfig` | `object` | Sileo toast options: `position`, `options.fill`, `options.duration`, `options.styles` |
@@ -141,7 +141,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `defaultTitle` | `string` | Default browser tab title |
 | `routes` | `array` | Array of `{ path, title }` for automatic page title updates |
 | `configRoutes` | `array` | Additional custom routes injected by the package |
-| `tokenLog` | `boolean` | Log JWT token details to the console (debug) |
+| `tokenLog` | `boolean` | **Deprecated, removed in 1.0.0.** No effect: the session token and the backend token are never written to the console. When `true`, one console warning per page load asks you to remove the key |
 | `environmentInfoLog` | `boolean` | Log every `useEnvironmentInfo` read to the console (debug); missing or `false` disables logging |
 | `showHeaderButton` | `boolean` | Show a logout button in the default header |
 | `useCustomLoginTimeout` | `boolean` | Enable a custom timeout for the login request |
@@ -302,7 +302,7 @@ function Header() {
 
 **Response token renewal** (`renewTokenFromResponse: true`): every 2xx response of an instance from `createAxiosInstances` that carries a new session token in the `Token` header replaces the current token, and the expiring-session logout moves to the new token's expiry. Responses are ignored when no session token is stored, with autologin, and when the header holds the current token or is not a JWT with a future `exp`. The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed. Instances created directly with `fetchAxiosConfig` renew only if you pass `{ onTokenRenewed }` as its fifth argument ([reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/utils/fetchAxiosConfig.md)).
 
-**Trusted backends only**: an instance from `createAxiosInstances` sends `Authorization: Bearer <token>` with every request, also to absolute URLs outside `baseUri`, and with `renewTokenFromResponse: true` it adopts a new token from the `Token` header of any 2xx response. Use it only toward backends you trust; for third-party URLs (public APIs, CDNs, other services) use a plain instance such as `axios.create()` from the `axios` re-export, so the session token never leaves your backends. Instances created directly with `fetchAxiosConfig` send the token the same way, and renew it through the `onTokenRenewed` you pass.
+**Trusted origins** (`trustedOrigins` in `config.json`): add the key to restrict where an instance from `createAxiosInstances` sends the session token. The trusted origins are the origin of `baseUri` plus the origins you list; origins are compared by scheme, host and port, and relative URLs count as the origin of `baseUri`. A request to any other origin goes out without `Authorization` (it is not blocked), and with `renewTokenFromResponse: true` a new token is adopted only from a response of a trusted origin. `"trustedOrigins": []` trusts only `baseUri`; list a second backend you call with the same instance, for example `"trustedOrigins": ["https://reports.example.com"]`. An entry that is not a valid origin is ignored with a console warning. Without the key the instance behaves as before: it sends the token to every origin and adopts a renewed token from any 2xx response, so use it only toward backends you trust and a plain `axios.create()` (from the `axios` re-export) for third-party URLs. **From 1.0.0 a missing `trustedOrigins` means `[]`**: add the key now, listing every other backend you call with the instance. Instances created directly with `fetchAxiosConfig` follow the same rule.
 
 **Axios error texts from code** (`getAxiosErrorMessage` prop): pass a function to `AuthProvider` to decide the text of each axios error alert, for example from your i18n layer. It receives the status and the full axios error (error codes in the body are reachable) and runs at alert time, so a language change shows up in the next alert. It applies to the package's own requests too (login, heartbeat, autologin).
 
@@ -1168,11 +1168,19 @@ Every version published to npm has a GitHub Release `vX.Y.Z` carrying its **rele
 | `thecore-auth-X.Y.Z.cdx.json.sha256` | Its checksum, in `sha256sum` format |
 | `thecore-auth-X.Y.Z-junit.xml` | Test report (JUnit XML) |
 | `thecore-auth-X.Y.Z-coverage-summary.json` | Coverage summary (istanbul `json-summary`) |
+| `thecore-auth-X.Y.Z.vex.cdx.json` | VEX statements (CycloneDX) for advisories that do not affect thecore-auth |
 
 Before `npm publish`, the publish run verifies the SBOM (present, matching its `.sha256`, CycloneDX,
-about this package and version), audits the runtime dependencies for high and critical advisories,
-checks their licences, and runs lint and the tests with the 100% coverage thresholds. A red check
+about this package and version), audits the runtime dependencies for advisories of every severity
+([ADR 0011](docs/en/adr/0011-audit-every-severity-with-vex.md)), checks their licences, and runs lint and the tests with the 100% coverage thresholds. A red check
 stops the run: nothing reaches npm. The SBOM in the Release is the same file those checks judged.
+
+An advisory passes the audit only when `vex.cdx.json`, at the repository root, holds a statement
+for it: the advisory id (`GHSA-…`), the package as an npm purl in `affects`, `analysis.state`
+(`not_affected` or `false_positive` clear it), `analysis.justification`, `analysis.detail`, and the
+property `thecore:expires` (`YYYY-MM-DD`). An expired or incomplete statement fails the audit. The
+Release carries the VEX file the publish run read, so a host app can use its statements in its own
+vulnerability handling.
 
 To verify a downloaded SBOM, keep both files in the same folder and run:
 
@@ -1188,6 +1196,22 @@ If the Release step fails after `npm publish`, re-running the workflow skips `np
 version is already on npm) and creates the Release with the evidence of the re-run, on the same
 commit. Releases published before the release evidence are left as they were: `v0.0.227` to
 `v0.0.229` carry only `sbom.cdx.json`.
+
+---
+
+## Security
+
+- **Report a vulnerability** privately, as described in [`SECURITY.md`](SECURITY.md): GitHub private
+  vulnerability reporting, or email. Do not open a public issue. `SECURITY.md` also states the
+  supported versions and the support period.
+- **[Vulnerability handling](docs/en/security/vulnerability-handling.md)**: how a report is
+  triaged, fixed and disclosed, how downstream products are notified, and the Cyber Resilience Act
+  Art. 14 path.
+- **[Threat model](docs/en/security/threat-model.md)**: the risks thecore-auth accepts (session
+  token in `localStorage`, public `backendToken`) and mitigates (no tokens in the console, trusted
+  origins, supply chain), and what each one asks of your host app and backend. Read it before going
+  to production: in short, serve a strict Content Security Policy, never render unsanitised HTML,
+  add `trustedOrigins` to `config.json`, and use `backendToken` only with `autoLogin`.
 
 ---
 
@@ -1300,7 +1324,6 @@ my-app/
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,

@@ -15,6 +15,10 @@ describe('supply-chain report workflow of thecore-auth', () => {
     expect(step(check)).toMatch(/^\s+continue-on-error: true$/m);
   });
 
+  it('passes the VEX file of the repository to the audit (ADR 0011)', () => {
+    expect(step('audit:runtime')).toMatch(/npm run --silent audit:runtime -- --vex vex\.cdx\.json/);
+  });
+
   it('writes the runtime SBOM with its versioned name and a sha256sum .sha256 next to it', () => {
     const sbom = step(SBOM);
     expect(sbom).toMatch(/VERSION=\$\(node -p "require\('\.\/package\.json'\)\.version"\)/);

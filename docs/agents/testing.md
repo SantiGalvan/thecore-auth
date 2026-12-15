@@ -102,7 +102,7 @@ deadline it must stay before.
 
 ## Isolation traps
 
-Two pieces of state outlive a single test; reset both or tests leak into each other.
+Three pieces of state outlive a single test; reset them or tests leak into each other.
 
 - **Fetch-based config loading.** `ConfigProvider` and `fetchAxiosConfig` each call
   `fetch('/config.json')`; `ConfigProvider` also fetches `/package.json` unless the config has
@@ -115,6 +115,14 @@ Two pieces of state outlive a single test; reset both or tests leak into each ot
   call `vi.resetModules()` and re-import dynamically:
   `const { fetchAxiosConfig } = await import("../api/axiosInstance.js")`. Never add a test-only
   export to reset it.
+- **Once-per-page-load warnings.** `AuthProvider` warns about a deprecated `tokenLog` once per
+  module load (#377). A test of that warning calls `vi.resetModules()` and re-imports
+  `AuthContext` dynamically, as for the cached axios instance.
+
+**Console assertions** (`src/test/console.js`, #377). To check that a value never reaches the
+console, call `spyConsoleOutput()`: it spies and silences every console method and returns a
+function giving everything written so far, serialized in depth (an `Error`'s non-enumerable
+fields, an axios error's `config.headers` included). Do not write another serializer.
 
 ## Recording bugs
 

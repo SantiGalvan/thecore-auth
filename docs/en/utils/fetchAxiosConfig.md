@@ -35,6 +35,7 @@ Creates an Axios instance configured for the current application, bound to the c
 ```json
 {
   "baseUri": "https://api.example.com",
+  "trustedOrigins": ["https://reports.example.com"],
   "axiosErrors": {
     "unauthorized": "Session expired. Please log in again.",
     "notFound": "The requested resource was not found.",
@@ -43,7 +44,10 @@ Creates an Axios instance configured for the current application, bound to the c
 }
 ```
 
+`trustedOrigins` is optional (see **Trusted origins** below).
+
 **Request interceptor behavior:**
+- With `trustedOrigins` present, a request to an origin that is not trusted goes out without any `Authorization` header (also one you set yourself); the rules below apply only to trusted origins.
 - Reads `accessToken` from `localStorage` (stored as a JSON-encoded string).
 - If a token exists, sets `Authorization: Bearer <token>` on the request.
 - If no token exists and no `Authorization` header was already set, removes the header entirely.
@@ -138,7 +142,7 @@ function UserProfile() {
 - **Token source**: the token is read from `localStorage` on every request (inside the request interceptor), so token refreshes are reflected automatically without re-creating the instance.
 - **Config errors**: if `/config.json` cannot be fetched or parsed, the factory logs the error to the console and returns `undefined`. Guard against this in callers by checking the return value before use.
 - **Token renewal**: `onTokenRenewed` only reports the header; deciding whether to adopt the token is up to the callback. `AuthProvider` passes its own when `renewTokenFromResponse` is `true` (see [AuthProvider](../contexts/AuthProvider.md)). The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed.
-- **Trusted backends only**: the request interceptor sets `Authorization: Bearer <token>` on every request, also on absolute or protocol-relative URLs outside `baseURL`, and `onTokenRenewed` receives the `Token` header of any 2xx response, whatever its origin. Use the instance only toward backends you trust; for third-party URLs use a plain instance (`axios.create()` from the `axios` re-export), so the session token is neither sent to nor replaced by a foreign origin.
+- **Trusted origins** (ADR 0012): when `config.json` has the key `trustedOrigins` (an array of origins, even `[]`), the trusted origins are the origin of `baseUri` plus the listed ones. The request interceptor sets `Authorization` only for a trusted origin and removes it otherwise (the request is not blocked), and `onTokenRenewed` receives the `Token` header only of a response from a trusted origin. The origin of a request is the URL axios sends it to: a relative URL counts as `baseURL`, an absolute or protocol-relative one as itself, and a URL that cannot be parsed as untrusted. Origins are compared by scheme, host and port (`https://api.example.com:443/v2` and `https://api.example.com` are the same origin). An entry that is not a valid origin is ignored with one `console.warn`; a value that is not an array counts as `[]`, with one warning. Without the key every origin is trusted, as before: use the instance only toward backends you trust, and a plain instance (`axios.create()` from the `axios` re-export) for third-party URLs. From 1.0.0 a missing key means `[]`.
 - **Error texts**: `AuthProvider` passes its `getAxiosErrorMessage` prop as `getErrorMessage` to every instance it creates, its own requests included (see [AuthProvider](../contexts/AuthProvider.md)).
 - **All callback parameters are optional**: pass `undefined` for any handler you do not need. The interceptor uses optional chaining (`?.`) for all callbacks.
 - The factory depends on `/config.json` being served at the root of the dev/prod server. In tests, mock `fetch` or provide a local config file accordingly.

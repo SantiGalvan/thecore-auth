@@ -52,6 +52,10 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
     },
   );
 
+  it('passes the VEX file of the repository to the audit (ADR 0011)', () => {
+    expect(step('audit:runtime')).toMatch(/npm run --silent audit:runtime -- --vex vex\.cdx\.json/);
+  });
+
   it('opens, updates or closes the supply-chain issue after a failed check but not after a cancel', () => {
     const issue = step('gh issue list');
     // !cancelled() e non always(): una run annullata non deve aprire o commentare l'issue.

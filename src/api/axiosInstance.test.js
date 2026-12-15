@@ -455,4 +455,141 @@ describe("fetchAxiosConfig", () => {
         expect(unauthorized).toHaveBeenCalledTimes(1);
         expect(localStorage.getItem("accessToken")).toBeNull();
     });
+
+    describe("trusted origins (ADR 0012)", () => {
+        const withTrustedOrigins = (trustedOrigins) => ({ ...CONFIG, trustedOrigins });
+
+        beforeEach(() => {
+            localStorage.setItem("accessToken", JSON.stringify("session-token"));
+        });
+
+        const sentAuthorization = (call = 0) => fakeAdapter.mock.calls[call][0].headers.Authorization;
+
+        it("sends a request to an untrusted origin without the session token, and it succeeds", async () => {
+            stubConfigFetch(withTrustedOrigins([]));
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            const res = await instance.get("https://third-party.test/rates", { headers: { Authorization: "Bearer explicit" } });
+
+            expect(res.status).toBe(200);
+            expect(sentAuthorization()).toBeUndefined();
+        });
+
+        it("strips an explicit Authorization header in any casing from a request to an untrusted origin", async () => {
+            stubConfigFetch(withTrustedOrigins([]));
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("https://third-party.test/rates", { headers: { authorization: "Bearer explicit" } });
+
+            const sentHeaders = fakeAdapter.mock.calls[0][0].headers;
+            expect(Object.keys(sentHeaders.toJSON()).map((name) => name.toLowerCase())).not.toContain("authorization");
+        });
+
+        it("keeps the instance working with an unparseable baseUri: only listed origins are trusted", async () => {
+            stubConfigFetch({ ...withTrustedOrigins(["https://reports.test"]), baseUri: "https://[not-a-host/" });
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("https://reports.test/summary");
+            await instance.get("https://third-party.test/rates");
+
+            expect([0, 1].map(sentAuthorization)).toEqual(["Bearer session-token", undefined]);
+        });
+
+        it("sends the session token to the baseUri origin, by relative or absolute URL", async () => {
+            stubConfigFetch(withTrustedOrigins([]));
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("users/");
+            await instance.get("https://backend.test/other/path");
+            await instance.get("https://backend.test:443/api/v2/users/");
+
+            expect([0, 1, 2].map(sentAuthorization)).toEqual(Array(3).fill("Bearer session-token"));
+        });
+
+        it("sends the session token to a listed origin, compared by scheme, host and port", async () => {
+            stubConfigFetch(withTrustedOrigins(["HTTPS://Reports.test:443/any/path/"]));
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("https://reports.test/api/summary");
+            await instance.get("http://reports.test/api/summary");
+            await instance.get("https://reports.test:8443/api/summary");
+            await instance.get("//reports.evil.test/api/summary");
+
+            expect([0, 1, 2, 3].map(sentAuthorization)).toEqual(["Bearer session-token", undefined, undefined, undefined]);
+        });
+
+        it("adopts a renewed session token only from a trusted origin", async () => {
+            stubConfigFetch(withTrustedOrigins(["https://reports.test"]));
+            const onTokenRenewed = vi.fn();
+            fakeAdapter.mockImplementation(async (config) => ({ ...respond(config), headers: { Token: `jwt-from-${config.url}` } })); // secret-check: allow (token di test finto)
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed });
+
+            await instance.get("https://third-party.test/rates");
+            await instance.get("heartbeat");
+            await instance.get("https://reports.test/summary");
+
+            expect(onTokenRenewed.mock.calls).toEqual([["jwt-from-heartbeat"], ["jwt-from-https://reports.test/summary"]]);
+        });
+
+        it("ignores each invalid entry with one warning and keeps the valid ones", async () => {
+            stubConfigFetch(withTrustedOrigins(["not an origin", "mailto:ops@reports.test", "https://reports.test"]));
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("users/");
+            await instance.get("https://reports.test/summary");
+            await instance.get("https://third-party.test/rates");
+
+            expect([0, 1, 2].map(sentAuthorization)).toEqual(["Bearer session-token", "Bearer session-token", undefined]);
+            expect(warn).toHaveBeenCalledTimes(2);
+            expect(warn.mock.calls[0].join(" ")).toContain("not an origin");
+            expect(warn.mock.calls[1].join(" ")).toContain("mailto:ops@reports.test");
+        });
+
+        it.each([
+            ["null", null],
+            ["a string", "https://reports.test"],
+        ])("treats trustedOrigins set to %s as an empty list, with one warning", async (_label, value) => {
+            stubConfigFetch(withTrustedOrigins(value));
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("users/");
+            await instance.get("https://reports.test/summary");
+
+            expect([0, 1].map(sentAuthorization)).toEqual(["Bearer session-token", undefined]);
+            expect(warn).toHaveBeenCalledTimes(1);
+        });
+
+        it("without trustedOrigins sends the session token to every origin and adopts a renewed token from any origin, as before", async () => {
+            stubConfigFetch();
+            const onTokenRenewed = vi.fn();
+            fakeAdapter.mockImplementation(async (config) => ({ ...respond(config), headers: { Token: "third-party-jwt" } })); // secret-check: allow (token di test finto)
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { onTokenRenewed });
+
+            await instance.get("https://third-party.test/rates");
+
+            expect(sentAuthorization()).toBe("Bearer session-token");
+            expect(onTokenRenewed).toHaveBeenCalledWith("third-party-jwt");
+        });
+
+        it("treats a request URL that cannot be parsed as untrusted", async () => {
+            stubConfigFetch(withTrustedOrigins([]));
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig();
+
+            await instance.get("https://[not-a-host/rates");
+
+            expect(sentAuthorization()).toBeUndefined();
+        });
+    });
 });

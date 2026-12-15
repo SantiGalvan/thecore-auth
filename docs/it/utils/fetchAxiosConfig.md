@@ -35,6 +35,7 @@ Crea un'istanza Axios configurata per l'applicazione corrente, legata alle callb
 ```json
 {
   "baseUri": "https://api.example.com",
+  "trustedOrigins": ["https://reports.example.com"],
   "axiosErrors": {
     "unauthorized": "Sessione scaduta. Effettua nuovamente il login.",
     "notFound": "La risorsa richiesta non è stata trovata.",
@@ -43,7 +44,10 @@ Crea un'istanza Axios configurata per l'applicazione corrente, legata alle callb
 }
 ```
 
+`trustedOrigins` è opzionale (vedi **Origini fidate** più sotto).
+
 **Comportamento del request interceptor:**
+- Con `trustedOrigins` presente, una richiesta verso un'origine non fidata parte senza alcun header `Authorization` (anche uno impostato da te); le regole seguenti valgono solo per le origini fidate.
 - Legge `accessToken` da `localStorage` (memorizzato come stringa JSON).
 - Se il token esiste, imposta `Authorization: Bearer <token>` sulla richiesta.
 - Se non esiste alcun token e non è già presente un header `Authorization`, lo rimuove completamente.
@@ -138,7 +142,7 @@ function UserProfile() {
 - **Sorgente del token**: il token viene letto da `localStorage` ad ogni richiesta (dentro il request interceptor), quindi i refresh del token si riflettono automaticamente senza ricreare l'istanza.
 - **Errori di configurazione**: se `/config.json` non può essere recuperato o analizzato, la factory registra l'errore in console e restituisce `undefined`. Nei chiamanti, verifica il valore restituito prima di usarlo.
 - **Rinnovo del token**: `onTokenRenewed` si limita a segnalare l'header; decidere se adottare il token spetta alla callback. `AuthProvider` passa la propria quando `renewTokenFromResponse` è `true` (vedi [AuthProvider](../contexts/AuthProvider.md)). Il backend deve esporre l'header tramite CORS (`Access-Control-Expose-Headers: Token`), altrimenti il browser lo nasconde e nulla viene rinnovato.
-- **Solo backend fidati**: il request interceptor imposta `Authorization: Bearer <token>` su ogni richiesta, anche sugli URL assoluti o protocol-relative fuori da `baseURL`, e `onTokenRenewed` riceve l'header `Token` di qualsiasi risposta 2xx, qualunque ne sia l'origine. Usa l'istanza solo verso backend di cui ti fidi; per URL di terze parti usa un'istanza semplice (`axios.create()` dal re-export di `axios`), così il token di sessione non viene né inviato a un'origine estranea né sostituito da essa.
+- **Origini fidate** (ADR 0012): quando `config.json` ha la chiave `trustedOrigins` (un array di origini, anche `[]`), le origini fidate sono l'origine di `baseUri` più quelle elencate. Il request interceptor imposta `Authorization` solo per un'origine fidata e lo rimuove altrimenti (la richiesta non viene bloccata), e `onTokenRenewed` riceve l'header `Token` solo di una risposta da un'origine fidata. L'origine di una richiesta è l'URL a cui axios la invia: un URL relativo conta come `baseURL`, uno assoluto o protocol-relative come se stesso, e un URL che non può essere analizzato come non fidato. Le origini vengono confrontate per schema, host e porta (`https://api.example.com:443/v2` e `https://api.example.com` sono la stessa origine). Una voce che non è un'origine valida viene ignorata con un solo `console.warn`; un valore che non è un array conta come `[]`, con un solo warning. Senza la chiave ogni origine è fidata, come prima: usa l'istanza solo verso backend di cui ti fidi, e un'istanza semplice (`axios.create()` dal re-export di `axios`) per gli URL di terze parti. Da 1.0.0 una chiave assente significa `[]`.
 - **Testi degli errori**: `AuthProvider` passa la propria prop `getAxiosErrorMessage` come `getErrorMessage` a ogni istanza che crea, comprese le proprie richieste (vedi [AuthProvider](../contexts/AuthProvider.md)).
 - **Tutti i parametri callback sono opzionali**: passa `undefined` per i gestori non necessari. L'interceptor usa l'optional chaining (`?.`) per tutte le callback.
 - La factory dipende da `/config.json` servito alla radice del server dev/prod. Nei test, mocka `fetch` o fornisci un file di config locale.

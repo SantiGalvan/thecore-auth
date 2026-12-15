@@ -78,7 +78,6 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,
@@ -125,13 +124,14 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `firstPrivateTitle` | `string` | Título de la primera página privada |
 | `infiniteSession` | `boolean` | Si es `true`, la sesión nunca expira |
 | `timeDeducted` | `number` | Milisegundos a restar a la expiración del token para el refresco anticipado |
+| `trustedOrigins` | `string[]` | Orígenes, además del de `baseUri`, que reciben el token de sesión y pueden renovarlo. Cuando está presente (incluso `[]`), las peticiones a cualquier otro origen salen sin el token y se ignora su header `Token`. Si falta: sin restricción, como antes; **desde 1.0.0 si falta equivale a `[]`**. Las entradas no válidas se ignoran con un warning |
 | `renewTokenFromResponse` | `boolean` | Si es `true`, cada respuesta correcta (2xx) que lleve un nuevo token de sesión en el header `Token` sustituye al actual, de modo que la sesión dura mientras el usuario siga usando la app. Si falta o es `false`, está desactivado. Nunca se aplica al autologin |
 | `alertTimeout` | `number` | Duración (ms) de las notificaciones de alerta |
 | `axiosErrors` | `object` | Mensajes de error personalizados para 401, 404 y errores genéricos |
 | `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
-| `backendToken` | `string` | Token usado para el auto-login |
+| `backendToken` | `string` | Token usado para el auto-login. **⚠️ Público y sin caducidad:** cualquiera que pueda cargar la app puede leerlo en `config.json`. Déjalo vacío salvo que uses `autoLogin`, limita en el backend lo que autoriza y rótalo ([threat model](docs/es/security/threat-model.md#2-backend-token-público-y-sin-caducidad)) |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
 | `sileoToastEnabled` | `boolean` | Habilita las notificaciones toast Sileo para móvil |
 | `sileoToastConfig` | `object` | Opciones Sileo toast: `position`, `options.fill`, `options.duration`, `options.styles` |
@@ -141,7 +141,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `defaultTitle` | `string` | Título predeterminado de la pestaña del navegador |
 | `routes` | `array` | Array de `{ path, title }` para la actualización automática del título |
 | `configRoutes` | `array` | Rutas adicionales inyectadas por el paquete |
-| `tokenLog` | `boolean` | Registra los detalles del token JWT en consola (debug) |
+| `tokenLog` | `boolean` | **Obsoleta, se elimina en la 1.0.0.** Sin efecto: el token de sesión y el backend token nunca se escriben en la consola. Con `true`, un warning en consola por carga de página pide eliminar la clave |
 | `environmentInfoLog` | `boolean` | Registra en consola cada lectura de `useEnvironmentInfo` (debug); ausente o `false` desactiva el registro |
 | `showHeaderButton` | `boolean` | Muestra un botón de logout en el header predeterminado |
 | `useCustomLoginTimeout` | `boolean` | Habilita un timeout personalizado para la petición de login |
@@ -297,7 +297,7 @@ function Header() {
 
 **Renovación del token desde la respuesta** (`renewTokenFromResponse: true`): cada respuesta 2xx de una instancia creada por `createAxiosInstances` que lleve un nuevo token de sesión en el header `Token` sustituye al token actual, y el logout de la sesión a punto de expirar pasa a la expiración del nuevo token. Las respuestas se ignoran cuando no hay ningún token de sesión almacenado, con autologin, y cuando el header contiene el token actual o no es un JWT con un `exp` futuro. El backend debe exponer el header mediante CORS (`Access-Control-Expose-Headers: Token`); de lo contrario el navegador lo oculta y no se renueva nada. Las instancias creadas directamente con `fetchAxiosConfig` solo renuevan si pasas `{ onTokenRenewed }` como quinto argumento ([referencia](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/utils/fetchAxiosConfig.md)).
 
-**Solo backends de confianza**: una instancia creada por `createAxiosInstances` envía `Authorization: Bearer <token>` con cada petición, también a URLs absolutas fuera de `baseUri`, y con `renewTokenFromResponse: true` adopta un nuevo token del header `Token` de cualquier respuesta 2xx. Úsala solo hacia backends de confianza; para URLs de terceros (APIs públicas, CDN, otros servicios) usa una instancia simple como `axios.create()` del re-export de `axios`, de modo que el token de sesión nunca salga de tus backends. Las instancias creadas directamente con `fetchAxiosConfig` envían el token de la misma forma, y lo renuevan mediante el `onTokenRenewed` que pases.
+**Orígenes de confianza** (`trustedOrigins` en `config.json`): añade la clave para restringir adónde envía el token de sesión una instancia creada por `createAxiosInstances`. Los orígenes de confianza son el origen de `baseUri` más los orígenes que listes; los orígenes se comparan por esquema, host y puerto, y las URLs relativas cuentan como el origen de `baseUri`. Una petición a cualquier otro origen sale sin `Authorization` (no se bloquea), y con `renewTokenFromResponse: true` un nuevo token se adopta solo de una respuesta de un origen de confianza. `"trustedOrigins": []` confía solo en `baseUri`; lista un segundo backend al que llames con la misma instancia, por ejemplo `"trustedOrigins": ["https://reports.example.com"]`. Una entrada que no sea un origen válido se ignora con un warning en consola. Sin la clave la instancia se comporta como antes: envía el token a todos los orígenes y adopta un token renovado de cualquier respuesta 2xx, por lo que úsala solo hacia backends de confianza y un simple `axios.create()` (del re-export de `axios`) para URLs de terceros. **Desde 1.0.0 un `trustedOrigins` ausente equivale a `[]`**: añade la clave ahora, listando cada otro backend al que llames con la instancia. Las instancias creadas directamente con `fetchAxiosConfig` siguen la misma regla.
 
 **Textos de error de axios desde código** (prop `getAxiosErrorMessage`): pasa una función a `AuthProvider` para decidir el texto de cada alerta de error de axios, por ejemplo desde tu capa de i18n. Recibe el estado y el error completo de axios (los códigos de error del cuerpo son accesibles) y se ejecuta en el momento de la alerta, de modo que un cambio de idioma se refleja en la siguiente alerta. Se aplica también a las peticiones del propio paquete (login, heartbeat, autologin).
 
@@ -1163,12 +1163,21 @@ Cada versión publicada en npm tiene una GitHub Release `vX.Y.Z` que lleva su **
 | `thecore-auth-X.Y.Z.cdx.json.sha256` | Su checksum, en formato `sha256sum` |
 | `thecore-auth-X.Y.Z-junit.xml` | Informe de tests (JUnit XML) |
 | `thecore-auth-X.Y.Z-coverage-summary.json` | Resumen de la coverage (istanbul `json-summary`) |
+| `thecore-auth-X.Y.Z.vex.cdx.json` | Statements VEX (CycloneDX) de los advisories que no afectan a thecore-auth |
 
 Antes de `npm publish`, la run de publish verifica el SBOM (presente, coincidente con su `.sha256`,
 CycloneDX, referido a este paquete y a esta versión), audita las dependencias runtime en busca de
-advisories high y critical, comprueba sus licencias y ejecuta lint y los tests con los umbrales de
-coverage del 100%. Una comprobación en rojo detiene la run: nada llega a npm. El SBOM de la Release
-es el mismo archivo que esas comprobaciones juzgaron.
+advisories de cualquier severidad
+([ADR 0011](docs/en/adr/0011-audit-every-severity-with-vex.md)), comprueba sus licencias y ejecuta
+lint y los tests con los umbrales de coverage del 100%. Una comprobación en rojo detiene la run: nada
+llega a npm. El SBOM de la Release es el mismo archivo que esas comprobaciones juzgaron.
+
+Un advisory supera la auditoría solo cuando `vex.cdx.json`, en la raíz del repositorio, contiene un
+statement que lo cubre: el id del advisory (`GHSA-…`), el paquete como purl npm en `affects`,
+`analysis.state` (`not_affected` y `false_positive` lo resuelven), `analysis.justification`,
+`analysis.detail` y la propiedad `thecore:expires` (`YYYY-MM-DD`). Un statement caducado o incompleto
+hace fallar la auditoría. La Release lleva el archivo VEX que leyó la run de publish, de modo que una
+app host puede usar sus statements en su propia gestión de vulnerabilidades.
 
 Para verificar un SBOM descargado, deja ambos archivos en la misma carpeta y ejecuta:
 
@@ -1184,6 +1193,22 @@ Si el paso Release falla después de `npm publish`, volver a ejecutar el workflo
 (la versión ya está en npm) y crea la Release con la evidence de la nueva run, sobre el mismo
 commit. Las Releases publicadas antes de la release evidence se dejan como estaban: de `v0.0.227` a
 `v0.0.229` llevan solo `sbom.cdx.json`.
+
+---
+
+## Seguridad
+
+- **Reporta una vulnerabilidad** en privado, como se describe en [`SECURITY.md`](docs/es/SECURITY.md):
+  GitHub private vulnerability reporting, o correo electrónico. No abras una issue pública.
+  `SECURITY.md` también indica las versiones soportadas y el período de soporte.
+- **[Gestión de vulnerabilidades](docs/es/security/vulnerability-handling.md)**: cómo se triaja,
+  corrige y divulga un reporte, cómo se avisa a los productos downstream y la ruta del Art. 14 del
+  Cyber Resilience Act.
+- **[Threat model](docs/es/security/threat-model.md)**: los riesgos que thecore-auth acepta (token de
+  sesión en `localStorage`, `backendToken` público) y mitiga (sin tokens en la consola, orígenes de
+  confianza, cadena de suministro), y qué le pide cada uno a tu app host y a tu backend. Léelo antes
+  de pasar a producción: en resumen, sirve una Content Security Policy estricta, no renderices nunca
+  HTML sin sanear, añade `trustedOrigins` a `config.json` y usa `backendToken` solo con `autoLogin`.
 
 ---
 
@@ -1297,7 +1322,6 @@ my-app/
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,

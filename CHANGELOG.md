@@ -4,6 +4,17 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.231
+
+- [docs-threat-model](docs/en/changelog/2026-12-15-0.0.231-docs-threat-model.md) — Threat model and README Security section
+- [docs-security-policy](docs/en/changelog/2026-12-15-0.0.231-docs-security-policy.md) — SECURITY.md and vulnerability handling with the Art. 14 path
+- [chore-main-ruleset](docs/en/changelog/2026-12-15-0.0.231-chore-main-ruleset.md) — Versioned ruleset on main with admin bypass
+- [feature-minor-major-bump-scripts](docs/en/changelog/2026-12-15-0.0.231-feature-minor-major-bump-scripts.md) — Minor and confirmed major bump scripts
+- [feature-audit-every-severity-vex](docs/en/changelog/2026-12-15-0.0.231-feature-audit-every-severity-vex.md) — Runtime audit at every severity, with a VEX file attached to the Release
+- [chore-jwt-decode-4](docs/en/changelog/2026-12-15-0.0.231-chore-jwt-decode-4.md) — Move to jwt-decode 4
+- [fix-never-log-session-token](docs/en/changelog/2026-12-15-0.0.231-fix-never-log-session-token.md) — Never write the session token or backend token to the console
+- [feature-trusted-origins](docs/en/changelog/2026-12-15-0.0.231-feature-trusted-origins.md) — Trusted origins for the authenticated axios instance (opt-in)
+
 ## 0.0.230
 
 - [fix-script-test-timeouts](docs/en/changelog/2026-12-14-0.0.230-fix-script-test-timeouts.md) — Timeout budget for the script tests that run npm or load ESLint

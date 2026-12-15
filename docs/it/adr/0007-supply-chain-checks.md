@@ -38,6 +38,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
    `dependencies` + `peerDependencies`. `npm run audit:runtime` (`scripts/runtimeAudit.js`) esegue
    `npm audit --json` sull'albero completo e tiene gli advisory high e critical dei pacchetti di
    quell'SBOM. Nessuno dei due usa `--omit=dev` (vedi Contesto).
+   *(Modificata il 2026-12-15, #379: l'audit tiene gli advisory di qualsiasi severità, a meno che
+   non li copra uno statement valido di `vex.cdx.json`; vedi ADR 0011.)*
 3. **Solo report sulle pull request, bloccante in publish e nel nightly.**
    - `.github/workflows/supply-chain-report.yml` esegue audit e controllo licenze su ogni PR verso
      `main` con `continue-on-error` e scrive l'esito nel job summary; il check della PR resta
@@ -101,6 +103,7 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
 
 - Nessuna versione arriva su npm con un advisory high o critical o con una licenza fuori policy su
   una Runtime dependency; un gate che fallisce ferma il workflow di publish prima di `npm publish`.
+  Dall'ADR 0011, lo ferma anche un advisory di qualsiasi severità senza uno statement VEX valido.
 - Una pull request non fallisce mai a causa del report di supply-chain; il suo summary mostra il
   rischio prima del merge. Gli advisory pubblicati dopo un merge emergono la notte successiva come
   issue `supply-chain`.

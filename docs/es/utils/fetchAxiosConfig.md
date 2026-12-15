@@ -35,6 +35,7 @@ Crea una instancia Axios configurada para la aplicación actual, vinculada a las
 ```json
 {
   "baseUri": "https://api.example.com",
+  "trustedOrigins": ["https://reports.example.com"],
   "axiosErrors": {
     "unauthorized": "Sesión expirada. Inicia sesión de nuevo.",
     "notFound": "El recurso solicitado no fue encontrado.",
@@ -43,7 +44,10 @@ Crea una instancia Axios configurada para la aplicación actual, vinculada a las
 }
 ```
 
+`trustedOrigins` es opcional (ver **Orígenes de confianza** más abajo).
+
 **Comportamiento del request interceptor:**
+- Con `trustedOrigins` presente, una petición a un origen que no es de confianza sale sin ningún header `Authorization` (tampoco uno establecido por ti); las reglas siguientes se aplican solo a los orígenes de confianza.
 - Lee `accessToken` desde `localStorage` (almacenado como cadena JSON).
 - Si existe el token, establece `Authorization: Bearer <token>` en la petición.
 - Si no existe ningún token y no hay ya un header `Authorization`, lo elimina por completo.
@@ -138,7 +142,7 @@ function UserProfile() {
 - **Fuente del token**: el token se lee desde `localStorage` en cada petición (dentro del request interceptor), por lo que los refresh del token se reflejan automáticamente sin recrear la instancia.
 - **Errores de configuración**: si `/config.json` no puede obtenerse o analizarse, la factory registra el error en consola y devuelve `undefined`. En los llamantes, verifica el valor devuelto antes de usarlo.
 - **Renovación del token**: `onTokenRenewed` solo informa del header; decidir si se adopta el token corresponde a la callback. `AuthProvider` pasa la suya cuando `renewTokenFromResponse` es `true` (ver [AuthProvider](../contexts/AuthProvider.md)). El backend debe exponer el header mediante CORS (`Access-Control-Expose-Headers: Token`); de lo contrario el navegador lo oculta y no se renueva nada.
-- **Solo backends de confianza**: el request interceptor establece `Authorization: Bearer <token>` en cada petición, también en URLs absolutas o protocol-relative fuera de `baseURL`, y `onTokenRenewed` recibe el header `Token` de cualquier respuesta 2xx, sea cual sea su origen. Usa la instancia solo hacia backends de confianza; para URLs de terceros usa una instancia simple (`axios.create()` del re-export de `axios`), de modo que el token de sesión ni se envíe a un origen ajeno ni sea sustituido por él.
+- **Orígenes de confianza** (ADR 0012): cuando `config.json` tiene la clave `trustedOrigins` (un array de orígenes, incluso `[]`), los orígenes de confianza son el origen de `baseUri` más los listados. El request interceptor establece `Authorization` solo para un origen de confianza y lo elimina en caso contrario (la petición no se bloquea), y `onTokenRenewed` recibe el header `Token` solo de una respuesta de un origen de confianza. El origen de una petición es la URL a la que axios la envía: una URL relativa cuenta como `baseURL`, una absoluta o protocol-relative como ella misma, y una URL que no puede analizarse, como origen que no es de confianza. Los orígenes se comparan por esquema, host y puerto (`https://api.example.com:443/v2` y `https://api.example.com` son el mismo origen). Una entrada que no sea un origen válido se ignora con un solo `console.warn`; un valor que no sea un array cuenta como `[]`, con un solo warning. Sin la clave todos los orígenes son de confianza, como antes: usa la instancia solo hacia backends de confianza, y una instancia simple (`axios.create()` del re-export de `axios`) para URLs de terceros. Desde 1.0.0 una clave ausente equivale a `[]`.
 - **Textos de error**: `AuthProvider` pasa su prop `getAxiosErrorMessage` como `getErrorMessage` a cada instancia que crea, incluidas sus propias peticiones (ver [AuthProvider](../contexts/AuthProvider.md)).
 - **Todos los parámetros callback son opcionales**: pasa `undefined` para los manejadores que no necesites. El interceptor usa optional chaining (`?.`) para todas las callbacks.
 - La factory depende de `/config.json` servido en la raíz del servidor dev/prod. En los tests, mockea `fetch` o proporciona un archivo de config local.
