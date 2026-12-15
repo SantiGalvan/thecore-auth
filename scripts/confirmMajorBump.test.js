@@ -38,6 +38,11 @@ describe('confirmMajorBump', () => {
     expect(confirm('n\n', '0.0.231').stdout).toContain('1.0.0');
   });
 
+  // npm version major su una prerelease rilascia la stessa major: il prompt deve mostrare quella.
+  it('shows the version npm produces for a prerelease', () => {
+    expect(confirm('n\n', '2.0.0-beta.1').stdout).toContain('→ 2.0.0.');
+  });
+
   it('lets the bump run on y', () => {
     expect(confirm('y\n').status).toBe(0);
   });
@@ -47,6 +52,8 @@ describe('confirmMajorBump', () => {
     ['empty input', '\n'],
     ['closed stdin', ''],
     ['anything else', 'yes\n'],
+    ['an uppercase Y', 'Y\n'],
+    ['a padded y', ' y \n'],
   ])('stops the bump on %s', (_, input) => {
     expect(confirm(input).status).toBe(1);
   });
