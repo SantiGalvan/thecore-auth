@@ -131,8 +131,7 @@ describe("Dashboard", () => {
 
             expect(await screen.findByText("Errore!")).toBeInTheDocument();
             expect(console.error).toHaveBeenCalledOnce();
-            expect(consoleOutput()).toContain("Request failed with status code 500");
-            expect(consoleOutput()).toContain("500");
+            expect(console.error).toHaveBeenCalledWith(expect.any(String), "Request failed with status code 500", 500);
             expect(consoleOutput()).not.toContain(sessionToken);
         });
 
