@@ -3,6 +3,8 @@ import { renderHook, act } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import jwt_decode from "jwt-decode";
+import { AxiosError } from "axios";
+import { spyConsoleOutput } from "../../test/console.js";
 
 // Fake condivisi dei collaboratori (seam S3), così un test può leggere cosa gli ha chiesto il provider.
 const fakes = vi.hoisted(() => ({
@@ -1207,19 +1209,22 @@ describe("AuthProvider - credential login fallback (#213)", () => {
 describe("AuthProvider - no token in the console (#377)", () => {
     withFakeClockAndQuietConsole();
 
-    // Ogni argomento di ogni chiamata a console, serializzato: un token compare qui se il
-    // provider lo stampa, anche dentro un oggetto o un errore.
-    const consoleOutput = () => ["log", "info", "debug", "warn", "error"]
-        .flatMap((method) => console[method].mock.calls)
-        .flat()
-        .map((arg) => (arg instanceof Error ? `${arg.message} ${arg.stack}` : typeof arg === "string" ? arg : JSON.stringify(arg)))
-        .join("\n");
-
+    // Tutto ciò che il provider scrive in console, serializzato in profondità.
+    let consoleOutput;
     beforeEach(() => {
-        ["log", "info", "debug"].forEach((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+        consoleOutput = spyConsoleOutput();
     });
 
     const DEBUG_CONFIG = { tokenLog: true, isDebug: true };
+
+    // Un errore axios come quello reale: porta la richiesta inviata (header Authorization e body).
+    const axiosErrorFor = ({ authorization, data } = {}) => new AxiosError(
+        "Request failed with status code 500",
+        "ERR_BAD_RESPONSE",
+        { headers: { Authorization: authorization }, data: JSON.stringify(data) },
+        null,
+        { status: 500, headers: {}, data: {} },
+    );
 
     it("never prints the session token on login", async () => {
         givenConfig(DEBUG_CONFIG);
@@ -1262,6 +1267,45 @@ describe("AuthProvider - no token in the console (#377)", () => {
         expect(storedSessionToken()).toBe(renewed);
         expect(consoleOutput()).not.toContain(firstToken);
         expect(consoleOutput()).not.toContain(renewed);
+    });
+
+    it("never prints the credentials of a failed login", async () => {
+        givenConfig(DEBUG_CONFIG);
+        const password = "user-password"; // Placeholder, non una credenziale. secret-check: allow
+        fakeAxios({ post: vi.fn().mockRejectedValue(axiosErrorFor({ data: { auth: { password } } })) });
+        const { result } = renderAuth();
+        await advance();
+
+        await act(() => result.current.login(null, { password }));
+
+        expect(console.error).toHaveBeenCalled();
+        expect(consoleOutput()).not.toContain(password);
+    });
+
+    it("never prints the session token of a failed heartbeat", async () => {
+        givenConfig({ ...DEBUG_CONFIG, infiniteSession: true, timeDeducted: 60_000 });
+        const sessionToken = sessionTokenExpiringIn(600);
+        storeSessionToken(sessionToken);
+        fakeAxios({ get: vi.fn().mockRejectedValue(axiosErrorFor({ authorization: `Bearer ${sessionToken}` })) });
+        const { result } = renderAuth();
+
+        await advance(540_000);
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(console.error).toHaveBeenCalledWith(expect.any(String), "Request failed with status code 500", 500);
+        expect(consoleOutput()).not.toContain(sessionToken);
+    });
+
+    it("never prints the backend token of a failed autologin", async () => {
+        const backendToken = "installation-backend-token"; // Placeholder, non una credenziale. secret-check: allow
+        givenConfig({ ...DEBUG_CONFIG, autoLogin: true, backendToken });
+        fakeAxios({ get: vi.fn().mockRejectedValue(axiosErrorFor({ authorization: `Bearer ${backendToken}` })) });
+
+        const { result } = renderAuth();
+        await advance();
+
+        expect(result.current.autoLoginError).toBeInstanceOf(AxiosError);
+        expect(consoleOutput()).not.toContain(backendToken);
     });
 
     it("never prints the backend token on autologin", async () => {

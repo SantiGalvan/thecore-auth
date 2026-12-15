@@ -18,6 +18,10 @@ const INVALID_TOKEN_MESSAGE = 'Token non valido';
 const TOKEN_LOG_DEPRECATION_MESSAGE = "[Auth]: la chiave tokenLog di config.json è deprecata e non ha più effetto: i token non vengono mai scritti in console. Verrà rimossa nella 1.0.0; toglila dal config.json.";
 let hasWarnedTokenLogDeprecation = false;
 
+// Registra un errore di richiesta senza l'oggetto errore: un errore axios porta la richiesta inviata,
+// cioè l'header Authorization con il token e il body con le credenziali di login (#377).
+const logRequestError = (description, err) => console.error(`[Auth]: ${description}`, err?.message, err?.response?.status);
+
 const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage }) => {
 
     const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
@@ -180,7 +184,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         } catch (err) {
 
-            console.error(err);
+            logRequestError('Login non riuscito:', err);
             setIsLoading(false);
             return false;
 
@@ -239,7 +243,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             setToken(newToken);
 
         } catch (err) {
-            console.error(err);
+            logRequestError('Heartbeat non riuscito:', err);
 
             if (!isSameSession()) return;
 
@@ -337,7 +341,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             }
 
         } catch (err) {
-            console.error(err);
+            logRequestError('Autologin non riuscito:', err);
             setAutoLoginError(err);
         }
     }

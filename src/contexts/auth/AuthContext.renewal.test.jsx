@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import axios, { AxiosError } from "axios";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { spyConsoleOutput } from "../../test/console.js";
 
 // Rinnovo del token dalla response (ADR 0005), esercitato tramite AuthProvider con il
 // vero modulo axios e JWT veri: viene stubbato solo l'adapter di rete.
@@ -157,7 +158,7 @@ describe("AuthProvider - response token renewal", () => {
     it("never prints a renewed or an unusable response token, even with tokenLog and isDebug on (#377)", async () => {
         config.tokenLog = true;
         config.isDebug = true;
-        const spies = ["log", "info", "debug", "warn", "error"].map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+        const consoleOutput = spyConsoleOutput();
         const firstToken = tokenExpiringIn(60);
         localStorage.setItem("accessToken", JSON.stringify(firstToken));
         const auth = renderAuth();
@@ -168,8 +169,7 @@ describe("AuthProvider - response token renewal", () => {
         await requestWith(auth, { headers: { Token: renewed } });
 
         expect(storedToken()).toBe(renewed);
-        const output = spies.flatMap((spy) => spy.mock.calls).flat().map(String).join("\n");
-        [firstToken, unusable, renewed].forEach((token) => expect(output).not.toContain(token));
+        [firstToken, unusable, renewed].forEach((token) => expect(consoleOutput()).not.toContain(token));
     });
 
     it("does not store a token when no session token is stored", async () => {
