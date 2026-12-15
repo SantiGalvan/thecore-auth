@@ -1,5 +1,58 @@
 # Release Notes
 
+## [0.0.231] — 2026-12-15
+
+First phase of the road to 1.0.0 and the EU Cyber Resilience Act (CRA readiness). No breaking
+change: host apps update with a normal install and no code change. One runtime dependency changes
+major version (`jwt-decode` 3 → 4), with the same behavior for host apps.
+
+### Added
+- **Trusted origins for the authenticated axios instance (opt-in).** A new `trustedOrigins` key in
+  `config.json` lists the origins that may receive the session token. When the key is present, the
+  `Authorization` header is removed from every request to any other origin (the call still goes out,
+  unauthenticated), and a renewed token is accepted only from a trusted origin. When the key is
+  absent nothing changes. It becomes the default at 1.0.0: see the README.
+- **Security policy.** New `SECURITY.md` (EN, IT, ES) with how to report a vulnerability, the
+  response times and the support period, plus a written vulnerability-handling procedure, including
+  the CRA Art. 14 reporting path.
+- **Threat model and README Security section.** The risks thecore-auth accepts for now, the ones it
+  mitigates, and what each asks of host apps; an explicit warning that `backendToken` is public.
+- **VEX file on every Release.** The GitHub Release now also carries
+  `thecore-auth-X.Y.Z.vex.cdx.json`, the fifth release evidence file.
+
+### Changed
+- **The session token is never written to the console.** Neither the session token nor the backend
+  token is printed anymore, whatever `tokenLog` and `isDebug` say, and failed requests (login,
+  heartbeat, autologin, the `Dashboard` users list) no longer log the whole axios error, which
+  carried the `Authorization` header.
+- **`jwt-decode` 4.** Session expiry, logout, the invalid token alert and renewal behave as before.
+  `jwt-decode` 4 needs Node 18 or later in the host app's build.
+
+### Deprecated
+- **`tokenLog`.** It still loads but has no effect and logs one warning per page load. It is removed
+  in 1.0.0: delete it from `config.json`.
+
+### CI
+- **Runtime audit at every severity.** Publishing stops on any runtime advisory, low and moderate
+  included, unless the reviewed VEX file explains why it does not apply, with an expiry date.
+- **Protected `main`.** A versioned GitHub ruleset requires a pull request and a green `test` check;
+  only the admin's version bump bypasses it.
+
+### Internal
+- **Minor and major bump scripts.** `npm run increment-version:minor` and
+  `npm run increment-version:major` (the major asks for confirmation) join the patch script.
+
+### Details
+- [Trusted origins](../changelog/2026-12-15-0.0.231-feature-trusted-origins.md)
+- [Never log the session token](../changelog/2026-12-15-0.0.231-fix-never-log-session-token.md)
+- [Dashboard console token](../changelog/2026-12-15-0.0.231-fix-dashboard-console-token.md)
+- [jwt-decode 4](../changelog/2026-12-15-0.0.231-chore-jwt-decode-4.md)
+- [Audit at every severity and VEX](../changelog/2026-12-15-0.0.231-feature-audit-every-severity-vex.md)
+- [Minor and major bump scripts](../changelog/2026-12-15-0.0.231-feature-minor-major-bump-scripts.md)
+- [Main ruleset](../changelog/2026-12-15-0.0.231-chore-main-ruleset.md)
+- [Security policy](../changelog/2026-12-15-0.0.231-docs-security-policy.md)
+- [Threat model](../changelog/2026-12-15-0.0.231-docs-threat-model.md)
+
 ## [0.0.230] — 2026-12-14
 
 No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
