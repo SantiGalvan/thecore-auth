@@ -2,9 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { sileo, Toaster } from "sileo";
+import { AxiosError } from "axios";
 import Dashboard from "./Dashboard";
 import { USER, storeSession } from "../../test/loginPage.jsx";
 import { stubResizeObserver } from "../../test/hostPage.js";
+import { spyConsoleOutput } from "../../test/console.js";
 
 // Context collaboratori mockati tramite i loro hook (seam S3). L'istanza axios arriva da
 // createAxiosInstances di useAuth, quindi l'istanza finta viene fornita lì. La sessione è il
@@ -108,6 +110,29 @@ describe("Dashboard", () => {
             expect(screen.queryByText("1 - ada@example.it")).not.toBeInTheDocument();
             expect(fakes.loading.setIsLoading).toHaveBeenCalledWith(false);
             expect(button).toBeEnabled();
+        });
+
+        it("logs a failed request without the session token (#386)", async () => {
+            const consoleOutput = spyConsoleOutput();
+            const sessionToken = "session-token-386"; // secret-check: allow (valore finto del test)
+            // Un errore axios come quello reale: porta la richiesta inviata con l'header Authorization.
+            const failure = new AxiosError(
+                "Request failed with status code 500",
+                "ERR_BAD_RESPONSE",
+                { headers: { Authorization: `Bearer ${sessionToken}` } },
+                null,
+                { status: 500, headers: {}, data: {} },
+            );
+            renderDashboard();
+            await user.click(screen.getByRole("button", { name: "Lista degli utenti" }));
+            await screen.findByText("Caricamento utenti...");
+
+            await act(async () => usersRequest.reject(failure));
+
+            expect(await screen.findByText("Errore!")).toBeInTheDocument();
+            expect(console.error).toHaveBeenCalledOnce();
+            expect(console.error).toHaveBeenCalledWith(expect.any(String), "Request failed with status code 500", 500);
+            expect(consoleOutput()).not.toContain(sessionToken);
         });
 
         it("gives no feedback but lets the user retry when no axios instance can be created", async () => {

@@ -57,7 +57,9 @@ const Dashboard = () => {
             setUsers(users);
 
         } catch (err) {
-            console.error(err);
+            // Solo messaggio e status: l'errore axios porta la config della richiesta, con
+            // l'header Authorization che contiene il token (#386).
+            console.error('[Dashboard]: Caricamento utenti non riuscito:', err.message, err.response?.status);
 
             setIsLoading(false);
 

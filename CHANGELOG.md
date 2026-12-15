@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.231
 
+- [fix-dashboard-console-token](docs/en/changelog/2026-12-15-0.0.231-fix-dashboard-console-token.md) — Dashboard logs a failed users request without the session token
 - [docs-threat-model](docs/en/changelog/2026-12-15-0.0.231-docs-threat-model.md) — Threat model and README Security section
 - [docs-security-policy](docs/en/changelog/2026-12-15-0.0.231-docs-security-policy.md) — SECURITY.md and vulnerability handling with the Art. 14 path
 - [chore-main-ruleset](docs/en/changelog/2026-12-15-0.0.231-chore-main-ruleset.md) — Versioned ruleset on main with admin bypass
