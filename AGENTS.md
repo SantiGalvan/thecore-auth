@@ -107,6 +107,9 @@ STEP 4.5 (changelog).
 External bug reports and feature requests go through `/triage` first; only issues marked
 `ready-for-agent` enter the main flow at STEP 1.
 
+A **vulnerability** (reported, handed over, or found) skips `/triage` and the public tracker:
+**read `docs/agents/security-incident.md` before any other action on it**.
+
 ### 1.3 Codebase maintenance
 
 Between tasks: `/improve-codebase-architecture`. Each opportunity it finds re-enters at STEP 1.
@@ -290,7 +293,8 @@ config, CI and deploy templates):
 |---|---|---|
 | `AGENTS.md` | `docs/it/AGENTS.md` *(synced at version bump)* | `docs/es/AGENTS.md` *(synced at version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
-| `docs/en/**` (component/hook/context reference) | `docs/it/**` | `docs/es/**` |
+| `SECURITY.md` | `docs/it/SECURITY.md` | `docs/es/SECURITY.md` |
+| `docs/en/**` (component/hook/context reference, `security/`) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(none)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(none)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(none)* |
