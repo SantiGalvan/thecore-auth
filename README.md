@@ -131,7 +131,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
-| `backendToken` | `string` | Token used for auto-login |
+| `backendToken` | `string` | Token used for auto-login. **⚠️ Public and never expiring:** anyone who can load the app can read it from `config.json`. Leave it empty unless you use `autoLogin`, limit on the backend what it authorizes, and rotate it ([threat model](docs/en/security/threat-model.md#2-backend-token-public-and-never-expiring)) |
 | `isDebug` | `boolean` | Enable debug logging to console |
 | `sileoToastEnabled` | `boolean` | Enable Sileo mobile toast notifications |
 | `sileoToastConfig` | `object` | Sileo toast options: `position`, `options.fill`, `options.duration`, `options.styles` |
@@ -1196,6 +1196,22 @@ If the Release step fails after `npm publish`, re-running the workflow skips `np
 version is already on npm) and creates the Release with the evidence of the re-run, on the same
 commit. Releases published before the release evidence are left as they were: `v0.0.227` to
 `v0.0.229` carry only `sbom.cdx.json`.
+
+---
+
+## Security
+
+- **Report a vulnerability** privately, as described in [`SECURITY.md`](SECURITY.md): GitHub private
+  vulnerability reporting, or email. Do not open a public issue. `SECURITY.md` also states the
+  supported versions and the support period.
+- **[Vulnerability handling](docs/en/security/vulnerability-handling.md)**: how a report is
+  triaged, fixed and disclosed, how downstream products are notified, and the Cyber Resilience Act
+  Art. 14 path.
+- **[Threat model](docs/en/security/threat-model.md)**: the risks thecore-auth accepts (session
+  token in `localStorage`, public `backendToken`) and mitigates (no tokens in the console, trusted
+  origins, supply chain), and what each one asks of your host app and backend. Read it before going
+  to production: in short, serve a strict Content Security Policy, never render unsanitised HTML,
+  add `trustedOrigins` to `config.json`, and use `backendToken` only with `autoLogin`.
 
 ---
 

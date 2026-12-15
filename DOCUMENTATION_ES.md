@@ -131,7 +131,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
-| `backendToken` | `string` | Token usado para el auto-login |
+| `backendToken` | `string` | Token usado para el auto-login. **⚠️ Público y sin caducidad:** cualquiera que pueda cargar la app puede leerlo en `config.json`. Déjalo vacío salvo que uses `autoLogin`, limita en el backend lo que autoriza y rótalo ([threat model](docs/es/security/threat-model.md#2-backend-token-público-y-sin-caducidad)) |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
 | `sileoToastEnabled` | `boolean` | Habilita las notificaciones toast Sileo para móvil |
 | `sileoToastConfig` | `object` | Opciones Sileo toast: `position`, `options.fill`, `options.duration`, `options.styles` |
@@ -1193,6 +1193,22 @@ Si el paso Release falla después de `npm publish`, volver a ejecutar el workflo
 (la versión ya está en npm) y crea la Release con la evidence de la nueva run, sobre el mismo
 commit. Las Releases publicadas antes de la release evidence se dejan como estaban: de `v0.0.227` a
 `v0.0.229` llevan solo `sbom.cdx.json`.
+
+---
+
+## Seguridad
+
+- **Reporta una vulnerabilidad** en privado, como se describe en [`SECURITY.md`](docs/es/SECURITY.md):
+  GitHub private vulnerability reporting, o correo electrónico. No abras una issue pública.
+  `SECURITY.md` también indica las versiones soportadas y el período de soporte.
+- **[Gestión de vulnerabilidades](docs/es/security/vulnerability-handling.md)**: cómo se triaja,
+  corrige y divulga un reporte, cómo se avisa a los productos downstream y la ruta del Art. 14 del
+  Cyber Resilience Act.
+- **[Threat model](docs/es/security/threat-model.md)**: los riesgos que thecore-auth acepta (token de
+  sesión en `localStorage`, `backendToken` público) y mitiga (sin tokens en la consola, orígenes de
+  confianza, cadena de suministro), y qué le pide cada uno a tu app host y a tu backend. Léelo antes
+  de pasar a producción: en resumen, sirve una Content Security Policy estricta, no renderices nunca
+  HTML sin sanear, añade `trustedOrigins` a `config.json` y usa `backendToken` solo con `autoLogin`.
 
 ---
 
