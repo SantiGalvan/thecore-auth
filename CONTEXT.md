@@ -131,5 +131,9 @@ A version line older than the current one that still receives security fixes wit
 _Avoid_: legacy branch, old version, LTS
 
 **Release evidence**:
-The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report and the coverage summary, all produced by the run that published that version. Permanent, unlike the artifacts of a single run, which expire.
+The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the artifacts of a single run, which expire.
 _Avoid_: release assets, artifacts (artifacts belong to one run and expire)
+
+**VEX statement**:
+An entry of `vex.cdx.json` (CycloneDX VEX) that explains why an advisory on a runtime dependency does not affect thecore-auth: the advisory, the package, the analysis state, justification and detail, and an expiry date after which it must be reviewed again. Only a valid, unexpired statement lets the audit pass an advisory.
+_Avoid_: exception, waiver, suppression

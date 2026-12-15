@@ -23,6 +23,10 @@ at any severity.
 2. **VEX file**: `vex.cdx.json` at the repository root, in CycloneDX VEX. Each statement names the
    advisory, the affected package, `analysis.state` (`not_affected`, `false_positive`, …),
    `analysis.justification` and `analysis.detail`, and a property `thecore:expires` with a date.
+   *(Amended 2026-12-15, #379: the advisory is its GHSA id and the package an npm purl
+   `pkg:npm/<name>[@<version>]` in `affects`. Only `not_affected` and `false_positive` clear an
+   advisory; a valid statement in another state, such as `exploitable` or `in_triage`, leaves it
+   blocking.)*
 3. **VEX is checked like the licence policy**: a statement past its expiry, or one without a
    justification, a detail or an expiry, fails the audit; an expired statement must be reviewed
    again.

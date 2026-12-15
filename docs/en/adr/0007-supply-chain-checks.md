@@ -35,6 +35,8 @@ both lists, so the built-in flags cover only part of what host apps install (#28
    `dependencies` + `peerDependencies`. `npm run audit:runtime` (`scripts/runtimeAudit.js`) runs
    `npm audit --json` on the full tree and keeps the high and critical advisories of the packages
    in that SBOM. Neither uses `--omit=dev` (see Context).
+   *(Amended 2026-12-15, #379: the audit keeps advisories of every severity, unless a valid
+   statement of `vex.cdx.json` covers them; see ADR 0011.)*
 3. **Report-only on pull requests, blocking on publish and nightly.**
    - `.github/workflows/supply-chain-report.yml` runs audit and licence check on every PR toward
      `main` with `continue-on-error` and writes the outcome in the job summary; the PR check stays
@@ -93,7 +95,8 @@ both lists, so the built-in flags cover only part of what host apps install (#28
 ## Consequences
 
 - No version reaches npm with a high or critical advisory or a licence outside the policy on a
-  runtime dependency; a failing gate stops the publish workflow before `npm publish`.
+  runtime dependency; a failing gate stops the publish workflow before `npm publish`. Since
+  ADR 0011, an advisory of any severity without a valid VEX statement stops it too.
 - A pull request never fails because of the supply-chain report; its summary shows the risk before
   merge. Advisories published after a merge surface the next night as a `supply-chain` issue.
 - A new licence, or an exception, goes through a reviewed change of `licence-policy.json`; an

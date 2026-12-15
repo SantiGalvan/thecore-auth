@@ -52,11 +52,13 @@ jobs:
       - name: Verify runtime SBOM
         run: npm run --silent sbom:verify -- "$SBOM"
 
-      # Gate di sicurezza: un advisory high o critical su una Runtime dependency ferma il workflow
-      # prima di build e publish, quindi npm resta intatto. audit:runtime e non `npm audit --omit=dev`:
-      # npm scarta i pacchetti che stanno anche nelle devDependencies (scripts/runtimeAudit.js).
+      # Gate di sicurezza: un advisory di qualsiasi severità su una Runtime dependency, non coperto da
+      # uno statement valido di vex.cdx.json, o uno statement VEX scaduto o incompleto, ferma il
+      # workflow prima di build e publish, quindi npm resta intatto (ADR 0011). audit:runtime e non
+      # `npm audit --omit=dev`: npm scarta i pacchetti che stanno anche nelle devDependencies
+      # (scripts/runtimeAudit.js).
       - name: Audit runtime dependencies
-        run: npm run --silent audit:runtime -- --sbom "$SBOM"
+        run: npm run --silent audit:runtime -- --sbom "$SBOM" --vex vex.cdx.json
 
       # Gate delle licenze: una Runtime dependency fuori da licence-policy.json ferma il workflow.
       - name: Check runtime licences
@@ -93,10 +95,10 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Token npm salvato nei GitHub Secrets
 
       # GitHub Release per il tag della versione appena pubblicata, con la Release evidence di questa
-      # run come asset (ADR 0008): SBOM, il suo .sha256, report JUnit e coverage summary, tutti
-      # nominati thecore-auth-X.Y.Z-…. Se il tag non esiste ancora sul remoto, gh lo crea sul commit
-      # di questa run. Se questo step fallisce dopo il publish, rilanciare il workflow salta
-      # `npm publish` (versione già su npm) e arriva di nuovo qui.
+      # run come asset (ADR 0008): SBOM, il suo .sha256, report JUnit, coverage summary e il file VEX
+      # letto dall'audit (ADR 0011), tutti nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora
+      # sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
+      # rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
       - name: Create GitHub Release with the release evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,9 +106,11 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           JUNIT="thecore-auth-$VERSION-junit.xml"
           COVERAGE="thecore-auth-$VERSION-coverage-summary.json"
+          VEX="thecore-auth-$VERSION.vex.cdx.json"
           cp reports/junit.xml "$JUNIT"
           cp coverage/coverage-summary.json "$COVERAGE"
-          gh release create "v$VERSION" "$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" \
+          cp vex.cdx.json "$VEX"
+          gh release create "v$VERSION" "$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" "$VEX" \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
             --generate-notes

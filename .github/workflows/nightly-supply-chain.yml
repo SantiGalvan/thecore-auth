@@ -1,7 +1,8 @@
 name: Nightly supply-chain check
 
-# Run notturno su main di audit (advisory high e critical) e licence check, entrambi sulle sole
-# Runtime dependency: trova gli advisory pubblicati dopo un merge senza aspettare la PR successiva.
+# Run notturno su main di audit (advisory di ogni severità non coperti da vex.cdx.json, ADR 0011) e
+# licence check, entrambi sulle sole Runtime dependency: trova gli advisory pubblicati dopo un merge
+# senza aspettare la PR successiva.
 # Quando fallisce apre un'issue con l'etichetta supply-chain, o commenta quella già aperta; quando
 # torna verde la chiude. Mai più di un'issue aperta con quell'etichetta (#285).
 
@@ -43,14 +44,15 @@ jobs:
         run: npm ci
 
       # continue-on-error: entrambi i controlli girano anche se il primo fallisce, e lo step
-      # dell'issue legge gli esiti; l'ultimo step fa poi fallire la run. shell bash attiva pipefail,
-      # quindi tee non nasconde l'exit code. audit:runtime e non `npm audit --omit=dev`: npm scarta
+      # dell'issue legge gli esiti; l'ultimo step fa poi fallire la run. --vex: anche uno statement VEX
+      # scaduto o incompleto fa fallire l'audit (ADR 0011). shell bash attiva pipefail, quindi tee non
+      # nasconde l'exit code. audit:runtime e non `npm audit --omit=dev`: npm scarta
       # i pacchetti che stanno anche nelle devDependencies (scripts/runtimeAudit.js).
       - name: Audit runtime dependencies
         id: audit
         continue-on-error: true
         shell: bash
-        run: npm run --silent audit:runtime 2>&1 | tee audit.txt
+        run: npm run --silent audit:runtime -- --vex vex.cdx.json 2>&1 | tee audit.txt
 
       - name: Check runtime licences
         id: licences
@@ -123,7 +125,7 @@ jobs:
             echo
             echo "| Check | Result |"
             echo "|-------|--------|"
-            echo "| Audit (high and critical advisories, \`npm run audit:runtime\`) | $(check_result "$AUDIT_OUTCOME") |"
+            echo "| Audit (advisories of every severity, \`npm run audit:runtime\`, \`vex.cdx.json\`) | $(check_result "$AUDIT_OUTCOME") |"
             echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | $(check_result "$LICENCES_OUTCOME") |"
             output_section "Audit" audit.txt
             output_section "Licence check" licences.txt
