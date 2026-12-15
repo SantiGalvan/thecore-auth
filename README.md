@@ -78,7 +78,6 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,
@@ -142,7 +141,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `defaultTitle` | `string` | Default browser tab title |
 | `routes` | `array` | Array of `{ path, title }` for automatic page title updates |
 | `configRoutes` | `array` | Additional custom routes injected by the package |
-| `tokenLog` | `boolean` | Log JWT token details to the console (debug) |
+| `tokenLog` | `boolean` | **Deprecated, removed in 1.0.0.** No effect: the session token and the backend token are never written to the console. When `true`, one console warning per page load asks you to remove the key |
 | `environmentInfoLog` | `boolean` | Log every `useEnvironmentInfo` read to the console (debug); missing or `false` disables logging |
 | `showHeaderButton` | `boolean` | Show a logout button in the default header |
 | `useCustomLoginTimeout` | `boolean` | Enable a custom timeout for the login request |
@@ -1301,7 +1300,6 @@ my-app/
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,
