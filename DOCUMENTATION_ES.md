@@ -1163,12 +1163,21 @@ Cada versión publicada en npm tiene una GitHub Release `vX.Y.Z` que lleva su **
 | `thecore-auth-X.Y.Z.cdx.json.sha256` | Su checksum, en formato `sha256sum` |
 | `thecore-auth-X.Y.Z-junit.xml` | Informe de tests (JUnit XML) |
 | `thecore-auth-X.Y.Z-coverage-summary.json` | Resumen de la coverage (istanbul `json-summary`) |
+| `thecore-auth-X.Y.Z.vex.cdx.json` | Statements VEX (CycloneDX) de los advisories que no afectan a thecore-auth |
 
 Antes de `npm publish`, la run de publish verifica el SBOM (presente, coincidente con su `.sha256`,
 CycloneDX, referido a este paquete y a esta versión), audita las dependencias runtime en busca de
-advisories high y critical, comprueba sus licencias y ejecuta lint y los tests con los umbrales de
-coverage del 100%. Una comprobación en rojo detiene la run: nada llega a npm. El SBOM de la Release
-es el mismo archivo que esas comprobaciones juzgaron.
+advisories de cualquier severidad
+([ADR 0011](docs/en/adr/0011-audit-every-severity-with-vex.md)), comprueba sus licencias y ejecuta
+lint y los tests con los umbrales de coverage del 100%. Una comprobación en rojo detiene la run: nada
+llega a npm. El SBOM de la Release es el mismo archivo que esas comprobaciones juzgaron.
+
+Un advisory supera la auditoría solo cuando `vex.cdx.json`, en la raíz del repositorio, contiene un
+statement que lo cubre: el id del advisory (`GHSA-…`), el paquete como purl npm en `affects`,
+`analysis.state` (`not_affected` y `false_positive` lo resuelven), `analysis.justification`,
+`analysis.detail` y la propiedad `thecore:expires` (`YYYY-MM-DD`). Un statement caducado o incompleto
+hace fallar la auditoría. La Release lleva el archivo VEX que leyó la run de publish, de modo que una
+app host puede usar sus statements en su propia gestión de vulnerabilidades.
 
 Para verificar un SBOM descargado, deja ambos archivos en la misma carpeta y ejecuta:
 

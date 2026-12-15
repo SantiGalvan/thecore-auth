@@ -31,8 +31,11 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    thecore-auth-X.Y.Z.cdx.json.sha256           its checksum, `sha256sum` format
    thecore-auth-X.Y.Z-junit.xml                 test report (JUnit XML)
    thecore-auth-X.Y.Z-coverage-summary.json     coverage summary (istanbul json-summary)
+   thecore-auth-X.Y.Z.vex.cdx.json              VEX statements read by the audit (CycloneDX)
    ```
    Le Release pubblicate prima di questa decisione mantengono il loro unico `sbom.cdx.json`.
+   *(Modificata il 2026-12-15, #379: il file VEX è il quinto asset, dopo gli altri quattro nello
+   stesso ordine; vedi ADR 0011.)*
 2. **Nessun SBOM verificato, nessuna pubblicazione.** `npm run sbom:verify`
    (`scripts/sbomVerify.js`, testato con vitest come CLI, come `licenceCheck.js`) controlla che
    l'SBOM esista e non sia vuoto, che il suo `.sha256` corrisponda, che `bomFormat` sia
