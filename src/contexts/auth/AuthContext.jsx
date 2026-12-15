@@ -13,9 +13,18 @@ const AuthContext = createContext();
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
 const INVALID_TOKEN_MESSAGE = 'Token non valido';
 
+// Nessun session token né backend token viene mai scritto in console (#377): tokenLog non ha più
+// effetto e resta accettato solo fino alla 1.0.0 (ADR 0009), con un warning per caricamento pagina.
+const TOKEN_LOG_DEPRECATION_MESSAGE = "[Auth]: la chiave tokenLog di config.json è deprecata e non ha più effetto: i token non vengono mai scritti in console. Verrà rimossa nella 1.0.0; toglila dal config.json.";
+let hasWarnedTokenLogDeprecation = false;
+
+// Registra un errore di richiesta senza l'oggetto errore: un errore axios porta la richiesta inviata,
+// cioè l'header Authorization con il token e il body con le credenziali di login (#377).
+const logRequestError = (description, err) => console.error(`[Auth]: ${description}`, err?.message, err?.response?.status);
+
 const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage }) => {
 
-    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, setCurrentDate, isDebug, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
+    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
     const { setIsLoading, showLoadingFor } = useLoading();
     const { setShowAlert, activeAlert } = useAlert();
     const { token, user, setToken, setUser, storageLogout } = useAuthStorage();
@@ -99,17 +108,15 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         if (newToken === currentToken) return;
 
-        // Un header non deve mai causare il logout dell'utente: i token senza un exp futuro vengono ignorati.
+        // Un header non deve mai causare il logout dell'utente: i token illeggibili o senza
+        // un exp futuro vengono ignorati, senza scrivere nulla in console (#377).
         try {
             const { exp } = jwt_decode(newToken);
-            if (!exp) throw new Error('Token senza data di scadenza');
-            if (exp <= Math.floor(Date.now() / 1000)) throw new Error('Token già scaduto');
-        } catch (error) {
-            if (tokenLog) console.warn('[Auth]: Token ricevuto nella risposta ignorato:', error.message);
+            if (!exp || exp <= Math.floor(Date.now() / 1000)) return;
+        } catch {
             return;
         }
 
-        if (tokenLog) console.log('[Auth]: Token rinnovato dalla risposta');
         setToken(newToken);
     }
 
@@ -177,7 +184,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         } catch (err) {
 
-            console.error(err);
+            logRequestError('Login non riuscito:', err);
             setIsLoading(false);
             return false;
 
@@ -235,10 +242,8 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
             setToken(newToken);
 
-            if (isDebug) console.log('[Auth]: Nuovo token: ', newToken, 'Data:', setCurrentDate());
-
         } catch (err) {
-            console.error(err);
+            logRequestError('Heartbeat non riuscito:', err);
 
             if (!isSameSession()) return;
 
@@ -261,7 +266,6 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             const decoded = jwt_decode(checkToken);
             // Se il token non ha exp, consideralo non valido
             if (!decoded.exp) {
-                if (tokenLog) console.warn('[Auth]: Token senza data di scadenza, eseguo logout.');
                 logout();
                 activeAlert('danger', INVALID_TOKEN_MESSAGE);
                 return;
@@ -275,7 +279,6 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
             // Se il token è già scaduto
             if (totalTime <= 0) {
-                if (tokenLog) console.warn('[Auth]: Token scaduto, eseguo logout.');
                 logout();
                 showSessionExpiredAlert();
                 return;
@@ -284,20 +287,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             // Imposta i timer per la sessione
             setTimeoutToken(toRenewalDelay(totalTime));
 
-            // Log leggibile con minuti e secondi
-            if (tokenLog) {
-                const totalSeconds = Math.floor(totalTime / 1000);
-                const minutes = Math.floor(totalSeconds / 60);
-                const seconds = totalSeconds % 60;
-
-                console.log(`[Auth]: Token valido per ancora: ${minutes} minuti e ${seconds} secondi`);
-                console.log('[Auth]: Token:', token);
-            }
-
             return totalTime;
 
-        } catch (error) {
-            if (tokenLog) console.error('[Auth]: Errore nella decodifica del token:', error);
+        } catch {
             logout();
             activeAlert('danger', INVALID_TOKEN_MESSAGE);
         }
@@ -349,7 +341,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             }
 
         } catch (err) {
-            console.error(err);
+            logRequestError('Autologin non riuscito:', err);
             setAutoLoginError(err);
         }
     }
@@ -373,16 +365,22 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         // Controllo che il token sia valido
         if (checkTokenValidity(currentToken)) {
-            if (tokenLog) console.log('[Auth]: Ricarico pagina → controllo scadenza token');
-
             // Aggiorna gli state dei timer e heartbeat
             getTokenExpiry(currentToken);
         } else {
             // Token scaduto o non valido → logout
-            if (tokenLog) console.warn('[Auth]: Token non valido al reload, eseguo logout');
             logout();
         }
     };
+
+    // Deprecazione di tokenLog (#377): un solo warning per caricamento pagina, anche con più
+    // render o più mount del provider.
+    useEffect(() => {
+        if (!tokenLog || hasWarnedTokenLogDeprecation) return;
+
+        hasWarnedTokenLogDeprecation = true;
+        console.warn(TOKEN_LOG_DEPRECATION_MESSAGE);
+    }, [tokenLog]);
 
     // Mantiene tokenRef sincronizzato con il token corrente ad ogni render.
     useEffect(() => {
@@ -417,7 +415,6 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         const restoresBackendSession = isAuthenticated === null && hasBackendSession;
 
         if (autoLogin && !isAuthenticated && !isLoggingIn && !autoLoginError && !restoresBackendSession && !isCredentialLogin) {
-            if (tokenLog) console.log('[Auth]: Tentativo di autologin con backendToken');
             autoLoginPendingRef.current = true;
             // Voluto: l'effect avvia la richiesta HTTP dell'autologin; fetchUser aggiorna gli state del login
             // in corso, e spostare l'avvio fuori dall'effect cambierebbe la sequenza dell'autologin (#97, #213).
@@ -457,13 +454,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         const timer = toRenewalDelay(remainingLifetime);
 
         const intervalTime = timerInfiniteSession || timer;
-        if (tokenLog) console.log('[Auth]: intervallo per il prossimo token:', intervalTime);
 
         // Sessione infinita
         let timerToken;
         if (infiniteSession && token && timer) {
-
-            if (tokenLog) console.log('[Auth]: Entrato dentro il timer della sessione infinita');
 
             timerToken = setInterval(() => {
 
@@ -475,8 +469,6 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         // Sessione con scadenza del singolo Token
         let expirySession;
         if (!infiniteSession && remainingLifetime) {
-
-            if (tokenLog) console.log('[Auth]: Entrato dentro il timer della sessione con scadenza del token');
 
             expirySession = setTimeout(() => {
 

@@ -78,7 +78,6 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,
@@ -142,7 +141,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `defaultTitle` | `string` | Título predeterminado de la pestaña del navegador |
 | `routes` | `array` | Array de `{ path, title }` para la actualización automática del título |
 | `configRoutes` | `array` | Rutas adicionales inyectadas por el paquete |
-| `tokenLog` | `boolean` | Registra los detalles del token JWT en consola (debug) |
+| `tokenLog` | `boolean` | **Obsoleta, se elimina en la 1.0.0.** Sin efecto: el token de sesión y el backend token nunca se escriben en la consola. Con `true`, un warning en consola por carga de página pide eliminar la clave |
 | `environmentInfoLog` | `boolean` | Registra en consola cada lectura de `useEnvironmentInfo` (debug); ausente o `false` desactiva el registro |
 | `showHeaderButton` | `boolean` | Muestra un botón de logout en el header predeterminado |
 | `useCustomLoginTimeout` | `boolean` | Habilita un timeout personalizado para la petición de login |
@@ -1298,7 +1297,6 @@ my-app/
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "tokenLog": false,
   "environmentInfoLog": false,
   "isDevelopment": false,
   "hasSessionKey": false,
