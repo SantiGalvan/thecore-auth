@@ -116,6 +116,10 @@ draft) e lo STEP 4.5 (changelog).
 Bug report e richieste di funzionalità esterne passano prima da `/triage`; solo le issue marcate
 `ready-for-agent` entrano nel flusso principale allo STEP 1.
 
+Una **vulnerabilità** (segnalata, consegnata o trovata) va in una draft security advisory invece
+che in `/triage` e nel tracker pubblico: **leggi `docs/agents/security-incident.md` prima di
+qualsiasi altra azione su di essa**.
+
 ### 1.3 Manutenzione del codebase
 
 Tra un task e l'altro: `/improve-codebase-architecture`. Ogni opportunità trovata rientra allo STEP 1.
@@ -134,7 +138,9 @@ Tra un task e l'altro: `/improve-codebase-architecture`. Ogni opportunità trova
 
 Ogni modifica, per quanto piccola, vive su un **feature branch** creato da `main` e arriva su `main`
 solo tramite una PR draft (§2.7); un ticket di una spec multi-ticket arriva su `main` tramite il
-suo epic (§2.10). Controlla `git branch --show-current` prima di toccare qualsiasi file.
+suo epic (§2.10). Controlla `git branch --show-current` prima di toccare qualsiasi file. Un ruleset
+GitHub lo impone su `main`, con un bypass admin per il version bump: **leggi
+`docs/agents/main-ruleset.md` prima di modificare il ruleset o il nome del job del workflow `test`**.
 
 ### 2.2 Naming dei branch
 
@@ -162,6 +168,8 @@ breaking: feat(auth)!: … oppure un footer BREAKING CHANGE:
 
 Ogni modifica ha una GitHub Issue (vedi `docs/agents/issue-tracker.md` per l'uso di `gh`), **e** un
 task Odoo (§2.6) — entrambi, mai uno al posto dell'altro.
+Finché la sua advisory non è pubblicata, il fix di una vulnerabilità ha la sua draft security
+advisory al posto della GitHub Issue (`docs/agents/security-incident.md`).
 
 - **Label di tipo**: `bug`, `enhancement`, `documentation`, `refactor` o `chore`.
 - **Ciclo di vita**: verifica o crea la issue prima di iniziare; referenziala nei commit (`#123`);
@@ -299,7 +307,8 @@ interna è solo EN+IT:
 |---|---|---|
 | `AGENTS.md` | `docs/it/AGENTS.md` *(sincronizzato al version bump)* | `docs/es/AGENTS.md` *(sincronizzato al version bump)* |
 | `README.md` | `DOCUMENTATION_IT.md` | `DOCUMENTATION_ES.md` |
-| `docs/en/**` (riferimento componenti/hook/context) | `docs/it/**` | `docs/es/**` |
+| `SECURITY.md` | `docs/it/SECURITY.md` | `docs/es/SECURITY.md` |
+| `docs/en/**` (riferimento componenti/hook/context, `security/`) | `docs/it/**` | `docs/es/**` |
 | `docs/en/adr/*.md` | `docs/it/adr/*.md` | *(nessuna)* |
 | `docs/en/changelog/*.md` | `docs/it/changelog/*.md` | *(nessuna)* |
 | `docs/en/releases/RELEASES.md` | `docs/it/releases/RELEASES.md` | *(nessuna)* |
@@ -340,7 +349,8 @@ linguaggio di dominio.
       conferma del maintainer + `npm test` e `npm run lint` verdi (§1)
 - [ ] Conventional Commits; codice e commit in inglese, commenti in italiano (§2.4, §4)
 - [ ] Nessuna credenziale nel diff; hook dei segreti superato senza `--no-verify` (§3)
-- [ ] GitHub Issue + task/subtask Odoo esistono, nella colonna dello sprint corrente (§2.5, §2.6)
+- [ ] GitHub Issue (draft advisory per una vulnerabilità non divulgata) + task/subtask Odoo
+      esistono, nella colonna dello sprint corrente (§2.5, §2.6)
 - [ ] Changelog EN + IT + riga di indice in `CHANGELOG.md` (§2.9)
 - [ ] Documentazione aggiornata: README + IT + ES se cambiano API pubblica/props/hook/config;
       AGENTS.md (solo EN) se cambiano le convenzioni; ADR EN + IT se c'è una decisione
