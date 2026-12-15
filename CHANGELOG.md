@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.231
 
+- [feature-audit-every-severity-vex](docs/en/changelog/2026-12-15-0.0.231-feature-audit-every-severity-vex.md) — Runtime audit at every severity, with a VEX file attached to the Release
 - [chore-jwt-decode-4](docs/en/changelog/2026-12-15-0.0.231-chore-jwt-decode-4.md) — Move to jwt-decode 4
 - [fix-never-log-session-token](docs/en/changelog/2026-12-15-0.0.231-fix-never-log-session-token.md) — Never write the session token or backend token to the console
 - [feature-trusted-origins](docs/en/changelog/2026-12-15-0.0.231-feature-trusted-origins.md) — Trusted origins for the authenticated axios instance (opt-in)
