@@ -5,11 +5,12 @@ import axios from "axios";
 // non finisce in cache, quindi la chiamata successiva riprova.
 let configPromise;
 
-// Origine normalizzata di una voce di trustedOrigins: URL porta schema e host in minuscolo e
-// toglie la porta di default. null se la voce non è un URL assoluto con un'origine vera.
-const toOrigin = (entry) => {
+// Origine normalizzata di un URL (URL porta schema e host in minuscolo e toglie la porta di
+// default); un URL relativo si risolve su `base`. null se l'URL non è analizzabile o non ha
+// un'origine vera (es. "mailto:", "localhost:3000").
+const originOf = (url, base) => {
     try {
-        const { origin } = new URL(entry);
+        const { origin } = new URL(url, base);
         return origin === 'null' ? null : origin;
     } catch {
         return null;
@@ -18,10 +19,12 @@ const toOrigin = (entry) => {
 
 // Origini fidate (ADR 0012): l'origine di baseUri più quelle elencate in trustedOrigins.
 // Senza la chiave restituisce null: nessuna restrizione, come prima di ADR 0012.
+// Un baseUri non analizzabile non rompe l'istanza: restano fidate solo le origini elencate.
 const resolveTrustedOrigins = ({ baseUri, trustedOrigins }) => {
     if (trustedOrigins === undefined) return null;
 
-    const origins = new Set([new URL(baseUri, window.location.href).origin]);
+    const origins = new Set([originOf(baseUri, window.location.href)]);
+    origins.delete(null);
 
     // Una chiave presente ma non array attiva comunque la restrizione: vale come [].
     if (!Array.isArray(trustedOrigins)) {
@@ -30,23 +33,13 @@ const resolveTrustedOrigins = ({ baseUri, trustedOrigins }) => {
     }
 
     for (const entry of trustedOrigins) {
-        const origin = toOrigin(entry);
+        // Le voci devono essere URL assoluti: nessuna base.
+        const origin = originOf(entry);
         if (origin) origins.add(origin);
         else console.warn(`thecore-auth: trustedOrigins entry ignored, not a valid origin: ${JSON.stringify(entry)}`);
     }
 
     return origins;
-};
-
-// Origine a cui va davvero la richiesta: getUri di axios unisce baseURL e url come fa
-// l'invio (un URL assoluto, anche protocol-relative, vale da solo); un risultato relativo
-// si risolve sulla pagina. null se l'URL non è analizzabile: la richiesta conta come non fidata.
-const requestOrigin = (instance, config) => {
-    try {
-        return new URL(instance.getUri(config), window.location.href).origin;
-    } catch {
-        return null;
-    }
 };
 
 const loadConfig = () => {
@@ -91,13 +84,18 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
         });
 
         // Senza trustedOrigins ogni origine è fidata (comportamento precedente ad ADR 0012).
-        const isTrusted = (config) => !trustedOrigins || trustedOrigins.has(requestOrigin(instance, config));
+        // L'origine della richiesta viene da getUri, che unisce baseURL e url come fa l'invio
+        // (un URL assoluto, anche protocol-relative, vale da solo); un URL non analizzabile
+        // dà null e conta come non fidato.
+        const isTrusted = (config) =>
+            !trustedOrigins || trustedOrigins.has(originOf(instance.getUri(config), window.location.href));
 
         instance.interceptors.request.use(
             (config) => {
                 // Verso un'origine non fidata la richiesta parte senza alcuna credenziale.
+                // AxiosHeaders.delete ignora le maiuscole, così cade anche "authorization".
                 if (!isTrusted(config)) {
-                    delete config.headers.Authorization;
+                    config.headers.delete('Authorization');
                     return config;
                 }
 
