@@ -78,14 +78,15 @@ non lo revoca. Dopo un autologin viene memorizzato anche in `localStorage`, quin
 lui il rischio 1.
 
 **Stato: accettato per l'autologin legacy fino alla fase 2.** I prodotti downstream in produzione
-(MyTrack) dipendono dall'autologin; la fase 2 lo sostituisce con metodi di login sicuri (Odoo
-#7260), e la linea 1.0.0 depreca `backendToken`. Fino ad allora thecore-auth lo mantiene funzionante
-invariato.
+(MyTrack) dipendono dall'autologin; la fase 2 lo sostituisce con metodi di login sicuri
+(Odoo #7260), e la linea 1.0.0 depreca `backendToken`. Fino ad allora thecore-auth lo mantiene
+funzionante invariato.
 
 **Cosa fa thecore-auth.** Non scrive mai il backend token in console (rischio 3), salta su di esso i
 controlli del token di sessione e il rinnovo del token dalla risposta e, quando `trustedOrigins` è
-impostato, lo invia solo alle origini fidate (rischio 4). L'hook pre-commit del repository blocca il
-commit di un valore di `backendToken`.
+impostato, lo invia solo alle origini fidate (rischio 4). L'hook pre-commit del repository, attivo dove
+`core.hooksPath` punta a `.githooks` (come nel dev container), blocca il commit di un valore
+`backendToken` tra virgolette di 8 caratteri o più.
 
 **Cosa devono fare l'app host e il suo backend.**
 
@@ -137,9 +138,11 @@ origini fidate sono l'origine di `baseUri` più le origini elencate in `trustedO
 
 - **Chiave presente** (anche `[]`): una richiesta verso un'origine non fidata parte senza
   `Authorization` (non viene bloccata), qualunque sia la capitalizzazione dell'header e anche
-  quando l'ha impostato l'app host stessa; un token rinnovato viene adottato solo da una risposta di
-  un'origine fidata. Le origini si confrontano per schema, host e porta; un URL non analizzabile
-  conta come non fidato; una voce non valida viene ignorata con un warning.
+  quando l'ha impostato l'app host stessa; con `renewTokenFromResponse: true`, un token rinnovato
+  viene adottato solo da una risposta di un'origine fidata (il login e l'heartbeat leggono comunque
+  il proprio header `Token` dagli endpoint di `config.json`). Le origini si confrontano per
+  schema, host e porta; un URL non analizzabile conta come non fidato; una voce non valida viene
+  ignorata con un warning.
 - **Chiave assente**: l'istanza si comporta come prima, e il rischio resta aperto.
 - **Dalla 1.0.0** una chiave assente significa `[]`: è fidata solo `baseUri`.
 
@@ -182,5 +185,5 @@ vulnerabilità (vedi "Release evidence" in [`DOCUMENTATION_IT.md`](../../../DOCU
 
 - La sicurezza del backend: emissione e validazione dei token, autorizzazione, rate limiting.
 - Il codice e le dipendenze proprie dell'app host, oltre alle mitigazioni richieste sopra.
-- La fase 2 (metodi di login sicuri, memorizzazione del token, contatto di sicurezza: Odoo #7259,
-  #7260, #7261), che aggiornerà i rischi 1 e 2 di questo documento.
+- La fase 2 (metodi di login sicuri, memorizzazione del token, contatto di
+  sicurezza: Odoo #7259, #7260, #7261), che aggiornerà i rischi 1 e 2 di questo documento.

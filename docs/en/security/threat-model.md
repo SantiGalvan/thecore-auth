@@ -80,8 +80,9 @@ deprecates `backendToken`. Until then thecore-auth keeps it working unchanged.
 
 **What thecore-auth does.** It never writes the backend token to the console (risk 3), skips the
 session-token checks and the response token renewal on it, and, when `trustedOrigins` is set, sends
-it only to trusted origins (risk 4). The repository's pre-commit hook blocks committing a
-`backendToken` value.
+it only to trusted origins (risk 4). The repository's pre-commit hook, active where `core.hooksPath`
+points to `.githooks` (as in the dev container), blocks committing a quoted `backendToken` value
+of 8 characters or more.
 
 **What the host app and its backend must do.**
 
@@ -128,9 +129,10 @@ trusted origins are the origin of `baseUri` plus the origins listed in `trustedO
 
 - **Key present** (even `[]`): a request to an untrusted origin goes out without `Authorization`
   (it is not blocked), whatever casing the header has and also when the host app set it itself;
-  a renewed token is adopted only from a response of a trusted origin. Origins are compared by
-  scheme, host and port; an unparseable URL counts as untrusted; an invalid entry is ignored with a
-  warning.
+  with `renewTokenFromResponse: true`, a renewed token is adopted only from a response of a trusted
+  origin (the login and the heartbeat still read their `Token` header from `config.json`
+  endpoints). Origins are compared by scheme, host and port; an unparseable URL counts as
+  untrusted; an invalid entry is ignored with a warning.
 - **Key absent**: the instance behaves as before, and the risk stays open.
 - **From 1.0.0** an absent key means `[]`: only `baseUri` is trusted.
 

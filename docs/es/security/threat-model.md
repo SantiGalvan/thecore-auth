@@ -84,7 +84,8 @@ funcionando sin cambios.
 **Qué hace thecore-auth.** Nunca escribe el backend token en la consola (riesgo 3), omite sobre él
 las comprobaciones del token de sesión y la renovación del token desde la respuesta y, cuando
 `trustedOrigins` está definido, lo envía solo a los orígenes de confianza (riesgo 4). El hook
-pre-commit del repositorio bloquea el commit de un valor de `backendToken`.
+pre-commit del repositorio, activo donde `core.hooksPath` apunta a `.githooks` (como en el dev
+container), bloquea el commit de un valor `backendToken` entre comillas de 8 caracteres o más.
 
 **Qué deben hacer la app host y su backend.**
 
@@ -135,9 +136,10 @@ Los orígenes de confianza son el origen de `baseUri` más los orígenes listado
 
 - **Clave presente** (incluso `[]`): una petición a un origen no confiable sale sin `Authorization`
   (no se bloquea), sea cual sea la capitalización del header y también cuando la propia app host lo
-  haya fijado; un token renovado solo se adopta desde una respuesta de un origen de confianza. Los
-  orígenes se comparan por esquema, host y puerto; una URL que no se puede analizar cuenta como no
-  confiable; una entrada no válida se ignora con un warning.
+  haya fijado; con `renewTokenFromResponse: true`, un token renovado solo se adopta desde una
+  respuesta de un origen de confianza (el login y el heartbeat siguen leyendo su header `Token` de
+  los endpoints de `config.json`). Los orígenes se comparan por esquema, host y puerto; una URL que
+  no se puede analizar cuenta como no confiable; una entrada no válida se ignora con un warning.
 - **Clave ausente**: la instancia se comporta como antes, y el riesgo sigue abierto.
 - **Desde la 1.0.0** una clave ausente equivale a `[]`: solo se confía en `baseUri`.
 
@@ -181,5 +183,5 @@ gestión de vulnerabilidades (véase "Release evidence" en
 
 - La seguridad del backend: emisión y validación de tokens, autorización, rate limiting.
 - El código y las dependencias propios de la app host, más allá de las mitigaciones pedidas arriba.
-- La fase 2 (métodos de login seguros, almacenamiento del token, contacto de seguridad: Odoo #7259,
-  #7260, #7261), que actualizará los riesgos 1 y 2 de este documento.
+- La fase 2 (métodos de login seguros, almacenamiento del token, contacto de
+  seguridad: Odoo #7259, #7260, #7261), que actualizará los riesgos 1 y 2 de este documento.
