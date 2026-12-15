@@ -24,6 +24,10 @@ advisory, a nessuna severità.
    indica l'advisory, il pacchetto interessato, `analysis.state` (`not_affected`,
    `false_positive`, …), `analysis.justification` e `analysis.detail`, e una property
    `thecore:expires` con una data.
+   *(Modificata il 2026-12-15, #379: l'advisory è il suo id GHSA e il pacchetto un purl npm
+   `pkg:npm/<nome>[@<versione>]` in `affects`. Solo `not_affected` e `false_positive` coprono un
+   advisory; una dichiarazione valida in un altro stato, come `exploitable` o `in_triage`, lo lascia
+   bloccante.)*
 3. **Il VEX viene controllato come la policy sulle licenze**: una dichiarazione scaduta, o senza
    justification, detail o scadenza, fa fallire l'audit; una dichiarazione scaduta va rivalutata.
 4. **Release evidence**: il file VEX è allegato alla GitHub Release come
