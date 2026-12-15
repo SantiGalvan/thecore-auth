@@ -50,7 +50,8 @@ Fixes are released as a new patch; update to it rather than expecting a fix on a
   release**, also after a newer major comes out.
 - **Maintenance line 0.0.x**: when 1.0.0 is released, the last 0.0.x version starts a maintenance
   line, published under its own npm dist-tag, which receives security fixes and critical bug fixes
-  for **five years from that last 0.0.x version**.
+  for **five years from that last 0.0.x version**, or until no supported product still embeds the
+  0.0.x line, if that comes first.
 
 A support period can be extended if a product embedding thecore-auth is sold with a longer support
 commitment; this file is updated when that happens.

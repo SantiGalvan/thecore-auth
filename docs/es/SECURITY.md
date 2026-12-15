@@ -52,7 +52,8 @@ en un parche anterior.
   desde su primera release**, también después de que salga una major más reciente.
 - **Línea de mantenimiento 0.0.x**: cuando se publique la 1.0.0, la última versión 0.0.x inicia una
   línea de mantenimiento, publicada bajo su propio dist-tag de npm, que recibe correcciones de
-  seguridad y de bugs críticos durante **cinco años desde esa última versión 0.0.x**.
+  seguridad y de bugs críticos durante **cinco años desde esa última versión 0.0.x**, o hasta que
+  ningún producto soportado integre ya la línea 0.0.x, si eso ocurre antes.
 
 Un período de soporte puede ampliarse si un producto que integra thecore-auth se vende con un
 compromiso de soporte más largo; este archivo se actualiza cuando eso ocurra.

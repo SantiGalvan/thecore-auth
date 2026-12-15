@@ -1,4 +1,4 @@
-# Security policy
+# Politica di sicurezza
 
 > **English version:** [SECURITY.md](../../SECURITY.md) | **Versión española:** [docs/es/SECURITY.md](../es/SECURITY.md)
 
@@ -46,13 +46,14 @@ quando applicabile) e ti citiamo come autore della segnalazione, salvo tua richi
 Le correzioni escono come nuova patch; aggiorna a quella invece di aspettarti una correzione su una
 patch più vecchia.
 
-## Support period
+## Periodo di supporto
 
 - **Ogni versione major** (dalla 1.0.0 in poi) riceve correzioni di sicurezza per **cinque anni
   dalla sua prima release**, anche dopo l'uscita di una major più recente.
 - **Maintenance line 0.0.x**: quando esce la 1.0.0, l'ultima versione 0.0.x avvia una maintenance
   line, pubblicata con un proprio dist-tag npm, che riceve correzioni di sicurezza e bug fix critici
-  per **cinque anni da quell'ultima versione 0.0.x**.
+  per **cinque anni da quell'ultima versione 0.0.x**, o finché nessun prodotto supportato incorpora
+  più la linea 0.0.x, se accade prima.
 
 Un support period può essere esteso se un prodotto che incorpora thecore-auth viene venduto con un
 impegno di supporto più lungo; questo file viene aggiornato quando accade.
