@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.231
 
+- [docs-security-policy](docs/en/changelog/2026-12-15-0.0.231-docs-security-policy.md) — SECURITY.md and vulnerability handling with the Art. 14 path
 - [chore-main-ruleset](docs/en/changelog/2026-12-15-0.0.231-chore-main-ruleset.md) — Versioned ruleset on main with admin bypass
 - [feature-minor-major-bump-scripts](docs/en/changelog/2026-12-15-0.0.231-feature-minor-major-bump-scripts.md) — Minor and confirmed major bump scripts
 - [feature-audit-every-severity-vex](docs/en/changelog/2026-12-15-0.0.231-feature-audit-every-severity-vex.md) — Runtime audit at every severity, with a VEX file attached to the Release
