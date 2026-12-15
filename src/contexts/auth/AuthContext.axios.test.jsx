@@ -40,7 +40,7 @@ vi.mock("../alert/AlertContext.jsx", () => ({
 }));
 
 vi.mock("jwt-decode", () => ({
-    default: () => ({ exp: Math.floor(Date.now() / 1000) + 3600 }),
+    jwtDecode: () => ({ exp: Math.floor(Date.now() / 1000) + 3600 }),
 }));
 
 const appConfig = {

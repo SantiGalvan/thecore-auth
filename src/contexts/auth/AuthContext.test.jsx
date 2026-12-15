@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
-import jwt_decode from "jwt-decode";
+import { jwtDecode } from "jwt-decode";
 import { AxiosError } from "axios";
 import { spyConsoleOutput } from "../../test/console.js";
 
@@ -54,10 +54,10 @@ vi.mock("../../api/axiosInstance.js", () => ({
 }));
 
 vi.mock("jwt-decode", () => ({
-    default: vi.fn(),
+    jwtDecode: vi.fn(),
 }));
 
-const { default: realJwtDecode } = await vi.importActual("jwt-decode");
+const { jwtDecode: realJwtDecode } = await vi.importActual("jwt-decode");
 
 // Orologio fisso, su un secondo intero così le durate dei token risultano esatte.
 const NOW = 1_700_000_000_000;
@@ -115,8 +115,8 @@ beforeEach(() => {
     givenConfig({});
     Object.values(fakes).forEach((fake) => typeof fake === "function" && fake.mockClear());
     fetchAxiosConfig.mockReset();
-    jwt_decode.mockReset();
-    jwt_decode.mockImplementation(realJwtDecode);
+    jwtDecode.mockReset();
+    jwtDecode.mockImplementation(realJwtDecode);
 });
 
 const defineReadyState = (value) => {
@@ -135,11 +135,11 @@ describe("AuthProvider - window 'load' listener", () => {
     });
 
     it("does not revert a login that completes before the deferred window load event fires", async () => {
-        jwt_decode.mockImplementation((token) => {
+        jwtDecode.mockImplementation((token) => {
             if (token === "fresh-token") {
                 return { exp: Math.floor(Date.now() / 1000) + 3600 };
             }
-            throw new Error(`unexpected token passed to jwt_decode: ${token}`);
+            throw new Error(`unexpected token passed to jwtDecode: ${token}`);
         });
 
         fetchAxiosConfig.mockResolvedValue({
@@ -177,7 +177,7 @@ describe("AuthProvider - window 'load' listener", () => {
         localStorage.setItem("accessToken", JSON.stringify("token-that-will-expire"));
 
         let tokenIsValid = true;
-        jwt_decode.mockImplementation(() => {
+        jwtDecode.mockImplementation(() => {
             const currentTime = Math.floor(Date.now() / 1000);
             return { exp: tokenIsValid ? currentTime + 3600 : currentTime - 1 };
         });

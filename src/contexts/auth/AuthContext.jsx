@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import jwt_decode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import { useNavigate } from "react-router-dom";
 import { useConfig } from "../config/ConfigContext.jsx";
 import { useLoading } from "../loading/LoadingContext.jsx";
@@ -111,7 +111,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         // Un header non deve mai causare il logout dell'utente: i token illeggibili o senza
         // un exp futuro vengono ignorati, senza scrivere nulla in console (#377).
         try {
-            const { exp } = jwt_decode(newToken);
+            const { exp } = jwtDecode(newToken);
             if (!exp || exp <= Math.floor(Date.now() / 1000)) return;
         } catch {
             return;
@@ -263,7 +263,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         if (!checkToken || isBackendToken(checkToken)) return;
 
         try {
-            const decoded = jwt_decode(checkToken);
+            const decoded = jwtDecode(checkToken);
             // Se il token non ha exp, consideralo non valido
             if (!decoded.exp) {
                 logout();
@@ -305,7 +305,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         if (isBackendToken(token)) return true;
 
         try {
-            const decoded = jwt_decode(token);
+            const decoded = jwtDecode(token);
             const currentTime = Math.floor(Date.now() / 1000);
 
             if (!decoded.exp || decoded.exp <= currentTime) {
