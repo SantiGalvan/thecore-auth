@@ -5,6 +5,50 @@ import axios from "axios";
 // non finisce in cache, quindi la chiamata successiva riprova.
 let configPromise;
 
+// Origine normalizzata di una voce di trustedOrigins: URL porta schema e host in minuscolo e
+// toglie la porta di default. null se la voce non è un URL assoluto con un'origine vera.
+const toOrigin = (entry) => {
+    try {
+        const { origin } = new URL(entry);
+        return origin === 'null' ? null : origin;
+    } catch {
+        return null;
+    }
+};
+
+// Origini fidate (ADR 0012): l'origine di baseUri più quelle elencate in trustedOrigins.
+// Senza la chiave restituisce null: nessuna restrizione, come prima di ADR 0012.
+const resolveTrustedOrigins = ({ baseUri, trustedOrigins }) => {
+    if (trustedOrigins === undefined) return null;
+
+    const origins = new Set([new URL(baseUri, window.location.href).origin]);
+
+    // Una chiave presente ma non array attiva comunque la restrizione: vale come [].
+    if (!Array.isArray(trustedOrigins)) {
+        console.warn('thecore-auth: trustedOrigins must be an array of origins, treated as []');
+        return origins;
+    }
+
+    for (const entry of trustedOrigins) {
+        const origin = toOrigin(entry);
+        if (origin) origins.add(origin);
+        else console.warn(`thecore-auth: trustedOrigins entry ignored, not a valid origin: ${JSON.stringify(entry)}`);
+    }
+
+    return origins;
+};
+
+// Origine a cui va davvero la richiesta: getUri di axios unisce baseURL e url come fa
+// l'invio (un URL assoluto, anche protocol-relative, vale da solo); un risultato relativo
+// si risolve sulla pagina. null se l'URL non è analizzabile: la richiesta conta come non fidata.
+const requestOrigin = (instance, config) => {
+    try {
+        return new URL(instance.getUri(config), window.location.href).origin;
+    } catch {
+        return null;
+    }
+};
+
 const loadConfig = () => {
     if (!configPromise) {
         configPromise = fetch('/config.json')
@@ -13,7 +57,8 @@ const loadConfig = () => {
                 // Anche un config senza axiosErrors è un caricamento fallito: reject così
                 // non finisce in cache e la chiamata successiva scarica di nuovo il file.
                 const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
-                return { baseURL: data.baseUri, unauthorized, notFound, defaultMessage };
+                const trustedOrigins = resolveTrustedOrigins(data);
+                return { baseURL: data.baseUri, unauthorized, notFound, defaultMessage, trustedOrigins };
             })
             .catch((err) => {
                 configPromise = undefined;
@@ -39,14 +84,23 @@ const loadConfig = () => {
 // solo passare la response o la rejection (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
-        const { baseURL, unauthorized, notFound, defaultMessage } = await loadConfig();
+        const { baseURL, unauthorized, notFound, defaultMessage, trustedOrigins } = await loadConfig();
 
         const instance = axios.create({
             baseURL
         });
 
+        // Senza trustedOrigins ogni origine è fidata (comportamento precedente ad ADR 0012).
+        const isTrusted = (config) => !trustedOrigins || trustedOrigins.has(requestOrigin(instance, config));
+
         instance.interceptors.request.use(
             (config) => {
+                // Verso un'origine non fidata la richiesta parte senza alcuna credenziale.
+                if (!isTrusted(config)) {
+                    delete config.headers.Authorization;
+                    return config;
+                }
+
                 const token = JSON.parse(localStorage.getItem("accessToken"));
 
                 if (token) {
@@ -67,7 +121,8 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
                 const isSuccess = response.status >= 200 && response.status < 300;
                 const renewedToken = response.headers?.get?.('token');
 
-                if (onTokenRenewed && isSuccess && renewedToken && !isStale()) {
+                // Un token rinnovato vale solo se arriva da un'origine fidata (ADR 0012).
+                if (onTokenRenewed && isSuccess && renewedToken && !isStale() && isTrusted(response.config)) {
                     onTokenRenewed(renewedToken);
                 }
 
