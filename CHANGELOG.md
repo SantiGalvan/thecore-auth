@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.231
+
+- [feature-trusted-origins](docs/en/changelog/2026-12-15-0.0.231-feature-trusted-origins.md) — Trusted origins for the authenticated axios instance (opt-in)
+
 ## 0.0.230
 
 - [fix-script-test-timeouts](docs/en/changelog/2026-12-14-0.0.230-fix-script-test-timeouts.md) — Timeout budget for the script tests that run npm or load ESLint
