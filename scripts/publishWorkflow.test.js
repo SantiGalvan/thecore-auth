@@ -81,6 +81,10 @@ describe('publish workflow of thecore-auth', () => {
     expect(step(gate)).toMatch(/-- --sbom "\$SBOM"/);
   });
 
+  it('blocks on the audit with the VEX file of the repository (ADR 0011)', () => {
+    expect(step('audit:runtime')).toMatch(/npm run --silent audit:runtime -- --sbom "\$SBOM" --vex vex\.cdx\.json$/m);
+  });
+
   it('creates the GitHub Release after publishing', () => {
     expect(stepIndex('gh release create')).toBeGreaterThan(stepIndex('npm publish'));
   });
@@ -141,9 +145,9 @@ describe('publish workflow steps run in a shell', () => {
     expect(calls).toEqual([`npm view thecore-auth@${VERSION} version`]);
   });
 
-  it('creates the GitHub Release vX.Y.Z with the four versioned release-evidence assets', () => {
-    // ADR 0008: SBOM, .sha256, JUnit e coverage summary della run che pubblica, nominati
-    // thecore-auth-X.Y.Z-… così un file scaricato dice di che versione è.
+  it('creates the GitHub Release vX.Y.Z with the five versioned release-evidence assets', () => {
+    // ADR 0008: SBOM, .sha256, JUnit e coverage summary della run che pubblica, poi il file VEX
+    // (ADR 0011), nominati thecore-auth-X.Y.Z… così un file scaricato dice di che versione è.
     const sbom = `thecore-auth-${VERSION}.cdx.json`;
     const { status, stderr, calls, read } = runStep('gh release create', {
       files: {
@@ -151,6 +155,7 @@ describe('publish workflow steps run in a shell', () => {
         [`${sbom}.sha256`]: 'checksum',
         'reports/junit.xml': 'junit',
         'coverage/coverage-summary.json': 'coverage',
+        'vex.cdx.json': 'vex',
       },
       env: { SBOM: sbom, GITHUB_SHA: 'abc123' },
     });
@@ -159,11 +164,13 @@ describe('publish workflow steps run in a shell', () => {
     expect(calls).toEqual([
       `gh release create v${VERSION} thecore-auth-${VERSION}.cdx.json thecore-auth-${VERSION}.cdx.json.sha256 ` +
         `thecore-auth-${VERSION}-junit.xml thecore-auth-${VERSION}-coverage-summary.json ` +
+        `thecore-auth-${VERSION}.vex.cdx.json ` +
         `--target abc123 --title v${VERSION} --generate-notes`,
     ]);
     expect(read(`thecore-auth-${VERSION}.cdx.json`)).toBe('sbom');
     expect(read(`thecore-auth-${VERSION}.cdx.json.sha256`)).toBe('checksum');
     expect(read(`thecore-auth-${VERSION}-junit.xml`)).toBe('junit');
     expect(read(`thecore-auth-${VERSION}-coverage-summary.json`)).toBe('coverage');
+    expect(read(`thecore-auth-${VERSION}.vex.cdx.json`)).toBe('vex');
   });
 });
