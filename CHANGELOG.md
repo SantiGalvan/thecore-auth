@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.231
 
+- [fix-never-log-session-token](docs/en/changelog/2026-12-15-0.0.231-fix-never-log-session-token.md) — Never write the session token or backend token to the console
 - [feature-trusted-origins](docs/en/changelog/2026-12-15-0.0.231-feature-trusted-origins.md) — Trusted origins for the authenticated axios instance (opt-in)
 
 ## 0.0.230
