@@ -490,16 +490,6 @@ describe("AuthProvider - session token expiry", () => {
         expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Token non valido");
     });
 
-    it("logs how long the session token is still valid when tokenLog is on", () => {
-        givenConfig({ tokenLog: true });
-        const log = vi.spyOn(console, "log").mockImplementation(() => {});
-        storeSessionToken(sessionTokenExpiringIn(605));
-
-        renderAuth();
-
-        expect(log).toHaveBeenCalledWith(expect.stringContaining("10 minuti e 5 secondi"));
-    });
-
     it.each([
         ["valid", () => sessionTokenExpiringIn(600), true],
         ["expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), false],
@@ -1214,66 +1204,116 @@ describe("AuthProvider - credential login fallback (#213)", () => {
     });
 });
 
-describe("AuthProvider - debug logs", () => {
+describe("AuthProvider - no token in the console (#377)", () => {
     withFakeClockAndQuietConsole();
 
-    let log;
+    // Ogni argomento di ogni chiamata a console, serializzato: un token compare qui se il
+    // provider lo stampa, anche dentro un oggetto o un errore.
+    const consoleOutput = () => ["log", "info", "debug", "warn", "error"]
+        .flatMap((method) => console[method].mock.calls)
+        .flat()
+        .map((arg) => (arg instanceof Error ? `${arg.message} ${arg.stack}` : typeof arg === "string" ? arg : JSON.stringify(arg)))
+        .join("\n");
+
     beforeEach(() => {
-        log = vi.spyOn(console, "log").mockImplementation(() => {});
+        ["log", "info", "debug"].forEach((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+    });
+
+    const DEBUG_CONFIG = { tokenLog: true, isDebug: true };
+
+    it("never prints the session token on login", async () => {
+        givenConfig(DEBUG_CONFIG);
+        const sessionToken = sessionTokenExpiringIn(3600);
+        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionToken }, data: { id: 42 } }) });
+        const { result } = renderAuth();
+        await advance();
+
+        await act(() => result.current.login(null, {}));
+
+        expect(storedSessionToken()).toBe(sessionToken);
+        expect(consoleOutput()).not.toContain(sessionToken);
     });
 
     it.each([
-        ["has expired", () => makeJwt({ exp: NOW_SECONDS - 1 }), "[Auth]: Token scaduto, eseguo logout."],
-        ["has no expiry", () => makeJwt({ sub: "42" }), "[Auth]: Token senza data di scadenza, eseguo logout."],
-        ["is malformed", () => "not-a-jwt", "[Auth]: Errore nella decodifica del token:"],
-    ])("explains the logout when the stored session token %s and tokenLog is on", (_, token, message) => {
-        givenConfig({ tokenLog: true });
-        storeSessionToken(token());
+        ["valid", () => sessionTokenExpiringIn(605)],
+        ["expired", () => makeJwt({ exp: NOW_SECONDS - 1 })],
+        ["expiry-less", () => makeJwt({ sub: "42" })],
+        ["malformed", () => "not-a-jwt"],
+    ])("never prints a %s session token stored before a reload", (_, buildToken) => {
+        givenConfig({ ...DEBUG_CONFIG, infiniteSession: true, timeDeducted: 60_000 });
+        const sessionToken = buildToken();
+        storeSessionToken(sessionToken);
 
         renderAuth();
 
-        const logged = [...console.warn.mock.calls, ...console.error.mock.calls].map(([first]) => first);
-        expect(logged).toContain(message);
-        expect(logged).toContain("[Auth]: Token non valido al reload, eseguo logout");
+        expect(consoleOutput()).not.toContain(sessionToken);
     });
 
-    it("logs the interval until the next session token check when tokenLog is on", () => {
-        givenConfig({ tokenLog: true });
-        storeSessionToken(sessionTokenExpiringIn(600));
-
-        renderAuth();
-
-        expect(log).toHaveBeenCalledWith("[Auth]: intervallo per il prossimo token:", 600_000);
-    });
-
-    it("logs that the infinite session's heartbeat timer starts when tokenLog is on", () => {
-        givenConfig({ tokenLog: true, infiniteSession: true, timeDeducted: 60_000 });
-        storeSessionToken(sessionTokenExpiringIn(600));
-
-        renderAuth();
-
-        expect(log).toHaveBeenCalledWith("[Auth]: Entrato dentro il timer della sessione infinita");
-    });
-
-    it("logs each autologin attempt when tokenLog is on", async () => {
-        givenConfig({ tokenLog: true, autoLogin: true, backendToken: "installation-backend-token" }); // Placeholder, non una credenziale. secret-check: allow
-        fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
-
-        renderAuth();
-        await advance();
-
-        expect(log).toHaveBeenCalledWith("[Auth]: Tentativo di autologin con backendToken");
-    });
-
-    it("logs each session token the heartbeat issues when isDebug is on", async () => {
-        givenConfig({ isDebug: true, infiniteSession: true, timeDeducted: 60_000, setCurrentDate: () => "now" });
-        storeSessionToken(sessionTokenExpiringIn(600));
+    it("never prints the session token the heartbeat issues", async () => {
+        givenConfig({ ...DEBUG_CONFIG, infiniteSession: true, timeDeducted: 60_000, setCurrentDate: () => "now" });
+        const firstToken = sessionTokenExpiringIn(600);
+        storeSessionToken(firstToken);
         const renewed = sessionTokenExpiringIn(1200);
         fakeAxios({ get: vi.fn().mockResolvedValue({ headers: { token: renewed }, data: { id: 42 } }) });
         renderAuth();
 
         await advance(540_000);
 
-        expect(log).toHaveBeenCalledWith("[Auth]: Nuovo token: ", renewed, "Data:", "now");
+        expect(storedSessionToken()).toBe(renewed);
+        expect(consoleOutput()).not.toContain(firstToken);
+        expect(consoleOutput()).not.toContain(renewed);
+    });
+
+    it("never prints the backend token on autologin", async () => {
+        const backendToken = "installation-backend-token"; // Placeholder, non una credenziale. secret-check: allow
+        givenConfig({ ...DEBUG_CONFIG, autoLogin: true, backendToken });
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+
+        const { result } = renderAuth();
+        await advance();
+
+        expect(axios.get).toHaveBeenCalled();
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(consoleOutput()).not.toContain(backendToken);
+    });
+});
+
+describe("AuthProvider - tokenLog deprecation (#377)", () => {
+    withFakeClockAndQuietConsole();
+
+    const DEPRECATION = expect.stringMatching(/tokenLog.*deprecat.*1\.0\.0/);
+
+    // Il warning esce una volta per caricamento pagina: ogni test carica un modulo nuovo,
+    // come farebbe una pagina appena aperta.
+    const loadFreshProvider = async () => {
+        vi.resetModules();
+        const { AuthProvider: FreshProvider, useAuth: freshUseAuth } = await import("./AuthContext");
+        return () => renderHook(() => freshUseAuth(), { wrapper: FreshProvider });
+    };
+
+    const deprecationWarnings = () => console.warn.mock.calls.filter(([first]) => /tokenLog/.test(first));
+
+    it("warns exactly once per page load when tokenLog is on, however many times the provider renders or mounts", async () => {
+        givenConfig({ tokenLog: true });
+        const render = await loadFreshProvider();
+
+        const first = render();
+        first.rerender();
+        first.unmount();
+        render();
+
+        expect(deprecationWarnings()).toEqual([[DEPRECATION]]);
+    });
+
+    it.each([
+        ["false", { tokenLog: false }],
+        ["absent", { tokenLog: undefined }],
+    ])("does not warn when tokenLog is %s", async (_, values) => {
+        givenConfig(values);
+        const render = await loadFreshProvider();
+
+        render();
+
+        expect(deprecationWarnings()).toEqual([]);
     });
 });

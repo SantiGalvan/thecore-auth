@@ -154,19 +154,22 @@ describe("AuthProvider - response token renewal", () => {
         expect(activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
 
-    it("warns about an unusable token only when tokenLog is on", async () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+    it("never prints a renewed or an unusable response token, even with tokenLog and isDebug on (#377)", async () => {
+        config.tokenLog = true;
+        config.isDebug = true;
+        const spies = ["log", "info", "debug", "warn", "error"].map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+        const firstToken = tokenExpiringIn(60);
+        localStorage.setItem("accessToken", JSON.stringify(firstToken));
         const auth = renderAuth();
 
-        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (token di test finto)
-        expect(warn).not.toHaveBeenCalled();
+        const unusable = makeJwt({ sub: "42" });
+        await requestWith(auth, { headers: { Token: unusable } });
+        const renewed = tokenExpiringIn(60 * 60);
+        await requestWith(auth, { headers: { Token: renewed } });
 
-        config.tokenLog = true;
-        vi.spyOn(console, "log").mockImplementation(() => {});
-        auth.rerender();
-        await requestWith(auth, { headers: { Token: "not-a-jwt" } }); // secret-check: allow (token di test finto)
-        expect(warn).toHaveBeenCalled();
+        expect(storedToken()).toBe(renewed);
+        const output = spies.flatMap((spy) => spy.mock.calls).flat().map(String).join("\n");
+        [firstToken, unusable, renewed].forEach((token) => expect(output).not.toContain(token));
     });
 
     it("does not store a token when no session token is stored", async () => {
@@ -207,24 +210,6 @@ describe("AuthProvider - response token renewal", () => {
         });
 
         expect(storedToken()).toBe("backend-token");
-    });
-
-    it("logs the renewal only when tokenLog is on", async () => {
-        const log = vi.spyOn(console, "log").mockImplementation(() => {});
-        config.backendToken = "backend-token"; // secret-check: allow (token di test finto)
-        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
-        const auth = renderAuth();
-
-        await requestWith(auth, { headers: { Token: tokenExpiringIn(60 * 60) } });
-        expect(log).not.toHaveBeenCalledWith("[Auth]: Token rinnovato dalla risposta");
-
-        config.tokenLog = true;
-        auth.rerender();
-        const renewedAgain = tokenExpiringIn(2 * 60 * 60);
-        await requestWith(auth, { headers: { Token: renewedAgain } });
-
-        expect(log).toHaveBeenCalledWith("[Auth]: Token rinnovato dalla risposta");
-        expect(storedToken()).toBe(renewedAgain);
     });
 
     it("does not store a token from a response that arrives after a logout", async () => {
