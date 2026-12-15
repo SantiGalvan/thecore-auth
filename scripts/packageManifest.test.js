@@ -6,6 +6,15 @@ import semver from 'semver';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 describe('package.json of thecore-auth', () => {
+  // Tre script di bump (ADR 0009): la major chiede conferma prima di `npm version major` (#380).
+  it('declares the patch, minor and confirmed major bump scripts', () => {
+    expect(pkg.scripts['increment-version']).toBe('npm version patch && git push');
+    expect(pkg.scripts['increment-version:minor']).toBe('npm version minor && git push');
+    expect(pkg.scripts['increment-version:major']).toBe(
+      'node ./scripts/confirmMajorBump.js && npm version major && git push',
+    );
+  });
+
   // Un nome sia in dependencies sia in devDependencies porta Dependabot a toglierlo dalla root del
   // lockfile: l'SBOM runtime lo perde e audit e licence check non lo giudicano più (#310).
   it('lists no internal dependency among the devDependencies too', () => {

@@ -25,6 +25,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "increment-version": "npm version patch && git push",
+    "increment-version:minor": "npm version minor && git push",
+    "increment-version:major": "node ./scripts/confirmMajorBump.js && npm version major && git push",
     "setup-deploy": "node ./deploy-scripts/setupDeploy.js",
     "changelog": "node ./scripts/changelog.js",
     "licence-check": "node ./scripts/licenceCheck.js",
