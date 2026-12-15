@@ -125,7 +125,7 @@ environment and no per-client release branch. Mapping from the original (planner
 | Planner app concept | This repo |
 |---|---|
 | "Labs" deployed environment | an **npm-published version** of `thecore-auth` |
-| Per-client release branch | **none** — the `increment-version` scripts push the version bump commit directly to `main` (AGENTS.md §5) |
+| Per-client release branch | **none** — the `increment-version` scripts push the version bump commit directly to `main` (AGENTS.md §5), through the admin bypass of the ruleset on `main` (`docs/agents/main-ruleset.md`) |
 | "Merged to Labs" check | the subtask's commit is an **ancestor of `origin/main`** |
 | `Labs X.Y.Z` container | `THECORE-AUTH: Release X.Y.Z` container |
 | Client containers (e.g. IMAS) | **not used for now** — no consuming app has asked for one. If one is needed later, model it the same way as the Release container below, under a container named `THECORE-AUTH: <client> – prossimo rilascio` |
@@ -193,7 +193,8 @@ Only when the user asks for it (AGENTS.md §5). Follow these steps in order:
 3. **AGENTS.md translations**: run the `translator` subagent twice, `AGENTS.md` →
    `docs/it/AGENTS.md` (Italian) and `AGENTS.md` → `docs/es/AGENTS.md` (Spanish). Relay its
    terminology doubts to the user, then commit both files: the bump needs a clean working tree.
-4. **Bump** with the script for the change (ADR 0009); each bumps and pushes:
+4. **Bump** with the script for the change (ADR 0009); each bumps and pushes to `main`, which only
+   the repository admin can do without a PR (`docs/agents/main-ruleset.md`), so the admin runs it:
    - `npm run increment-version`: **patch**, fixes only, the public API (`CONTEXT.md`) unchanged.
      The default.
    - `npm run increment-version:minor`: **minor**, something added to the public API, or a
