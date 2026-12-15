@@ -211,6 +211,16 @@ describe('runtime audit CLI', () => {
     expect(status).toBe(0);
   });
 
+  it('matches a version written with encoded characters in its purl', () => {
+    const { status } = run({
+      components: [component('axios', '1.7.9+build')],
+      vulnerabilities: { axios: vulnerability('axios', 'low') },
+      statements: [statement('axios', { affects: [{ ref: 'pkg:npm/axios@1.7.9%2Bbuild' }] })],
+    });
+
+    expect(status).toBe(0);
+  });
+
   it.each([
     ['another version', { affects: [{ ref: 'pkg:npm/axios@1.8.0' }] }],
     ['another package', { affects: [{ ref: 'pkg:npm/sileo' }] }],
@@ -258,6 +268,7 @@ describe('runtime audit CLI', () => {
     ['no analysis', { analysis: undefined }, '"analysis.state"'],
     ['no expiry', { properties: [] }, '"thecore:expires"'],
     ['an expiry that is not a date', { properties: [{ name: 'thecore:expires', value: '2999-02-30' }] }, '"thecore:expires"'],
+    ['an expiry with an impossible month', { properties: [{ name: 'thecore:expires', value: '2999-13-45' }] }, '"thecore:expires"'],
     ['no advisory id', { id: '' }, '"id"'],
     ['no affected package', { affects: [] }, '"affects"'],
     ['an affected ref that is not an npm purl', { affects: [{ ref: 'axios' }] }, '"affects"'],

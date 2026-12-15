@@ -99,29 +99,32 @@ const loadDefaultAudit = () => {
 
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
 
-// Una data ISO (YYYY-MM-DD) che esiste davvero: 2999-02-30 non passa.
-const isIsoDate = (value) =>
-  typeof value === 'string' &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+// Una data ISO (YYYY-MM-DD) che esiste davvero: 2999-02-30 non passa. Una data impossibile come
+// 2999-13-45 dà una Invalid Date, su cui toISOString lancerebbe: si scarta prima.
+const isIsoDate = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 // Data di oggi in UTC (YYYY-MM-DD): uno statement resta valido fino al giorno di scadenza incluso.
 const today = new Date().toISOString().slice(0, 10);
 
-// Un purl npm (`pkg:npm/axios@1.7.9`, `pkg:npm/%40scope/lib`) diviso in nome e versione opzionale.
-// Qualifier (`?…`) e subpath (`#…`) non servono al confronto e si scartano.
+// Un purl npm (`pkg:npm/axios@1.7.9`, `pkg:npm/%40scope/lib`) diviso in nome e versione opzionale,
+// entrambi decodificati come vuole la specifica purl. Qualifier (`?…`) e subpath (`#…`) non servono
+// al confronto e si scartano.
 const parseNpmPurl = (ref) => {
   if (typeof ref !== 'string' || !ref.startsWith('pkg:npm/')) return undefined;
   const body = ref.slice('pkg:npm/'.length).split(/[?#]/)[0];
   const at = body.lastIndexOf('@');
-  const [rawName, version] = at > 0 ? [body.slice(0, at), body.slice(at + 1)] : [body, undefined];
-  let name;
+  const [rawName, rawVersion] = at > 0 ? [body.slice(0, at), body.slice(at + 1)] : [body, undefined];
   try {
-    name = decodeURIComponent(rawName);
+    const name = decodeURIComponent(rawName);
+    const version = rawVersion === undefined ? undefined : decodeURIComponent(rawVersion);
+    return name === '' ? undefined : { name, version };
   } catch {
     return undefined;
   }
-  return name === '' ? undefined : { name, version };
 };
 
 const expiresOf = (statement) =>
@@ -158,13 +161,18 @@ const vex = readJson(vexPath, 'Invalid VEX');
 if (vex?.bomFormat !== 'CycloneDX') fail(EXIT_INPUT_ERROR, `Invalid VEX: ${vexPath} is not a CycloneDX document`);
 if (!Array.isArray(vex.vulnerabilities)) fail(EXIT_INPUT_ERROR, `Invalid VEX: ${vexPath} has no "vulnerabilities" list`);
 
-const statementProblems = vex.vulnerabilities.flatMap((statement, index) => {
+// Un solo passaggio: ogni statement finisce tra i validi o tra i problemi, con il suo indice.
+const validStatements = [];
+const statementProblems = [];
+vex.vulnerabilities.forEach((statement, index) => {
   const errors = validateStatement(statement);
-  if (errors.length === 0) return [];
+  if (errors.length === 0) {
+    validStatements.push(statement);
+    return;
+  }
   const label = isNonEmptyString(statement?.id) ? ` (${statement.id})` : '';
-  return [`vulnerabilities[${index}]${label}: ${errors.join('; ')}`];
+  statementProblems.push(`vulnerabilities[${index}]${label}: ${errors.join('; ')}`);
 });
-const validStatements = vex.vulnerabilities.filter((statement) => validateStatement(statement).length === 0);
 
 // L'id GHSA di un advisory di npm audit: l'ultimo segmento del suo url.
 const advisoryId = (advisory) => (typeof advisory.url === 'string' ? advisory.url.split('/').pop() : undefined);
