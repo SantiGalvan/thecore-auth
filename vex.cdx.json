@@ -1,0 +1,13 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "bom-ref": "pkg:npm/thecore-auth",
+      "name": "thecore-auth"
+    }
+  },
+  "vulnerabilities": []
+}

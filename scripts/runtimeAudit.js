@@ -1,15 +1,23 @@
 #!/usr/bin/env node
-// Audit delle Runtime dependency: legge il report di `npm audit --json` e l'SBOM runtime e fallisce
-// su ogni advisory high o critical di un pacchetto runtime.
+// Audit delle Runtime dependency: legge il report di `npm audit --json`, l'SBOM runtime e il file VEX
+// e fallisce su ogni advisory di un pacchetto runtime, di qualsiasi severità, che nessuno statement
+// VEX valido copre (ADR 0011).
 //
 // Non usa `npm audit --omit=dev`: npm marca `dev` ogni pacchetto che sta anche nelle devDependencies
 // (oggi react-router-dom, dipendenza condivisa) e con lui i suoi transitivi, quindi l'audit
 // filtrato da npm ne salta la maggior parte. Qui l'audit gira sull'albero completo e si tengono
 // i pacchetti che stanno nell'SBOM runtime (lo stesso perimetro del licence check).
 //
-// Uso: node scripts/runtimeAudit.js [--audit <path>] [--sbom <path>]
-// Senza --audit esegue `npm audit --json` nel repo; senza --sbom genera l'SBOM runtime del repo.
-// Exit code: 0 nessun advisory high/critical, 1 advisory trovati, 3 audit o SBOM non leggibili.
+// Il file VEX (CycloneDX) si controlla come la licence policy: uno statement scaduto, o senza
+// justification, detail o scadenza `thecore:expires`, fa fallire l'audit anche se non copre nulla.
+// Un advisory è coperto solo da uno statement valido in stato not_affected o false_positive, con lo
+// stesso id GHSA e un `affects` che nomina il pacchetto (purl `pkg:npm/<nome>`, con o senza versione).
+//
+// Uso: node scripts/runtimeAudit.js [--audit <path>] [--sbom <path>] [--vex <path>]
+// Senza --audit esegue `npm audit --json` nel repo; senza --sbom genera l'SBOM runtime del repo;
+// senza --vex usa vex.cdx.json nella root del repo.
+// Exit code: 0 nessun advisory scoperto e VEX valido, 1 advisory scoperti o statement VEX non validi,
+// 3 audit, SBOM o file VEX non leggibili.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
@@ -21,11 +29,35 @@ const EXIT_FINDINGS = 1;
 const EXIT_INPUT_ERROR = 3;
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
+const DEFAULT_VEX = fileURLToPath(new URL('../vex.cdx.json', import.meta.url));
 
-// Le severità che fanno fallire l'audit, come `npm audit --audit-level=high`.
-const BLOCKING_SEVERITIES = new Set(['high', 'critical']);
+// Valori di analysis.state e analysis.justification ammessi da CycloneDX 1.5.
+const VEX_STATES = new Set([
+  'resolved',
+  'resolved_with_pedigree',
+  'exploitable',
+  'in_triage',
+  'false_positive',
+  'not_affected',
+]);
+const VEX_JUSTIFICATIONS = new Set([
+  'code_not_present',
+  'code_not_reachable',
+  'requires_configuration',
+  'requires_dependency',
+  'requires_environment',
+  'protected_by_compiler',
+  'protected_at_runtime',
+  'protected_at_perimeter',
+  'protected_by_mitigating_control',
+]);
+// Solo questi stati dicono che l'advisory non si applica: gli altri lo lasciano scoperto.
+const CLEARING_STATES = new Set(['not_affected', 'false_positive']);
+const EXPIRES_PROPERTY = 'thecore:expires';
 
-const { values } = parseArgs({ options: { audit: { type: 'string' }, sbom: { type: 'string' } } });
+const { values } = parseArgs({
+  options: { audit: { type: 'string' }, sbom: { type: 'string' }, vex: { type: 'string' } },
+});
 
 // Esce con `code` stampando il messaggio su stderr.
 const fail = (code, message) => {
@@ -65,6 +97,90 @@ const loadDefaultAudit = () => {
   }
 };
 
+const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
+
+// Una data ISO (YYYY-MM-DD) che esiste davvero: 2999-02-30 non passa.
+const isIsoDate = (value) =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
+// Data di oggi in UTC (YYYY-MM-DD): uno statement resta valido fino al giorno di scadenza incluso.
+const today = new Date().toISOString().slice(0, 10);
+
+// Un purl npm (`pkg:npm/axios@1.7.9`, `pkg:npm/%40scope/lib`) diviso in nome e versione opzionale.
+// Qualifier (`?…`) e subpath (`#…`) non servono al confronto e si scartano.
+const parseNpmPurl = (ref) => {
+  if (typeof ref !== 'string' || !ref.startsWith('pkg:npm/')) return undefined;
+  const body = ref.slice('pkg:npm/'.length).split(/[?#]/)[0];
+  const at = body.lastIndexOf('@');
+  const [rawName, version] = at > 0 ? [body.slice(0, at), body.slice(at + 1)] : [body, undefined];
+  let name;
+  try {
+    name = decodeURIComponent(rawName);
+  } catch {
+    return undefined;
+  }
+  return name === '' ? undefined : { name, version };
+};
+
+const expiresOf = (statement) =>
+  Array.isArray(statement.properties)
+    ? statement.properties.find((p) => p?.name === EXPIRES_PROPERTY)?.value
+    : undefined;
+
+// Restituisce gli errori di uno statement VEX: vuoto se è valido e non scaduto.
+const validateStatement = (statement) => {
+  if (typeof statement !== 'object' || statement === null || Array.isArray(statement)) {
+    return ['must be an object'];
+  }
+  const errors = [];
+  if (!isNonEmptyString(statement.id)) errors.push('"id" must name the advisory');
+  const affects = statement.affects;
+  if (!Array.isArray(affects) || affects.length === 0 || !affects.every((a) => parseNpmPurl(a?.ref))) {
+    errors.push('"affects" must list the package as npm purls (pkg:npm/<name>[@<version>])');
+  }
+  const analysis = statement.analysis ?? {};
+  if (!VEX_STATES.has(analysis.state)) errors.push('"analysis.state" must be a CycloneDX state');
+  if (!VEX_JUSTIFICATIONS.has(analysis.justification)) {
+    errors.push('"analysis.justification" must be a CycloneDX justification');
+  }
+  if (!isNonEmptyString(analysis.detail)) errors.push('"analysis.detail" is required');
+  const expires = expiresOf(statement);
+  if (!isIsoDate(expires)) errors.push(`"${EXPIRES_PROPERTY}" must be an ISO date (YYYY-MM-DD)`);
+  else if (expires < today) errors.push(`expired on ${expires}: review it again`);
+  return errors;
+};
+
+// Il file VEX si legge per primo, come la licence policy: un file rotto si segnala prima dell'audit.
+const vexPath = values.vex ?? DEFAULT_VEX;
+const vex = readJson(vexPath, 'Invalid VEX');
+if (vex?.bomFormat !== 'CycloneDX') fail(EXIT_INPUT_ERROR, `Invalid VEX: ${vexPath} is not a CycloneDX document`);
+if (!Array.isArray(vex.vulnerabilities)) fail(EXIT_INPUT_ERROR, `Invalid VEX: ${vexPath} has no "vulnerabilities" list`);
+
+const statementProblems = vex.vulnerabilities.flatMap((statement, index) => {
+  const errors = validateStatement(statement);
+  if (errors.length === 0) return [];
+  const label = isNonEmptyString(statement?.id) ? ` (${statement.id})` : '';
+  return [`vulnerabilities[${index}]${label}: ${errors.join('; ')}`];
+});
+const validStatements = vex.vulnerabilities.filter((statement) => validateStatement(statement).length === 0);
+
+// L'id GHSA di un advisory di npm audit: l'ultimo segmento del suo url.
+const advisoryId = (advisory) => (typeof advisory.url === 'string' ? advisory.url.split('/').pop() : undefined);
+
+// Lo statement valido che dice che questo advisory non tocca questo componente, se c'è.
+const coveringStatement = (component, advisory) =>
+  validStatements.find(
+    (statement) =>
+      CLEARING_STATES.has(statement.analysis.state) &&
+      statement.id === advisoryId(advisory) &&
+      statement.affects.some(({ ref }) => {
+        const purl = parseNpmPurl(ref);
+        return purl.name === component.name && (purl.version === undefined || purl.version === component.version);
+      }),
+  );
+
 const sbomLabel = values.sbom ?? 'the runtime SBOM of the repository';
 const sbom = values.sbom ? readJson(values.sbom, 'Invalid SBOM') : loadDefaultSbom();
 if (!Array.isArray(sbom?.components)) fail(EXIT_INPUT_ERROR, `Invalid SBOM: ${sbomLabel} has no "components" list`);
@@ -86,29 +202,46 @@ if (malformed) fail(EXIT_INPUT_ERROR, `Invalid audit report: entry "${malformed[
 // Componente runtime per percorso in node_modules: due versioni dello stesso pacchetto restano distinte.
 const runtimeByPath = new Map(components.map((c) => [packagePath(c), c]));
 
-// Gli advisory propri (le voci oggetto di `via`) dei pacchetti runtime. Una voce stringa dice solo che
-// il pacchetto eredita il problema da una sua dipendenza, che è runtime a sua volta e compare da sé.
-const findings = Object.values(audit.vulnerabilities).flatMap((vulnerability) =>
+// Gli advisory propri (le voci oggetto di `via`) dei pacchetti runtime, di ogni severità. Una voce
+// stringa dice solo che il pacchetto eredita il problema da una sua dipendenza, che è runtime a sua
+// volta e compare da sé.
+const advisories = Object.values(audit.vulnerabilities).flatMap((vulnerability) =>
   vulnerability.nodes
     .filter((path) => runtimeByPath.has(path))
     .flatMap((path) =>
       vulnerability.via
-        .filter((via) => typeof via === 'object' && BLOCKING_SEVERITIES.has(via.severity))
-        .map((via) => ({ component: runtimeByPath.get(path), advisory: via })),
+        .filter((via) => typeof via === 'object' && via !== null)
+        .map((via) => {
+          const component = runtimeByPath.get(path);
+          return { component, advisory: via, statement: coveringStatement(component, via) };
+        }),
     ),
 );
+const findings = advisories.filter(({ statement }) => !statement);
+const covered = advisories.filter(({ statement }) => statement);
 
-if (findings.length === 0) {
-  console.log(`Audit passed: no high or critical advisory in ${components.length} runtime dependencies.`);
+const formatAdvisory = ({ component, advisory }) =>
+  `${component.name}@${component.version} — ${advisory.severity}: ${advisory.title} — ${advisory.url}`;
+const coveredLines = covered.map(
+  (entry) => `  ✓ ${formatAdvisory(entry)} — covered by VEX ${entry.statement.id}: ${entry.statement.analysis.state}`,
+);
+
+if (findings.length === 0 && statementProblems.length === 0) {
+  console.log(
+    [
+      `Audit passed: no advisory without a valid VEX statement in ${components.length} runtime dependencies.`,
+      ...coveredLines,
+    ].join('\n'),
+  );
   process.exit(0);
 }
 fail(
   EXIT_FINDINGS,
   [
-    `Audit failed: ${findings.length} high or critical advisories in runtime dependencies.`,
-    ...findings.map(
-      ({ component, advisory }) =>
-        `  ✗ ${component.name}@${component.version} — ${advisory.severity}: ${advisory.title} — ${advisory.url}`,
-    ),
+    `Audit failed: ${findings.length} advisories without a valid VEX statement in runtime dependencies, ` +
+      `${statementProblems.length} invalid VEX statements in ${vexPath}.`,
+    ...findings.map((entry) => `  ✗ ${formatAdvisory(entry)}`),
+    ...statementProblems.map((problem) => `  ✗ VEX ${problem}`),
+    ...coveredLines,
   ].join('\n'),
 );

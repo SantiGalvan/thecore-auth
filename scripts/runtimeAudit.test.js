@@ -19,7 +19,11 @@ const component = (name, version, path = `node_modules/${name}`) => ({
 });
 
 // Una voce di `npm audit --json` (auditReportVersion 2) con un advisory proprio.
-const vulnerability = (name, severity, { path = `node_modules/${name}`, title = `${name} is broken` } = {}) => ({
+const vulnerability = (
+  name,
+  severity,
+  { path = `node_modules/${name}`, title = `${name} is broken`, id = `GHSA-${name}` } = {},
+) => ({
   name,
   severity,
   isDirect: false,
@@ -29,7 +33,7 @@ const vulnerability = (name, severity, { path = `node_modules/${name}`, title = 
       name,
       dependency: name,
       title,
-      url: `https://github.com/advisories/GHSA-${name}`,
+      url: `https://github.com/advisories/${id}`,
       severity,
       range: '<99.0.0',
     },
@@ -40,9 +44,28 @@ const vulnerability = (name, severity, { path = `node_modules/${name}`, title = 
   fixAvailable: true,
 });
 
-const run = ({ components, vulnerabilities = {}, audit }) => {
+// Uno statement CycloneDX VEX valido che copre l'advisory GHSA-<name> di `pkg:npm/<name>`.
+const statement = (name, overrides = {}) => ({
+  id: `GHSA-${name}`,
+  source: { name: 'GitHub', url: `https://github.com/advisories/GHSA-${name}` },
+  affects: [{ ref: `pkg:npm/${name}` }],
+  analysis: {
+    state: 'not_affected',
+    justification: 'code_not_reachable',
+    detail: `thecore-auth never calls the vulnerable code of ${name}.`,
+  },
+  properties: [{ name: 'thecore:expires', value: '2999-12-31' }],
+  ...overrides,
+});
+
+const vexDocument = (statements = []) =>
+  JSON.stringify({ bomFormat: 'CycloneDX', specVersion: '1.5', version: 1, vulnerabilities: statements });
+
+const run = ({ components, vulnerabilities = {}, audit, statements, vex }) => {
   const sbomPath = join(dir, 'sbom.json');
   const auditPath = join(dir, 'audit.json');
+  const vexPath = join(dir, 'vex.cdx.json');
+  writeFileSync(vexPath, vex ?? vexDocument(statements));
   writeFileSync(
     sbomPath,
     JSON.stringify({
@@ -53,7 +76,7 @@ const run = ({ components, vulnerabilities = {}, audit }) => {
     }),
   );
   writeFileSync(auditPath, audit ?? JSON.stringify({ auditReportVersion: 2, vulnerabilities }));
-  const result = spawnSync('node', [SCRIPT, '--audit', auditPath, '--sbom', sbomPath], { encoding: 'utf8' });
+  const result = spawnSync('node', [SCRIPT, '--audit', auditPath, '--sbom', sbomPath, '--vex', vexPath], { encoding: 'utf8' });
   return { status: result.status, output: result.stdout + result.stderr };
 };
 
@@ -96,10 +119,21 @@ describe('runtime audit CLI', () => {
     expect(status).toBe(0);
   });
 
-  it('ignores low and moderate advisories of runtime dependencies', () => {
-    const { status } = run({
+  it('fails on low and moderate advisories of runtime dependencies too (ADR 0011)', () => {
+    const { status, output } = run({
       components: [component('axios', '1.7.9'), component('sileo', '0.1.4')],
       vulnerabilities: { axios: vulnerability('axios', 'moderate'), sileo: vulnerability('sileo', 'low') },
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('axios@1.7.9 — moderate');
+    expect(output).toContain('sileo@0.1.4 — low');
+  });
+
+  it('ignores advisories of any severity on dev-only packages', () => {
+    const { status } = run({
+      components: [component('axios', '1.7.9')],
+      vulnerabilities: { vite: vulnerability('vite', 'low'), eslint: vulnerability('eslint', 'moderate') },
     });
 
     expect(status).toBe(0);
@@ -137,6 +171,120 @@ describe('runtime audit CLI', () => {
     expect(status).toBe(1);
     expect(output).toContain('form-data@4.0.1 — critical: Unsafe boundary');
     expect(output).not.toContain('axios@');
+  });
+
+  it('passes an advisory covered by a valid, unexpired VEX statement and says which statement covers it', () => {
+    const { status, output } = run({
+      components: [component('axios', '1.7.9')],
+      vulnerabilities: { axios: vulnerability('axios', 'moderate') },
+      statements: [statement('axios')],
+    });
+
+    expect(status).toBe(0);
+    expect(output).toContain('Audit passed');
+    expect(output).toContain('axios@1.7.9 — moderate');
+    expect(output).toContain('GHSA-axios: not_affected');
+  });
+
+  it('accepts a statement pinned to the installed version and a false_positive state', () => {
+    const { status } = run({
+      components: [component('axios', '1.7.9')],
+      vulnerabilities: { axios: vulnerability('axios', 'high') },
+      statements: [
+        statement('axios', {
+          affects: [{ ref: 'pkg:npm/axios@1.7.9' }],
+          analysis: { state: 'false_positive', justification: 'code_not_present', detail: 'Not shipped.' },
+        }),
+      ],
+    });
+
+    expect(status).toBe(0);
+  });
+
+  it('matches a scoped package written with an encoded @ in its purl', () => {
+    const { status } = run({
+      components: [component('@scope/lib', '1.0.0')],
+      vulnerabilities: { '@scope/lib': vulnerability('@scope/lib', 'low', { id: 'GHSA-scope-lib' }) },
+      statements: [statement('@scope/lib', { id: 'GHSA-scope-lib', affects: [{ ref: 'pkg:npm/%40scope/lib@1.0.0' }] })],
+    });
+
+    expect(status).toBe(0);
+  });
+
+  it.each([
+    ['another version', { affects: [{ ref: 'pkg:npm/axios@1.8.0' }] }],
+    ['another package', { affects: [{ ref: 'pkg:npm/sileo' }] }],
+    ['another advisory', { id: 'GHSA-other' }],
+    ['a state that does not clear it', { analysis: { state: 'exploitable', justification: 'requires_environment', detail: 'Fix pending.' } }],
+  ])('does not cover an advisory with a statement for %s', (_label, overrides) => {
+    const { status, output } = run({
+      components: [component('axios', '1.7.9'), component('sileo', '0.1.4')],
+      vulnerabilities: { axios: vulnerability('axios', 'low') },
+      statements: [statement('axios', overrides)],
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('axios@1.7.9 — low');
+  });
+
+  it('fails on an expired statement and names it, even when it covers no current advisory', () => {
+    const { status, output } = run({
+      components: [component('axios', '1.7.9')],
+      statements: [statement('axios', { properties: [{ name: 'thecore:expires', value: '2000-01-01' }] })],
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('GHSA-axios');
+    expect(output).toContain('expired on 2000-01-01');
+  });
+
+  it('does not let an expired statement cover its advisory', () => {
+    const { status, output } = run({
+      components: [component('axios', '1.7.9')],
+      vulnerabilities: { axios: vulnerability('axios', 'moderate') },
+      statements: [statement('axios', { properties: [{ name: 'thecore:expires', value: '2000-01-01' }] })],
+    });
+
+    expect(status).toBe(1);
+    expect(output).toContain('axios@1.7.9 — moderate');
+  });
+
+  it.each([
+    ['no justification', { analysis: { state: 'not_affected', detail: 'Unused.' } }, '"analysis.justification"'],
+    ['an unknown justification', { analysis: { state: 'not_affected', justification: 'trust_me', detail: 'Unused.' } }, '"analysis.justification"'],
+    ['no detail', { analysis: { state: 'not_affected', justification: 'code_not_reachable' } }, '"analysis.detail"'],
+    ['a blank detail', { analysis: { state: 'not_affected', justification: 'code_not_reachable', detail: '  ' } }, '"analysis.detail"'],
+    ['an unknown state', { analysis: { state: 'fine', justification: 'code_not_reachable', detail: 'Unused.' } }, '"analysis.state"'],
+    ['no analysis', { analysis: undefined }, '"analysis.state"'],
+    ['no expiry', { properties: [] }, '"thecore:expires"'],
+    ['an expiry that is not a date', { properties: [{ name: 'thecore:expires', value: '2999-02-30' }] }, '"thecore:expires"'],
+    ['no advisory id', { id: '' }, '"id"'],
+    ['no affected package', { affects: [] }, '"affects"'],
+    ['an affected ref that is not an npm purl', { affects: [{ ref: 'axios' }] }, '"affects"'],
+  ])('fails on a statement with %s and names the statement and the field', (_label, overrides, field) => {
+    const { status, output } = run({ components: [component('axios', '1.7.9')], statements: [statement('axios', overrides)] });
+
+    expect(status).toBe(1);
+    expect(output).toContain('vulnerabilities[0]');
+    expect(output).toContain(field);
+  });
+
+  it('fails on a statement that is not an object', () => {
+    const { status, output } = run({ components: [component('axios', '1.7.9')], statements: ['GHSA-axios'] });
+
+    expect(status).toBe(1);
+    expect(output).toContain('vulnerabilities[0]');
+  });
+
+  it.each([
+    ['not JSON', 'not json'],
+    ['not CycloneDX', JSON.stringify({ vulnerabilities: [] })],
+    ['without a vulnerabilities list', JSON.stringify({ bomFormat: 'CycloneDX', specVersion: '1.5' })],
+  ])('fails with exit code 3 when the VEX file is %s', (_label, vex) => {
+    const { status, output } = run({ components: [component('axios', '1.7.9')], vex });
+
+    expect(status).toBe(3);
+    expect(output).toContain('Invalid VEX');
   });
 
   it('fails with exit code 3 when an audit entry has no nodes or via list', () => {
