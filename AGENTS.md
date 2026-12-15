@@ -107,8 +107,9 @@ STEP 4.5 (changelog).
 External bug reports and feature requests go through `/triage` first; only issues marked
 `ready-for-agent` enter the main flow at STEP 1.
 
-A **vulnerability** (reported, handed over, or found) skips `/triage` and the public tracker:
-**read `docs/agents/security-incident.md` before any other action on it**.
+A **vulnerability** (reported, handed over, or found) goes to a draft security advisory instead
+of `/triage` and the public tracker: **read `docs/agents/security-incident.md` before any other
+action on it**.
 
 ### 1.3 Codebase maintenance
 
@@ -158,6 +159,8 @@ breaking: feat(auth)!: … or a BREAKING CHANGE: footer
 
 Every change has a GitHub Issue (see `docs/agents/issue-tracker.md` for `gh` usage), **and** an
 Odoo task (§2.6) — both, never one instead of the other.
+Until its advisory is published, a vulnerability fix has its draft security advisory in place of
+the GitHub Issue (`docs/agents/security-incident.md`).
 
 - **Type label**: `bug`, `enhancement`, `documentation`, `refactor`, or `chore`.
 - **Lifecycle**: verify or create the issue before starting; reference it in commits (`#123`);
@@ -334,7 +337,8 @@ that motivated the decision, and update `CONTEXT.md` if the decision introduces 
       maintainer confirmation + `npm test` and `npm run lint` green (§1)
 - [ ] Conventional Commits; code and commits in English, comments in Italian (§2.4, §4)
 - [ ] No credentials in the diff; secret hook passed without `--no-verify` (§3)
-- [ ] GitHub Issue + Odoo task/subtask exist, in the current sprint column (§2.5, §2.6)
+- [ ] GitHub Issue (draft advisory for an undisclosed vulnerability) + Odoo task/subtask exist,
+      in the current sprint column (§2.5, §2.6)
 - [ ] Changelog EN + IT + `CHANGELOG.md` index line (§2.9)
 - [ ] Docs updated: README + IT + ES if public API/props/hooks/config changed; AGENTS.md (EN only)
       if conventions changed; ADR EN + IT if an architectural decision was made (§4, §6)

@@ -1,45 +1,43 @@
 # Security incident
 
 What the agent does when a vulnerability in thecore-auth is reported to it, handed to it, or found
-by it. The procedure itself, deadlines and template included, is
-[`docs/en/security/vulnerability-handling.md`](../en/security/vulnerability-handling.md): this file
-only adds how the agent runs it.
+by it. The procedure (confidentiality, deadlines, triage, fix, notice template, Art. 14 path) is
+[`docs/en/security/vulnerability-handling.md`](../en/security/vulnerability-handling.md): read it
+first. This file adds only how the agent runs it.
 
-## Embargo
+## Confidentiality in the agent's flow
 
-Until the maintainer publishes the advisory, the vulnerability lives only in the draft GitHub
-Security Advisory, its temporary private fork, and the conversation with the maintainer. That
-changes the usual flow:
+The procedure's [Confidentiality](../en/security/vulnerability-handling.md#confidentiality) rule
+reshapes AGENTS.md §2 until the advisory is published:
 
-- **The draft advisory replaces the GitHub Issue** of AGENTS.md §2.5; no public issue, PR, branch
-  name or discussion.
-- **Neutral wording** in commit messages, branch names, Odoo task titles and descriptions: say
-  *what* changes ("validate the origin of the renewed token"), never that it closes a vulnerability.
-- **The changelog entry** names the advisory only after publication.
+- **The draft advisory stands in for the GitHub Issue** of AGENTS.md §2.5 and §7; the work happens
+  in the advisory's private fork, with no public issue, PR or discussion.
+- **Commit messages, branch names and Odoo task titles and descriptions say what the code does**
+  ("validate the origin of the renewed token"), in neutral terms.
+- **The changelog entry** names the advisory once it is published.
 
 ## Steps
 
-1. **Escalate now.** Tell the maintainer, in the conversation, what was found and its first
-   severity guess. If it may be **actively exploited**, or a release or the npm token may be
-   compromised, say so first: the 24-hour alert to the company CRA owner (Art. 14 path) is the
-   maintainer's, and the clock already runs.
-2. **Draft advisory.** If none exists, create it (the maintainer confirms the text first):
+1. **Escalate.** Tell the maintainer what was found and a first severity guess. If it may be
+   actively exploited, or a release or the npm token may be compromised, lead with that: the
+   24-hour alert to the company CRA owner (Art. 14 path) is the maintainer's, and its clock already
+   runs. Done when the maintainer has answered.
+2. **Draft advisory.** If none exists, write `advisory.json` outside the working copy (`summary`,
+   `description`, `cvss_vector_string`, `vulnerabilities` with package `thecore-auth`, ecosystem
+   `npm`, affected range), show it to the maintainer, then:
 
    ```bash
    gh api -X POST repos/{owner}/{repo}/security-advisories --input advisory.json
    ```
 
-   `advisory.json`, written outside the working copy, carries `summary`, `description`, `severity` or `cvss_vector_string`,
-   `vulnerabilities` (package `thecore-auth`, ecosystem `npm`, affected range).
-3. **Triage**: reproduce on the latest release, list the affected supported lines, propose the
-   CVSS vector. Done when the maintainer has confirmed or rejected it.
+   Done when the draft advisory has a GHSA id.
+3. **Triage** as in the procedure. Done when the maintainer has confirmed or rejected it.
 4. **Fix in the private fork**: `gh api -X POST repos/{owner}/{repo}/security-advisories/<ghsa_id>/forks`
-   gives the fork; clone it outside the working copy and fix there with `tdd` (the test goes red on
-   the vulnerability first). Pushes go to the fork only, never to `origin`.
-5. **Hand over.** Draft for the maintainer, ready to paste: the [notice to downstream
+   creates it; clone it outside the working copy and fix there with `tdd`. Push to the fork.
+   Done when the fork carries a test that is red before the fix and green after it, for every
+   affected supported line.
+5. **Hand over** to the maintainer, ready to paste: the [notice to downstream
    products](../en/security/vulnerability-handling.md#notice-to-downstream-products), the advisory
-   fields, and, on the Art. 14 path, the facts for the CRA owner. The maintainer merges, bumps,
-   publishes the advisory, requests the CVE and sends the notice; the agent stops here.
-
-The ENISA notifications are filed only by the company CRA owner. The agent never contacts ENISA, a
-CSIRT, the reporter or a downstream product directly.
+   fields, and, on the Art. 14 path, the facts for the CRA owner. Then stop: the maintainer merges,
+   bumps, publishes the advisory, requests the CVE, sends the notice, and handles every contact
+   outside the conversation (reporter, downstream products, CRA owner, CSIRT, ENISA).
