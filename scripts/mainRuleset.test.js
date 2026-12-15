@@ -16,17 +16,25 @@ const rule = (type) => {
 
 // L'id 5 del ruolo di repository "Admin" nelle API dei ruleset di GitHub.
 const ADMIN_ROLE_ID = 5;
+// L'app GitHub Actions: un'altra app non può pubblicare un check con lo stesso nome che lo soddisfi.
+const GITHUB_ACTIONS_APP_ID = 15368;
+// Il check richiesto è il job `test` di .github/workflows/test.yml.
+const REQUIRED_CHECK = 'test';
 
 describe('Ruleset of main', () => {
-  it('is an active branch ruleset on main only', () => {
+  it('is an active branch ruleset named main, on main only', () => {
+    // Il nome è la chiave con cui docs/agents/main-ruleset.md ritrova il ruleset per riapplicarlo.
+    expect(ruleset.name).toBe('main');
     expect(ruleset.target).toBe('branch');
     expect(ruleset.enforcement).toBe('active');
     expect(ruleset.conditions.ref_name).toEqual({ include: ['refs/heads/main'], exclude: [] });
   });
 
   it('contains exactly the rules of ADR 0010 §6', () => {
+    // Lista esatta: anche required_linear_history o required_signatures la farebbero fallire,
+    // e restano fuori apposta (le PR degli epic arrivano con un merge commit; firme rinviate).
     expect(ruleset.rules.map((r) => r.type).sort()).toEqual(
-      ['deletion', 'non_fast_forward', 'pull_request', 'required_status_checks'].sort(),
+      ['deletion', 'non_fast_forward', 'pull_request', 'required_status_checks'],
     );
   });
 
@@ -49,15 +57,9 @@ describe('Ruleset of main', () => {
   it('requires the test check of GitHub Actions, on a branch up to date with main', () => {
     const { parameters } = rule('required_status_checks');
     expect(parameters.strict_required_status_checks_policy).toBe(true);
-    // integration_id 15368 = GitHub Actions: un'altra app non può pubblicare un check "test" che lo soddisfi.
-    expect(parameters.required_status_checks).toEqual([{ context: 'test', integration_id: 15368 }]);
-  });
-
-  it('does not require linear history or signed commits', () => {
-    // Le PR degli epic arrivano con un merge commit; le firme sono rinviate (ADR 0010, opzioni).
-    const types = ruleset.rules.map((r) => r.type);
-    expect(types).not.toContain('required_linear_history');
-    expect(types).not.toContain('required_signatures');
+    expect(parameters.required_status_checks).toEqual([
+      { context: REQUIRED_CHECK, integration_id: GITHUB_ACTIONS_APP_ID },
+    ]);
   });
 
   it('lets only the repository admin bypass it, always', () => {
@@ -69,6 +71,6 @@ describe('Ruleset of main', () => {
 
   it('names the required check after the job of the test workflow', () => {
     const workflow = readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
-    expect(workflow).toMatch(/^jobs:\n {2}test:\n/m);
+    expect(workflow).toMatch(new RegExp(`^jobs:\n {2}${REQUIRED_CHECK}:\n`, 'm'));
   });
 });
