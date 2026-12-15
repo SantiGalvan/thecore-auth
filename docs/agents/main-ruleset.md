@@ -19,15 +19,15 @@ The agent works with the admin's token, so the bypass covers its pushes too: AGE
 
 ## Re-apply after editing the JSON
 
-The ruleset is named `main`; look up its id, then replace it with the file:
+From the repository folder (`gh` fills in `{owner}/{repo}`): the ruleset is named `main`; look up its id, then replace it with the file:
 
 ```bash
-id=$(gh api repos/SantiGalvan/thecore-auth/rulesets --jq '.[] | select(.name=="main") | .id')
-gh api -X PUT "repos/SantiGalvan/thecore-auth/rulesets/$id" --input .github/rulesets/main.json
+id=$(gh api repos/{owner}/{repo}/rulesets --jq '.[] | select(.name=="main") | .id')
+gh api -X PUT "repos/{owner}/{repo}/rulesets/$id" --input .github/rulesets/main.json
 ```
 
 With no ruleset named `main` (a new repository), create it:
-`gh api -X POST repos/SantiGalvan/thecore-auth/rulesets --input .github/rulesets/main.json`.
+`gh api -X POST repos/{owner}/{repo}/rulesets --input .github/rulesets/main.json`.
 
 Keep every parameter GitHub returns written in the file, defaults included: a parameter missing from
 the file gets GitHub's default, and `require_extra_approval_for_unattributed_changes` defaults to
@@ -39,7 +39,7 @@ the file gets GitHub's default, and `require_extra_approval_for_unattributed_cha
    `conditions`, `bypass_actors` and `rules`:
 
    ```bash
-   gh api "repos/SantiGalvan/thecore-auth/rulesets/$id" \
+   gh api "repos/{owner}/{repo}/rulesets/$id" \
      --jq '{name,target,enforcement,conditions,bypass_actors,rules}' > /tmp/live.json
    node -e 'const s=o=>JSON.stringify(o,(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort()):v);
      const f=require("./.github/rulesets/main.json");
@@ -47,9 +47,10 @@ the file gets GitHub's default, and `require_extra_approval_for_unattributed_cha
    ```
 
    Done when it prints `true`.
-2. **A non-admin is refused**: `gh api repos/SantiGalvan/thecore-auth/rules/branches/main --jq
+2. **A non-admin is refused**: `gh api repos/{owner}/{repo}/rules/branches/main --jq
    '[.[].type]'` lists `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`,
-   and `bypass_actors` holds only the Admin role: every other push to `main` without a PR is
-   rejected.
-3. **The admin bump still works**: `gh api "repos/SantiGalvan/thecore-auth/rulesets/$id" --jq
-   .current_user_can_bypass`, run with the admin's account, prints `always`.
+   and `gh api "repos/{owner}/{repo}/rulesets/$id" --jq .bypass_actors` holds only the
+   Admin role (`actor_id` 5). This reads the configuration; it does not try a push.
+3. **The admin bump still works**: `gh api "repos/{owner}/{repo}/rulesets/$id" --jq
+   .current_user_can_bypass`, run with the admin's account, prints `always`. The real proof is the
+   next `npm run increment-version*`.
