@@ -15,6 +15,11 @@ describe('package.json of thecore-auth', () => {
     );
   });
 
+  // Node 24 è una scelta solo di sviluppo (#399): un campo engines vincolerebbe le host app.
+  it('declares no engines field', () => {
+    expect(pkg).not.toHaveProperty('engines');
+  });
+
   // Un nome sia in dependencies sia in devDependencies porta Dependabot a toglierlo dalla root del
   // lockfile: l'SBOM runtime lo perde e audit e licence check non lo giudicano più (#310).
   it('lists no internal dependency among the devDependencies too', () => {

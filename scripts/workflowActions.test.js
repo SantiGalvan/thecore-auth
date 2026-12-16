@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readWorkflowSteps } from './workflowSteps.js';
 
@@ -23,6 +23,29 @@ describe.each(workflows)('workflow %s', (name) => {
     expect(versions).not.toHaveLength(0);
     expect(workflow.match(new RegExp(`uses: ${action}@`, 'g'))).toHaveLength(versions.length);
     for (const [, major] of versions) expect(Number(major)).toBeGreaterThanOrEqual(7);
+  });
+
+  // Sviluppo, CI e publish girano sulla stessa Node 24 (#399): un workflow rimasto su un'altra
+  // versione farebbe passare una migrazione parziale del runtime.
+  it('runs setup-node on Node 24', () => {
+    const steps = workflow.split(/uses: actions\/setup-node@\S+/).slice(1);
+    expect(steps).not.toHaveLength(0);
+    for (const step of steps) {
+      // Il `with:` dello step arriva fino al prossimo `- name:` o `uses:`.
+      const block = step.split(/^\s*- (?:name|uses):/m)[0];
+      expect(block).toMatch(/^\s+node-version: "24"(?:\s+#.*)?$/m);
+    }
+  });
+});
+
+describe('devcontainer', () => {
+  const devcontainer = readFileSync(new URL('../.devcontainer/devcontainer.json', import.meta.url), 'utf8');
+
+  // Il devcontainer usa l'immagine javascript-node flottante di Node 24, la stessa major della CI (#399).
+  it('uses a Node 24 javascript-node image', () => {
+    const images = [...devcontainer.matchAll(/^\s*"image":\s*"([^"]+)"/gm)].map(([, image]) => image);
+
+    expect(images).toEqual([expect.stringMatching(/^mcr\.microsoft\.com\/devcontainers\/javascript-node:(?:\d+-)?24(?:-[a-z]+)?$/)]);
   });
 });
 
