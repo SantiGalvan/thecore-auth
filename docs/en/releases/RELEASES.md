@@ -1,5 +1,25 @@
 # Release Notes
 
+## [0.0.232] — 2026-12-16
+
+No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
+update with a normal install and no code change. The code shipped in the package is the same as in
+0.0.231.
+
+### Security
+- **Test toolchain.** `vitest` and `@vitest/coverage-v8` move to 4.1.12, which fixes two moderate
+  advisories in `@vitest/mocker` (Dependabot alerts #115 and #132); `@testing-library/user-event`
+  moves to 14.6.15. Development dependencies only.
+
+### CI
+- **Licence check on an impossible expiry date.** A licence policy exception whose `expires` looks
+  like a date but does not exist (e.g. `2999-13-45`) is now rejected with a clear message and exit
+  code 2, instead of crashing the script.
+
+### Details
+- [vitest 4.1.12 and user-event 14.6.15](../changelog/2026-12-15-0.0.232-dependabot-npm_and_yarn-dev-e62a6a9934.md)
+- [Licence check invalid expiry date](../changelog/2026-12-16-0.0.232-fix-licence-check-invalid-expiry-date.md)
+
 ## [0.0.231] — 2026-12-15
 
 First phase of the road to 1.0.0 and the EU Cyber Resilience Act (CRA readiness). No breaking
