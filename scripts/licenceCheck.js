@@ -142,11 +142,13 @@ const judgeComponent = (policy, component) => {
   return evaluate(policy, component, tree);
 };
 
-// Una data ISO (YYYY-MM-DD) che esiste davvero: 2999-02-30 non passa.
-const isIsoDate = (value) =>
-  typeof value === 'string' &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+// Una data ISO (YYYY-MM-DD) che esiste davvero: 2999-02-30 non passa. Una data non valida
+// (2999-13-45) va scartata prima di toISOString(), che altrimenti lancia un RangeError.
+const isIsoDate = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 
 const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
 
