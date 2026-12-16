@@ -278,6 +278,7 @@ describe('licence check CLI', () => {
       ['an exception without expires', { ...POLICY, exceptions: [without('expires')] }, 'expires'],
       ['an exception with a non-ISO expires', { ...POLICY, exceptions: [{ ...exception, expires: '31/12/2999' }] }, 'expires'],
       ['an exception with an impossible date', { ...POLICY, exceptions: [{ ...exception, expires: '2999-02-30' }] }, 'expires'],
+      ['an exception with an out-of-range month and day', { ...POLICY, exceptions: [{ ...exception, expires: '2999-13-45' }] }, 'expires'],
       ['an exception without package', { ...POLICY, exceptions: [without('package')] }, 'package'],
       ['an exception without licence', { ...POLICY, exceptions: [without('licence')] }, 'licence'],
       ['an exception with an invalid version range', { ...POLICY, exceptions: [{ ...exception, version: 'not a range' }] }, 'version'],
