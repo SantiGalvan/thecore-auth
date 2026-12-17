@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { componentKey } from './runtimeSbom.js';
 import { SCRIPT_TIMEOUTS } from './scriptTestTimeouts.js';
 
 // Genera l'SBOM runtime con `npm sbom`: sotto il carico della coverage supera i 5 s di default (#365).
@@ -51,14 +53,31 @@ const LOCK = {
   },
 };
 
-const run = (...args) => {
+const run = (...args) => runWith({}, ...args);
+
+const runWith = (env, ...args) => {
   writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
   writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(LOCK));
-  const result = spawnSync('node', [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+  const result = spawnSync('node', [SCRIPT, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...env } });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 };
 
-const refs = (sbom) => sbom.components.map((c) => `${c.name}@${c.version}`).sort();
+// Un `npm` finto, primo nel PATH, che stampa come SBOM quello del vero npm senza i componenti
+// `dropped`: simula una versione di npm che perde pacchetti runtime (#405).
+const npmDropping = (...dropped) => {
+  run();
+  const full = spawnSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], { cwd: dir, encoding: 'utf8' });
+  const sbom = JSON.parse(full.stdout);
+  sbom.components = sbom.components.filter((c) => !dropped.includes(componentKey(c)));
+  const bin = join(dir, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'sbom.json'), JSON.stringify(sbom));
+  writeFileSync(join(bin, 'npm'), `#!/bin/sh\ncat "${join(bin, 'sbom.json')}"\n`);
+  chmodSync(join(bin, 'npm'), 0o755);
+  return { PATH: `${bin}:${process.env.PATH}` };
+};
+
+const refs = (sbom) => sbom.components.map(componentKey).sort();
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'runtime-sbom-'));
@@ -117,6 +136,36 @@ describe('runtime SBOM CLI', () => {
     expect(status).toBe(0);
     expect(stdout).toContain(out);
     expect(refs(JSON.parse(readFileSync(out, 'utf8')))).toContain('prod-a@1.0.0');
+  });
+
+  it('keeps a runtime dependency installed under an alias, as npm names it in its SBOM', () => {
+    const manifest = { ...MANIFEST, dependencies: { ...MANIFEST.dependencies, 'alias-x': 'npm:real-x@^1.0.0' } };
+    const lock = {
+      ...LOCK,
+      packages: {
+        ...LOCK.packages,
+        '': manifest,
+        'node_modules/alias-x': pkg('1.0.0', { name: 'real-x' }),
+      },
+    };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock));
+
+    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(refs(JSON.parse(result.stdout))).toContain('alias-x@1.0.0');
+  });
+
+  it('fails, naming the missing packages, when npm leaves a runtime package out of its SBOM (#405)', () => {
+    const { status, stdout, stderr } = runWith(npmDropping('shared@1.0.0', 'opt-o@1.0.0'));
+
+    expect(status).not.toBe(0);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('shared@1.0.0');
+    expect(stderr).toContain('opt-o@1.0.0');
+    expect(stderr).not.toContain('prod-a@1.0.0');
   });
 
   it('fails with the npm error when there is no lockfile', () => {
