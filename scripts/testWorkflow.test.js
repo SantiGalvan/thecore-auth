@@ -9,6 +9,7 @@ const { workflow, steps, stepIndex, step, namedIndex, named } = readWorkflowStep
 const TESTS = 'npm run test:coverage';
 const SUMMARY = 'npm run --silent test-report:summary';
 const UPLOAD = 'Upload test reports';
+const SIZE_CHECK = 'npm run size-check';
 
 describe('test workflow of thecore-auth', () => {
   it('runs the linter after installing dependencies', () => {
@@ -29,6 +30,14 @@ describe('test workflow of thecore-auth', () => {
     expect(step(TESTS)).toMatch(
       /run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile\.junit=reports\/junit\.xml$/m,
     );
+  });
+
+  // Il size check gira nel job `test`, il check richiesto dal ruleset di main (#426, ADR 0013).
+  it('runs the size check of the recommended setup in the test job, after the tests', () => {
+    expect(stepIndex(SIZE_CHECK)).toBeGreaterThan(stepIndex(TESTS));
+    expect(step(SIZE_CHECK)).toMatch(/run: npm run size-check$/m);
+    // `test` è l'unico job: lo step non può essere finito in un altro.
+    expect(workflow.split(/^jobs:\n/m)[1].match(/^ {2}\S+:$/gm)).toEqual(['  test:']);
   });
 
   it('uploads the test-reports artifact for 30 days after the tests', () => {
