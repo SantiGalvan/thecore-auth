@@ -13,9 +13,9 @@ const VITE = join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 // Gli export che il README indica per il setup consigliato: provider più PackageRoutes.
 const RECOMMENDED_SETUP = 'PackageRoutes, ConfigProvider, AuthProvider, LoadingProvider, AlertProvider, LoginFormProvider, ModalProvider, RouteProvider';
 
-const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const dynamicImportOf = (name) => new RegExp(`\\bimport\\(\\s*["'\`]${escape(name)}["'\`]\\s*\\)`);
-const staticImportOf = (name) => new RegExp(`from\\s*["']${escape(name)}["']|import\\s*["']${escape(name)}["']`);
+const escapeRegExp = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const dynamicImportOf = (name) => new RegExp(`\\bimport\\(\\s*["'\`]${escapeRegExp(name)}["'\`]\\s*\\)`);
+const staticImportOf = (name) => new RegExp(`from\\s*["']${escapeRegExp(name)}["']|import\\s*["']${escapeRegExp(name)}["']`);
 
 let outDir;
 let esm;
