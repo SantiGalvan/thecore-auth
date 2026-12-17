@@ -129,9 +129,12 @@ Between tasks: `/improve-codebase-architecture`. Each opportunity it finds re-en
 
 Every change, however small, lives on a **feature branch** cut from `main` and reaches `main` only
 through a draft PR (§2.7); a ticket of a multi-ticket spec reaches `main` through its epic (§2.10).
-Check `git branch --show-current` before touching any file. A GitHub ruleset enforces this on `main`,
-with an admin bypass for the version bump: **read `docs/agents/main-ruleset.md` before changing the
-ruleset or the `test` workflow's job name**.
+The version bump is the one exception: its docs commits (release notes, AGENTS.md translations,
+version numbers) and the version commit go straight to `main`, the docs with the maintainer's written
+approval (`docs/agents/release-tracking.md` §"Version bump"). Check `git branch --show-current`
+before touching any file. A GitHub ruleset enforces this on `main`, with an admin bypass for the
+version bump: **read `docs/agents/main-ruleset.md` before changing the ruleset or the `test`
+workflow's job name**.
 
 ### 2.2 Branch naming
 
