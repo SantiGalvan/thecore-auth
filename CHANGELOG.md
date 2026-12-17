@@ -9,6 +9,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-node-24-toolchain](docs/en/changelog/2026-12-16-0.0.233-chore-node-24-toolchain.md) — Run development, CI and publish on Node 24
 - [fix-runtime-sbom-npm11](docs/en/changelog/2026-12-17-0.0.233-fix-runtime-sbom-npm11.md) — Runtime SBOM and audit work again on npm 11
 - [chore-jsdom-31](docs/en/changelog/2026-12-17-0.0.233-chore-jsdom-31.md) — Run the tests on jsdom 31
+- [chore-vitest-5](docs/en/changelog/2026-12-17-0.0.233-chore-vitest-5.md) — Upgrade vitest and @vitest/coverage-v8 to 5
 
 ## 0.0.232
 
