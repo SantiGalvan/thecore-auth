@@ -320,9 +320,9 @@ doubts to the user.
 ## 5. VERSIONING
 
 The version lives in `package.json` and is bumped **only when the user asks**. On that request,
-**read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (release notes,
-Odoo container reconciliation, `npm run increment-version`, doc version numbers, AGENTS.md
-translation sync).
+**read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (version, release
+notes, Odoo container reconciliation, AGENTS.md translation sync, doc version numbers, docs pushed
+to `main`, then `npm run increment-version` as the last commit).
 
 ---
 
