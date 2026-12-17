@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.233
 
 - [chore-node-24-toolchain](docs/en/changelog/2026-12-16-0.0.233-chore-node-24-toolchain.md) — Run development, CI and publish on Node 24
+- [chore-jsdom-31](docs/en/changelog/2026-12-17-0.0.233-chore-jsdom-31.md) — Run the tests on jsdom 31
 
 ## 0.0.232
 
