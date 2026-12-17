@@ -208,10 +208,13 @@ reaches `main` before the bump, and the bump is the last commit of the release.
    - `docs(agents): sync the Italian and Spanish AGENTS.md translations` (step 3)
    - `docs(release): add the X.Y.Z release notes and version number` (steps 1 and 4)
 
+   Skip the first commit when step 3 left both translations unchanged.
+
    `git push origin main` needs the maintainer's written approval (AGENTS.md §2.8): ask for it at
    every bump, naming the commits you will push.
-6. **Bump**: first check that `git status --short` and `git log origin/main..main` both print
-   nothing, so the docs are already on `origin/main`. Then the script for the type of step 0 makes
+6. **Bump**: first, on `main` and after `git fetch origin`, check that `git status --short` and
+   `git log origin/main..main` both print nothing, so the docs are already on `origin/main` and the
+   version commit lands on `main`. Then the script for the type of step 0 makes
    the version commit and pushes it to `main`, which only the repository admin can do without a PR
    (`docs/agents/main-ruleset.md`), so the admin runs it:
    - `npm run increment-version`: patch.
