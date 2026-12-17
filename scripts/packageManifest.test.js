@@ -54,6 +54,16 @@ describe('package.json of thecore-auth', () => {
     expect(pkg.devDependencies['@vitest/coverage-v8']).toBe(pkg.devDependencies.vitest);
   });
 
+  // Range dichiarati uguali non bastano se il lockfile deriva: il vitest installato deve essere
+  // proprio quello che il coverage-v8 installato chiede come peer (#401).
+  it('installs the vitest version that the installed @vitest/coverage-v8 pins as peer', () => {
+    const installed = (name) => JSON.parse(
+      readFileSync(new URL(`../node_modules/${name}/package.json`, import.meta.url), 'utf8'),
+    );
+
+    expect(installed('@vitest/coverage-v8').peerDependencies.vitest).toBe(installed('vitest').version);
+  });
+
   // Il plugin installato deve accettare la major di Vite dichiarata: un bump di Vite che il plugin non
   // accetta ancora fallisce qui, non con ERESOLVE in npm ci (#344).
   it('installs a @tailwindcss/vite whose peer range accepts the declared Vite', () => {
