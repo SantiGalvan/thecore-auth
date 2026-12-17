@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { componentKey } from './runtimeSbom.js';
+import { buildRuntimeSbom, componentKey } from './runtimeSbom.js';
 import { SCRIPT_TIMEOUTS } from './scriptTestTimeouts.js';
 
 // Genera l'SBOM runtime con `npm sbom`: sotto il carico della coverage supera i 5 s di default (#365).
@@ -175,5 +175,22 @@ describe('runtime SBOM CLI', () => {
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('npm sbom');
+  });
+});
+
+describe('buildRuntimeSbom', () => {
+  it('keeps the npm failure as the cause of its error, for debugging (#402)', () => {
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
+
+    let thrown;
+    try {
+      buildRuntimeSbom(dir);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown.message).toContain('npm sbom failed');
+    expect(thrown.cause).toBeInstanceOf(Error);
+    expect(thrown.cause.status).not.toBe(0);
   });
 });
