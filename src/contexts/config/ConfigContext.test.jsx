@@ -24,7 +24,6 @@ const renderLoadedConfig = async () => (await renderLoadedConfigHook()).result;
 const countConfigFetches = (fetchMock) =>
     fetchMock.mock.calls.filter(([url]) => url === "/config.json").length;
 
-// Il device config sopravvive a un mount, come su un dispositivo reale (#36): ogni test del file parte senza (#419).
 const DEVICE_CONFIG_DB = "thecore-auth-device-config";
 
 const deleteDeviceConfig = () => new Promise((resolve, reject) => {
@@ -33,6 +32,7 @@ const deleteDeviceConfig = () => new Promise((resolve, reject) => {
     request.onerror = () => reject(request.error);
 });
 
+// Il device config sopravvive a un mount, come su un dispositivo reale (#36): ogni test del file parte senza (#419).
 beforeEach(async () => {
     sessionStorage.clear();
     await deleteDeviceConfig();
