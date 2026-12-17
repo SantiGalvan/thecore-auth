@@ -423,6 +423,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
                 autoLoginPendingRef.current = false;
             });
         }
+    // Voluto: l'effect riparte solo sui cambi dello stato del login. backendToken, hasBackendSession e
+    // fetchUser vengono letti dal render in cui riparte; un backendToken nuovo dopo un autologin fallito
+    // resta comunque bloccato da autoLoginError (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError, isCredentialLogin]);
 
     // Esegue il controllo del token e aggiorna i timer al reload della pagina.
@@ -490,6 +494,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             }
         }
 
+    // Voluto: i timer si riarmano solo al cambio del token. Un device config che cambia infiniteSession o
+    // timerInfiniteSession a runtime non tocca la sessione in corso (ADR 0006) e vale dal prossimo token;
+    // logout, fetchHeartbeat e gli altri helper vengono letti dal render in cui i timer si armano (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [token, timeoutToken]);
 
     const value = {

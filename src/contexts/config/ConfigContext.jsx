@@ -396,6 +396,8 @@ Esempio di config.json:
         fetchedRef.current = true;
 
         fetchConfig();
+    // Voluto: il config si carica una volta sola al mount, già protetto da fetchedRef (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // activity viene unito al momento del render, non salvato in config: cambia dopo il caricamento di config.json (#90).

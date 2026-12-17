@@ -12,6 +12,9 @@ const AuthAdmin = ({ children }) => {
 
     useEffect(() => {
         if (!user || !user.admin) activeAlert('warning', 'Non puoi accedere a questa pagina');
+    // Voluto: l'alert parte solo al cambio di user. activeAlert non è memoizzata: tra le dipendenze
+    // ripeterebbe l'alert a ogni render (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user])
 
     if (!user || !user.admin) return <Navigate to={location.state?.from || '/'} replace />;
