@@ -124,6 +124,21 @@ console, call `spyConsoleOutput()`: it spies and silences every console method a
 function giving everything written so far, serialized in depth (an `Error`'s non-enumerable
 fields, an axios error's `config.headers` included). Do not write another serializer.
 
+**Test pools** (`vite.config.js` `test.projects`, #418). Each project runs on its own vitest pool:
+
+- `src`: every `src/` test on `vmForks`. jsdom is built once per worker, and each file still gets a
+  fresh `vm` context and module registry, so no state crosses files. There is one process per
+  worker, so `setTimeZone` (`process.env.TZ`) stays valid. Do not switch to `isolate: false`
+  (shares modules and globals across files) or `vmThreads` (shares `TZ` across files).
+- `src-forks`: the `src/` tests that stub `window.location` (`vi.stubGlobal("location", ...)`, the
+  #212 no-reload guard) on `forks`. Inside a `vm` context `location` cannot be redefined. A new test
+  that stubs `location` goes in `SRC_FORKS_TESTS`. `scripts/testPools.test.js` fails until it does.
+- `node`: `scripts/` and `.githooks/` tests, node environment.
+
+To check that tests do not depend on each other, run
+`npx vitest run --sequence.shuffle.files` (file order) and `--maxWorkers=1` (every file through one
+worker).
+
 ## Recording bugs
 
 The suite records bugs; it fixes none until the last suite ticket (#80) is merged.
