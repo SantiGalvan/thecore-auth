@@ -13,23 +13,27 @@
 // Un advisory è coperto solo da uno statement valido in stato not_affected o false_positive, con lo
 // stesso id GHSA e un `affects` che nomina il pacchetto (purl `pkg:npm/<nome>`, con o senza versione).
 //
-// Uso: node scripts/runtimeAudit.js [--audit <path>] [--sbom <path>] [--vex <path>]
+// I `nodes` di npm audit sono percorsi in node_modules: il lockfile li traduce in `name@version`, la
+// chiave con cui si cercano i componenti dell'SBOM runtime (npm 11 non vi scrive più i percorsi, #405).
+//
+// Uso: node scripts/runtimeAudit.js [--audit <path>] [--sbom <path>] [--vex <path>] [--lock <path>]
 // Senza --audit esegue `npm audit --json` nel repo; senza --sbom genera l'SBOM runtime del repo;
-// senza --vex usa vex.cdx.json nella root del repo.
+// senza --vex usa vex.cdx.json nella root del repo; senza --lock usa package-lock.json del repo.
 // Exit code: 0 nessun advisory scoperto e VEX valido, 1 advisory scoperti o statement VEX non validi,
-// 3 audit, SBOM o file VEX non leggibili.
+// 3 audit, SBOM, file VEX o lockfile non leggibili, o un nodo dell'audit assente dal lockfile.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildRuntimeSbom, packagePath } from './runtimeSbom.js';
+import { buildRuntimeSbom, componentKey, lockKey } from './runtimeSbom.js';
 
 const EXIT_FINDINGS = 1;
 const EXIT_INPUT_ERROR = 3;
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEFAULT_VEX = fileURLToPath(new URL('../vex.cdx.json', import.meta.url));
+const DEFAULT_LOCK = fileURLToPath(new URL('../package-lock.json', import.meta.url));
 
 // Valori di analysis.state e analysis.justification ammessi da CycloneDX 1.5.
 const VEX_STATES = new Set([
@@ -56,7 +60,12 @@ const CLEARING_STATES = new Set(['not_affected', 'false_positive']);
 const EXPIRES_PROPERTY = 'thecore:expires';
 
 const { values } = parseArgs({
-  options: { audit: { type: 'string' }, sbom: { type: 'string' }, vex: { type: 'string' } },
+  options: {
+    audit: { type: 'string' },
+    sbom: { type: 'string' },
+    vex: { type: 'string' },
+    lock: { type: 'string' },
+  },
 });
 
 // Esce con `code` stampando il messaggio su stderr.
@@ -207,20 +216,32 @@ const malformed = Object.entries(audit.vulnerabilities).find(
 );
 if (malformed) fail(EXIT_INPUT_ERROR, `Invalid audit report: entry "${malformed[0]}" has no "nodes" or "via" list`);
 
-// Componente runtime per percorso in node_modules: due versioni dello stesso pacchetto restano distinte.
-const runtimeByPath = new Map(components.map((c) => [packagePath(c), c]));
+// Componente runtime per `name@version`: due versioni dello stesso pacchetto restano distinte.
+const runtimeByKey = new Map(components.map((c) => [componentKey(c), c]));
+
+const lockPath = values.lock ?? DEFAULT_LOCK;
+const lockPackages = readJson(lockPath, 'Invalid lockfile')?.packages;
+if (typeof lockPackages !== 'object' || lockPackages === null) {
+  fail(EXIT_INPUT_ERROR, `Invalid lockfile: ${lockPath} has no "packages" object`);
+}
+// Un nodo che il lockfile non conosce vuol dire audit e lockfile di alberi diversi: non si indovina.
+const unknownNode = Object.values(audit.vulnerabilities)
+  .flatMap((v) => v.nodes)
+  .find((path) => lockKey(lockPackages, path) === undefined);
+if (unknownNode) fail(EXIT_INPUT_ERROR, `Invalid audit report: node ${unknownNode} is not in ${lockPath}`);
+const runtimeComponentAt = (path) => runtimeByKey.get(lockKey(lockPackages, path));
 
 // Gli advisory propri (le voci oggetto di `via`) dei pacchetti runtime, di ogni severità. Una voce
 // stringa dice solo che il pacchetto eredita il problema da una sua dipendenza, che è runtime a sua
 // volta e compare da sé.
 const advisories = Object.values(audit.vulnerabilities).flatMap((vulnerability) =>
   vulnerability.nodes
-    .filter((path) => runtimeByPath.has(path))
+    .filter((path) => runtimeComponentAt(path))
     .flatMap((path) =>
       vulnerability.via
         .filter((via) => typeof via === 'object' && via !== null)
         .map((via) => {
-          const component = runtimeByPath.get(path);
+          const component = runtimeComponentAt(path);
           return { component, advisory: via, statement: coveringStatement(component, via) };
         }),
     ),
