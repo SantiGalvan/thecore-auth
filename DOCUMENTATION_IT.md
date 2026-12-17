@@ -615,7 +615,7 @@ import { LoginForm } from 'thecore-auth';
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/layouts/DefaultLayout.md)
 
-Layout wrapper che renderizza `Loading`, `Alert`, `Modal` e un layer di toast opzionale insieme al contenuto della pagina.
+Layout wrapper che renderizza `Loading`, `Alert`, `Modal` e un layer di toast opzionale insieme al contenuto della pagina. Il layer di toast viene montato una volta caricata on demand la libreria dei toast: all'avvio quando `sileoToastEnabled` è `true`, altrimenti alla prima chiamata a `useToast`.
 
 ```jsx
 import { DefaultLayout } from 'thecore-auth';
@@ -1075,6 +1075,8 @@ toast.promise(fetchData(), {
   error: 'Fallito'
 });
 ```
+
+I toast vengono caricati on demand: la libreria Sileo viene scaricata in un chunk dedicato con il primo toast (o all'avvio quando `sileoToastEnabled` è `true`), quindi non fa parte del JavaScript iniziale della tua app. Se la tua app è una PWA, assicurati che il service worker metta in precache quel chunk come ogni altro (`vite-plugin-pwa` lo fa di default). Se il chunk non può essere caricato, il toast viene scartato con un solo `console.warn` e il toast successivo riprova; `promise` si risolve comunque con l'esito originale.
 
 ---
 
