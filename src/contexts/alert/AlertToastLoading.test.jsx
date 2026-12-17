@@ -44,6 +44,7 @@ const renderPage = async ({ toaster = true } = {}) => {
                 <button onClick={() => activeAlert("success", "Saved")}>Save</button>
                 <button onClick={() => activeAlert("success", "Saved on device", "banner")}>Save with banner</button>
                 <button onClick={() => { activeAlert("success", "Saved"); activeAlert("warning", "Disk almost full"); }}>Save twice</button>
+                <button onClick={() => { activeAlert("success", "Saved"); activeAlert("success", "Saved on device", "banner"); }}>Save then banner</button>
             </>
         );
     };
@@ -96,6 +97,18 @@ describe("AlertProvider with the toast chunk loaded on demand", () => {
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
+    it("keeps the later banner when an earlier alert is still waiting for the chunk", async () => {
+        stubUserAgent(USER_AGENTS.windows);
+        await renderPage();
+
+        await user.click(screen.getByRole("button", { name: "Save then banner" }));
+        await vi.waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Saved on device"));
+        // L'alert precedente, arrivato a chunk caricato, non deve sovrascrivere quello più recente.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Saved on device");
+    });
+
     it("shows an alert raised on a tablet as a toast too", async () => {
         stubUserAgent(USER_AGENTS.androidTablet);
         await renderPage();
@@ -134,6 +147,17 @@ describe("AlertProvider with the toast chunk loaded on demand", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Saved");
         expect(screen.queryByText("Successo")).not.toBeInTheDocument();
+    });
+
+    it("shows the banner when the toast library throws, so the alert is not lost", async () => {
+        stubUserAgent(USER_AGENTS.iPhone);
+        await renderPage();
+        const { sileo } = await import("sileo");
+        vi.spyOn(sileo, "success").mockImplementation(() => { throw new Error("toast failed"); });
+
+        await user.click(screen.getByRole("button", { name: "Save" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Saved");
     });
 
     it("tries to load the chunk again on the next alert", async () => {

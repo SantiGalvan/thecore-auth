@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertContext } from "./useAlert.js";
 import DangerLogo from '../../assets/danger.svg?react';
 import InfoLogo from '../../assets/info.svg?react';
@@ -10,12 +10,12 @@ import { loadToastLibrary, loadDeviceType } from "../../hooks/toast/toastLoader.
 // Dispositivi su cui, con i toast abilitati, l'alert diventa un toast.
 const TOAST_DEVICES = ["mobile", "tablet"];
 
-// Titolo e variante sileo del toast che sostituisce ciascun tipo di alert; un tipo sconosciuto usa info.
+// Variante sileo e titolo del toast che sostituisce ciascun tipo di alert; un tipo sconosciuto usa info.
 const TOASTS = {
-    danger: ["error", "Errore"],
-    info: ["info", "Info"],
-    success: ["success", "Successo"],
-    warning: ["warning", "Attenzione"],
+    danger: { variant: "error", title: "Errore" },
+    info: { variant: "info", title: "Info" },
+    success: { variant: "success", title: "Successo" },
+    warning: { variant: "warning", title: "Attenzione" },
 };
 
 const AlertProvider = ({ children }) => {
@@ -89,28 +89,35 @@ const AlertProvider = ({ children }) => {
         }, 50);
     }
 
+    // La libreria dei toast se l'alert va mostrato come toast, altrimenti null. Il device type dal config,
+    // se presente, evita di caricare il rilevamento; sileo si carica solo per mobile e tablet (ADR 0013).
+    const toastLibraryFor = async (customType) => {
+        if (!sileoToastEnabled || customType) return null;
+        const deviceType = customDeviceType || await loadDeviceType();
+        if (!TOAST_DEVICES.includes(deviceType)) return null;
+        return loadToastLibrary();
+    }
+
+    // Gli alert passano in coda, così uno che aspetta il chunk non sovrascrive uno lanciato dopo.
+    const queue = useRef(Promise.resolve());
+
     // Funzione per settare l'alert
     const activeAlert = (type, message, customType = null) => {
 
         setShowAlert(false);
 
-        // Toast disabilitati, tipo custom o dispositivo forzato dal config su desktop: banner, come prima.
-        if (!sileoToastEnabled || customType || (customDeviceType && !TOAST_DEVICES.includes(customDeviceType))) {
-            showBanner(type, message);
-            return;
-        }
-
-        // Il device type dal config, se presente, evita di caricare il rilevamento (ADR 0013). L'alert aspetta
-        // il chunk; se non si carica diventa un banner, così nessun alert va perso.
-        const deviceType = customDeviceType ? Promise.resolve(customDeviceType) : loadDeviceType();
-        Promise.all([deviceType, loadToastLibrary()]).then(([device, { sileo }]) => {
-            if (!TOAST_DEVICES.includes(device)) {
-                showBanner(type, message);
-                return;
-            }
-            const [variant, title] = Object.hasOwn(TOASTS, type) ? TOASTS[type] : TOASTS.info;
-            sileo[variant]({ title, description: message });
-        }, () => showBanner(type, message));
+        // Se il chunk non si carica o il toast fallisce, l'alert diventa un banner: nessun alert va perso.
+        queue.current = queue.current
+            .then(() => toastLibraryFor(customType))
+            .then((library) => {
+                if (!library) {
+                    showBanner(type, message);
+                    return;
+                }
+                const { variant, title } = Object.hasOwn(TOASTS, type) ? TOASTS[type] : TOASTS.info;
+                library.sileo[variant]({ title, description: message });
+            })
+            .catch(() => showBanner(type, message));
 
     }
 
