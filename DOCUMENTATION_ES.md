@@ -615,7 +615,7 @@ import { LoginForm } from 'thecore-auth';
 
 [→ Referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/layouts/DefaultLayout.md)
 
-Wrapper de layout que renderiza `Loading`, `Alert`, `Modal` y una capa opcional de toasts junto al contenido de la página. La capa de toasts se monta una vez que la librería de toasts se ha cargado bajo demanda: al arrancar cuando `sileoToastEnabled` es `true`, y en caso contrario en la primera llamada a `useToast`.
+Wrapper de layout que renderiza `Loading`, `Alert`, `Modal` y una capa opcional de toasts junto al contenido de la página. La capa de toasts se monta una vez que la librería de toasts se ha cargado bajo demanda: al arrancar cuando `sileoToastEnabled` es `true`, y en caso contrario con el primer toast mostrado mediante `useToast`.
 
 ```jsx
 import { DefaultLayout } from 'thecore-auth';
