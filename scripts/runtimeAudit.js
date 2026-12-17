@@ -19,6 +19,8 @@
 // Uso: node scripts/runtimeAudit.js [--audit <path>] [--sbom <path>] [--vex <path>] [--lock <path>]
 // Senza --audit esegue `npm audit --json` nel repo; senza --sbom genera l'SBOM runtime del repo;
 // senza --vex usa vex.cdx.json nella root del repo; senza --lock usa package-lock.json del repo.
+// SBOM, audit e lockfile devono venire dallo stesso albero: con un SBOM di una release passata serve
+// anche il lockfile di quella release, o i pacchetti cambiati di versione non si ritrovano.
 // Exit code: 0 nessun advisory scoperto e VEX valido, 1 advisory scoperti o statement VEX non validi,
 // 3 audit, SBOM, file VEX o lockfile non leggibili, o un nodo dell'audit assente dal lockfile.
 import { spawnSync } from 'node:child_process';
@@ -26,7 +28,7 @@ import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildRuntimeSbom, componentKey, lockKey } from './runtimeSbom.js';
+import { buildRuntimeSbom, componentKey, lockEntryKey } from './runtimeSbom.js';
 
 const EXIT_FINDINGS = 1;
 const EXIT_INPUT_ERROR = 3;
@@ -227,23 +229,21 @@ if (typeof lockPackages !== 'object' || lockPackages === null) {
 // Un nodo che il lockfile non conosce vuol dire audit e lockfile di alberi diversi: non si indovina.
 const unknownNode = Object.values(audit.vulnerabilities)
   .flatMap((v) => v.nodes)
-  .find((path) => lockKey(lockPackages, path) === undefined);
+  .find((path) => lockEntryKey(lockPackages, path) === undefined);
 if (unknownNode) fail(EXIT_INPUT_ERROR, `Invalid audit report: node ${unknownNode} is not in ${lockPath}`);
-const runtimeComponentAt = (path) => runtimeByKey.get(lockKey(lockPackages, path));
+const runtimeComponentAt = (path) => runtimeByKey.get(lockEntryKey(lockPackages, path));
 
 // Gli advisory propri (le voci oggetto di `via`) dei pacchetti runtime, di ogni severità. Una voce
 // stringa dice solo che il pacchetto eredita il problema da una sua dipendenza, che è runtime a sua
 // volta e compare da sé.
 const advisories = Object.values(audit.vulnerabilities).flatMap((vulnerability) =>
   vulnerability.nodes
-    .filter((path) => runtimeComponentAt(path))
-    .flatMap((path) =>
+    .map(runtimeComponentAt)
+    .filter(Boolean)
+    .flatMap((component) =>
       vulnerability.via
         .filter((via) => typeof via === 'object' && via !== null)
-        .map((via) => {
-          const component = runtimeComponentAt(path);
-          return { component, advisory: via, statement: coveringStatement(component, via) };
-        }),
+        .map((via) => ({ component, advisory: via, statement: coveringStatement(component, via) })),
     ),
 );
 const findings = advisories.filter(({ statement }) => !statement);

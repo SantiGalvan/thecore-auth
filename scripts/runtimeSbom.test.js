@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { componentKey } from './runtimeSbom.js';
 import { SCRIPT_TIMEOUTS } from './scriptTestTimeouts.js';
 
 // Genera l'SBOM runtime con `npm sbom`: sotto il carico della coverage supera i 5 s di default (#365).
@@ -67,7 +68,7 @@ const npmDropping = (...dropped) => {
   run();
   const full = spawnSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], { cwd: dir, encoding: 'utf8' });
   const sbom = JSON.parse(full.stdout);
-  sbom.components = sbom.components.filter((c) => !dropped.includes(`${c.name}@${c.version}`));
+  sbom.components = sbom.components.filter((c) => !dropped.includes(componentKey(c)));
   const bin = join(dir, 'bin');
   mkdirSync(bin);
   writeFileSync(join(bin, 'sbom.json'), JSON.stringify(sbom));
@@ -76,7 +77,7 @@ const npmDropping = (...dropped) => {
   return { PATH: `${bin}:${process.env.PATH}` };
 };
 
-const refs = (sbom) => sbom.components.map((c) => `${c.name}@${c.version}`).sort();
+const refs = (sbom) => sbom.components.map(componentKey).sort();
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'runtime-sbom-'));
@@ -135,6 +136,26 @@ describe('runtime SBOM CLI', () => {
     expect(status).toBe(0);
     expect(stdout).toContain(out);
     expect(refs(JSON.parse(readFileSync(out, 'utf8')))).toContain('prod-a@1.0.0');
+  });
+
+  it('keeps a runtime dependency installed under an alias, as npm names it in its SBOM', () => {
+    const manifest = { ...MANIFEST, dependencies: { ...MANIFEST.dependencies, 'alias-x': 'npm:real-x@^1.0.0' } };
+    const lock = {
+      ...LOCK,
+      packages: {
+        ...LOCK.packages,
+        '': manifest,
+        'node_modules/alias-x': pkg('1.0.0', { name: 'real-x' }),
+      },
+    };
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest));
+    writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock));
+
+    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(refs(JSON.parse(result.stdout))).toContain('alias-x@1.0.0');
   });
 
   it('fails, naming the missing packages, when npm leaves a runtime package out of its SBOM (#405)', () => {

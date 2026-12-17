@@ -55,15 +55,16 @@ const runtimePaths = (lock) => {
   return seen;
 };
 
-// Chiave `name@version` di una voce del lockfile, con il nome preso dal percorso in node_modules (o dal
-// campo `name` di un alias). npm 11 non scrive più nell'SBOM il percorso di ogni componente
-// (`cdx:npm:package:path`) e fonde in un solo componente le copie identiche installate in percorsi
-// diversi: la coppia nome e versione è l'identità che npm 10 e npm 11 hanno in comune (#405).
+// Chiave `name@version` della voce del lockfile al percorso `path`, con il nome preso dal percorso in
+// node_modules: anche per un alias è il nome che npm scrive nel componente (il nome reale va solo nel
+// `bom-ref`). npm 11 non scrive più nell'SBOM il percorso di ogni componente (`cdx:npm:package:path`)
+// e fonde in un solo componente le copie identiche installate in percorsi diversi: la coppia nome e
+// versione è l'identità che npm 10 e npm 11 hanno in comune (#405).
 // Esportata anche per l'audit runtime, che traduce così i `nodes` di npm audit.
-export const lockKey = (packages, path) => {
+export const lockEntryKey = (packages, path) => {
   const entry = packages[path];
   if (!entry) return undefined;
-  const name = entry.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
+  const name = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
   return `${name}@${entry.version}`;
 };
 
@@ -86,15 +87,15 @@ export const buildRuntimeSbom = (cwd) => {
   }
   const sbom = JSON.parse(full);
   const lock = JSON.parse(readFileSync(join(cwd, 'package-lock.json'), 'utf8'));
-  const keep = new Set([...runtimePaths(lock)].map((path) => lockKey(lock.packages, path)));
+  const keep = new Set([...runtimePaths(lock)].map((path) => lockEntryKey(lock.packages, path)));
 
   const components = sbom.components.filter((c) => keep.has(componentKey(c)));
-  // Ogni pacchetto runtime del lockfile deve avere il suo componente: un SBOM che ne perde anche uno
+  // Ogni Runtime dependency del lockfile deve avere il suo componente: un SBOM che ne perde anche uno
   // farebbe passare licence check e audit su un perimetro incompleto, come lo 0 di npm 11 (#405).
   const found = new Set(components.map(componentKey));
   const missing = [...keep].filter((key) => !found.has(key)).sort();
   if (missing.length > 0) {
-    throw new Error(`npm sbom left out ${missing.length} runtime packages of package-lock.json: ${missing.join(', ')}`);
+    throw new Error(`npm sbom left out ${missing.length} runtime dependencies of package-lock.json: ${missing.join(', ')}`);
   }
   const refs = new Set([sbom.metadata.component['bom-ref'], ...components.map((c) => c['bom-ref'])]);
   const dependencies = (sbom.dependencies ?? [])
