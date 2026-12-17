@@ -180,6 +180,7 @@ describe('runtime SBOM CLI', () => {
 
 describe('buildRuntimeSbom', () => {
   it('keeps the npm failure as the cause of its error, for debugging (#402)', () => {
+    // Senza package-lock.json `npm sbom --package-lock-only` fallisce.
     writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
 
     let thrown;
@@ -189,6 +190,7 @@ describe('buildRuntimeSbom', () => {
       thrown = error;
     }
 
+    expect(thrown).toBeInstanceOf(Error);
     expect(thrown.message).toContain('npm sbom failed');
     expect(thrown.cause).toBeInstanceOf(Error);
     expect(thrown.cause.status).not.toBe(0);
