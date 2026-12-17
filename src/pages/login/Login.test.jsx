@@ -10,15 +10,15 @@ const fakes = vi.hoisted(() => ({
     auth: {},
 }));
 
-vi.mock("../../contexts/auth/AuthContext.jsx", () => ({
+vi.mock("../../contexts/auth/useAuth.js", () => ({
     useAuth: () => fakes.auth,
 }));
 
-vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
+vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 
-vi.mock("../../contexts/loading/LoadingContext.jsx", () => ({
+vi.mock("../../contexts/loading/useLoading.js", () => ({
     useLoading: () => ({ loadingProps: {}, loadingComponent: null }),
 }));
 

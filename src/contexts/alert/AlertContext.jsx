@@ -1,13 +1,12 @@
-import { createContext, useContext, useState } from "react";
+import { useState } from "react";
+import { AlertContext } from "./useAlert.js";
 import DangerLogo from '../../assets/danger.svg?react';
 import InfoLogo from '../../assets/info.svg?react';
 import WarningLogo from '../../assets/warning.svg?react';
 import { GiCheckMark } from "react-icons/gi";
 import { useDevice } from "../../hooks/device/useDevice";
-import { useConfig } from "../config/ConfigContext";
+import { useConfig } from "../config/useConfig.js";
 import { useToast } from "../../hooks/toast/useToast";
-
-const AlertContext = createContext();
 
 const AlertProvider = ({ children }) => {
 
@@ -132,12 +131,4 @@ const AlertProvider = ({ children }) => {
     )
 }
 
-const useAlert = () => {
-    const value = useContext(AlertContext);
-
-    if (value === undefined) throw new Error('Non puoi modificare l\'alert');
-
-    return value;
-}
-
-export { AlertProvider, useAlert }
+export { AlertProvider }

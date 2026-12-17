@@ -3,9 +3,12 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import DefaultLayout from "./DefaultLayout";
-import { LoadingProvider, useLoading } from "../contexts/loading/LoadingContext";
-import { AlertProvider, useAlert } from "../contexts/alert/AlertContext";
-import { ModalProvider, useModal } from "../contexts/modal/ModalContext";
+import { LoadingProvider } from "../contexts/loading/LoadingContext";
+import { useLoading } from "../contexts/loading/useLoading.js";
+import { AlertProvider } from "../contexts/alert/AlertContext";
+import { useAlert } from "../contexts/alert/useAlert.js";
+import { ModalProvider } from "../contexts/modal/ModalContext";
+import { useModal } from "../contexts/modal/useModal.js";
 import { ensureTailwindHidden, stubResizeObserver } from "../test/hostPage.js";
 import { useToast } from "../hooks/toast/useToast";
 
@@ -13,7 +16,7 @@ import { useToast } from "../hooks/toast/useToast";
 // veri: una pagina nel layout li pilota tramite i loro hook, come fa una pagina di una host app.
 const fakes = vi.hoisted(() => ({ config: {} }));
 
-vi.mock("../contexts/config/ConfigContext", () => ({
+vi.mock("../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 

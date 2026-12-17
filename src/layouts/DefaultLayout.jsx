@@ -1,12 +1,12 @@
 import { matchPath, Outlet, useLocation } from "react-router-dom";
 import Loading from "../components/loading/Loading";
-import { useLoading } from "../contexts/loading/LoadingContext";
-import { useAlert } from "../contexts/alert/AlertContext";
+import { useLoading } from "../contexts/loading/useLoading.js";
+import { useAlert } from "../contexts/alert/useAlert.js";
 import Alert from "../components/alert/Alert";
 import Modal from "../components/modal/Modal";
-import { useModal } from "../contexts/modal/ModalContext";
+import { useModal } from "../contexts/modal/useModal.js";
 import { Toaster } from "sileo";
-import { useConfig } from "../contexts/config/ConfigContext";
+import { useConfig } from "../contexts/config/useConfig.js";
 
 const DefaultLayout = (props) => {
 

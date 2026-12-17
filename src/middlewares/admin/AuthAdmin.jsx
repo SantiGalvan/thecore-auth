@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from "react-router-dom";
-import { useAlert } from "../../contexts/alert/AlertContext";
+import { useAlert } from "../../contexts/alert/useAlert.js";
 import { useEffect } from "react";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 

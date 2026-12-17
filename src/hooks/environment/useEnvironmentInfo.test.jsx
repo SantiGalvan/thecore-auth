@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useEnvironmentInfo } from "./useEnvironmentInfo";
-import { useConfig } from "../../contexts/config/ConfigContext.jsx";
+import { useConfig } from "../../contexts/config/useConfig.js";
 import { trackListeners } from "../../test/listeners.js";
 
-vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
+vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: vi.fn(),
 }));
 

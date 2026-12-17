@@ -1,11 +1,11 @@
 import { useEffect } from "react"
 import LoginForm from "../../components/form/LoginForm";
-import { useLoginForm } from "../../contexts/login/LoginFormContext";
-import { useConfig } from "../../contexts/config/ConfigContext";
+import { useLoginForm } from "../../contexts/login/useLoginForm.js";
+import { useConfig } from "../../contexts/config/useConfig.js";
 import { useNavigate } from "react-router-dom";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 import { useViewportHeight } from "../../hooks/viewport/useViewportHeight";
-import { useAuth } from "../../contexts/auth/AuthContext";
+import { useAuth } from "../../contexts/auth/useAuth.js";
 import DefaultAutoLoginFallback from "./DefaultAutoLoginFallback";
 import Loading from "../../components/loading/Loading";
 

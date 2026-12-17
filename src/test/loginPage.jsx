@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { LoginFormProvider, useLoginForm } from "../contexts/login/LoginFormContext.jsx";
+import { LoginFormProvider } from "../contexts/login/LoginFormContext.jsx";
+import { useLoginForm } from "../contexts/login/useLoginForm.js";
 
 // Condiviso dagli unit test delle pagine di login e del form di login. Mockano AuthContext e
 // ConfigContext tramite i loro hook (seam S3) e renderizzano il vero LoginFormProvider.

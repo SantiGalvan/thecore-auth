@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useConfig } from "../../contexts/config/ConfigContext.jsx";
+import { useConfig } from "../../contexts/config/useConfig.js";
 
 const logField = (enabled, name, value) => {
     if (enabled) console.log(`[useEnvironmentInfo] ${name}:`, value);

@@ -1,7 +1,7 @@
 import { RxCross2 } from "react-icons/rx";
-import { useAlert } from "../../contexts/alert/AlertContext";
+import { useAlert } from "../../contexts/alert/useAlert.js";
 import { useEffect, useState } from "react";
-import { useConfig } from "../../contexts/config/ConfigContext";
+import { useConfig } from "../../contexts/config/useConfig.js";
 
 
 const Alert = () => {

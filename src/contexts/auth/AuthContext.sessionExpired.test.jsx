@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthProvider } from "./AuthContext";
+import { useAuth } from "./useAuth.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 
 // Il testo dell'alert di sessione scaduta da codice (prop getSessionExpiredMessage),
@@ -29,7 +30,7 @@ const BASE_CONFIG = {
     timerInfiniteSession: undefined,
 };
 
-vi.mock("../config/ConfigContext.jsx", () => ({
+vi.mock("../config/useConfig.js", () => ({
     useConfig: () => config.current,
 }));
 
@@ -37,13 +38,13 @@ vi.mock("../../api/axiosInstance.js", () => ({
     fetchAxiosConfig: vi.fn(),
 }));
 
-vi.mock("../loading/LoadingContext.jsx", () => ({
+vi.mock("../loading/useLoading.js", () => ({
     useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
 }));
 
 const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
 
-vi.mock("../alert/AlertContext.jsx", () => ({
+vi.mock("../alert/useAlert.js", () => ({
     useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
 }));
 

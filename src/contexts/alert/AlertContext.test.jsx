@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { sileo, Toaster } from "sileo";
-import { AlertProvider, useAlert } from "./AlertContext";
+import { AlertProvider } from "./AlertContext";
+import { useAlert } from "./useAlert.js";
 import Alert from "../../components/alert/Alert";
 import { stubResizeObserver } from "../../test/hostPage.js";
 
@@ -11,7 +12,7 @@ import { stubResizeObserver } from "../../test/hostPage.js";
 // come lo mostra DefaultLayout; i toast passano dal vero toaster Sileo.
 const fakes = vi.hoisted(() => ({ config: {} }));
 
-vi.mock("../config/ConfigContext", () => ({
+vi.mock("../config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 

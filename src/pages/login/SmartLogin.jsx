@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
-import { useLoginForm } from "../../contexts/login/LoginFormContext";
-import { useConfig } from "../../contexts/config/ConfigContext";
+import { useLoginForm } from "../../contexts/login/useLoginForm.js";
+import { useConfig } from "../../contexts/config/useConfig.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 import { useViewportHeight } from "../../hooks/viewport/useViewportHeight";
 import { useOrientation } from "../../hooks/orientation/useOrientation";

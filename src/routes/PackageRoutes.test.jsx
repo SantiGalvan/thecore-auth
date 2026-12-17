@@ -16,11 +16,11 @@ import { ensureFavicon, ensureHostPageChrome } from "../test/hostPage.js";
 // login form sono quelli veri; nessuno di essi chiama il backend.
 const fakes = vi.hoisted(() => ({ auth: {}, config: {} }));
 
-vi.mock("../contexts/auth/AuthContext", () => ({
+vi.mock("../contexts/auth/useAuth.js", () => ({
     useAuth: () => fakes.auth,
 }));
 
-vi.mock("../contexts/config/ConfigContext", () => ({
+vi.mock("../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 

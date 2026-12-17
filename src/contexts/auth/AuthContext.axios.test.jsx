@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { AxiosError } from "axios";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthProvider } from "./AuthContext";
+import { useAuth } from "./useAuth.js";
 
 // A differenza di AuthContext.test.jsx, questo file usa il vero modulo axios, così
 // le callback che AuthProvider passa tramite createAxiosInstances vengono esercitate.
@@ -10,7 +11,7 @@ vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),
 }));
 
-vi.mock("../config/ConfigContext.jsx", () => ({
+vi.mock("../config/useConfig.js", () => ({
     useConfig: () => ({
         heartbeatEndpoint: "/heartbeat",
         firstPrivatePath: "/dashboard/",
@@ -29,13 +30,13 @@ vi.mock("../config/ConfigContext.jsx", () => ({
     }),
 }));
 
-vi.mock("../loading/LoadingContext.jsx", () => ({
+vi.mock("../loading/useLoading.js", () => ({
     useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
 }));
 
 const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
 
-vi.mock("../alert/AlertContext.jsx", () => ({
+vi.mock("../alert/useAlert.js", () => ({
     useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
 }));
 

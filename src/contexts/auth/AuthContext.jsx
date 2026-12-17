@@ -1,13 +1,12 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AuthContext } from "./useAuth.js";
 import { jwtDecode } from 'jwt-decode';
 import { useNavigate } from "react-router-dom";
-import { useConfig } from "../config/ConfigContext.jsx";
-import { useLoading } from "../loading/LoadingContext.jsx";
-import { useAlert } from "../alert/AlertContext.jsx";
+import { useConfig } from "../config/useConfig.js";
+import { useLoading } from "../loading/useLoading.js";
+import { useAlert } from "../alert/useAlert.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
-
-const AuthContext = createContext();
 
 // Alert per una sessione terminata e per un token corrotto o senza exp (#105).
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
@@ -523,11 +522,4 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     )
 }
 
-const useAuth = () => {
-    const value = useContext(AuthContext);
-    if (value === undefined) throw new Error('Non sei dentro al Auth Provider');
-
-    return value;
-}
-
-export { AuthProvider, useAuth }
+export { AuthProvider }

@@ -7,8 +7,8 @@ import Logo from '../assets/MyWarehouse.svg?react';
 // Inline come data URI, così la favicon di default non richiede alcun file nella build della host app (#121).
 import defaultFavicon from '../assets/MyWarehouse.svg?url&inline';
 import React, { useEffect, useMemo } from "react";
-import { useRoutesInjection } from "../contexts/route/RouteContext";
-import { useConfig } from "../contexts/config/ConfigContext";
+import { useRoutesInjection } from "../contexts/route/useRoutesInjection.js";
+import { useConfig } from "../contexts/config/useConfig.js";
 import { UsePageTitle } from "../hooks/title/UsePageTitle";
 import ErrorPage from "../pages/error/ErrorPage";
 

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ModalProvider, useModal } from "./ModalContext";
+import { ModalProvider } from "./ModalContext";
+import { useModal } from "./useModal.js";
 import Modal from "../../components/modal/Modal";
 
 // La modale che DefaultLayout renderizza dal context.

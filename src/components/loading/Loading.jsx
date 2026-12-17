@@ -1,5 +1,5 @@
 import { ImSpinner9 } from "react-icons/im";
-import { useLoading } from "../../contexts/loading/LoadingContext";
+import { useLoading } from "../../contexts/loading/useLoading.js";
 
 const Loading = () => {
 

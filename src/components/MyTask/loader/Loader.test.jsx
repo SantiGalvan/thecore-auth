@@ -5,11 +5,11 @@ import Loader from "./Loader";
 // ConfigContext e LoadingContext mockati tramite i loro hook (seam S3).
 const fakes = vi.hoisted(() => ({ isLoading: true }));
 
-vi.mock("../../../contexts/config/ConfigContext", () => ({
+vi.mock("../../../contexts/config/useConfig.js", () => ({
     useConfig: () => ({ customLoginTimeout: 1000 }),
 }));
 
-vi.mock("../../../contexts/loading/LoadingContext", () => ({
+vi.mock("../../../contexts/loading/useLoading.js", () => ({
     useLoading: () => ({ isLoading: fakes.isLoading }),
 }));
 

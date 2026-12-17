@@ -1,6 +1,5 @@
-import { createContext, useContext, useState } from "react";
-
-const ModalContext = createContext();
+import { useState } from "react";
+import { ModalContext } from "./useModal.js";
 
 const ModalProvider = ({ children }) => {
 
@@ -124,12 +123,4 @@ const ModalProvider = ({ children }) => {
     )
 }
 
-const useModal = () => {
-    const value = useContext(ModalContext);
-
-    if (value === undefined) throw new Error('Non sei all\'interno del ModalProvider');
-
-    return value;
-}
-
-export { ModalProvider, useModal }
+export { ModalProvider }

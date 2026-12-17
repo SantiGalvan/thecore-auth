@@ -7,7 +7,7 @@ import Alert from "./Alert";
 // tramite closeAlert e resta montato, come quando una host app lo renderizza da solo.
 const fakes = vi.hoisted(() => ({ closeAlert: null }));
 
-vi.mock("../../contexts/alert/AlertContext", () => ({
+vi.mock("../../contexts/alert/useAlert.js", () => ({
     useAlert: () => ({
         messageAlert: "Saved",
         typeAlert: "success",
@@ -26,7 +26,7 @@ vi.mock("../../contexts/alert/AlertContext", () => ({
     }),
 }));
 
-vi.mock("../../contexts/config/ConfigContext", () => ({
+vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: () => ({ alertTimeout: 1000 }),
 }));
 
