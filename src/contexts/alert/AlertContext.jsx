@@ -4,22 +4,27 @@ import DangerLogo from '../../assets/danger.svg?react';
 import InfoLogo from '../../assets/info.svg?react';
 import WarningLogo from '../../assets/warning.svg?react';
 import { GiCheckMark } from "react-icons/gi";
-import { useDevice } from "../../hooks/device/useDevice";
 import { useConfig } from "../config/useConfig.js";
-// Import statico di sileo, come prima di #423: il caricamento on demand per gli alert arriva col ticket successivo.
-import { sileo } from "sileo";
+import { loadToastLibrary, loadDeviceType } from "../../hooks/toast/toastLoader.js";
+
+// Dispositivi su cui, con i toast abilitati, l'alert diventa un toast.
+const TOAST_DEVICES = ["mobile", "tablet"];
+
+// Titolo e variante sileo del toast che sostituisce ciascun tipo di alert; un tipo sconosciuto usa info.
+const TOASTS = {
+    danger: ["error", "Errore"],
+    info: ["info", "Info"],
+    success: ["success", "Successo"],
+    warning: ["warning", "Attenzione"],
+};
 
 const AlertProvider = ({ children }) => {
 
     const { sileoToastEnabled, customDeviceType } = useConfig();
-    const device = useDevice();
 
     const [showAlert, setShowAlert] = useState(false);
     const [typeAlert, setTypeAlert] = useState();
     const [messageAlert, setMessageAlert] = useState();
-
-    // Usa il device type dal config se presente, altrimenti quello rilevato automaticamente
-    const deviceType = customDeviceType || device.type;
 
     // Variabile con i colori dell'alert
     const alertConfig = {
@@ -76,38 +81,36 @@ const AlertProvider = ({ children }) => {
         setShowAlert(false);
     }
 
-    // Funzione per settare l'alert
-    const activeAlert = (type, message, customType = null) => {
-
-        setShowAlert(false);
-
-        if (sileoToastEnabled && !customType) {
-            if (["mobile", "tablet"].includes(deviceType)) {
-                switch (type) {
-                    case "danger":
-                        sileo.error({ title: "Errore", description: message });
-                        break;
-                    case "info":
-                        sileo.info({ title: "Info", description: message });
-                        break;
-                    case "success":
-                        sileo.success({ title: "Successo", description: message });
-                        break;
-                    case "warning":
-                        sileo.warning({ title: "Attenzione", description: message });
-                        break;
-                    default:
-                        sileo.info({ title: "Info", description: message });
-                }
-                return; // esce perché non serve più il modal desktop
-            }
-        }
-
+    const showBanner = (type, message) => {
         setTimeout(() => {
             setTypeAlert(type);
             setMessageAlert(message);
             setShowAlert(true);
         }, 50);
+    }
+
+    // Funzione per settare l'alert
+    const activeAlert = (type, message, customType = null) => {
+
+        setShowAlert(false);
+
+        // Toast disabilitati, tipo custom o dispositivo forzato dal config su desktop: banner, come prima.
+        if (!sileoToastEnabled || customType || (customDeviceType && !TOAST_DEVICES.includes(customDeviceType))) {
+            showBanner(type, message);
+            return;
+        }
+
+        // Il device type dal config, se presente, evita di caricare il rilevamento (ADR 0013). L'alert aspetta
+        // il chunk; se non si carica diventa un banner, così nessun alert va perso.
+        const deviceType = customDeviceType ? Promise.resolve(customDeviceType) : loadDeviceType();
+        Promise.all([deviceType, loadToastLibrary()]).then(([device, { sileo }]) => {
+            if (!TOAST_DEVICES.includes(device)) {
+                showBanner(type, message);
+                return;
+            }
+            const [variant, title] = Object.hasOwn(TOASTS, type) ? TOASTS[type] : TOASTS.info;
+            sileo[variant]({ title, description: message });
+        }, () => showBanner(type, message));
 
     }
 

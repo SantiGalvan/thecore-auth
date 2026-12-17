@@ -1,6 +1,8 @@
 // Caricamento on demand della libreria dei toast (ADR 0013): sileo arriva in un chunk suo, scaricato
 // solo quando serve un toast. Modulo interno: non è esportato dall'entry del pacchetto.
 
+import { detectDevice } from "../device/detectDevice.js";
+
 let loaded = null;
 let inFlight = null;
 const listeners = new Set();
@@ -33,4 +35,21 @@ const subscribeToastLibrary = (listener) => {
     return () => listeners.delete(listener);
 };
 
-export { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary };
+let deviceTypeInFlight = null;
+
+// Il tipo di dispositivo per decidere tra toast e banner: ua-parser-js viaggia on demand insieme alla
+// libreria dei toast, fuori dal chunk iniziale. Come sopra, un caricamento fallito non resta in cache.
+const loadDeviceType = () => {
+    if (!deviceTypeInFlight) {
+        deviceTypeInFlight = import("ua-parser-js").then(
+            ({ UAParser }) => detectDevice(UAParser).type,
+            (error) => {
+                deviceTypeInFlight = null;
+                throw error;
+            },
+        );
+    }
+    return deviceTypeInFlight;
+};
+
+export { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary, loadDeviceType };
