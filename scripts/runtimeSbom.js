@@ -83,7 +83,7 @@ export const buildRuntimeSbom = (cwd) => {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
   } catch (error) {
-    throw new Error(`npm sbom failed in ${cwd}: ${error.stderr || error.message}`);
+    throw new Error(`npm sbom failed in ${cwd}: ${error.stderr || error.message}`, { cause: error });
   }
   const sbom = JSON.parse(full);
   const lock = JSON.parse(readFileSync(join(cwd, 'package-lock.json'), 'utf8'));
