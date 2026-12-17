@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.235
+
+- [feature-toast-library-on-demand](docs/en/changelog/2026-12-17-0.0.235-feature-toast-library-on-demand.md) — Load the toast library on demand for direct toasts
+
 ## 0.0.234
 
 - [docs-version-bump-order](docs/en/changelog/2026-12-17-0.0.234-docs-version-bump-order.md) — Version bump order: docs pushed to main before increment-version
