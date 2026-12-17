@@ -4,8 +4,8 @@ import { vi } from "vitest";
 // Il fuso orario dell'utente e la data corrente (seam S4).
 //
 // Node rilegge process.env.TZ all'assegnazione, così le date create dopo setTimeZone usano quel fuso.
-// TZ appartiene all'intero processo: questo si basa sul pool `forks` di default di Vitest, che esegue ogni
-// file di test nel proprio processo. Chiamare restoreTimeZone in afterEach.
+// TZ appartiene all'intero processo: questo si basa sui pool `vmForks` e `forks` (vite.config.js, #418), con
+// un processo per worker che esegue un file alla volta. Chiamare restoreTimeZone in afterEach.
 
 const ORIGINAL_TZ = process.env.TZ;
 
