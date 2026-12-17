@@ -33,6 +33,14 @@ export default [
     },
   },
   {
+    // Il Fast Refresh riguarda solo i moduli caricati dalla demo app: test e helper di test
+    // possono esportare componenti e funzioni insieme (#416).
+    files: ['src/test/**/*.{js,jsx}', '**/*.test.{js,jsx}'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
     // Gli script di build e manutenzione girano in Node, non nel browser.
     files: ['deploy-scripts/**/*.js', 'scripts/**/*.js'],
     languageOptions: {
