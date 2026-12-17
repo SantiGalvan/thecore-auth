@@ -119,13 +119,13 @@ Five pieces of state outlive a single test; reset them or tests leak into each o
   module load (#377). A test of that warning calls `vi.resetModules()` and re-imports
   `AuthContext` dynamically, as for the cached axios instance.
 - **sileo's toast store.** sileo keeps its toasts in module-level state, so a toast raised in one
-  test is still there when the next test mounts a `Toaster` (and sileo then needs
-  `ResizeObserver`, see `stubResizeObserver`). A test that raises a toast calls
-  `act(() => sileo.clear())` in `afterEach` (#419).
+  test is still there when the next test mounts a `Toaster`, and a test that never stubbed
+  `ResizeObserver` then fails. A test that raises a toast calls `act(() => sileo.clear())` in
+  `afterEach` (#419); stubbing `ResizeObserver` file-wide would hide the leak, not remove it.
 - **Device config database.** `ConfigProvider` saves the device config in the IndexedDB database
-  `thecore-auth-device-config`, which survives an unmount on purpose (#36). A file that renders
-  `ConfigProvider` deletes it in its top-level `beforeEach`, not only in the `describe` that saves
-  one (#419).
+  `thecore-auth-device-config`, which survives an unmount on purpose (#36). A file that saves a
+  device config (`saveDeviceConfig`) deletes it in its top-level `beforeEach`, not only in the
+  `describe` that saves one, so its other tests start without it (#419).
 
 **Console assertions** (`src/test/console.js`, #377). To check that a value never reaches the
 console, call `spyConsoleOutput()`: it spies and silences every console method and returns a
