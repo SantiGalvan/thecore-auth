@@ -1,5 +1,39 @@
 # Note di rilascio
 
+## [0.0.233] — 2026-12-17
+
+Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host
+si aggiornano con una normale installazione e senza modifiche al codice. Il codice distribuito nel
+pacchetto è lo stesso della 0.0.232. Questa release porta la toolchain di sviluppo alle sue major
+attuali.
+
+### Modificati
+- **Node 24 per sviluppo, CI e publish.** Il devcontainer e i quattro workflow GitHub girano su
+  Node 24 (LTS attiva fino ad aprile 2028), che include npm 11. `package.json` non dichiara
+  `engines`: le app host su Node 22 continuano a installare il pacchetto senza avvisi.
+- **Toolchain di test e lint.** jsdom 31, vitest e `@vitest/coverage-v8` 5, eslint e
+  `@eslint/js` 10. `eslint-plugin-react` viene rimosso: non supporta eslint 10, e eslint 10
+  traccia già i riferimenti JSX per gli import inutilizzati e i componenti non definiti. Solo
+  dipendenze di sviluppo; la coverage resta al 100% con le stesse soglie.
+
+### Corretti
+- **SBOM di runtime con npm 11.** npm 11 non scrive più il percorso del pacchetto nel suo SBOM,
+  quindi l'SBOM di runtime risultava vuoto e il licence check passava su zero pacchetti. Ora l'SBOM
+  associa i pacchetti per nome e versione, e fallisce se una dipendenza di runtime del lockfile
+  manca al suo interno.
+
+### Documentazione
+- **Threat model.** Il gap della console di `Dashboard` è indicato come corretto: #386 è stato
+  corretto nella 0.0.231, e `Dashboard` si può usare in produzione.
+
+### Dettagli
+- [Toolchain Node 24](../changelog/2026-12-16-0.0.233-chore-node-24-toolchain.md)
+- [SBOM di runtime con npm 11](../changelog/2026-12-17-0.0.233-fix-runtime-sbom-npm11.md)
+- [jsdom 31](../changelog/2026-12-17-0.0.233-chore-jsdom-31.md)
+- [vitest 5](../changelog/2026-12-17-0.0.233-chore-vitest-5.md)
+- [eslint 10](../changelog/2026-12-17-0.0.233-chore-eslint-10.md)
+- [Threat model: gap di Dashboard chiuso](../changelog/2026-12-17-0.0.232-docs-threat-model-dashboard-gap-closed.md)
+
 ## [0.0.232] — 2026-12-16
 
 Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host

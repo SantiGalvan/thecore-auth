@@ -1,5 +1,37 @@
 # Release Notes
 
+## [0.0.233] — 2026-12-17
+
+No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
+update with a normal install and no code change. The code shipped in the package is the same as in
+0.0.232. This release moves the development toolchain to its current majors.
+
+### Changed
+- **Node 24 for development, CI and publish.** The devcontainer and the four GitHub workflows run
+  on Node 24 (active LTS until April 2028), which bundles npm 11. `package.json` declares no
+  `engines`: host apps on Node 22 keep installing the package without warnings.
+- **Test and lint toolchain.** jsdom 31, vitest and `@vitest/coverage-v8` 5, eslint and
+  `@eslint/js` 10. `eslint-plugin-react` is removed: it does not support eslint 10, and eslint 10
+  already tracks JSX references for unused imports and undefined components. Development
+  dependencies only; coverage stays at 100% under the same thresholds.
+
+### Fixed
+- **Runtime SBOM on npm 11.** npm 11 no longer writes the package path in its SBOM, so the runtime
+  SBOM came out empty and the licence check passed on zero packages. The SBOM now matches packages
+  by name and version, and fails if any runtime dependency of the lockfile is missing from it.
+
+### Docs
+- **Threat model.** The `Dashboard` console gap is listed as fixed: #386 was fixed in 0.0.231, and
+  `Dashboard` is safe to use in production.
+
+### Details
+- [Node 24 toolchain](../changelog/2026-12-16-0.0.233-chore-node-24-toolchain.md)
+- [Runtime SBOM on npm 11](../changelog/2026-12-17-0.0.233-fix-runtime-sbom-npm11.md)
+- [jsdom 31](../changelog/2026-12-17-0.0.233-chore-jsdom-31.md)
+- [vitest 5](../changelog/2026-12-17-0.0.233-chore-vitest-5.md)
+- [eslint 10](../changelog/2026-12-17-0.0.233-chore-eslint-10.md)
+- [Threat model: Dashboard gap closed](../changelog/2026-12-17-0.0.232-docs-threat-model-dashboard-gap-closed.md)
+
 ## [0.0.232] — 2026-12-16
 
 No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
