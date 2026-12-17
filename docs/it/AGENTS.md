@@ -238,19 +238,23 @@ un epic** — contiene i passaggi, il merge gate e le regole di chiusura di issu
 
 ## 3. TECH STACK
 
+Solo le versioni major: la fonte di verità per le versioni esatte è `package.json`.
+
 - **Tipo di pacchetto**: libreria npm (pubblicata come `thecore-auth`)
-- **Runtime**: React 19 + Vite 6
+- **Runtime (peer dependency dell'app host)**: React 19, React Router 7
+- **Build/dev**: Vite 8 — solo devDependency, non arriva mai all'app host
+- **Toolchain**: Node 24 (devcontainer e CI)
 - **Stili**: Tailwind CSS v4
-- **Routing**: React Router 7
 - **Client HTTP**: Axios
 - **Auth**: JWT tramite `jwt-decode`
 - **Notifiche**: Sileo (toast ottimizzati per mobile)
 - **Rilevamento dispositivo**: `ua-parser-js`
 - **Asset SVG**: `vite-plugin-svgr` (importa i file `.svg` come componenti React)
-- **Lint**: ESLint 9
-- **Test**: Vitest + React Testing Library + `user-event`. **Leggi `docs/agents/testing.md` prima di
-  scrivere o modificare qualsiasi test** — seam, layout, registrazione dei bug, esclusioni dalla
-  coverage, trappole di isolamento.
+- **Lint**: ESLint 10, flat config (`eslint.config.js`) con i plugin `react-hooks` e
+  `react-refresh`
+- **Test**: Vitest 5 + jsdom 31 + React Testing Library + `user-event`. **Leggi
+  `docs/agents/testing.md` prima di scrivere o modificare qualsiasi test** — seam, layout,
+  registrazione dei bug, esclusioni dalla coverage, trappole di isolamento.
 
 ## Struttura del progetto
 

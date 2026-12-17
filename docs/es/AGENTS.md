@@ -239,19 +239,23 @@ uno** — contiene los pasos, el merge gate y las reglas de cierre de issue/Odoo
 
 ## 3. TECH STACK
 
+Solo versiones major: `package.json` es la fuente de verdad de las versiones exactas.
+
 - **Tipo de paquete**: librería npm (publicada como `thecore-auth`)
-- **Runtime**: React 19 + Vite 6
+- **Runtime (peer dependencies de la app host)**: React 19, React Router 7
+- **Build/dev**: Vite 8 — solo devDependency, nunca llega a la app host
+- **Toolchain**: Node 24 (devcontainer y CI)
 - **Estilos**: Tailwind CSS v4
-- **Routing**: React Router 7
 - **Cliente HTTP**: Axios
 - **Auth**: JWT mediante `jwt-decode`
 - **Notificaciones**: Sileo (toasts optimizados para móvil)
 - **Detección de dispositivo**: `ua-parser-js`
 - **Assets SVG**: `vite-plugin-svgr` (importa archivos `.svg` como componentes React)
-- **Lint**: ESLint 9
-- **Tests**: Vitest + React Testing Library + `user-event`. **Lee `docs/agents/testing.md` antes de
-  escribir o modificar cualquier test** — seams, layout, registro de bugs, exclusiones de coverage,
-  trampas de aislamiento.
+- **Lint**: ESLint 10, flat config (`eslint.config.js`) con los plugins `react-hooks` y
+  `react-refresh`
+- **Tests**: Vitest 5 + jsdom 31 + React Testing Library + `user-event`. **Lee
+  `docs/agents/testing.md` antes de escribir o modificar cualquier test** — seams, layout, registro
+  de bugs, exclusiones de coverage, trampas de aislamiento.
 
 ## Estructura del proyecto
 
