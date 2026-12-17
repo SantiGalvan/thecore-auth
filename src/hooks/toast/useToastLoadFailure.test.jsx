@@ -1,18 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { stubResizeObserver } from "../../test/hostPage.js";
+import { failingImport } from "../../test/failingImport.js";
 
-// La libreria dei toast non si carica finché `failures` è positivo: la factory che lancia fa rifiutare
-// l'import dinamico, come un chunk che la rete non consegna.
+// La libreria dei toast non si carica finché `failures` è positivo.
 const fakes = { failures: 0 };
-
-const flakySileo = async (importOriginal) => {
-    if (fakes.failures > 0) {
-        fakes.failures -= 1;
-        throw new Error("chunk not delivered");
-    }
-    return importOriginal();
-};
 
 describe("useToast when the toast library cannot be loaded", () => {
     let warn;
@@ -22,7 +14,7 @@ describe("useToast when the toast library cannot be loaded", () => {
     // successivo, e vi.resetModules() da solo non svuota la cache dei moduli mockati.
     beforeEach(async () => {
         vi.resetModules();
-        vi.doMock("sileo", flakySileo);
+        vi.doMock("sileo", failingImport(fakes));
         fakes.failures = 1;
         stubResizeObserver();
         warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -35,6 +27,7 @@ describe("useToast when the toast library cannot be loaded", () => {
         fakes.failures = 0;
         const { sileo } = await import("sileo");
         act(() => sileo.clear());
+        vi.doUnmock("sileo");
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });

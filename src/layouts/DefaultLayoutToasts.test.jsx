@@ -3,6 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { stubResizeObserver } from "../test/hostPage.js";
+import { failingImport } from "../test/failingImport.js";
 
 // ConfigContext mockato tramite il suo hook (seam S3); alert, loading e modal sono i provider veri.
 const fakes = vi.hoisted(() => ({ config: {} }));
@@ -79,7 +80,13 @@ describe("DefaultLayout toasts", () => {
         // Lo store dei toast di sileo è a livello di modulo: senza clear il toast passa ai test successivi (#419).
         const { sileo } = await import("sileo");
         act(() => sileo.clear());
+        // I mock del describe sul caricamento fallito si tolgono dopo il clear, così il clear agisce
+        // sull'istanza di sileo che ha ricevuto i toast.
+        vi.doUnmock("sileo");
+        vi.doUnmock("../contexts/alert/AlertContext");
+        vi.doUnmock("../contexts/alert/useAlert.js");
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
     it("look the same in every host app, even on a dark-mode OS (#311)", async () => {
@@ -126,29 +133,16 @@ describe("DefaultLayout toasts", () => {
     });
 
     describe("when the toast library fails to load at startup", () => {
-        // La factory che lancia fa rifiutare l'import dinamico, come un chunk che la rete non consegna.
+        // La libreria dei toast non si carica finché `failures` è positivo.
         const library = { failures: 0 };
 
         // L'alert provider importa ancora sileo staticamente (#423): qui lo si sostituisce, così l'unico
         // a caricare la libreria è il layout.
         const mockModules = () => {
-            vi.doMock("sileo", async (importOriginal) => {
-                if (library.failures > 0) {
-                    library.failures -= 1;
-                    throw new Error("chunk not delivered");
-                }
-                return importOriginal();
-            });
+            vi.doMock("sileo", failingImport(library));
             vi.doMock("../contexts/alert/AlertContext", () => ({ AlertProvider: ({ children }) => children }));
             vi.doMock("../contexts/alert/useAlert.js", () => ({ useAlert: () => ({ showAlert: false, activeAlert: () => {} }) }));
         };
-
-        afterEach(() => {
-            vi.doUnmock("sileo");
-            vi.doUnmock("../contexts/alert/AlertContext");
-            vi.doUnmock("../contexts/alert/useAlert.js");
-            vi.restoreAllMocks();
-        });
 
         it("logs nothing, and the next direct toast loads the library and is shown", async () => {
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
