@@ -36,7 +36,7 @@ the published package. It cannot enforce anything on the server.
 |---|------|--------|-------|
 | 1 | [Session token in `localStorage`](#1-session-token-in-localstorage) | **Accepted**, host app mitigations required | Phase 2 (Odoo #7261) |
 | 2 | [Backend token public and never expiring](#2-backend-token-public-and-never-expiring) | **Accepted** for legacy autologin, backend mitigations required | Phase 2 (Odoo #7260) |
-| 3 | [Tokens written to the console](#3-tokens-written-to-the-console) | **Mitigated** (#377), one known gap (#386) | — |
+| 3 | [Tokens written to the console](#3-tokens-written-to-the-console) | **Mitigated** (#377, #386) | — |
 | 4 | [Credential sent to, or renewed from, other origins](#4-credential-sent-to-or-renewed-from-other-origins) | **Mitigated, opt-in** until 1.0.0 (#376) | Default from 1.0.0 |
 | 5 | [Supply chain](#5-supply-chain) | **Mitigated** (ADRs 0007, 0008, 0011) | — |
 
@@ -101,18 +101,16 @@ of 8 characters or more.
 **Threat.** Browser logs end up in support screenshots, shared recordings, error-collection
 services and remote debugging sessions. A token written to the console travels with them.
 
-**Status: mitigated (#377).** thecore-auth never writes the value of the session token or of the
+**Status: mitigated (#377, #386).** thecore-auth never writes the value of the session token or of the
 backend token to the console, whatever `tokenLog` and `isDebug` say:
 
 - `tokenLog` is deprecated and has no effect; when `true`, it logs one warning per page load asking
   to remove the key. It is removed in 1.0.0.
 - A failed login, heartbeat or autologin logs only the error message and the HTTP status, never the
   axios error object, whose `config` carries the `Authorization` header and the login body.
+- The exported `Dashboard` page follows the same rule: a failed users request logs a fixed text,
+  the error message and the HTTP status (#386, since 0.0.231).
 - `isDebug` stays available to host apps for their own logs.
-
-**Known gap.** The exported `Dashboard` page still logs the whole axios error of a failed request,
-session token included; it is tracked in #386. Until it is fixed, do not use `Dashboard` in
-production, or replace it with your own page.
 
 **What the host app must do.** Apply the same rule to its own logs: never log a token, an axios
 error object or a request config, and keep `isDebug` off in production.
