@@ -1,6 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-
-const LoadingContext = createContext();
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LoadingContext } from "./useLoading.js";
 
 const NO_TIMER = { id: null, deadline: 0 };
 
@@ -54,12 +53,4 @@ const LoadingProvider = ({ children, defaultComponent }) => {
     )
 }
 
-const useLoading = () => {
-    const value = useContext(LoadingContext);
-
-    if (value === undefined) throw new Error('Non puoi settare il loading');
-
-    return value;
-}
-
-export { LoadingProvider, useLoading }
+export { LoadingProvider }

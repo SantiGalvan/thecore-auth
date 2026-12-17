@@ -1,8 +1,8 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useEffect } from 'react';
-import { useAuth } from '../../contexts/auth/AuthContext';
-import { useAlert } from '../../contexts/alert/AlertContext';
-import { useConfig } from '../../contexts/config/ConfigContext';
+import { useAuth } from '../../contexts/auth/useAuth.js';
+import { useAlert } from '../../contexts/alert/useAlert.js';
+import { useConfig } from '../../contexts/config/useConfig.js';
 import { useAuthStorage } from '../../hooks/auth/useAuthStorage';
 
 const AuthPage = ({ children }) => {

@@ -14,16 +14,16 @@ const fakes = vi.hoisted(() => ({
     isLoading: false,
 }));
 
-vi.mock("../../../contexts/auth/AuthContext", () => ({
+vi.mock("../../../contexts/auth/useAuth.js", () => ({
     useAuth: () => ({ logout: fakes.logout, isCredentialLogin: fakes.isCredentialLogin }),
 }));
-vi.mock("../../../contexts/alert/AlertContext", () => ({
+vi.mock("../../../contexts/alert/useAlert.js", () => ({
     useAlert: () => ({ activeAlert: fakes.activeAlert }),
 }));
-vi.mock("../../../contexts/config/ConfigContext", () => ({
+vi.mock("../../../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
-vi.mock("../../../contexts/loading/LoadingContext", () => ({
+vi.mock("../../../contexts/loading/useLoading.js", () => ({
     useLoading: () => ({ isLoading: fakes.isLoading }),
 }));
 

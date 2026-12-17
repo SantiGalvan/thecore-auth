@@ -13,10 +13,10 @@ import { spyConsoleOutput } from "../../test/console.js";
 // vero useAuthStorage che legge localStorage; i toast sono il vero toaster Sileo.
 const fakes = vi.hoisted(() => ({ auth: {}, alert: {}, loading: {} }));
 
-vi.mock("../../contexts/auth/AuthContext.jsx", () => ({ useAuth: () => fakes.auth }));
-vi.mock("../../contexts/config/ConfigContext.jsx", () => ({ useConfig: () => ({ usersEndpoint: "/api/v2/users" }) }));
-vi.mock("../../contexts/loading/LoadingContext.jsx", () => ({ useLoading: () => fakes.loading }));
-vi.mock("../../contexts/alert/AlertContext.jsx", () => ({ useAlert: () => fakes.alert }));
+vi.mock("../../contexts/auth/useAuth.js", () => ({ useAuth: () => fakes.auth }));
+vi.mock("../../contexts/config/useConfig.js", () => ({ useConfig: () => ({ usersEndpoint: "/api/v2/users" }) }));
+vi.mock("../../contexts/loading/useLoading.js", () => ({ useLoading: () => fakes.loading }));
+vi.mock("../../contexts/alert/useAlert.js", () => ({ useAlert: () => fakes.alert }));
 
 const USERS = [{ id: 1, email: "ada@example.it" }, { id: 2, email: "grace@example.it" }];
 

@@ -1,7 +1,6 @@
-import { createContext, useContext, useState } from "react";
+import { useState } from "react";
+import { LoginFormContext } from "./useLoginForm.js";
 import { useAuth, useConfig } from "../..";
-
-const LoginFormContext = createContext();
 
 // Ogni prop tranne children è solo il valore iniziale del suo state (#108): un cambio successivo della
 // prop non viene sincronizzato, la host app la cambia dopo il mount con i setter di useLoginForm.
@@ -99,12 +98,4 @@ const LoginFormProvider = ({
     )
 }
 
-const useLoginForm = () => {
-    const value = useContext(LoginFormContext);
-
-    if (value === undefined) throw new Error('Non puoi modificare La login');
-
-    return value;
-}
-
-export { LoginFormProvider, useLoginForm }
+export { LoginFormProvider }

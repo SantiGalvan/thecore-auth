@@ -1,9 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ConfigContext } from "./useConfig.js";
 import { version as packageVersion } from '../../../package.json';
 import ErrorPage from "../../pages/error/ErrorPage";
 import { useUserActivity } from "../../hooks/visibility/useUserActivity";
-
-const ConfigContext = createContext();
 
 // Dove viene salvato il device config sul dispositivo (#36, ADR 0006).
 const DEVICE_CONFIG_DB = "thecore-auth-device-config";
@@ -396,6 +395,8 @@ Esempio di config.json:
         fetchedRef.current = true;
 
         fetchConfig();
+    // Voluto: il config si carica una volta sola al mount, già protetto da fetchedRef (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // activity viene unito al momento del render, non salvato in config: cambia dopo il caricamento di config.json (#90).
@@ -413,12 +414,4 @@ Esempio di config.json:
     )
 }
 
-const useConfig = () => {
-    const value = useContext(ConfigContext);
-
-    if (value === undefined) throw new Error('Non puoi leggere i config');
-
-    return value;
-}
-
-export { ConfigProvider, useConfig }
+export { ConfigProvider }

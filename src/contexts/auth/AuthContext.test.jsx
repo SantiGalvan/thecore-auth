@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthProvider } from "./AuthContext";
+import { useAuth } from "./useAuth.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { jwtDecode } from "jwt-decode";
 import { AxiosError } from "axios";
@@ -37,15 +38,15 @@ vi.mock("react-router-dom", () => ({
     useNavigate: () => fakes.navigate,
 }));
 
-vi.mock("../config/ConfigContext.jsx", () => ({
+vi.mock("../config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 
-vi.mock("../loading/LoadingContext.jsx", () => ({
+vi.mock("../loading/useLoading.js", () => ({
     useLoading: () => ({ setIsLoading: fakes.setIsLoading, showLoadingFor: fakes.showLoadingFor }),
 }));
 
-vi.mock("../alert/AlertContext.jsx", () => ({
+vi.mock("../alert/useAlert.js", () => ({
     useAlert: () => ({ setShowAlert: fakes.setShowAlert, activeAlert: fakes.activeAlert }),
 }));
 
@@ -1331,7 +1332,8 @@ describe("AuthProvider - tokenLog deprecation (#377)", () => {
     // come farebbe una pagina appena aperta.
     const loadFreshProvider = async () => {
         vi.resetModules();
-        const { AuthProvider: FreshProvider, useAuth: freshUseAuth } = await import("./AuthContext");
+        const { AuthProvider: FreshProvider } = await import("./AuthContext");
+        const { useAuth: freshUseAuth } = await import("./useAuth.js");
         return () => renderHook(() => freshUseAuth(), { wrapper: FreshProvider });
     };
 

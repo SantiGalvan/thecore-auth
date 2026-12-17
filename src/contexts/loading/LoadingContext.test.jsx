@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LoadingProvider, useLoading } from "./LoadingContext";
+import { LoadingProvider } from "./LoadingContext";
+import { useLoading } from "./useLoading.js";
 import Loading from "../../components/loading/Loading";
 
 // Una pagina di una host app che mostra l'overlay di loading globale come fa DefaultLayout.

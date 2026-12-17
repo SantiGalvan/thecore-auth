@@ -1,6 +1,4 @@
-import { createContext, useContext } from "react";
-
-const RouteContext = createContext();
+import { RouteContext } from "./useRoutesInjection.js";
 
 const RouteProvider = ({ children, publicRoutes = [], privateRoutes = [] }) => {
     return (
@@ -10,21 +8,4 @@ const RouteProvider = ({ children, publicRoutes = [], privateRoutes = [] }) => {
     )
 }
 
-const useRoutesInjection = () => {
-    const value = useContext(RouteContext);
-
-    if (value === undefined) {
-        throw new Error(
-            "Errore: Le rotte non sono state inizializzate correttamente.\n\n" +
-            "Soluzione: Assicurati di avvolgere il tuo componente con <RouteProvider>.\n\n" +
-            "Esempio:\n\n" +
-            "<RouteProvider publicRoutes={[]} privateRoutes={[]}>\n" +
-            "   <MyPackageRoutes />\n" +
-            "</RouteProvider>"
-        );
-    }
-
-    return value;
-}
-
-export { RouteProvider, useRoutesInjection }
+export { RouteProvider }

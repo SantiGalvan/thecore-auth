@@ -240,9 +240,9 @@ Nessun codice duplicato: tutto riutilizzato dal progetto.
 |---------|------|
 | `useViewportHeight` | `src/hooks/viewport/useViewportHeight.jsx` |
 | `useOrientation` | `src/hooks/orientation/useOrientation.jsx` |
-| `useLoginForm` | `src/contexts/login/LoginFormContext.jsx` |
-| `useConfig` | `src/contexts/config/ConfigContext.jsx` |
-| `useAuth` | `src/contexts/auth/AuthContext.jsx` |
+| `useLoginForm` | `src/contexts/login/useLoginForm.js` |
+| `useConfig` | `src/contexts/config/useConfig.js` |
+| `useAuth` | `src/contexts/auth/useAuth.js` |
 | `useAuthStorage` | `src/hooks/auth/useAuthStorage.jsx` |
 | `Input` | `src/components/inputs/Input.jsx` |
 | `InputLabel` | `src/components/inputs/InputLabel.jsx` |

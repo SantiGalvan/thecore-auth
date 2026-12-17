@@ -5,7 +5,7 @@ import Loading from "./Loading";
 // LoadingContext mockato tramite il suo hook (seam S3).
 const fakes = vi.hoisted(() => ({ loading: {} }));
 
-vi.mock("../../contexts/loading/LoadingContext", () => ({
+vi.mock("../../contexts/loading/useLoading.js", () => ({
     useLoading: () => fakes.loading,
 }));
 

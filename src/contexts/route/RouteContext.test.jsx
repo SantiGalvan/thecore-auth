@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { RouteProvider, useRoutesInjection } from "./RouteContext";
+import { RouteProvider } from "./RouteContext";
+import { useRoutesInjection } from "./useRoutesInjection.js";
 
 const PUBLIC_ROUTES = [{ path: "/about", element: <h1>About</h1> }];
 const PRIVATE_ROUTES = [{ path: "/reports", element: <h1>Reports</h1> }];

@@ -11,15 +11,15 @@ const fakes = vi.hoisted(() => ({
     activeAlert: null,
 }));
 
-vi.mock("../../contexts/auth/AuthContext", () => ({
+vi.mock("../../contexts/auth/useAuth.js", () => ({
     useAuth: () => fakes.auth,
 }));
 
-vi.mock("../../contexts/config/ConfigContext", () => ({
+vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 
-vi.mock("../../contexts/alert/AlertContext", () => ({
+vi.mock("../../contexts/alert/useAlert.js", () => ({
     useAlert: () => ({ activeAlert: fakes.activeAlert }),
 }));
 

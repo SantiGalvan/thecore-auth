@@ -1,13 +1,12 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AuthContext } from "./useAuth.js";
 import { jwtDecode } from 'jwt-decode';
 import { useNavigate } from "react-router-dom";
-import { useConfig } from "../config/ConfigContext.jsx";
-import { useLoading } from "../loading/LoadingContext.jsx";
-import { useAlert } from "../alert/AlertContext.jsx";
+import { useConfig } from "../config/useConfig.js";
+import { useLoading } from "../loading/useLoading.js";
+import { useAlert } from "../alert/useAlert.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
-
-const AuthContext = createContext();
 
 // Alert per una sessione terminata e per un token corrotto o senza exp (#105).
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
@@ -423,6 +422,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
                 autoLoginPendingRef.current = false;
             });
         }
+    // Voluto: l'effect riparte solo sui cambi dello stato del login. backendToken, hasBackendSession e
+    // fetchUser vengono letti dal render in cui riparte; un backendToken nuovo dopo un autologin fallito
+    // resta comunque bloccato da autoLoginError (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [autoLogin, isAuthenticated, isLoggingIn, autoLoginError, isCredentialLogin]);
 
     // Esegue il controllo del token e aggiorna i timer al reload della pagina.
@@ -490,6 +493,10 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             }
         }
 
+    // Voluto: i timer si riarmano solo al cambio del token. Un device config che cambia infiniteSession o
+    // timerInfiniteSession a runtime non tocca la sessione in corso (ADR 0006) e vale dal prossimo token;
+    // logout, fetchHeartbeat e gli altri helper vengono letti dal render in cui i timer si armano (#416).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [token, timeoutToken]);
 
     const value = {
@@ -515,11 +522,4 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     )
 }
 
-const useAuth = () => {
-    const value = useContext(AuthContext);
-    if (value === undefined) throw new Error('Non sei dentro al Auth Provider');
-
-    return value;
-}
-
-export { AuthProvider, useAuth }
+export { AuthProvider }

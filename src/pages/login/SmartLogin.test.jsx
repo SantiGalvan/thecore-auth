@@ -11,11 +11,11 @@ const fakes = vi.hoisted(() => ({
     login: vi.fn(),
 }));
 
-vi.mock("../../contexts/auth/AuthContext.jsx", () => ({
+vi.mock("../../contexts/auth/useAuth.js", () => ({
     useAuth: () => ({ login: fakes.login }),
 }));
 
-vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
+vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 

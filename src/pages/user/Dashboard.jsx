@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useAuth } from "../../contexts/auth/AuthContext";
-import { useConfig } from "../../contexts/config/ConfigContext";
-import { useLoading } from "../../contexts/loading/LoadingContext";
-import { useAlert } from "../../contexts/alert/AlertContext";
+import { useAuth } from "../../contexts/auth/useAuth.js";
+import { useConfig } from "../../contexts/config/useConfig.js";
+import { useLoading } from "../../contexts/loading/useLoading.js";
+import { useAlert } from "../../contexts/alert/useAlert.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 import { useToast } from "../../hooks/toast/useToast";
 import SwitchRadio from "../../components/inputs/SwitchRadio";

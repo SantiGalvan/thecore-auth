@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useConfig } from "../../contexts/config/ConfigContext.jsx";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useConfig } from "../../contexts/config/useConfig.js";
 
 const logField = (enabled, name, value) => {
     if (enabled) console.log(`[useEnvironmentInfo] ${name}:`, value);
@@ -145,13 +145,14 @@ const useEnvironmentInfo = () => {
         isStandalonePwa: useMediaQueryPreference(loggingEnabled, "isStandalonePwa", MEDIA_QUERY_FIELDS.isStandalonePwa),
     };
 
-    // Salva (e logga) la stima dello storage letta dal browser.
-    const storeStorageEstimate = ({ usage, quota }) => {
+    // Salva (e logga) la stima dello storage letta dal browser. Cambia con loggingEnabled, così la stima
+    // viene riletta, e loggata, anche quando un device config accende il log dopo il mount (#416).
+    const storeStorageEstimate = useCallback(({ usage, quota }) => {
         setStorageEstimate({
             storageUsage: logField(loggingEnabled, "storageUsage", usage),
             storageQuota: logField(loggingEnabled, "storageQuota", quota),
         });
-    };
+    }, [loggingEnabled]);
 
     const readStorageEstimate = async () => {
         if (!navigator.storage?.estimate) return;
@@ -204,8 +205,8 @@ const useEnvironmentInfo = () => {
         return () => connectionApi.removeEventListener("change", handleConnectionChange);
     }, [loggingEnabled]);
 
-    // Legge la stima dello storage al mount. Lo state cambia solo nel callback della promise, e una
-    // stima che arriva dopo l'unmount viene scartata (#351).
+    // Legge la stima dello storage al mount e a ogni cambio di loggingEnabled. Lo state cambia solo nel
+    // callback della promise, e una stima che arriva dopo l'unmount viene scartata (#351).
     useEffect(() => {
         if (!navigator.storage?.estimate) return undefined;
 
@@ -216,7 +217,7 @@ const useEnvironmentInfo = () => {
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [storeStorageEstimate]);
 
     return {
         ...staticInfo,

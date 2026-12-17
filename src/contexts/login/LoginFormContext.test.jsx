@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { LoginFormProvider, useLoginForm } from "./LoginFormContext";
+import { LoginFormProvider } from "./LoginFormContext";
+import { useLoginForm } from "./useLoginForm.js";
 import { CREDENTIALS } from "../../test/loginPage.jsx";
 
 // Collaboratori mockati tramite i loro hook (seam S3).
@@ -9,11 +10,11 @@ const fakes = vi.hoisted(() => ({
     login: vi.fn(),
 }));
 
-vi.mock("../auth/AuthContext.jsx", () => ({
+vi.mock("../auth/useAuth.js", () => ({
     useAuth: () => ({ login: fakes.login }),
 }));
 
-vi.mock("../config/ConfigContext.jsx", () => ({
+vi.mock("../config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 

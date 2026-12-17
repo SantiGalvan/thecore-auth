@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import axios, { AxiosError } from "axios";
-import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthProvider } from "./AuthContext";
+import { useAuth } from "./useAuth.js";
 import { spyConsoleOutput } from "../../test/console.js";
 
 // Rinnovo del token dalla response (ADR 0005), esercitato tramite AuthProvider con il
@@ -32,17 +33,17 @@ const { config, defaultConfig } = vi.hoisted(() => {
     return { config: { ...defaultConfig }, defaultConfig };
 });
 
-vi.mock("../config/ConfigContext.jsx", () => ({
+vi.mock("../config/useConfig.js", () => ({
     useConfig: () => config,
 }));
 
-vi.mock("../loading/LoadingContext.jsx", () => ({
+vi.mock("../loading/useLoading.js", () => ({
     useLoading: () => ({ setIsLoading: vi.fn(), showLoadingFor: vi.fn() }),
 }));
 
 const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
 
-vi.mock("../alert/AlertContext.jsx", () => ({
+vi.mock("../alert/useAlert.js", () => ({
     useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
 }));
 

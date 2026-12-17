@@ -2,7 +2,8 @@ import "fake-indexeddb/auto";
 import { StrictMode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { ConfigProvider, useConfig } from "./ConfigContext.jsx";
+import { ConfigProvider } from "./ConfigContext.jsx";
+import { useConfig } from "./useConfig.js";
 import { CONFIG_NOT_FOUND, PACKAGE_JSON_INVALID, stubFetch } from "../../test/network.js";
 import { version as packageVersion } from "../../../package.json";
 

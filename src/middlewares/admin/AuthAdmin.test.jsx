@@ -7,7 +7,7 @@ import AuthAdmin from "./AuthAdmin";
 // di jsdom (seam S4).
 const fakes = vi.hoisted(() => ({ activeAlert: null }));
 
-vi.mock("../../contexts/alert/AlertContext", () => ({
+vi.mock("../../contexts/alert/useAlert.js", () => ({
     useAlert: () => ({ activeAlert: fakes.activeAlert }),
 }));
 

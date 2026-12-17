@@ -2,10 +2,10 @@ import { IoIosLogOut } from "react-icons/io";
 import { TiArrowBack } from "react-icons/ti";
 import { useLocation, useMatch, useNavigate } from "react-router-dom";
 import DefaultLogo from '../../../assets/MyTrack.svg?react';
-import { useAuth } from "../../../contexts/auth/AuthContext";
-import { useAlert } from "../../../contexts/alert/AlertContext";
-import { useConfig } from "../../../contexts/config/ConfigContext";
-import { useLoading } from "../../../contexts/loading/LoadingContext";
+import { useAuth } from "../../../contexts/auth/useAuth.js";
+import { useAlert } from "../../../contexts/alert/useAlert.js";
+import { useConfig } from "../../../contexts/config/useConfig.js";
+import { useLoading } from "../../../contexts/loading/useLoading.js";
 
 const Header = ({ Logo, logo }) => {
 

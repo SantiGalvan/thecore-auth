@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useEnvironmentInfo } from "./useEnvironmentInfo";
-import { useConfig } from "../../contexts/config/ConfigContext.jsx";
+import { useConfig } from "../../contexts/config/useConfig.js";
 import { trackListeners } from "../../test/listeners.js";
 
-vi.mock("../../contexts/config/ConfigContext.jsx", () => ({
+vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: vi.fn(),
 }));
 
@@ -515,6 +515,26 @@ describe("useEnvironmentInfo - logging of changed values", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {});
 
         renderHook(() => useEnvironmentInfo());
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageUsage:", 10);
+        expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageQuota:", 99);
+    });
+
+    it("logs the storage estimate when environmentInfoLog is turned on after mounting (#416)", async () => {
+        useConfig.mockReturnValue({ environmentInfoLog: false });
+        defineNavigatorProp("storage", { estimate: vi.fn().mockResolvedValue({ usage: 10, quota: 99 }) });
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+        const { rerender } = renderHook(() => useEnvironmentInfo());
+        await act(async () => {
+            await Promise.resolve();
+        });
+        // Un device config salvato a runtime accende il log senza reload (ADR 0006).
+        useConfig.mockReturnValue({ environmentInfoLog: true });
+        rerender();
         await act(async () => {
             await Promise.resolve();
         });
