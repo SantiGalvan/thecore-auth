@@ -199,3 +199,24 @@ the JUnit reporter on the command line (`reports/junit.xml`, git-ignored) and up
 
 Thresholds in `vite.config.js` are pinned at 100% for lines, functions, branches and statements:
 every change ships with the tests that cover it. A run below 100% fails, locally and in CI.
+
+## Size budget
+
+`npm run size-check` (`scripts/sizeCheck.js`, #426, ADR 0013) builds the library, bundles the
+fixture host app `scripts/fixtures/sizeCheck/recommendedSetup.js` (providers plus `PackageRoutes`,
+toasts disabled) with rolldown, minified, with React, React DOM and the router external, and
+compares two sizes with `size-budget.json`, in bytes:
+
+- `initialChunk`: the entry chunk plus every chunk it imports statically. Chunks reached only
+  through `import()` (the on-demand toast chunk with `sileo` and `ua-parser-js`) are printed apart
+  and do not count.
+- `css`: `dist/thecore-auth.css`.
+
+It runs as the `Check bundle size` step of the `test` job, after the tests. Exit code 1 prints, for
+each size, the measured value, the budget and the difference.
+
+**Updating the budget.** When a PR goes over budget, first check what grew: a dependency or a
+static import that pulls an on-demand library back into the initial chunk is a regression to fix,
+not a reason to raise the budget. When the growth is intended, set the new value in
+`size-budget.json` in the same PR, as the measured size plus 5% rounded up, and say why in the PR
+description and the changelog entry. Lowering it after a size win follows the same rule.
