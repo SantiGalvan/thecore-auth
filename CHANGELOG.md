@@ -11,6 +11,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-jsdom-31](docs/en/changelog/2026-12-17-0.0.233-chore-jsdom-31.md) — Run the tests on jsdom 31
 - [chore-vitest-5](docs/en/changelog/2026-12-17-0.0.233-chore-vitest-5.md) — Upgrade vitest and @vitest/coverage-v8 to 5
 - [chore-eslint-10](docs/en/changelog/2026-12-17-0.0.233-chore-eslint-10.md) — Upgrade eslint to 10 and remove eslint-plugin-react
+- [docs-agents-tech-stack-refresh](docs/en/changelog/2026-12-17-0.0.233-docs-agents-tech-stack-refresh.md) — Refresh the AGENTS.md tech stack
 
 ## 0.0.232
 
