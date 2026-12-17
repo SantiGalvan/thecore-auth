@@ -9,6 +9,12 @@ import { createLibraryExternal } from './scripts/libraryExternals.js';
 // un target più recente toglie dal CSS i prefissi -webkit-/-moz- (#344). Allargarlo è una decisione esplicita.
 const BROWSER_TARGET = ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'];
 
+// Test di src/ che stubbano window.location: girano su forks, non su vmForks (#418).
+const SRC_FORKS_TESTS = [
+  'src/pages/login/DefaultAutoLoginFallback.test.jsx',
+  'src/test/sessionAutologin.test.jsx',
+];
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [svgr(), react(), tailwindcss()],
@@ -33,6 +39,29 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './vitest.setup.js',
+    // Tre progetti, ciascuno eredita le opzioni qui sopra (#418, docs/agents/testing.md).
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'src',
+          include: ['src/**/*.test.{js,jsx}'],
+          exclude: SRC_FORKS_TESTS,
+          // vmForks crea jsdom una volta per worker e un contesto vm nuovo per ogni file: l'isolamento tra
+          // file resta, e un processo per worker tiene valido process.env.TZ (src/test/timeZone.js).
+          pool: 'vmForks',
+        },
+      },
+      {
+        extends: true,
+        // Dentro un contesto vm window.location non è ridefinibile: questi file lo stubbano (guardia di #212).
+        test: { name: 'src-forks', include: SRC_FORKS_TESTS, pool: 'forks' },
+      },
+      {
+        extends: true,
+        test: { name: 'node', include: ['scripts/**/*.test.js', '.githooks/**/*.test.js'], environment: 'node' },
+      },
+    ],
     coverage: {
       provider: 'v8',
       include: ['src/**'],
