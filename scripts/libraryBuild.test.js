@@ -92,10 +92,36 @@ describe('library build', () => {
   it('ships the MyWarehouse icon once, shared by the default logo and the default favicon', () => {
     // L'inizio del primo tracciato, proprio di MyWarehouse (MyTrack condivide il viewBox), compare una volta
     // per copia, come markup o come data URI codificato.
-    const copies = esm.match(/M103\.624(?:\s|%20)105\.014/g) ?? [];
-
-    expect(copies).toHaveLength(1);
+    for (const [format, bundle] of [['ESM', esm], ['CJS', cjs]]) {
+      const copies = bundle.match(/M103\.624(?:\s|%20)105\.014/g) ?? [];
+      expect(copies, `${format} bundle`).toHaveLength(1);
+    }
   });
+
+  // Il markup è caricato solo da chi usa PackageRoutes: una host app che importa solo useStorage non lo scarica (#425).
+  it('lets a host app that does not use PackageRoutes drop the MyWarehouse icon', async () => {
+    const { build } = await import('vite');
+    const entry = join(outDir, 'storage-host-app.js');
+    writeFileSync(entry, "export { useStorage } from './thecore-auth.esm.js';\n");
+    const result = await build({
+      configFile: false,
+      logLevel: 'silent',
+      root: outDir,
+      build: {
+        write: false,
+        minify: false,
+        lib: { entry, formats: ['es'], fileName: 'storage-host-app' },
+        rolldownOptions: {
+          external: (id) => !id.startsWith('.') && !isAbsolute(id),
+          treeshake: { moduleSideEffects: (_id, external) => !external },
+        },
+      },
+    });
+    const hostApp = [result].flat().flatMap(({ output }) => output).map(({ code = '' }) => code).join('\n');
+
+    expect(hostApp).toContain('useStorage');
+    expect(hostApp).not.toMatch(/M103\.624(?:\s|%20)105\.014/);
+  }, 60_000);
 
   // Il base64 pesa un terzo in più del data URI codificato: lo sfondo di login resta inline, senza base64 (#425).
   it('inlines the default login background as an SVG data URI, not as base64', () => {
