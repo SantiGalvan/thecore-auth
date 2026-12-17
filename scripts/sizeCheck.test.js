@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 // Esegue davvero la build della libreria e il bundle della host app di fixture: ogni run dura qualche secondo.
 const SCRIPT = fileURLToPath(new URL('./sizeCheck.js', import.meta.url));
 const RUN_TIMEOUT = 60_000;
+// Lo script builda dentro il repo, così le dipendenze della libreria si risolvono dal node_modules della root.
+const CACHE = fileURLToPath(new URL('../node_modules/.cache', import.meta.url));
+const buildDirs = () => (existsSync(CACHE) ? readdirSync(CACHE).filter((name) => name.startsWith('size-check-')) : []);
 
 // Budget così larghi o così stretti che nessuna misura reale li tocca.
 const HUGE = 100_000_000;
@@ -68,29 +71,34 @@ describe('size check CLI', () => {
     expect(output).toContain('Invalid size budget');
   });
 
-  it('fails when the host app cannot be built', () => {
+  it('fails when the host app cannot be built, leaving no build behind', () => {
+    const before = buildDirs();
     const { status, output } = run({ budget: { initialChunk: HUGE, css: HUGE }, args: ['--fixture', join(dir, 'missing.js')] });
 
     expect(status).toBe(3);
     expect(output).toContain('Size check could not build');
+    expect(buildDirs().filter((name) => !before.includes(name))).toEqual([]);
   }, RUN_TIMEOUT);
 });
 
 describe('size budget of the repository', () => {
   // Il budget del repo vale per il setup consigliato così com'è: è la stessa misura dello step di CI.
-  it('keeps the recommended setup within the budget', () => {
-    const { status, output } = run();
-
-    expect(status, output).toBe(0);
+  // Una sola run per i due test: ognuna builda la libreria da capo.
+  let repository;
+  beforeAll(() => {
+    repository = run();
   }, RUN_TIMEOUT);
+
+  it('keeps the recommended setup within the budget', () => {
+    expect(repository.status, repository.output).toBe(0);
+  });
 
   // sileo, motion e ua-parser-js arrivano on demand (ADR 0013): pesano, ma fuori dal chunk iniziale.
   it('counts only the initial chunk, leaving out the on-demand toast chunk', () => {
-    const { output } = run();
-    const onDemand = Number(output.match(/On-demand chunks \(excluded\): ([\d,]+) B/)[1].replaceAll(',', ''));
+    const onDemand = Number(repository.output.match(/On-demand chunks \(excluded\): ([\d,]+) B/)[1].replaceAll(',', ''));
 
     expect(onDemand).toBeGreaterThan(100_000);
-  }, RUN_TIMEOUT);
+  });
 
   // Un import statico di sileo nell'alert provider o nel layout di default lo riporterebbe nel chunk iniziale.
   it('fails a host app that reaches sileo through a static import', () => {

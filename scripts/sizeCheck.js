@@ -21,8 +21,9 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEFAULT_BUDGET = fileURLToPath(new URL('../size-budget.json', import.meta.url));
 const DEFAULT_FIXTURE = fileURLToPath(new URL('./fixtures/sizeCheck/recommendedSetup.js', import.meta.url));
 
-// Le peer dependency che la host app carica comunque: restano fuori dal chunk misurato.
-const PEERS = ['react', 'react-dom', 'react-router-dom'];
+// Le peer dependency (React, React DOM, il router) che la host app carica comunque: restano fuori dal
+// chunk misurato. Lette da package.json, così una peer nuova non chiede una seconda modifica qui.
+const PEERS = Object.keys(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).peerDependencies);
 const isPeer = (id) => PEERS.some((peer) => id === peer || id.startsWith(`${peer}/`));
 
 const { values } = parseArgs({ options: { budget: { type: 'string' }, fixture: { type: 'string' } } });
@@ -100,14 +101,17 @@ process.env.NODE_ENV = 'production';
 const cacheDir = join(REPO_ROOT, 'node_modules', '.cache');
 mkdirSync(cacheDir, { recursive: true });
 const outDir = mkdtempSync(join(cacheDir, 'size-check-'));
+// process.exit non esegue i finally: la build si cancella prima di uscire, anche quando fallisce.
 let measured;
+let buildError;
 try {
   measured = await measure(outDir, values.fixture ?? DEFAULT_FIXTURE);
 } catch (error) {
-  fail(EXIT_BUILD_FAILED, `Size check could not build: ${error.message}`);
+  buildError = error;
 } finally {
   rmSync(outDir, { recursive: true, force: true });
 }
+if (buildError) fail(EXIT_BUILD_FAILED, `Size check could not build: ${buildError.message}`);
 
 const bytes = (n) => `${n.toLocaleString('en-US')} B`;
 const signed = (n) => `${n > 0 ? '+' : n < 0 ? '-' : '±'}${bytes(Math.abs(n))}`;
