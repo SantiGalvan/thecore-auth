@@ -97,6 +97,17 @@ describe("PackageRoutes", () => {
             expect(screen.getByRole("img", { name: "Warehouse logo" })).toBeInTheDocument();
         });
 
+        // Il logo di default è l'icona MyWarehouse del package, disegnata inline con il suo gradiente (#425).
+        it("show the login page with the package's logo when the host app passes no logoImg", () => {
+            const { container } = renderHostApp();
+
+            expectLoginPage();
+            const logo = container.querySelector("svg.login-logo");
+            expect(logo).toHaveAttribute("viewBox", "0 0 108.413 108.413");
+            expect(logo.querySelector("linearGradient#linearGradient28")).not.toBeNull();
+            expect(logo.querySelector("rect")).toHaveStyle({ fill: "url(#linearGradient28)" });
+        });
+
         it("show the host app's public routes to a user who is not authenticated", async () => {
             const user = userEvent.setup();
             renderHostApp();

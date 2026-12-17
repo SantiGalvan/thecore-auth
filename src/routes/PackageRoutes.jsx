@@ -3,9 +3,8 @@ import DefaultLayout from "../layouts/DefaultLayout";
 import Login from "../pages/login/Login";
 import AuthPage from "../middlewares/auth/AuthPage";
 import Dashboard from "../pages/user/Dashboard";
-import Logo from '../assets/MyWarehouse.svg?react';
-// Inline come data URI, così la favicon di default non richiede alcun file nella build della host app (#121).
-import defaultFavicon from '../assets/MyWarehouse.svg?url&inline';
+import Logo from './DefaultLogo';
+import { defaultFavicon } from './defaultFavicon.js';
 import React, { useEffect, useMemo } from "react";
 import { useRoutesInjection } from "../contexts/route/useRoutesInjection.js";
 import { useConfig } from "../contexts/config/useConfig.js";

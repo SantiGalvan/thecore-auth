@@ -88,6 +88,15 @@ describe('library build', () => {
     expect(cjs).toMatch(/\bimport\(\s*["'`]sileo["'`]\s*\)/);
   });
 
+  // Logo e favicon di default nascono dallo stesso sorgente MyWarehouse.svg: la build ne tiene una copia (#425).
+  it('ships the MyWarehouse icon once, shared by the default logo and the default favicon', () => {
+    // L'inizio del primo tracciato, proprio di MyWarehouse (MyTrack condivide il viewBox), compare una volta
+    // per copia, come markup o come data URI codificato.
+    const copies = esm.match(/M103\.624(?:\s|%20)105\.014/g) ?? [];
+
+    expect(copies).toHaveLength(1);
+  });
+
   // Il base64 pesa un terzo in più del data URI codificato: lo sfondo di login resta inline, senza base64 (#425).
   it('inlines the default login background as an SVG data URI, not as base64', () => {
     expect(css).not.toContain('data:image/svg+xml;base64');
