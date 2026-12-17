@@ -15,6 +15,11 @@ describe('package.json of thecore-auth', () => {
     );
   });
 
+  // Node 24 è una scelta solo di sviluppo (#399): un campo engines vincolerebbe le host app.
+  it('declares no engines field', () => {
+    expect(pkg).not.toHaveProperty('engines');
+  });
+
   // Un nome sia in dependencies sia in devDependencies porta Dependabot a toglierlo dalla root del
   // lockfile: l'SBOM runtime lo perde e audit e licence check non lo giudicano più (#310).
   it('lists no internal dependency among the devDependencies too', () => {
@@ -41,6 +46,22 @@ describe('package.json of thecore-auth', () => {
     const minimum = semver.minVersion(pkg.devDependencies['@tailwindcss/vite']);
 
     expect(semver.gte(minimum, '4.2.2'), `declared minimum ${minimum}`).toBe(true);
+  });
+
+  // @vitest/coverage-v8 fissa come peer la versione esatta di vitest: due versioni diverse rompono
+  // npm ci con ERESOLVE, quindi si aggiornano insieme (#401).
+  it('declares the same version for vitest and @vitest/coverage-v8', () => {
+    expect(pkg.devDependencies['@vitest/coverage-v8']).toBe(pkg.devDependencies.vitest);
+  });
+
+  // Range dichiarati uguali non bastano se il lockfile deriva: il vitest installato deve essere
+  // proprio quello che il coverage-v8 installato chiede come peer (#401).
+  it('installs the vitest version that the installed @vitest/coverage-v8 pins as peer', () => {
+    const installed = (name) => JSON.parse(
+      readFileSync(new URL(`../node_modules/${name}/package.json`, import.meta.url), 'utf8'),
+    );
+
+    expect(installed('@vitest/coverage-v8').peerDependencies.vitest).toBe(installed('vitest').version);
   });
 
   // Il plugin installato deve accettare la major di Vite dichiarata: un bump di Vite che il plugin non
