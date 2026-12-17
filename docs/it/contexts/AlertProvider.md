@@ -84,8 +84,8 @@ function DeleteButton({ onDelete }) {
 
 ## Note
 
-- Su mobile e tablet, quando `sileoToastEnabled: true`, `activeAlert` invia un toast Sileo e ritorna immediatamente — `showAlert` non viene mai impostato a `true` in questo percorso.
-- La libreria dei toast e il rilevamento del dispositivo vengono caricati on demand, fuori dal chunk iniziale dell'app host. Un alert generato prima che siano stati caricati li attende e poi viene mostrato come toast; se non è possibile caricarli, viene mostrato come banner, quindi nessun alert va perso.
+- Su mobile e tablet, quando `sileoToastEnabled: true`, `activeAlert` invia un toast Sileo al posto del banner — `showAlert` non viene mai impostato a `true` in questo percorso.
+- La libreria dei toast e il rilevamento del dispositivo vengono caricati on demand, fuori dal chunk iniziale dell'app host. Un alert generato prima che siano stati caricati li attende e poi viene mostrato come toast; se non è possibile caricarli, viene mostrato come banner, quindi nessun alert va perso. Gli alert vengono mostrati nell'ordine in cui sono stati generati.
 - `customDeviceType` nella config sovrascrive il tipo di dispositivo rilevato automaticamente. Utile per forzare il comportamento desktop in ambienti ibridi. Quando è impostato, il rilevamento del dispositivo non viene caricato.
 - `activeAlert` azzera `showAlert` a `false` prima di impostare il nuovo alert (tramite un `setTimeout` da 50 ms) per forzare un re-render anche quando lo stesso messaggio viene attivato due volte di fila.
 - `closeAlert` imposta sempre `showAlert` a `false`: chiamarlo quando nessun alert è visibile non ha effetto.
