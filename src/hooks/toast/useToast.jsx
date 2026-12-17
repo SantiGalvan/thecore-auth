@@ -25,13 +25,18 @@ const withToastLibrary = (show, onFailure = () => {}) => {
 
 const useToast = () => {
 
-  const success = (title, description) => { withToastLibrary(({ sileo }) => sileo.success({ title, description })); };
+  // Un toast semplice della variante data: non restituisce nulla, il toast arriva a libreria caricata.
+  const show = (variant) => (title, description) => {
+    withToastLibrary(({ sileo }) => sileo[variant]({ title, description }));
+  };
 
-  const error = (title, description) => { withToastLibrary(({ sileo }) => sileo.error({ title, description })); };
+  const success = show("success");
 
-  const info = (title, description) => { withToastLibrary(({ sileo }) => sileo.info({ title, description })); };
+  const error = show("error");
 
-  const warning = (title, description) => { withToastLibrary(({ sileo }) => sileo.warning({ title, description })); };
+  const info = show("info");
+
+  const warning = show("warning");
 
   // La promise restituita si risolve o rifiuta con l'esito originale, anche se il toast non si può mostrare.
   const promise = (task, messages) => {

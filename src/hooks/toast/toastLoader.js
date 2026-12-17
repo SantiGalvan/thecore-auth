@@ -25,7 +25,7 @@ const loadToastLibrary = () => {
 };
 
 // La libreria se è già caricata, altrimenti null: snapshot per useSyncExternalStore.
-const loadedToastLibrary = () => loaded;
+const getLoadedToastLibrary = () => loaded;
 
 // Avvisa il listener quando la libreria finisce di caricarsi; restituisce la funzione che lo rimuove.
 const subscribeToastLibrary = (listener) => {
@@ -33,4 +33,4 @@ const subscribeToastLibrary = (listener) => {
     return () => listeners.delete(listener);
 };
 
-export { loadToastLibrary, loadedToastLibrary, subscribeToastLibrary };
+export { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary };

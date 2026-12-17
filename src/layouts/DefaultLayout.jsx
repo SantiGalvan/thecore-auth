@@ -7,7 +7,7 @@ import Modal from "../components/modal/Modal";
 import { useModal } from "../contexts/modal/useModal.js";
 import { useConfig } from "../contexts/config/useConfig.js";
 import { useEffect, useSyncExternalStore } from "react";
-import { loadToastLibrary, loadedToastLibrary, subscribeToastLibrary } from "../hooks/toast/toastLoader.js";
+import { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary } from "../hooks/toast/toastLoader.js";
 
 const DefaultLayout = (props) => {
 
@@ -19,7 +19,7 @@ const DefaultLayout = (props) => {
     const location = useLocation();
 
     // Il viewport dei toast si monta quando la libreria è caricata, da qui o da un toast diretto (ADR 0013).
-    const toastLibrary = useSyncExternalStore(subscribeToastLibrary, loadedToastLibrary);
+    const toastLibrary = useSyncExternalStore(subscribeToastLibrary, getLoadedToastLibrary);
 
     // Con i toast abilitati la libreria si carica all'avvio. Un fallimento qui non si segnala: il prossimo toast riprova.
     useEffect(() => {
