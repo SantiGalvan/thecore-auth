@@ -229,18 +229,23 @@ holds the steps, the merge gate, and the issue/Odoo closing rules.
 
 ## 3. TECH STACK
 
+Major versions only: `package.json` is the source of truth for exact versions.
+
 - **Package type**: npm library (published as `thecore-auth`)
-- **Runtime**: React 19 + Vite 6
+- **Runtime (peer dependencies of the host app)**: React 19, React Router 7
+- **Build/dev**: Vite 8 — a devDependency only, it never reaches the host app
+- **Toolchain**: Node 24 (devcontainer and CI)
 - **Styles**: Tailwind CSS v4
-- **Routing**: React Router 7
 - **HTTP client**: Axios
 - **Auth**: JWT via `jwt-decode`
 - **Notifications**: Sileo (mobile-optimized toast)
 - **Device detection**: `ua-parser-js`
 - **SVG assets**: `vite-plugin-svgr` (import `.svg` files as React components)
-- **Lint**: ESLint 9
-- **Tests**: Vitest + React Testing Library + `user-event`. **Read `docs/agents/testing.md` before
-  writing or changing any test** — seams, layout, bug recording, coverage exclusions, isolation traps.
+- **Lint**: ESLint 10, flat config (`eslint.config.js`) with the `react-hooks` and `react-refresh`
+  plugins
+- **Tests**: Vitest 5 + jsdom 31 + React Testing Library + `user-event`. **Read
+  `docs/agents/testing.md` before writing or changing any test** — seams, layout, bug recording,
+  coverage exclusions, isolation traps.
 
 ## Project structure
 
