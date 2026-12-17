@@ -38,6 +38,11 @@ jobs:
       - name: Run tests with coverage
         run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
 
+      # Il chunk iniziale del setup consigliato e il CSS della libreria restano nel budget di
+      # size-budget.json: una dipendenza che torna nel chunk iniziale fa fallire il check (#426, ADR 0013).
+      - name: Check bundle size
+        run: npm run size-check
+
       # Report della run come artifact, anche quando lint o test falliscono: JUnit, coverage HTML e
       # coverage-summary.json. if: always() solo su questo step e sul summary, che non cambiano
       # l'esito del job.
