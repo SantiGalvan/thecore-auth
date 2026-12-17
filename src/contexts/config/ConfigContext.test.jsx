@@ -24,8 +24,18 @@ const renderLoadedConfig = async () => (await renderLoadedConfigHook()).result;
 const countConfigFetches = (fetchMock) =>
     fetchMock.mock.calls.filter(([url]) => url === "/config.json").length;
 
-beforeEach(() => {
+// Il device config sopravvive a un mount, come su un dispositivo reale (#36): ogni test del file parte senza (#419).
+const DEVICE_CONFIG_DB = "thecore-auth-device-config";
+
+const deleteDeviceConfig = () => new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DEVICE_CONFIG_DB);
+    request.onsuccess = resolve;
+    request.onerror = () => reject(request.error);
+});
+
+beforeEach(async () => {
     sessionStorage.clear();
+    await deleteDeviceConfig();
 });
 
 afterEach(() => {
@@ -454,16 +464,6 @@ describe("ConfigProvider date helper", () => {
 
 describe("ConfigProvider device config (#36)", () => {
     const BUNDLED = { isDevelopment: true, baseUri: "https://bundled.example.test", alertTimeout: 3000 };
-    const DEVICE_CONFIG_DB = "thecore-auth-device-config";
-
-    beforeEach(async () => {
-        // La config del dispositivo sopravvive a un mount, come su un dispositivo reale: ogni test parte senza.
-        await new Promise((resolve, reject) => {
-            const request = indexedDB.deleteDatabase(DEVICE_CONFIG_DB);
-            request.onsuccess = resolve;
-            request.onerror = () => reject(request.error);
-        });
-    });
 
     it("lays a saved device config over the bundled config at once", async () => {
         stubFetch({ config: BUNDLED });
