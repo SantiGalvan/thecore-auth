@@ -1,5 +1,21 @@
 # Note di rilascio
 
+## [0.0.234] — 2026-12-17
+
+Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host
+si aggiornano con una normale installazione e senza modifiche al codice. Il codice distribuito nel
+pacchetto è lo stesso della 0.0.233. Questa release aggiorna solo la guida per gli agenti.
+
+### Documentazione
+- **Tech stack nella guida per gli agenti.** `AGENTS.md` §3 ora elenca le major attuali (Vite 8,
+  ESLint 10, Node 24, Vitest 5, jsdom 31), con `package.json` come fonte di verità per le versioni
+  esatte. Separa inoltre le peer dependencies delle app host (React 19, React Router 7) dagli
+  strumenti di build e sviluppo: Vite è una dipendenza di sviluppo e non raggiunge mai l'app host.
+  Le traduzioni italiana e spagnola di `AGENTS.md` sono sincronizzate.
+
+### Dettagli
+- [Aggiornamento del tech stack di AGENTS.md](../changelog/2026-12-17-0.0.233-docs-agents-tech-stack-refresh.md)
+
 ## [0.0.233] — 2026-12-17
 
 Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host
