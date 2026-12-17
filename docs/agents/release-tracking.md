@@ -178,12 +178,21 @@ Task.create({'name': '<nome task principale>', 'project_id': PROJECT_ID, 'stage_
 
 ## Version bump
 
-Only when the user asks for it (AGENTS.md §5). Follow these steps in order:
+Only when the user asks for it (AGENTS.md §5). Follow these steps in order: every docs commit
+reaches `main` before the bump, and the bump is the last commit of the release.
 
+0. **Decide the version X.Y.Z** (ADR 0009); release notes, version numbers and the container name
+   all use it:
+   - **patch**: fixes only, the public API (`CONTEXT.md`) unchanged. The default.
+   - **minor**: something added to the public API, or a deprecation (ADR 0009 §3).
+   - **major**: something in the public API removed or changed. Only for a planned major the
+     maintainer asked for.
+
+   Ask the maintainer which type when the changes since the last release don't settle it.
 1. **Release notes**: add a `## [X.Y.Z] — YYYY-MM-DD` heading at the top of
    `docs/en/releases/RELEASES.md`, summarize what changed in plain language, and link the relevant
    `docs/en/changelog/` entries. Translate it into `docs/it/releases/RELEASES.md` (no Spanish).
-2. **Reconcile the open Release container** before bumping:
+2. **Reconcile the open Release container**:
    1. `git fetch origin`
    2. For every open Release subtask, it's released if its commit is an ancestor of `origin/main`.
       (There is no separate release branch to check against — `main` **is** the release line here.)
@@ -192,24 +201,29 @@ Only when the user asks for it (AGENTS.md §5). Follow these steps in order:
       container now if needed, and tell the user.
 3. **AGENTS.md translations**: run the `translator` subagent twice, `AGENTS.md` →
    `docs/it/AGENTS.md` (Italian) and `AGENTS.md` → `docs/es/AGENTS.md` (Spanish). Relay its
-   terminology doubts to the user, then commit both files: the bump needs a clean working tree.
-4. **Bump** with the script for the change (ADR 0009); each bumps and pushes to `main`, which only
-   the repository admin can do without a PR (`docs/agents/main-ruleset.md`), so the admin runs it:
-   - `npm run increment-version`: **patch**, fixes only, the public API (`CONTEXT.md`) unchanged.
-     The default.
-   - `npm run increment-version:minor`: **minor**, something added to the public API, or a
-     deprecation (ADR 0009 §3).
-   - `npm run increment-version:major`: **major**, something in the public API removed or changed.
-     Only for a planned major the maintainer asked for. It prints the current and the next version
-     and asks `y/n`: the maintainer answers, so run it in their terminal or have them run it; any
-     answer but `y` stops it before `npm version`.
-
-   Ask the maintainer which type when the changes since the last release don't settle it. A minor
-   or a major produces a version other than the container's patch + 1: step 6 renames it.
-5. **Docs**: update the version number in `README.md`, `DOCUMENTATION_IT.md`, and
+   terminology doubts to the user.
+4. **Version number**: write X.Y.Z in `README.md`, `DOCUMENTATION_IT.md`, and
    `DOCUMENTATION_ES.md`.
-6. **Close the container**: rename it if the real version produced differs from what step 2
-   assumed, comment the final list of what shipped, and close it.
+5. **Commit and push the docs to `main`**, as two commits:
+   - `docs(agents): sync the Italian and Spanish AGENTS.md translations` (step 3)
+   - `docs(release): add the X.Y.Z release notes and version number` (steps 1 and 4)
+
+   Skip the first commit when step 3 left both translations unchanged.
+
+   `git push origin main` needs the maintainer's written approval (AGENTS.md §2.8): ask for it at
+   every bump, naming the commits you will push.
+6. **Bump**: first, on `main` and after `git fetch origin`, check that `git status --short` and
+   `git log origin/main..main` both print nothing, so the docs are already on `origin/main` and the
+   version commit lands on `main`. Then the script for the type of step 0 makes
+   the version commit and pushes it to `main`, which only the repository admin can do without a PR
+   (`docs/agents/main-ruleset.md`), so the admin runs it:
+   - `npm run increment-version`: patch.
+   - `npm run increment-version:minor`: minor.
+   - `npm run increment-version:major`: major. It prints the current and the next version and asks
+     `y/n`: the maintainer answers, so run it in their terminal or have them run it; any answer but
+     `y` stops it before `npm version`.
+7. **Close the container**: rename it to X.Y.Z if it carries another version (a minor or a major
+   differs from the container's patch + 1), comment the final list of what shipped, and close it.
 
 ## Known Odooly pitfalls
 

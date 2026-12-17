@@ -9,7 +9,7 @@ of truth is [`.github/rulesets/main.json`](../../.github/rulesets/main.json), an
 | Pull request required, 0 approvals | one maintainer cannot approve their own PR |
 | `test` check of GitHub Actions green, branch up to date with `main` | the job of `.github/workflows/test.yml` |
 | No force push, no deletion | `main` is the release line |
-| Bypass: repository role **Admin**, always | `npm run increment-version*` pushes the bump straight to `main`; `publish.yml` unchanged |
+| Bypass: repository role **Admin**, always | the version bump goes straight to `main`: its docs commits, pushed with the maintainer's written approval, then `npm run increment-version*`; `publish.yml` unchanged |
 
 Linear history and signed commits are not required: epic PRs land as merge commits, and signing is
 postponed (ADR 0010).

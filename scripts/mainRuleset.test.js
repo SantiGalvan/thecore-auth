@@ -63,7 +63,7 @@ describe('Ruleset of main', () => {
   });
 
   it('lets only the repository admin bypass it, always', () => {
-    // Il bypass tiene in piedi `npm run increment-version*`, che pusha il bump direttamente su main.
+    // Il bypass tiene in piedi il version bump: i commit docs (con approvazione scritta) e `npm run increment-version*` vanno direttamente su main.
     expect(ruleset.bypass_actors).toEqual([
       { actor_id: ADMIN_ROLE_ID, actor_type: 'RepositoryRole', bypass_mode: 'always' },
     ]);
