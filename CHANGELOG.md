@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.235
 
+- [feature-optimize-svg-assets](docs/en/changelog/2026-12-17-0.0.235-feature-optimize-svg-assets.md) — Optimize the SVG assets and drop the duplicate logo
 - [feature-toast-library-on-demand](docs/en/changelog/2026-12-17-0.0.235-feature-toast-library-on-demand.md) — Load the toast library on demand for direct toasts
 
 ## 0.0.234
