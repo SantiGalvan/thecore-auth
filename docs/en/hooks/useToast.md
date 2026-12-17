@@ -24,7 +24,7 @@ This hook accepts no parameters.
 | `error` | `(title: string, description?: string) => void` | Shows a red error toast. |
 | `info` | `(title: string, description?: string) => void` | Shows a blue info toast. |
 | `warning` | `(title: string, description?: string) => void` | Shows an orange warning toast. |
-| `promise` | `(promise: Promise, messages: object) => Promise` | Shows a loading toast that transitions to success or error based on the promise outcome. Returns the promise Sileo returns, which settles with the original outcome. |
+| `promise` | `(promise: Promise \| () => Promise, messages: object) => Promise` | Shows a loading toast that transitions to success or error based on the promise outcome. Returns a promise that settles with the original outcome, also when the toast cannot be shown. |
 
 ### `promise` messages
 
@@ -81,6 +81,9 @@ function DeleteButton({ onDelete }) {
 
 ## Notes
 
-- Sileo must be configured in the application root (e.g. `<SileoProvider />`) for toasts to render. `useToast` only wraps the imperative API — it does not mount the container.
+- **Loaded on demand.** The Sileo library is not part of your app's initial JavaScript: the first toast loads it, in a chunk of its own, and the toast appears once it has loaded. When the installation enables toasts (`sileoToastEnabled: true`), `DefaultLayout` starts the load at startup instead. Your bundler must split dynamic imports (Vite and webpack do).
+- **PWA:** the toast chunk is an ordinary chunk of your build. Make sure your service worker precaches it, as it does for every other chunk (`vite-plugin-pwa` does by default), or toasts will not show offline until it is cached.
+- **Failed load.** If the chunk cannot be loaded (e.g. a network error), the toast is dropped and one `console.warn` is logged per failed load. The next toast tries to load the chunk again. `promise` still settles with the original outcome.
+- Toasts are drawn by `DefaultLayout`, which mounts the toast viewport once the library has loaded. `useToast` only wraps the imperative API — it does not mount the viewport.
 - The `promise` method wraps `sileo.promise`: objects and functions follow the Sileo documentation, and `useToast` additionally turns plain strings into `{ title }` (Sileo alone ignores them).
 - All returned functions are recreated on every render (no `useCallback`). If you pass them as props or use them in `useEffect` dependencies, memoize at the call site if needed.

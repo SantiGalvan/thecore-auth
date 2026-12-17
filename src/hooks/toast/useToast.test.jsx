@@ -75,6 +75,19 @@ describe("useToast", () => {
         expect(screen.getByText(description)).toBeInTheDocument();
     });
 
+    it("returns nothing from success, error, info and warning", async () => {
+        const toast = renderHookWithToaster();
+
+        act(() => {
+            expect(toast().success("Deleted")).toBeUndefined();
+            expect(toast().error("Delete failed")).toBeUndefined();
+            expect(toast().info("Heads up")).toBeUndefined();
+            expect(toast().warning("Careful")).toBeUndefined();
+        });
+
+        expect(await screen.findByText("Careful")).toBeInTheDocument();
+    });
+
     describe("promise", () => {
         it("shows a pending toast that turns into the success toast", async () => {
             let returned;
@@ -105,6 +118,19 @@ describe("useToast", () => {
             expect(toastOf("Not saved")).toHaveAttribute("data-state", "error");
             expect(screen.getByText("Try again.")).toBeInTheDocument();
             await expect(returned).rejects.toThrow("offline");
+        });
+
+        it("accepts a function that returns the promise, and settles with its outcome", async () => {
+            const toast = renderHookWithToaster();
+            let returned;
+
+            act(() => { returned = toast().promise(() => pendingPromise(), MESSAGES); });
+            expect(await screen.findByText("Saving")).toBeInTheDocument();
+
+            await act(async () => settle.resolve("ok"));
+
+            expect(await screen.findByText("Saved")).toBeInTheDocument();
+            await expect(returned).resolves.toBe("ok");
         });
 
         it("shows a plain string pending message as the toast title", async () => {

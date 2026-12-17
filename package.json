@@ -30,6 +30,7 @@
     "setup-deploy": "node ./deploy-scripts/setupDeploy.js",
     "changelog": "node ./scripts/changelog.js",
     "licence-check": "node ./scripts/licenceCheck.js",
+    "size-check": "node ./scripts/sizeCheck.js",
     "audit:runtime": "node ./scripts/runtimeAudit.js",
     "sbom:runtime": "node ./scripts/runtimeSbom.js",
     "sbom:verify": "node ./scripts/sbomVerify.js",

@@ -9,7 +9,7 @@
 - **PWA install prompt** — rendered when `pwa.customPrompt` is enabled in `ConfigContext`
 - **Loading overlay** — full-screen spinner driven by `LoadingContext`
 - **Alert banner** — driven by `AlertContext`
-- **Sileo Toaster** — toast notifications configured via `sileoToastConfig` in `ConfigContext`
+- **Sileo Toaster** — toast notifications configured via `sileoToastConfig` in `ConfigContext`, mounted once the toast library has loaded (see Notes)
 - **Modal** — managed by `ModalContext`
 - **Optional header / footer** — shown or hidden per route via the exclusion props
 
@@ -109,3 +109,4 @@ Only `Alert` and `Loading` are exported. The modal opened with `useModal()` and 
 - When `isMain` is `false`, the outlet renders as a plain fragment (no `<main>` wrapper and no hidden-while-loading behavior). Use this for dashboards that manage their own loading state.
 - The `Alert` component is rendered once, outside `<main>`, so each `activeAlert` shows a single alert that stays visible while loading hides `<main>`.
 - Sileo toast position defaults to `"bottom-right"` if `sileoToastConfig.position` is not set in config.
+- The toast library is loaded on demand, in a chunk of its own. `DefaultLayout` starts the load at startup when `sileoToastEnabled` is `true`; otherwise the first toast raised through `useToast` loads it. The toast viewport mounts once the library has loaded, with the same `sileoToastConfig` position and options, and a toast raised while it loads appears as soon as it is ready. PWAs must precache the extra chunk like any other chunk of the build (`vite-plugin-pwa` does by default).
