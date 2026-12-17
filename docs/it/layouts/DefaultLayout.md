@@ -9,7 +9,7 @@
 - **Prompt di installazione PWA** — renderizzato quando `pwa.customPrompt` è abilitato in `ConfigContext`
 - **Overlay di caricamento** — spinner a schermo intero gestito da `LoadingContext`
 - **Banner alert** — gestito da `AlertContext`
-- **Sileo Toaster** — notifiche toast configurate tramite `sileoToastConfig` in `ConfigContext`
+- **Sileo Toaster** — notifiche toast configurate tramite `sileoToastConfig` in `ConfigContext`, montato una volta caricata la libreria dei toast (vedi Note)
 - **Modal** — gestita da `ModalContext`
 - **Header / footer opzionali** — mostrati o nascosti per rotta tramite le prop di esclusione
 
@@ -109,3 +109,4 @@ Solo `Alert` e `Loading` sono esportati. La modal aperta con `useModal()` e i to
 - Quando `isMain` è `false`, l'outlet viene renderizzato come frammento semplice (senza wrapper `<main>` e senza comportamento hidden-during-loading). Usalo per dashboard che gestiscono il proprio stato di caricamento.
 - Il componente `Alert` viene renderizzato una sola volta, fuori da `<main>`: ogni `activeAlert` mostra un solo alert, che resta visibile anche quando il caricamento nasconde `<main>`.
 - La posizione dei toast di Sileo è `"bottom-right"` di default se `sileoToastConfig.position` non è impostato nella config.
+- La libreria dei toast viene caricata on demand, in un chunk dedicato. `DefaultLayout` avvia il caricamento all'avvio quando `sileoToastEnabled` è `true`; altrimenti lo carica il primo toast sollevato tramite `useToast`. Il viewport dei toast viene montato una volta caricata la libreria, con la stessa posizione e le stesse opzioni di `sileoToastConfig`, e un toast sollevato durante il caricamento compare appena è pronto. Le PWA devono mettere in precache il chunk aggiuntivo come ogni altro chunk della build (`vite-plugin-pwa` lo fa di default).

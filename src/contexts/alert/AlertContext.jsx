@@ -6,12 +6,12 @@ import WarningLogo from '../../assets/warning.svg?react';
 import { GiCheckMark } from "react-icons/gi";
 import { useDevice } from "../../hooks/device/useDevice";
 import { useConfig } from "../config/useConfig.js";
-import { useToast } from "../../hooks/toast/useToast";
+// Import statico di sileo, come prima di #423: il caricamento on demand per gli alert arriva col ticket successivo.
+import { sileo } from "sileo";
 
 const AlertProvider = ({ children }) => {
 
     const { sileoToastEnabled, customDeviceType } = useConfig();
-    const { success, error, info, warning } = useToast();
     const device = useDevice();
 
     const [showAlert, setShowAlert] = useState(false);
@@ -85,19 +85,19 @@ const AlertProvider = ({ children }) => {
             if (["mobile", "tablet"].includes(deviceType)) {
                 switch (type) {
                     case "danger":
-                        error("Errore", message);
+                        sileo.error({ title: "Errore", description: message });
                         break;
                     case "info":
-                        info("Info", message);
+                        sileo.info({ title: "Info", description: message });
                         break;
                     case "success":
-                        success("Successo", message);
+                        sileo.success({ title: "Successo", description: message });
                         break;
                     case "warning":
-                        warning("Attenzione", message);
+                        sileo.warning({ title: "Attenzione", description: message });
                         break;
                     default:
-                        info("Info", message);
+                        sileo.info({ title: "Info", description: message });
                 }
                 return; // esce perché non serve più il modal desktop
             }

@@ -5,17 +5,26 @@ import { useAlert } from "../contexts/alert/useAlert.js";
 import Alert from "../components/alert/Alert";
 import Modal from "../components/modal/Modal";
 import { useModal } from "../contexts/modal/useModal.js";
-import { Toaster } from "sileo";
 import { useConfig } from "../contexts/config/useConfig.js";
+import { useEffect, useSyncExternalStore } from "react";
+import { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary } from "../hooks/toast/toastLoader.js";
 
 const DefaultLayout = (props) => {
 
     const { isLoading } = useLoading();
     const { showAlert } = useAlert();
-    const { sileoToastConfig, pwa } = useConfig();
+    const { sileoToastConfig, sileoToastEnabled, pwa } = useConfig();
     const { isOpen, closeModal, onCancel, content, title, onConfirm, item, type, formId, style, headerContent, footerContent } = useModal();
 
     const location = useLocation();
+
+    // Il viewport dei toast si monta quando la libreria è caricata, da qui o da un toast diretto (ADR 0013).
+    const toastLibrary = useSyncExternalStore(subscribeToastLibrary, getLoadedToastLibrary);
+
+    // Con i toast abilitati la libreria si carica all'avvio. Un fallimento qui non si segnala: il prossimo toast riprova.
+    useEffect(() => {
+        if (sileoToastEnabled) loadToastLibrary().catch(() => {});
+    }, [sileoToastEnabled]);
 
     const {
         isMain = true,
@@ -73,10 +82,12 @@ const DefaultLayout = (props) => {
 
             {/* Nessuna prop theme (sileo >= 0.1.6): senza theme sileo non imposta data-theme né un fill
                 legato allo schema colori dell'OS, quindi i toast restano uguali per ogni host app (#311). */}
-            <Toaster
-                position={toastPosition || "bottom-right"} // posizione di default
-                options={toastOptions} // opzioni
-            />
+            {toastLibrary && (
+                <toastLibrary.Toaster
+                    position={toastPosition || "bottom-right"} // posizione di default
+                    options={toastOptions} // opzioni
+                />
+            )}
 
             <Modal
                 isOpen={isOpen}

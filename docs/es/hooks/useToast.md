@@ -24,7 +24,7 @@ Este hook no acepta parámetros.
 | `error` | `(title: string, description?: string) => void` | Muestra un toast rojo de error. |
 | `info` | `(title: string, description?: string) => void` | Muestra un toast azul informativo. |
 | `warning` | `(title: string, description?: string) => void` | Muestra un toast naranja de advertencia. |
-| `promise` | `(promise: Promise, messages: object) => Promise` | Muestra un toast de carga que transiciona a éxito o error según el resultado de la promise. Devuelve la promise que devuelve Sileo, que se resuelve con el resultado original. |
+| `promise` | `(promise: Promise \| () => Promise, messages: object) => Promise` | Muestra un toast de carga que transiciona a éxito o error según el resultado de la promise. Devuelve una promise que se resuelve con el resultado original, también cuando el toast no puede mostrarse. |
 
 ### Mensajes de `promise`
 
@@ -81,6 +81,9 @@ function DeleteButton({ onDelete }) {
 
 ## Notas
 
-- Sileo debe estar configurado en la raíz de la aplicación (p. ej. `<SileoProvider />`) para que los toasts se rendericen. `useToast` solo envuelve la API imperativa — no monta el contenedor.
+- **Carga bajo demanda.** La librería Sileo no forma parte del JavaScript inicial de tu app: el primer toast la carga, en un chunk propio, y el toast aparece cuando la carga ha terminado. Cuando la instalación habilita los toasts (`sileoToastEnabled: true`), `DefaultLayout` inicia la carga al arrancar. Tu bundler debe dividir los imports dinámicos (Vite y webpack lo hacen).
+- **PWA:** el chunk de los toasts es un chunk normal de tu build. Asegúrate de que tu service worker lo precachee, como hace con cualquier otro chunk (`vite-plugin-pwa` lo hace por defecto); de lo contrario, los toasts no se mostrarán sin conexión hasta que esté en caché.
+- **Carga fallida.** Si el chunk no puede cargarse (p. ej. un error de red), el toast se descarta y se registra un único `console.warn` por cada carga fallida. El siguiente toast vuelve a intentar cargar el chunk. `promise` se resuelve de todos modos con el resultado original.
+- Los toasts los dibuja `DefaultLayout`, que monta el viewport de toasts una vez cargada la librería. `useToast` solo envuelve la API imperativa — no monta el viewport.
 - El método `promise` envuelve `sileo.promise`: los objetos y las funciones siguen la documentación de Sileo, y `useToast` además convierte las cadenas simples en `{ title }` (Sileo por sí solo las ignora).
 - Todas las funciones devueltas se recrean en cada render (sin `useCallback`). Si se pasan como props o se usan en dependencias de `useEffect`, memoizar en el sitio de llamada si es necesario.

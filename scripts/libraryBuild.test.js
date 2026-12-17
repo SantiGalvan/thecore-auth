@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Esegue davvero la build della libreria: gli externals mostrano il loro effetto solo nel bundle generato.
@@ -55,6 +55,38 @@ describe('library build', () => {
       expect(cjs.includes(`require("${name}")`), `CJS bundle requires ${name}`).toBe(true);
     },
   );
+
+  // Una host app che usa solo i toast diretti e il layout di default non scarica sileo all'avvio (#423).
+  it('lets a host app reach sileo from useToast and the default layout only through a dynamic import', async () => {
+    const { build } = await import('vite');
+    const entry = join(outDir, 'host-app.js');
+    writeFileSync(entry, "export { useToast, DefaultLayout } from './thecore-auth.esm.js';\n");
+    const result = await build({
+      configFile: false,
+      logLevel: 'silent',
+      root: outDir,
+      build: {
+        write: false,
+        minify: false,
+        lib: { entry, formats: ['es'], fileName: 'host-app' },
+        // Come in una host app, le dipendenze restano moduli a sé: qui conta solo come vengono importate.
+        // Gli esterni senza side effect fanno cadere gli import nudi del bundle di libreria non usati da
+        // useToast e dal layout, come l'import statico che l'alert provider tiene fino al ticket successivo.
+        rolldownOptions: {
+          external: (id) => !id.startsWith('.') && !isAbsolute(id),
+          treeshake: { moduleSideEffects: (_id, external) => !external },
+        },
+      },
+    });
+    const hostApp = [result].flat().flatMap(({ output }) => output).map(({ code = '' }) => code).join('\n');
+
+    expect(hostApp).toMatch(/\bimport\(\s*["'`]sileo["'`]\s*\)/);
+    expect(hostApp).not.toMatch(/from\s*["']sileo["']|import\s*["']sileo["']/);
+  }, 60_000);
+
+  it('keeps sileo external in the CJS build, through its dynamic import too', () => {
+    expect(cjs).toMatch(/\bimport\(\s*["'`]sileo["'`]\s*\)/);
+  });
 
   it('re-exports the whole react-router-dom API from the external package, without bundling it (#241)', () => {
     expect(esm).toMatch(/export \* from "react-router-dom"/);
