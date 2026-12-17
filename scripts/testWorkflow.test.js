@@ -36,7 +36,8 @@ describe('test workflow of thecore-auth', () => {
   it('runs the size check of the recommended setup in the test job, after the tests', () => {
     expect(stepIndex(SIZE_CHECK)).toBeGreaterThan(stepIndex(TESTS));
     expect(step(SIZE_CHECK)).toMatch(/run: npm run size-check$/m);
-    expect(workflow).toMatch(/^jobs:\n {2}test:\n/m);
+    // `test` è l'unico job: lo step non può essere finito in un altro.
+    expect(workflow.split(/^jobs:\n/m)[1].match(/^ {2}\S+:$/gm)).toEqual(['  test:']);
   });
 
   it('uploads the test-reports artifact for 30 days after the tests', () => {
