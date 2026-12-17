@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { sileo } from "sileo";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import DefaultLayout from "./DefaultLayout";
 import { LoadingProvider } from "../contexts/loading/LoadingContext";
@@ -224,6 +225,8 @@ describe("DefaultLayout", () => {
         });
 
         afterEach(() => {
+            // Lo store dei toast di sileo è a livello di modulo: senza clear il toast passa ai test successivi (#419).
+            act(() => sileo.clear());
             vi.unstubAllGlobals();
         });
 

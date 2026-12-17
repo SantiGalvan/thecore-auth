@@ -9,6 +9,7 @@ of every entry lives under `docs/it/changelog/`.
 - [docs-version-bump-order](docs/en/changelog/2026-12-17-0.0.234-docs-version-bump-order.md) — Version bump order: docs pushed to main before increment-version
 - [refactor-lint-warnings-zero](docs/en/changelog/2026-12-17-0.0.234-refactor-lint-warnings-zero.md) — Lint with zero warnings, public API unchanged
 - [chore-test-pool-vmforks](docs/en/changelog/2026-12-17-0.0.234-chore-test-pool-vmforks.md) — Run the jsdom tests on the vmForks pool
+- [fix-test-order-independence](docs/en/changelog/2026-12-17-0.0.234-fix-test-order-independence.md) — Test files pass in any test order
 
 ## 0.0.233
 
