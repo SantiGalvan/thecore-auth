@@ -88,6 +88,12 @@ describe('library build', () => {
     expect(cjs).toMatch(/\bimport\(\s*["'`]sileo["'`]\s*\)/);
   });
 
+  // Il base64 pesa un terzo in più del data URI codificato: lo sfondo di login resta inline, senza base64 (#425).
+  it('inlines the default login background as an SVG data URI, not as base64', () => {
+    expect(css).not.toContain('data:image/svg+xml;base64');
+    expect(css).toMatch(/--bg-image:\s*url\(["']?data:image\/svg\+xml,/);
+  });
+
   it('re-exports the whole react-router-dom API from the external package, without bundling it (#241)', () => {
     expect(esm).toMatch(/export \* from "react-router-dom"/);
     expect(cjs).toContain('require("react-router-dom")');
