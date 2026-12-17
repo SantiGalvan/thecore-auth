@@ -37,7 +37,7 @@ pacchetto pubblicato. Non può imporre nulla sul server.
 |---|---------|-------|--------|
 | 1 | [Token di sessione in `localStorage`](#1-token-di-sessione-in-localstorage) | **Accettato**, mitigazioni richieste all'app host | Fase 2 (Odoo #7261) |
 | 2 | [Backend token pubblico e senza scadenza](#2-backend-token-pubblico-e-senza-scadenza) | **Accettato** per l'autologin legacy, mitigazioni richieste al backend | Fase 2 (Odoo #7260) |
-| 3 | [Token scritti in console](#3-token-scritti-in-console) | **Mitigato** (#377), una lacuna nota (#386) | — |
+| 3 | [Token scritti in console](#3-token-scritti-in-console) | **Mitigato** (#377, #386) | — |
 | 4 | [Credenziale inviata a, o rinnovata da, altre origini](#4-credenziale-inviata-a-o-rinnovata-da-altre-origini) | **Mitigato, opt-in** fino alla 1.0.0 (#376) | Default dalla 1.0.0 |
 | 5 | [Supply chain](#5-supply-chain) | **Mitigato** (ADR 0007, 0008, 0011) | — |
 
@@ -107,7 +107,7 @@ impostato, lo invia solo alle origini fidate (rischio 4). L'hook pre-commit del 
 condivise, nei servizi di raccolta errori e nelle sessioni di debug remoto. Un token scritto in
 console viaggia con loro.
 
-**Stato: mitigato (#377).** thecore-auth non scrive mai in console il valore del token di sessione
+**Stato: mitigato (#377, #386).** thecore-auth non scrive mai in console il valore del token di sessione
 né quello del backend token, qualunque cosa dicano `tokenLog` e `isDebug`:
 
 - `tokenLog` è deprecato e non ha effetto; quando è `true`, registra un warning per ogni
@@ -115,11 +115,9 @@ né quello del backend token, qualunque cosa dicano `tokenLog` e `isDebug`:
 - Un login, un heartbeat o un autologin falliti registrano solo il messaggio di errore e lo status
   HTTP, mai l'oggetto errore di axios, il cui `config` porta l'header `Authorization` e il corpo
   del login.
+- La pagina esportata `Dashboard` segue la stessa regola: una richiesta utenti fallita registra un
+  testo fisso, il messaggio di errore e lo status HTTP (#386, dalla 0.0.231).
 - `isDebug` resta disponibile alle app host per i propri log.
-
-**Lacuna nota.** La pagina esportata `Dashboard` registra ancora l'intero errore axios di una
-richiesta fallita, token di sessione compreso; è tracciato in #386. Finché non è corretto, non usare
-`Dashboard` in produzione, oppure sostituiscila con una pagina tua.
 
 **Cosa deve fare l'app host.** Applicare la stessa regola ai propri log: non registrare mai un
 token, un oggetto errore di axios o la config di una richiesta, e tenere `isDebug` disattivato in

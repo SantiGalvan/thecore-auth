@@ -37,7 +37,7 @@ integridad del paquete publicado. No puede imponer nada en el servidor.
 |---|--------|--------|-------|
 | 1 | [Token de sesión en `localStorage`](#1-token-de-sesión-en-localstorage) | **Aceptado**, se exigen mitigaciones a la app host | Fase 2 (Odoo #7261) |
 | 2 | [Backend token público y sin caducidad](#2-backend-token-público-y-sin-caducidad) | **Aceptado** para el autologin legacy, se exigen mitigaciones al backend | Fase 2 (Odoo #7260) |
-| 3 | [Tokens escritos en la consola](#3-tokens-escritos-en-la-consola) | **Mitigado** (#377), una brecha conocida (#386) | — |
+| 3 | [Tokens escritos en la consola](#3-tokens-escritos-en-la-consola) | **Mitigado** (#377, #386) | — |
 | 4 | [Credencial enviada a otros orígenes, o renovada desde ellos](#4-credencial-enviada-a-otros-orígenes-o-renovada-desde-ellos) | **Mitigado, opt-in** hasta la 1.0.0 (#376) | Por defecto desde la 1.0.0 |
 | 5 | [Cadena de suministro](#5-cadena-de-suministro) | **Mitigado** (ADR 0007, 0008, 0011) | — |
 
@@ -106,7 +106,7 @@ container), bloquea el commit de un valor `backendToken` entre comillas de 8 car
 compartidas, servicios de recopilación de errores y sesiones de depuración remota. Un token escrito
 en la consola viaja con ellos.
 
-**Estado: mitigado (#377).** thecore-auth nunca escribe en la consola el valor del token de sesión ni
+**Estado: mitigado (#377, #386).** thecore-auth nunca escribe en la consola el valor del token de sesión ni
 el del backend token, diga lo que diga `tokenLog` o `isDebug`:
 
 - `tokenLog` está deprecado y no tiene efecto; cuando es `true`, registra un warning por cada carga
@@ -114,11 +114,9 @@ el del backend token, diga lo que diga `tokenLog` o `isDebug`:
 - Un login, un heartbeat o un autologin fallidos registran solo el mensaje de error y el status
   HTTP, nunca el objeto de error de axios, cuyo `config` lleva el header `Authorization` y el cuerpo
   del login.
+- La página exportada `Dashboard` sigue la misma regla: una petición de usuarios fallida registra un
+  texto fijo, el mensaje de error y el status HTTP (#386, desde la 0.0.231).
 - `isDebug` sigue disponible para que las apps host hagan sus propios logs.
-
-**Brecha conocida.** La página exportada `Dashboard` todavía registra el error completo de axios de
-una petición fallida, token de sesión incluido; está registrado en #386. Hasta que se corrija, no
-uses `Dashboard` en producción, o sustitúyela por una página propia.
 
 **Qué debe hacer la app host.** Aplicar la misma regla a sus propios logs: no registrar nunca un
 token, un objeto de error de axios ni la config de una petición, y mantener `isDebug` desactivado en
