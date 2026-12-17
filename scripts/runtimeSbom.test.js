@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { SCRIPT_TIMEOUTS } from './scriptTestTimeouts.js';
 
@@ -51,11 +52,28 @@ const LOCK = {
   },
 };
 
-const run = (...args) => {
+const run = (...args) => runWith({}, ...args);
+
+const runWith = (env, ...args) => {
   writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
   writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(LOCK));
-  const result = spawnSync('node', [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
+  const result = spawnSync('node', [SCRIPT, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, ...env } });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
+
+// Un `npm` finto, primo nel PATH, che stampa come SBOM quello del vero npm senza i componenti
+// `dropped`: simula una versione di npm che perde pacchetti runtime (#405).
+const npmDropping = (...dropped) => {
+  run();
+  const full = spawnSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], { cwd: dir, encoding: 'utf8' });
+  const sbom = JSON.parse(full.stdout);
+  sbom.components = sbom.components.filter((c) => !dropped.includes(`${c.name}@${c.version}`));
+  const bin = join(dir, 'bin');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'sbom.json'), JSON.stringify(sbom));
+  writeFileSync(join(bin, 'npm'), `#!/bin/sh\ncat "${join(bin, 'sbom.json')}"\n`);
+  chmodSync(join(bin, 'npm'), 0o755);
+  return { PATH: `${bin}:${process.env.PATH}` };
 };
 
 const refs = (sbom) => sbom.components.map((c) => `${c.name}@${c.version}`).sort();
@@ -117,6 +135,16 @@ describe('runtime SBOM CLI', () => {
     expect(status).toBe(0);
     expect(stdout).toContain(out);
     expect(refs(JSON.parse(readFileSync(out, 'utf8')))).toContain('prod-a@1.0.0');
+  });
+
+  it('fails, naming the missing packages, when npm leaves a runtime package out of its SBOM (#405)', () => {
+    const { status, stdout, stderr } = runWith(npmDropping('shared@1.0.0', 'opt-o@1.0.0'));
+
+    expect(status).not.toBe(0);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('shared@1.0.0');
+    expect(stderr).toContain('opt-o@1.0.0');
+    expect(stderr).not.toContain('prod-a@1.0.0');
   });
 
   it('fails with the npm error when there is no lockfile', () => {
