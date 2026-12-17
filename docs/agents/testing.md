@@ -102,7 +102,7 @@ deadline it must stay before.
 
 ## Isolation traps
 
-Three pieces of state outlive a single test; reset them or tests leak into each other.
+Five pieces of state outlive a single test; reset them or tests leak into each other.
 
 - **Fetch-based config loading.** `ConfigProvider` and `fetchAxiosConfig` each call
   `fetch('/config.json')`; `ConfigProvider` also fetches `/package.json` unless the config has
@@ -118,6 +118,14 @@ Three pieces of state outlive a single test; reset them or tests leak into each 
 - **Once-per-page-load warnings.** `AuthProvider` warns about a deprecated `tokenLog` once per
   module load (#377). A test of that warning calls `vi.resetModules()` and re-imports
   `AuthContext` dynamically, as for the cached axios instance.
+- **sileo's toast store.** sileo keeps its toasts in module-level state, so a toast raised in one
+  test is still there when the next test mounts a `Toaster` (and sileo then needs
+  `ResizeObserver`, see `stubResizeObserver`). A test that raises a toast calls
+  `act(() => sileo.clear())` in `afterEach` (#419).
+- **Device config database.** `ConfigProvider` saves the device config in the IndexedDB database
+  `thecore-auth-device-config`, which survives an unmount on purpose (#36). A file that renders
+  `ConfigProvider` deletes it in its top-level `beforeEach`, not only in the `describe` that saves
+  one (#419).
 
 **Console assertions** (`src/test/console.js`, #377). To check that a value never reaches the
 console, call `spyConsoleOutput()`: it spies and silences every console method and returns a
@@ -138,8 +146,9 @@ fields, an axios error's `config.headers` included). Do not write another serial
 - `node`: `scripts/` and `.githooks/` tests, node environment.
 
 To check that tests do not depend on each other, run
-`npx vitest run --sequence.shuffle.files` (file order) and `--maxWorkers=1` (every file through one
-worker).
+`npx vitest run --sequence.shuffle.files` (file order), `npx vitest run <file> --sequence.shuffle`
+(test order inside a file; add `--sequence.seed=<n>` to replay a failing order) and
+`--maxWorkers=1` (every file through one worker).
 
 ## Recording bugs
 
