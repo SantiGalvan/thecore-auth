@@ -48,6 +48,12 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
 4. **Una riesecuzione completa un rilascio a metà.** Quando `npm view thecore-auth@X.Y.Z` trova la
    versione già pubblicata, la run salta `npm publish` e crea comunque la Release, con evidence
    rigenerata da quella run sullo stesso commit.
+   *(Modificata il 2026-12-17, #432: anche un push su `main` che modifica `package.json` senza un
+   incremento di versione raggiunge questo step. Quando la versione era già su npm prima dello step
+   di publish e la Release `vX.Y.Z` esiste già, lo step della Release non fa nulla e la run termina
+   verde; quando la Release esiste ma questa run ha appena pubblicato la versione, lo step fallisce,
+   perché quella Release non può contenere l'evidence della run che ha pubblicato. Il salto resta
+   dentro lo step, senza `if:`.)*
 5. **Evidence su ogni pull request.** `test.yml` carica un artifact `test-reports` (JUnit XML, HTML
    della coverage e `coverage-summary.json`) e scrive i conteggi dei test e la coverage nel job
    summary con uno step proprio. `supply-chain-report.yml` genera l'SBOM runtime e il suo
