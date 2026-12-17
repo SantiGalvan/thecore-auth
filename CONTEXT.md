@@ -104,6 +104,16 @@ _Avoid_: first private path, home, dashboard
 The routes a host app declares itself instead of mounting the package routes. With them, the package's alerts, loading screen, modal and toasts appear only inside the package's default layout.
 _Avoid_: custom routing, own router, manual routes
 
+### Notifications
+
+**Alert**:
+The banner the package draws over the page to show a message of one of four kinds (danger, info, success, warning), raised through `useAlert`. The session expired alert and the axios error alerts are alerts.
+_Avoid_: notification, banner (unqualified), popup
+
+**Toast**:
+A short-lived notification drawn in a corner of the page by the default layout. On mobile and tablet it replaces the alert when the installation enables toasts (config key `sileoToastEnabled`); a host app can also raise one directly, whatever that key says.
+_Avoid_: snackbar, sileo (the library's name), popup
+
 ### Packaging
 
 **Shared dependency**:
