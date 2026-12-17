@@ -1,25 +1,30 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AlertContext } from "./useAlert.js";
 import DangerLogo from '../../assets/danger.svg?react';
 import InfoLogo from '../../assets/info.svg?react';
 import WarningLogo from '../../assets/warning.svg?react';
 import { GiCheckMark } from "react-icons/gi";
-import { useDevice } from "../../hooks/device/useDevice";
 import { useConfig } from "../config/useConfig.js";
-// Import statico di sileo, come prima di #423: il caricamento on demand per gli alert arriva col ticket successivo.
-import { sileo } from "sileo";
+import { loadToastLibrary, loadDeviceType } from "../../hooks/toast/toastLoader.js";
+
+// Dispositivi su cui, con i toast abilitati, l'alert diventa un toast.
+const TOAST_DEVICES = ["mobile", "tablet"];
+
+// Variante sileo e titolo del toast che sostituisce ciascun tipo di alert; un tipo sconosciuto usa info.
+const TOASTS = {
+    danger: { variant: "error", title: "Errore" },
+    info: { variant: "info", title: "Info" },
+    success: { variant: "success", title: "Successo" },
+    warning: { variant: "warning", title: "Attenzione" },
+};
 
 const AlertProvider = ({ children }) => {
 
     const { sileoToastEnabled, customDeviceType } = useConfig();
-    const device = useDevice();
 
     const [showAlert, setShowAlert] = useState(false);
     const [typeAlert, setTypeAlert] = useState();
     const [messageAlert, setMessageAlert] = useState();
-
-    // Usa il device type dal config se presente, altrimenti quello rilevato automaticamente
-    const deviceType = customDeviceType || device.type;
 
     // Variabile con i colori dell'alert
     const alertConfig = {
@@ -76,38 +81,43 @@ const AlertProvider = ({ children }) => {
         setShowAlert(false);
     }
 
-    // Funzione per settare l'alert
-    const activeAlert = (type, message, customType = null) => {
-
-        setShowAlert(false);
-
-        if (sileoToastEnabled && !customType) {
-            if (["mobile", "tablet"].includes(deviceType)) {
-                switch (type) {
-                    case "danger":
-                        sileo.error({ title: "Errore", description: message });
-                        break;
-                    case "info":
-                        sileo.info({ title: "Info", description: message });
-                        break;
-                    case "success":
-                        sileo.success({ title: "Successo", description: message });
-                        break;
-                    case "warning":
-                        sileo.warning({ title: "Attenzione", description: message });
-                        break;
-                    default:
-                        sileo.info({ title: "Info", description: message });
-                }
-                return; // esce perché non serve più il modal desktop
-            }
-        }
-
+    const showBanner = (type, message) => {
         setTimeout(() => {
             setTypeAlert(type);
             setMessageAlert(message);
             setShowAlert(true);
         }, 50);
+    }
+
+    // La libreria dei toast se l'alert va mostrato come toast, altrimenti null. Il device type dal config,
+    // se presente, evita di caricare il rilevamento; sileo si carica solo per mobile e tablet (ADR 0013).
+    const toastLibraryFor = async (customType) => {
+        if (!sileoToastEnabled || customType) return null;
+        const deviceType = customDeviceType || await loadDeviceType();
+        if (!TOAST_DEVICES.includes(deviceType)) return null;
+        return loadToastLibrary();
+    }
+
+    // Gli alert passano in coda, così uno che aspetta il chunk non sovrascrive uno lanciato dopo.
+    const queue = useRef(Promise.resolve());
+
+    // Funzione per settare l'alert
+    const activeAlert = (type, message, customType = null) => {
+
+        setShowAlert(false);
+
+        // Se il chunk non si carica o il toast fallisce, l'alert diventa un banner: nessun alert va perso.
+        queue.current = queue.current
+            .then(() => toastLibraryFor(customType))
+            .then((library) => {
+                if (!library) {
+                    showBanner(type, message);
+                    return;
+                }
+                const { variant, title } = Object.hasOwn(TOASTS, type) ? TOASTS[type] : TOASTS.info;
+                library.sileo[variant]({ title, description: message });
+            })
+            .catch(() => showBanner(type, message));
 
     }
 
