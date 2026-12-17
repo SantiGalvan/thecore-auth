@@ -523,6 +523,26 @@ describe("useEnvironmentInfo - logging of changed values", () => {
         expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageQuota:", 99);
     });
 
+    it("logs the storage estimate when environmentInfoLog is turned on after mounting (#416)", async () => {
+        useConfig.mockReturnValue({ environmentInfoLog: false });
+        defineNavigatorProp("storage", { estimate: vi.fn().mockResolvedValue({ usage: 10, quota: 99 }) });
+        const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+        const { rerender } = renderHook(() => useEnvironmentInfo());
+        await act(async () => {
+            await Promise.resolve();
+        });
+        // Un device config salvato a runtime accende il log senza reload (ADR 0006).
+        useConfig.mockReturnValue({ environmentInfoLog: true });
+        rerender();
+        await act(async () => {
+            await Promise.resolve();
+        });
+
+        expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageUsage:", 10);
+        expect(log).toHaveBeenCalledWith("[useEnvironmentInfo] storageQuota:", 99);
+    });
+
     it("drops a storage estimate that arrives after unmounting (#351)", async () => {
         useConfig.mockReturnValue({ environmentInfoLog: true });
         let resolveEstimate;
