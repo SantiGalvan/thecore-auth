@@ -140,6 +140,10 @@ _Avoid_: LTS, end of life (EOL is the date the support period ends)
 A version line older than the current one that still receives security fixes within its support period, published from its own branch under its own npm dist-tag. The first is the 0.0.x line, kept for the MyTrack versions that use autologin with the backend token.
 _Avoid_: legacy branch, old version, LTS
 
+**Version bump**:
+A commit that changes the `version` of `package.json`. Only a version bump produces a new published version and its GitHub Release; any other change to `package.json` reaching `main` (a dependency update, an epic merge) runs the publish gates and publishes nothing.
+_Avoid_: release commit, publish (a push is not a publish unless it bumps the version)
+
 **Release evidence**:
 The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the artifacts of a single run, which expire.
 _Avoid_: release assets, artifacts (artifacts belong to one run and expire)
