@@ -48,6 +48,12 @@ describe('package.json of thecore-auth', () => {
     expect(semver.gte(minimum, '4.2.2'), `declared minimum ${minimum}`).toBe(true);
   });
 
+  // @vitest/coverage-v8 fissa come peer la versione esatta di vitest: due versioni diverse rompono
+  // npm ci con ERESOLVE, quindi si aggiornano insieme (#401).
+  it('declares the same version for vitest and @vitest/coverage-v8', () => {
+    expect(pkg.devDependencies['@vitest/coverage-v8']).toBe(pkg.devDependencies.vitest);
+  });
+
   // Il plugin installato deve accettare la major di Vite dichiarata: un bump di Vite che il plugin non
   // accetta ancora fallisce qui, non con ERESOLVE in npm ci (#344).
   it('installs a @tailwindcss/vite whose peer range accepts the declared Vite', () => {
