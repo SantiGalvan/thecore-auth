@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.235
 
 - [feature-toast-library-on-demand](docs/en/changelog/2026-12-17-0.0.235-feature-toast-library-on-demand.md) — Load the toast library on demand for direct toasts
+- [feature-alert-device-on-demand](docs/en/changelog/2026-12-17-0.0.235-feature-alert-device-on-demand.md) — Choose toast or alert with on-demand device detection
 
 ## 0.0.234
 
