@@ -16,6 +16,7 @@ of every entry lives under `docs/it/changelog/`.
 
 - [dependabot-npm_and_yarn-dev-e62a6a9934](docs/en/changelog/2026-12-15-0.0.232-dependabot-npm_and_yarn-dev-e62a6a9934.md) — Update vitest to 4.1.12 and user-event to 14.6.15
 - [fix-licence-check-invalid-expiry-date](docs/en/changelog/2026-12-16-0.0.232-fix-licence-check-invalid-expiry-date.md) — Reject an impossible exception expiry date in the licence check
+- [docs-threat-model-dashboard-gap-closed](docs/en/changelog/2026-12-17-0.0.232-docs-threat-model-dashboard-gap-closed.md) — Threat model: the Dashboard console gap is closed
 
 ## 0.0.231
 
