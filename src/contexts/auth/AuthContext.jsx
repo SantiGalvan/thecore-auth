@@ -6,7 +6,7 @@ import { useLoading } from "../loading/useLoading.js";
 import { useAlert } from "../alert/useAlert.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
-import { classifySessionToken, isBackendToken as isBackendCredential, toRenewalDelay as renewalDelayFor } from "./sessionToken.js";
+import { TOKEN_STATE, classifySessionToken, isBackendToken as isBackendTokenFor, toRenewalDelay as toRenewalDelayFor } from "./sessionToken.js";
 
 // Alert per una sessione terminata e per un token corrotto o senza exp (#105).
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
@@ -51,7 +51,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     // Dopo l'autologin lo slot accessToken contiene il backend token: l'interceptor di axios
     // lo invia con ogni richiesta. Non è un JWT e non scade mai, quindi i controlli sul
     // session token non devono girare su di esso (#97). Senza clock: si usa anche nel render.
-    const isBackendToken = (credential) => isBackendCredential(credential, { autoLogin, backendToken });
+    const isBackendToken = (credential) => isBackendTokenFor(credential, { autoLogin, backendToken });
 
     // Un reload della pagina dopo l'autologin: backend token e user salvati ripristinano la sessione,
     // così l'autologin non riparte e l'utente resta sulla pagina ricaricata (#97).
@@ -116,13 +116,13 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         // Si rinnova solo un session token in corso (#438): mai prima di una sessione (response di
         // login()), dopo un logout, su un token salvato scaduto o non valido, né il backend token,
         // che non scade mai. Una sessione del credential login fallback ha un session token e si rinnova.
-        if (classify(currentToken).state !== 'valid') return;
+        if (classify(currentToken).state !== TOKEN_STATE.VALID) return;
 
         if (newToken === currentToken) return;
 
         // Un header non deve mai causare il logout dell'utente: i token illeggibili o senza
         // un exp futuro vengono ignorati, senza scrivere nulla in console (#377).
-        if (classify(newToken).state !== 'valid') return;
+        if (classify(newToken).state !== TOKEN_STATE.VALID) return;
 
         setToken(newToken);
     }
@@ -268,21 +268,21 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         const { state, remainingLifetime } = classify(tokenToCheck || token);
 
         // Token corrotto o senza exp
-        if (state === 'invalid') {
+        if (state === TOKEN_STATE.INVALID) {
             logout();
             activeAlert('danger', INVALID_TOKEN_MESSAGE);
             return;
         }
 
         // Token già scaduto
-        if (state === 'expired') {
+        if (state === TOKEN_STATE.EXPIRED) {
             logout();
             showSessionExpiredAlert();
             return;
         }
 
         // Nessun token, o il backend token che non scade mai
-        if (state !== 'valid') return;
+        if (state !== TOKEN_STATE.VALID) return;
 
         // Imposta i timer per la sessione
         setTimeoutToken(toRenewalDelay(remainingLifetime));
@@ -291,19 +291,19 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     };
 
     // Tempo al rinnovo: la durata residua meno l'anticipo del rinnovo.
-    const toRenewalDelay = (remainingLifetime) => renewalDelayFor(remainingLifetime, timeDeducted);
+    const toRenewalDelay = (remainingLifetime) => toRenewalDelayFor(remainingLifetime, timeDeducted);
 
     const getTokenExpiry = (tokenToCheck) => toRenewalDelay(checkRemainingLifetime(tokenToCheck));
 
     const checkTokenValidity = (token) => {
         const { state, error } = classify(token);
 
-        if (state === 'valid' || state === 'backend') return true;
+        if (state === TOKEN_STATE.VALID || state === TOKEN_STATE.BACKEND) return true;
 
         // Token non decodificabile
         if (error) console.error('[Auth]: Token non valido o corrotto', error);
         // Token scaduto o senza exp
-        else if (state !== 'none') console.warn('[Auth]: Token scaduto o non valido');
+        else if (state !== TOKEN_STATE.NONE) console.warn('[Auth]: Token scaduto o non valido');
 
         return false;
     };

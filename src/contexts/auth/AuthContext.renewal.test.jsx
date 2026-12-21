@@ -265,6 +265,8 @@ describe("AuthProvider - response token renewal", () => {
         const expiredToken = makeJwt({ sub: "42", exp: nowInSeconds() - 1 });
 
         await requestWith(auth, {
+            // Il getter gira mentre l'adapter costruisce la response: il token salvato scade
+            // mentre la richiesta è in corso, prima che l'interceptor legga l'header Token.
             get headers() {
                 localStorage.setItem("accessToken", JSON.stringify(expiredToken));
                 return { Token: tokenExpiringIn(60 * 60) };
