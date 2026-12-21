@@ -4,6 +4,8 @@
 
 > ⚠️ **Esportato come `Header`** da `thecore-auth`. Importare con: `import { Header } from 'thecore-auth'`
 
+> ⚠️ **Deprecato, rimosso in 1.0.0** ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)): usare [`AppHeader`](./AppHeader.md). `Header` emette un solo warning in console per caricamento di pagina; mantiene props, logo e regole fino alla 1.0.0. Anche la chiave [`showHeaderButton`](../contexts/ConfigProvider.md) che legge è deprecata.
+
 ## Panoramica
 
 `SpotRfidHeader` è la barra di navigazione superiore per le applicazioni SPOT RFID. Mostra un'area logo, il titolo della pagina corrente e un pulsante contestuale — logout (sulla route home quando il login automatico è disabilitato) o navigazione indietro (sulle route non-home quando `showHeaderButton` è attivo).
@@ -74,4 +76,5 @@ function App() {
 - Il pulsante indietro chiama `navigate(-1)` di React Router — dipende dalla disponibilità della cronologia del browser.
 - I pulsanti con sola icona hanno un nome accessibile per gli screen reader: `Logout` e `Indietro`. Il logo MyTrack di default è un'immagine con nome `MyTrack`, un'immagine da URL `logo` ha nome `Logo` (il suo `alt`); un componente `Logo` passato dall'host app viene reso così com'è, quindi il nome lo fornisce lui.
 - Il titolo centrale proviene da `configRoutes` (via `useConfig`); se nessuna route corrisponde, viene usato `firstPrivateTitle`.
+- `Header` è un adapter sopra [`AppHeader`](./AppHeader.md): passa il logo MyTrack come predefinito, `showLogout` su `home/:id` e `showBack` altrove quando `showHeaderButton` è attivo.
 - Richiede `AuthProvider`, `AlertProvider`, `ConfigProvider` e `LoadingProvider` nell'albero dei componenti.

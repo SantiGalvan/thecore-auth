@@ -1,79 +1,41 @@
-import { IoIosLogOut } from "react-icons/io";
-import { TiArrowBack } from "react-icons/ti";
-import { useLocation, useMatch, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useMatch } from "react-router-dom";
 import DefaultLogo from '../../../assets/MyTrack.svg?react';
-import { useAuth } from "../../../contexts/auth/useAuth.js";
-import { useAlert } from "../../../contexts/alert/useAlert.js";
+import AppHeader from "../../header/AppHeader";
 import { useConfig } from "../../../contexts/config/useConfig.js";
-import { useLoading } from "../../../contexts/loading/useLoading.js";
 
+// Header è un product component di MyTrack (ADR 0016): deprecato, lascia thecore-auth alla 1.0.0.
+// Un solo warning per caricamento pagina, anche con più render o più mount (#457).
+const HEADER_DEPRECATION_MESSAGE = "[Header]: il componente Header è deprecato: usa AppHeader. Verrà rimosso nella 1.0.0.";
+let hasWarnedHeaderDeprecation = false;
+
+// Logo di default di MyTrack, con il nome accessibile di oggi (#161).
+const MyTrackLogo = (props) => <DefaultLogo {...props} role="img" aria-label="MyTrack" />;
+
+// Adapter su AppHeader con le regole di MyTrack: logout solo su home/:id, indietro altrove se showHeaderButton è attivo.
 const Header = ({ Logo, logo }) => {
 
-    const { logout, isCredentialLogin } = useAuth();
-    const { activeAlert } = useAlert();
-    const { autoLogin, configRoutes, firstPrivateTitle, showHeaderButton } = useConfig();
-    const { isLoading } = useLoading();
-
-    const location = useLocation();
-    const navigate = useNavigate();
-
-    const signOut = () => {
-        logout();
-        activeAlert('info', 'Hai effettuato il logout');
-    }
-
-    const currentPath = configRoutes.find(item => item.path === location.pathname);
+    const { showHeaderButton } = useConfig();
 
     const matchHome = useMatch("home/:id");
 
+    useEffect(() => {
+        if (hasWarnedHeaderDeprecation) return;
+
+        hasWarnedHeaderDeprecation = true;
+        console.warn(HEADER_DEPRECATION_MESSAGE);
+    }, []);
+
+    // Il logo di MyTrack compare solo quando la host app non passa né un componente né un URL.
+    const hasHostLogo = (Logo && typeof Logo === 'function') || logo;
+
     return (
-        <header className={isLoading ? 'hidden' : ''}>
-            <nav className="header-size flex items-center justify-between px-2 shadow-lg border-b gap-2 border-b-gray-300">
-
-                {/* Logo */}
-                <figure>
-                    {Logo && typeof Logo === 'function' ? (
-                        <Logo className="header-logo-size" />
-                    ) : (
-                        logo ? (
-                            <img src={logo} alt="Logo" className="header-logo-size" />
-                        ) : (
-                            <DefaultLogo className="header-logo-size" role="img" aria-label="MyTrack" />
-                        )
-                    )}
-                </figure>
-
-                {/* Informazioni pagina */}
-                <div>
-                    <p>{currentPath?.title || firstPrivateTitle}</p>
-                </div>
-
-                {/* Bottoni */}
-                <div>
-
-                    {/* Bottone di logout: nascosto in una sessione con backend token, visibile con un login con credenziali (#213) */}
-                    {((!autoLogin || isCredentialLogin) && matchHome) && <button
-                        className="h-[48px] w-[48px] flex items-center justify-center bg-red-600 text-white rounded-lg shadow-md transition duration-200 ease-in-out transform active:translate-y-[2px] cursor-pointer"
-                        type="button"
-                        aria-label="Logout"
-                        onClick={signOut}
-                    >
-                        <IoIosLogOut className="text-4xl w-full" />
-                    </button>}
-
-                    {/* Bottone per tornare indietro */}
-                    {(!matchHome && showHeaderButton) && <button
-                        className="h-[48px] w-[48px] flex items-center justify-center bg-sky-600 text-white rounded-lg shadow-md transition duration-200 ease-in-out transform active:translate-y-[2px] cursor-pointer"
-                        type="button"
-                        aria-label="Indietro"
-                        onClick={() => navigate(-1)}
-                    >
-                        <TiArrowBack className="text-4xl w-full" />
-                    </button>}
-
-                </div>
-            </nav>
-        </header>
+        <AppHeader
+            Logo={hasHostLogo ? Logo : MyTrackLogo}
+            logo={logo}
+            showLogout={Boolean(matchHome)}
+            showBack={!matchHome && Boolean(showHeaderButton)}
+        />
     )
 }
 

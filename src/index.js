@@ -46,6 +46,7 @@ import CardInputRange from "./components/SPOT RFID/card/CardInputRange";
 import ConfigFileReader from "./components/config/ConfigFileReader";
 import ConfigFileReaderAllBrowser from "./components/config/ConfigFileReaderAllBrowser";
 import Header from "./components/SPOT RFID/header/SpotRfidHeader";
+import AppHeader from "./components/header/AppHeader";
 import FileDropzone from "./components/inputs/FileDropzone";
 import SwitchRadio from "./components/inputs/SwitchRadio";
 import InputDate from "./components/inputs/date/InputDate";
@@ -99,6 +100,7 @@ export {
     ConfigFileReader,
     ConfigFileReaderAllBrowser,
     Header,
+    AppHeader,
     ReactDOM,
     ModalProvider,
     useModal,
