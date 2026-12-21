@@ -1,0 +1,138 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { createSessionStore } from "./sessionStore.js";
+
+describe("session store", () => {
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    it("reads the stored session token and user", () => {
+        localStorage.setItem("accessToken", JSON.stringify("session-token"));
+        localStorage.setItem("user", JSON.stringify({ id: 7 }));
+        const store = createSessionStore();
+
+        expect(store.getToken()).toBe("session-token");
+        expect(store.getUser()).toEqual({ id: 7 });
+    });
+
+    it("reads a missing stored session as null without writing anything", () => {
+        const store = createSessionStore();
+
+        expect(store.getToken()).toBeNull();
+        expect(store.getUser()).toBeNull();
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(localStorage.getItem("user")).toBeNull();
+    });
+
+    it("stores the session token and user it is given, and tells every subscriber", () => {
+        const store = createSessionStore();
+        const first = vi.fn();
+        const second = vi.fn();
+        store.subscribe(first);
+        store.subscribe(second);
+
+        store.setToken("session-token");
+        store.setUser((previous) => ({ ...previous, id: 7 }));
+
+        expect(store.getToken()).toBe("session-token");
+        expect(store.getUser()).toEqual({ id: 7 });
+        expect(localStorage.getItem("accessToken")).toBe('"session-token"');
+        expect(localStorage.getItem("user")).toBe('{"id":7}');
+        expect(first).toHaveBeenCalledTimes(2);
+        expect(second).toHaveBeenCalledTimes(2);
+    });
+
+    it("clears the session token alone, or the whole stored session, and only its keys", () => {
+        localStorage.setItem("sessionKey", "kept");
+        const store = createSessionStore();
+        store.setToken("session-token");
+        store.setUser({ id: 7 });
+        const subscriber = vi.fn();
+        store.subscribe(subscriber);
+
+        store.clearToken();
+
+        expect(store.getToken()).toBeNull();
+        expect(store.getUser()).toEqual({ id: 7 });
+        expect(subscriber).toHaveBeenCalledTimes(1);
+
+        store.clear();
+
+        expect(store.getUser()).toBeNull();
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(localStorage.getItem("user")).toBeNull();
+        expect(localStorage.getItem("sessionKey")).toBe("kept");
+        expect(subscriber).toHaveBeenCalledTimes(2);
+    });
+
+    it("stops telling a subscriber once it unsubscribes", () => {
+        const store = createSessionStore();
+        const subscriber = vi.fn();
+        const unsubscribe = store.subscribe(subscriber);
+
+        unsubscribe();
+        store.setToken("session-token");
+
+        expect(subscriber).not.toHaveBeenCalled();
+    });
+
+    it("keeps a value it cannot persist in memory, for every reader, until it can", () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        const items = new Map();
+        let full = true;
+        const storage = {
+            getItem: (key) => (items.has(key) ? items.get(key) : null),
+            setItem: (key, value) => {
+                if (full) throw new Error("QuotaExceededError");
+                items.set(key, value);
+            },
+            removeItem: (key) => items.delete(key),
+        };
+        const store = createSessionStore(() => storage);
+
+        store.setToken("session-token");
+
+        expect(store.getToken()).toBe("session-token");
+        expect(consoleError).toHaveBeenCalledTimes(1);
+
+        store.clear();
+
+        expect(store.getToken()).toBeNull();
+
+        full = false;
+        store.setToken("next-token");
+
+        expect(items.get("accessToken")).toBe('"next-token"');
+        expect(store.getToken()).toBe("next-token");
+        consoleError.mockRestore();
+    });
+
+    it("reads no session, and writes in memory, when the storage is blocked", () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        const blocked = () => { throw new Error("SecurityError"); };
+        const store = createSessionStore(() => ({ getItem: blocked, setItem: blocked, removeItem: blocked }));
+
+        expect(store.getToken()).toBeNull();
+        expect(store.getUser()).toBeNull();
+        // Uno storage bloccato fallisce a ogni render: una sola segnalazione.
+        expect(consoleError).toHaveBeenCalledTimes(1);
+
+        store.setUser({ id: 7 });
+        expect(store.getUser()).toEqual({ id: 7 });
+
+        store.clear();
+        expect(store.getUser()).toBeNull();
+        consoleError.mockRestore();
+    });
+
+    it("reads an unreadable stored value as no session, with one console error", () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        localStorage.setItem("accessToken", "{not json");
+        const store = createSessionStore();
+
+        expect(store.getToken()).toBeNull();
+        expect(store.getToken()).toBeNull();
+        expect(consoleError).toHaveBeenCalledTimes(1);
+        consoleError.mockRestore();
+    });
+});
