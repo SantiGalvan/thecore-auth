@@ -139,8 +139,11 @@ Entre tareas: `/improve-codebase-architecture`. Cada oportunidad encontrada vuel
 
 Cada cambio, por pequeño que sea, vive en un **feature branch** creado desde `main` y llega a `main`
 solo mediante una PR draft (§2.7); un ticket de una spec multiticket llega a `main` a través de su
-epic (§2.10). Comprueba `git branch --show-current` antes de tocar cualquier archivo. Un ruleset de
-GitHub lo hace cumplir en `main`, con un bypass de admin para el version bump: **lee
+epic (§2.10). El version bump es la única excepción: sus commits de documentación (notas de release,
+traducciones de AGENTS.md, números de versión) y el commit de versión van directamente a `main`, los
+de documentación con la aprobación por escrito del maintainer (`docs/agents/release-tracking.md`
+§"Version bump"). Comprueba `git branch --show-current` antes de tocar cualquier archivo. Un ruleset
+de GitHub lo hace cumplir en `main`, con un bypass de admin para el version bump: **lee
 `docs/agents/main-ruleset.md` antes de cambiar el ruleset o el nombre del job del workflow `test`**.
 
 ### 2.2 Naming de branches
@@ -331,9 +334,10 @@ terminológicas. Transmite las dudas al usuario.
 ## 5. VERSIONADO
 
 La versión vive en `package.json` y se incrementa **solo cuando el usuario lo pide**. En ese
-momento, **lee `docs/agents/release-tracking.md` §"Version bump" y síguelo en orden** (notas de
-release, conciliación del contenedor Odoo, `npm run increment-version`, números de versión en la
-documentación, sincronización de las traducciones de AGENTS.md).
+momento, **lee `docs/agents/release-tracking.md` §"Version bump" y síguelo en orden** (versión,
+notas de release, conciliación del contenedor Odoo, sincronización de las traducciones de
+AGENTS.md, números de versión en la documentación, documentación enviada a `main`, y por último
+`npm run increment-version` como último commit).
 
 ---
 
