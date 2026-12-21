@@ -58,7 +58,11 @@ function SessionPanel() {
 
 ## Note
 
-- `token` e `user` vengono inizializzati da `localStorage` al primo render, quindi la sessione sopravvive ai refresh di pagina.
-- `storageLogout` chiama `removeToken()` e `removeUser()` individualmente; **non** chiama `localStorage.clear()`, quindi le chiavi non correlate vengono preservate.
+- `token` e `user` vengono letti da `localStorage`, quindi la sessione sopravvive ai refresh di pagina. Una chiave mancante viene letta come `null` e la lettura non scrive mai in `localStorage`.
+- Ogni chiamata condivide la stessa sessione salvata: quando `AuthProvider` esegue il login, rinnova il token di sessione (heartbeat o rinnovo dal token della risposta), esegue il logout, o una richiesta autenticata riceve un 401, ogni componente montato che usa `useAuthStorage` si ri-renderizza con i nuovi valori. Un valore impostato da un componente è visto da tutti gli altri.
+- Un valore salvato che non è JSON valido viene letto come `null` (nessuna sessione), con un solo `console.error` che non include il valore. Se `localStorage` rifiuta una scrittura (quota superata, storage bloccato), il nuovo valore viene tenuto in memoria per ogni chiamante finché una scrittura successiva non riesce.
+- `storageLogout` rimuove solo le chiavi `"accessToken"` e `"user"`; **non** chiama `localStorage.clear()`, quindi le chiavi non correlate vengono preservate.
+- Solo le modifiche fatte tramite `useAuthStorage` o da `AuthProvider` raggiungono i componenti montati. Un valore scritto direttamente in `localStorage` (o tramite `useStorage` con la stessa chiave) viene letto al render successivo ma non ne provoca uno; anche le modifiche fatte in un'altra tab del browser non si vedono fino ad allora.
+- `setToken` e `setUser` accettano un valore o una funzione updater (`previous => next`), come il setter di `useState`.
 - `setToken`, `setUser` e `storageLogout` mantengono la stessa identità tra un render e l'altro, come il setter di `useState`, quindi possono essere elencati tra le dipendenze di effect o `useCallback` senza farli rieseguire.
 - Preferire il consumo dello stato di autenticazione tramite `useAuth` (l'hook `AuthContext`) piuttosto che chiamare direttamente `useAuthStorage` — `AuthProvider` gestisce già questi valori per te.

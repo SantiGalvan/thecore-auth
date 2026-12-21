@@ -853,7 +853,7 @@ Devuelve `[state, setState, remove]`.
 
 [→ Referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/hooks/useAuthStorage.md)
 
-Gestiona `accessToken` y `user` en localStorage.
+Gestiona `accessToken` y `user` en localStorage. Cada llamador comparte la misma copia: un login, una renovación, un logout o un 401 llegan a todos los componentes montados a la vez.
 
 ```jsx
 import { useAuthStorage } from 'thecore-auth';
