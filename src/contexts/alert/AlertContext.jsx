@@ -18,6 +18,9 @@ const TOASTS = {
     warning: { variant: "warning", title: "Attenzione" },
 };
 
+// Ritardo prima che il banner compaia.
+const BANNER_DELAY = 50;
+
 const AlertProvider = ({ children }) => {
 
     const { sileoToastEnabled, customDeviceType } = useConfig();
@@ -90,11 +93,10 @@ const AlertProvider = ({ children }) => {
     const showBanner = (type, message) => {
         clearTimeout(bannerTimer.current);
         bannerTimer.current = setTimeout(() => {
-            bannerTimer.current = null;
             setTypeAlert(type);
             setMessageAlert(message);
             setShowAlert(true);
-        }, 50);
+        }, BANNER_DELAY);
     }
 
     // La libreria dei toast se l'alert va mostrato come toast, altrimenti null. Il device type dal config,
