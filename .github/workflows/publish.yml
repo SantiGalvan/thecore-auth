@@ -82,12 +82,14 @@ jobs:
       # questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
       # Se la versione è già su npm (una run precedente ha pubblicato e poi è fallita sulla Release)
       # salta solo `npm publish`, dentro lo step e senza `if:`, così rilanciare il workflow crea la
-      # Release con la Release evidence di questa run (ADR 0008).
+      # Release con la Release evidence di questa run (ADR 0008). ALREADY_ON_NPM dice allo step della
+      # Release che questa run non ha pubblicato: un push senza Version bump o un rilancio (#432).
       - name: Publish to npm
         run: |
           VERSION=$(node -p "require('./package.json').version")
           if [ "$(npm view "thecore-auth@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
             echo "thecore-auth@$VERSION is already on npm: skipping npm publish"
+            echo "ALREADY_ON_NPM=true" >> "$GITHUB_ENV"
           else
             npm publish --access public --provenance
           fi
@@ -99,11 +101,22 @@ jobs:
       # letto dall'audit (ADR 0011), tutti nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora
       # sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
       # rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
+      # Un push su main che tocca package.json senza Version bump trova versione su npm e Release già
+      # esistenti: lo step non fa nulla e la run resta verde. Se la Release esiste ma questa run ha
+      # appena pubblicato, lo step fallisce: quella Release non ha la sua Release evidence (#432).
       - name: Create GitHub Release with the release evidence
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            if [ "${ALREADY_ON_NPM:-}" = true ]; then
+              echo "Release v$VERSION already exists: nothing to release"
+              exit 0
+            fi
+            echo "Release v$VERSION already exists but this run has just published thecore-auth@$VERSION: its release evidence is not in that Release" >&2
+            exit 1
+          fi
           JUNIT="thecore-auth-$VERSION-junit.xml"
           COVERAGE="thecore-auth-$VERSION-coverage-summary.json"
           VEX="thecore-auth-$VERSION.vex.cdx.json"
