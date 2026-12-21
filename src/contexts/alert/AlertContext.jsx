@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertContext } from "./useAlert.js";
 import DangerLogo from '../../assets/danger.svg?react';
 import InfoLogo from '../../assets/info.svg?react';
@@ -81,8 +81,16 @@ const AlertProvider = ({ children }) => {
         setShowAlert(false);
     }
 
+    // Al massimo un timer del banner pending: un nuovo banner lo sostituisce (vince l'ultimo) e smontare
+    // il provider lo cancella, così non scatta dopo il teardown (#446).
+    const bannerTimer = useRef(null);
+
+    useEffect(() => () => clearTimeout(bannerTimer.current), []);
+
     const showBanner = (type, message) => {
-        setTimeout(() => {
+        clearTimeout(bannerTimer.current);
+        bannerTimer.current = setTimeout(() => {
+            bannerTimer.current = null;
             setTypeAlert(type);
             setMessageAlert(message);
             setShowAlert(true);
