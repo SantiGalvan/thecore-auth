@@ -1,5 +1,5 @@
-# Immagine Node del job "bundle". La revisione annuale della versione di Node (ogni ottobre, ADR 0015)
-# cambia solo questa riga.
+# Immagine Node del job "bundle". Nel template, la revisione annuale della versione di Node (ogni
+# ottobre, ADR 0015) cambia solo questa riga.
 variables:
   NODE_IMAGE: node:26-alpine
 
@@ -42,11 +42,9 @@ bundle:
     # Esegue lo script di build definito nel package.json in modalità production (minificato, runtime di produzione di React).
     - NODE_ENV=production npm run build
 
-    # Versione e tag dell'immagine, letti dal package.json: i job "build" e "deploy" non hanno Node
-    # e li ricevono come variabili dal report dotenv.
-    - echo "VERSION=$(node -p -e "require('./package.json').version")" > bundle.env
-    - echo "NAME=$(node -p -e "require('./package.json').name")" >> bundle.env
-    - echo "IMAGE_TAG_FRONTEND=${CI_REGISTRY_IMAGE}/frontend:$(node -p -e "require('./package.json').version")" >> bundle.env
+    # Tag dell'immagine, con la versione letta dal package.json: i job "build" e "deploy" non hanno
+    # Node e lo ricevono come variabile dal report dotenv.
+    - echo "IMAGE_TAG_FRONTEND=${CI_REGISTRY_IMAGE}/frontend:$(node -p -e "require('./package.json').version")" > bundle.env
 
   artifacts:
     # Solo dist/: il file .npmrc contiene i token dei registry e non deve uscire dal job.
@@ -54,7 +52,8 @@ bundle:
       - dist/
     reports:
       dotenv: bundle.env
-    expire_in: 1 day
+    # Una settimana: un retry di "build" o "deploy" nei giorni successivi trova ancora dist/ e il tag.
+    expire_in: 1 week
 
 # Fa la build dell'immagine nginx da dist/ e la pubblica sul registry. Nessun Node qui.
 build:
@@ -71,6 +70,8 @@ build:
       - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
 
   script:
+    # Senza il report dotenv di "bundle" (artifact scaduto) il tag sarebbe vuoto: il job si ferma qui.
+    - test -n "${IMAGE_TAG_FRONTEND}" || { echo "IMAGE_TAG_FRONTEND is empty, re-run the bundle job"; exit 1; }
     # La cartella dist arriva dal job "bundle"; il Dockerfile la copia nell'immagine frontend.
     - cp installations/Dockerfile .
     - docker version
@@ -91,7 +92,7 @@ deploy:
   only:
     refs:
       - release/3  # Garantisce che questo job giri solo sul branch "release/3".
-    changes:     
+    changes:
       - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
 
   script:

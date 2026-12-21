@@ -13,13 +13,22 @@ const commands = template
   .filter((line) => line.startsWith('- '))
   .map((line) => line.slice(2).trim());
 
+// Il blocco di un job di primo livello (o di `variables`), senza righe di commento.
+const jobBody = (job) => {
+  const lines = template.split('\n');
+  const start = lines.indexOf(`${job}:`);
+  if (start === -1) return '';
+  const end = lines.findIndex((line, i) => i > start && /^\S/.test(line) && !line.startsWith('#'));
+  return lines
+    .slice(start + 1, end === -1 ? undefined : end)
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
+};
+
 // I comandi `script:` di un job di primo livello, in ordine. Un item `- |` diventa un unico comando con
 // tutto il suo blocco, come lo esegue GitLab.
 const jobScript = (job) => {
-  const lines = template.split('\n');
-  const start = lines.indexOf(`${job}:`);
-  const end = lines.findIndex((line, i) => i > start && /^\S/.test(line));
-  const body = lines.slice(start + 1, end === -1 ? undefined : end);
+  const body = jobBody(job).split('\n');
   const scriptAt = body.findIndex((line) => line.trim() === 'script:');
   const script = [];
   let block = null;
@@ -32,24 +41,14 @@ const jobScript = (job) => {
       block.push(line.slice(6));
     } else if (block && line.trim() === '') {
       block.push('');
+    } else if (/^ {2}\S/.test(line)) {
+      break;
     }
   }
   return script.map((command) => (Array.isArray(command) ? command.join('\n').trimEnd() : command));
 };
 
 const deployScript = jobScript('deploy');
-
-// Il blocco di un job di primo livello (o di `variables`), senza righe di commento.
-const jobBody = (job) => {
-  const lines = template.split('\n');
-  const start = lines.indexOf(`${job}:`);
-  if (start === -1) return '';
-  const end = lines.findIndex((line, i) => i > start && /^\S/.test(line) && !line.startsWith('#'));
-  return lines
-    .slice(start + 1, end === -1 ? undefined : end)
-    .filter((line) => !/^\s*#/.test(line))
-    .join('\n');
-};
 
 // Gli elementi della lista `key:` di un job (`needs`, `dependencies`, `paths` degli artifacts...).
 const listOf = (job, key) => {
@@ -197,8 +196,8 @@ describe('GitLab CI deploy template: bundle job on Node 26 (#448)', () => {
         env: { PATH: process.env.PATH, CI_REGISTRY_IMAGE: 'registry.example.com/group/host-app' },
       });
       const variables = readFileSync(join(dir, dotenv), 'utf8');
-      expect(variables).toMatch(/^VERSION=1\.2\.3$/m);
-      expect(variables).toMatch(/^IMAGE_TAG_FRONTEND=registry\.example\.com\/group\/host-app\/frontend:1\.2\.3$/m);
+      // Solo il tag: altri nomi generici (VERSION, NAME) cederebbero alle variabili CI/CD del progetto.
+      expect(variables.trim()).toBe('IMAGE_TAG_FRONTEND=registry.example.com/group/host-app/frontend:1.2.3');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -220,6 +219,14 @@ describe('GitLab CI deploy template: build job without Node (#448)', () => {
     expect(jobBody('build')).toMatch(/^\s+image: docker:28\.0\.4$/m);
     expect(listOf('build', 'services')).toEqual(['docker:28.0.4-dind']);
     expect(jobScript('build')).toContain('docker build --no-cache --pull -t "${IMAGE_TAG_FRONTEND}" .');
+  });
+
+  it('stops before building an image with an empty tag', () => {
+    const script = jobScript('build');
+    const guard = script.findIndex((command) => command.startsWith('test -n "${IMAGE_TAG_FRONTEND}"'));
+    expect(guard).toBeGreaterThanOrEqual(0);
+    expect(guard).toBeLessThan(script.findIndex((command) => command.startsWith('docker build')));
+    expect(() => execFileSync('sh', ['-c', script[guard]], { env: { PATH: process.env.PATH }, stdio: 'pipe' })).toThrow();
   });
 
   it('lets the deploy job read the image tag from the bundle job', () => {
