@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.238
 
+- [feature-range-card](docs/en/changelog/2026-12-21-0.0.238-feature-range-card.md) — RangeCard in the core, CardInputRange deprecated
 - [feature-app-header](docs/en/changelog/2026-12-21-0.0.238-feature-app-header.md) — AppHeader in the core; Header and showHeaderButton deprecated
 - [feature-config-file-reader-texts](docs/en/changelog/2026-12-21-0.0.238-feature-config-file-reader-texts.md) — ConfigFileReaderAllBrowser texts as props; ConfigFileReader deprecated
 - [refactor-move-core-components-out-of-product-folders](docs/en/changelog/2026-12-21-0.0.238-refactor-move-core-components-out-of-product-folders.md) — Core components moved out of the product folders
