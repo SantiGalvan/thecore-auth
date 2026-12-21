@@ -48,3 +48,9 @@ non esiste alcuna config effettiva.
 - Un'app host che chiama direttamente `fetchAxiosConfig` segue la config del dispositivo solo se passa
   `{ config: useConfig() }`; altrimenti continua a leggere la config del bundle.
 - Due modi di caricare la config coesistono finché la 1.0.0 non rimuove il fetch.
+- Lo snapshot protegge solo le istanze che un'app host conserva. `AuthProvider` crea un'istanza nuova
+  per ognuna delle sue richieste (login, heartbeat, lettura dell'utente), quindi dopo un
+  `saveDeviceConfig` che cambia `baseUri` durante una sessione, l'heartbeat successivo invia il token
+  di sessione al nuovo `baseUri`. L'ADR 0006 chiede già all'app host di richiedere il file prima del
+  login, oppure di fare logout o reload dopo il salvataggio; legare la config alla sessione resta per
+  una modifica successiva, se servirà.

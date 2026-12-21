@@ -45,3 +45,8 @@ React, where no effective config exists.
 - A host app that calls `fetchAxiosConfig` directly follows the device config only if it passes
   `{ config: useConfig() }`; otherwise it keeps reading the bundled config.
 - Two ways of loading the config coexist until 1.0.0 removes the fetch.
+- The snapshot protects only the instances a host app keeps. `AuthProvider` creates a new instance
+  for each of its own requests (login, heartbeat, user fetch), so after a `saveDeviceConfig` that
+  changes `baseUri` during a session, the next heartbeat sends the session token to the new
+  `baseUri`. ADR 0006 already asks the host app to request the file before login, or to log out or
+  reload after saving; pinning the config to the session is left for a later change if needed.
