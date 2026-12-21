@@ -136,6 +136,10 @@ _Avoid_: production dependency, prod deps, dependencies (unqualified)
 Everything a host app can rely on without changing its code across minor and patch versions: every export of the package entry (re-exports included), the `config.json` keys, the CSS variables and the `setup-deploy` command. Breaking any part of it needs a new major version.
 _Avoid_: exported API, surface, documented API
 
+**Product component**:
+An exported component written for a single downstream product, such as the SPOT RFID components for MyTrack. It stays on the 0.0.x line and leaves the package at 1.0.0: from 1.x it lives in that product's own code. A component any host app can use belongs to the package instead.
+_Avoid_: specific component, custom component, SPOT RFID component (as a category)
+
 **Deploy template**:
 The GitLab CI pipeline and Docker files that `npx setup-deploy` copies into a host app (`.gitlab-ci.yml`, `installations/Dockerfile`, the compose files). It builds the host app on the Node version thecore-auth's toolchain uses, from the host app's committed lockfile, and serves it with nginx. Part of the public API through `setup-deploy`; a host app gets a newer template by re-running `npx setup-deploy`.
 _Avoid_: deploy scripts, CI template (unqualified), pipeline
