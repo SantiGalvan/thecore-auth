@@ -1164,12 +1164,12 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 
 ## Upgrading to 1.0.0
 
-1.0.0 is the first version that follows semver ([ADR 0009](docs/en/adr/0009-public-api-and-semver-contract.md)): after it, a minor or a patch never needs a change in your host app. It also brings the breaking changes below, announced now so you can prepare on the 0.0.x line. Each item says what to do; most can be done today.
+1.0.0 is the first version that follows semver ([ADR 0009](docs/en/adr/0009-public-api-and-semver-contract.md)): after it, a minor or a patch never breaks your host app. It also brings the breaking changes below, announced now so you can prepare on the 0.0.x line. Each item says what to do; every step can be taken today.
 
 | What changes in 1.0.0 | What your host app does |
 |---|---|
 | **`tokenLog` is removed** from `config.json`. Deprecated since 0.0.231, it already has no effect. | Delete the key from `config.json`. Possible today. |
-| **A missing `trustedOrigins` means `[]`**: the session token goes only to the origin of `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Add `trustedOrigins` to `config.json`, listing every other backend you call with an instance from `createAxiosInstances` (`[]` if none). Possible today, and it already restricts the token. |
+| **A missing `trustedOrigins` means `[]`**: the current credential (session token or backend token) goes only to the origin of `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Add `trustedOrigins` to `config.json`, listing every other backend you call with an instance from `createAxiosInstances` or `fetchAxiosConfig` (`[]` if none). Possible today, and it already restricts the token. |
 | **`sileo` and `ua-parser-js` become optional peer dependencies** ([ADR 0013](docs/en/adr/0013-toast-library-loaded-on-demand.md)): npm no longer installs them with thecore-auth. | If you use toasts (`sileoToastEnabled: true`, or `useToast`), add `sileo` to your `package.json`. If you use `useDevice`, or toasts without `customDeviceType`, add `ua-parser-js`. Otherwise do nothing: they leave your runtime dependencies and your SBOM. |
 | **`backendToken` and autologin do not change.** | Nothing. They are deprecated in a later 1.x minor, once the secure login methods that replace them are released: that minor names the replacement and logs a warning, and only a later major removes them. |
 

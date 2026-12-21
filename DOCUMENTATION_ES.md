@@ -1159,12 +1159,12 @@ Pega este bloque en el `AGENTS.md` / `CLAUDE.md` de la app host:
 
 ## Actualización a la 1.0.0
 
-La 1.0.0 es la primera versión que sigue semver ([ADR 0009](docs/en/adr/0009-public-api-and-semver-contract.md)): después de ella, una minor o un patch nunca requiere cambios en tu app host. También trae los breaking changes de abajo, anunciados ahora para que puedas prepararte en la línea 0.0.x. Cada elemento indica qué hacer; la mayoría se puede hacer hoy.
+La 1.0.0 es la primera versión que sigue semver ([ADR 0009](docs/en/adr/0009-public-api-and-semver-contract.md)): después de ella, una minor o un patch nunca rompe tu app host. También trae los breaking changes de abajo, anunciados ahora para que puedas prepararte en la línea 0.0.x. Cada elemento indica qué hacer; cada paso se puede dar hoy.
 
 | Qué cambia en la 1.0.0 | Qué hace tu app host |
 |---|---|
 | **`tokenLog` se elimina** de `config.json`. Obsoleta desde la 0.0.231, ya no tiene ningún efecto. | Elimina la clave de `config.json`. Se puede hacer hoy. |
-| **Un `trustedOrigins` ausente equivale a `[]`**: el token de sesión va solo al origen de `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Añade `trustedOrigins` a `config.json`, listando cada otro backend al que llames con una instancia creada por `createAxiosInstances` (`[]` si ninguno). Se puede hacer hoy, y ya restringe el token. |
+| **Un `trustedOrigins` ausente equivale a `[]`**: la credencial actual (token de sesión o backend token) va solo al origen de `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Añade `trustedOrigins` a `config.json`, listando cada otro backend al que llames con una instancia creada por `createAxiosInstances` o `fetchAxiosConfig` (`[]` si ninguno). Se puede hacer hoy, y ya restringe el token. |
 | **`sileo` y `ua-parser-js` pasan a ser peer dependencies opcionales** ([ADR 0013](docs/en/adr/0013-toast-library-loaded-on-demand.md)): npm ya no las instala con thecore-auth. | Si usas toasts (`sileoToastEnabled: true`, o `useToast`), añade `sileo` a tu `package.json`. Si usas `useDevice`, o toasts sin `customDeviceType`, añade `ua-parser-js`. De lo contrario no hagas nada: salen de tus dependencias runtime y de tu SBOM. |
 | **`backendToken` y el autologin no cambian.** | Nada. Se marcan como obsoletos en una minor 1.x posterior, una vez publicados los métodos de login seguros que los sustituyen: esa minor indica el reemplazo y registra un warning, y solo una major posterior los elimina. |
 
