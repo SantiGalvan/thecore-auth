@@ -101,8 +101,10 @@ describe('publish workflow steps run in a shell', () => {
 
   // Esegue lo script `run` dello step che contiene `command`, in una directory temporanea con
   // package.json e i file `files`, e con `npm` e `gh` finti nel PATH. Ogni chiamata finisce in
-  // calls.log; `npm view` risponde con `published` (stringa vuota ed exit 1 = E404).
-  const runStep = (command, { published = '', files = {}, env = {} } = {}) => {
+  // calls.log; `npm view` risponde con `published` (stringa vuota ed exit 1 = E404) e
+  // `gh release view` esce 0 solo se `released` (la Release vX.Y.Z esiste). GITHUB_ENV punta a
+  // github.env, letto con `read('github.env')`.
+  const runStep = (command, { published = '', released = false, files = {}, env = {} } = {}) => {
     dir = mkdtempSync(join(tmpdir(), 'publish-step-'));
     const bin = join(dir, '.bin');
     const log = join(bin, 'calls.log');
@@ -112,7 +114,7 @@ describe('publish workflow steps run in a shell', () => {
       chmodSync(join(bin, name), 0o755);
     };
     fake('npm', `if [ "$1" = view ]; then\n  [ -n "${published}" ] || exit 1\n  echo "${published}"\nfi\n`);
-    fake('gh');
+    fake('gh', `if [ "$1 $2" = "release view" ]; then\n  ${released ? 'exit 0' : 'exit 1'}\nfi\n`);
     for (const [path, content] of Object.entries({ 'package.json': JSON.stringify({ version: VERSION }), ...files })) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), content);
@@ -125,13 +127,22 @@ describe('publish workflow steps run in a shell', () => {
     // Stessa shell di GitHub Actions per `run`: bash -eo pipefail.
     const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', script], {
       cwd: dir,
-      env: { ...process.env, ...env, PATH: `${bin}:${process.env.PATH}` },
+      env: { ...process.env, GITHUB_ENV: join(dir, 'github.env'), ...env, PATH: `${bin}:${process.env.PATH}` },
       encoding: 'utf8',
     });
     const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
     const read = (path) => (existsSync(join(dir, path)) ? readFileSync(join(dir, path), 'utf8') : undefined);
-    return { status: result.status, stderr: result.stderr, calls, read };
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, read };
   };
+
+  // I file della Release evidence che gli step precedenti lasciano su disco prima dello step Release.
+  const evidenceFiles = (sbom) => ({
+    [sbom]: 'sbom',
+    [`${sbom}.sha256`]: 'checksum',
+    'reports/junit.xml': 'junit',
+    'coverage/coverage-summary.json': 'coverage',
+    'vex.cdx.json': 'vex',
+  });
 
   it('publishes with provenance when the version is not on npm yet', () => {
     const { status, calls } = runStep('npm publish');
@@ -145,23 +156,66 @@ describe('publish workflow steps run in a shell', () => {
     expect(calls).toEqual([`npm view thecore-auth@${VERSION} version`]);
   });
 
+  it('tells the Release step that the version was already on npm before this run (#432)', () => {
+    // Lo step della Release distingue così un push senza Version bump da una versione appena
+    // pubblicata da questa run.
+    const { read } = runStep('npm publish', { published: VERSION });
+    expect(read('github.env')).toBe('ALREADY_ON_NPM=true\n');
+  });
+
+  it('leaves ALREADY_ON_NPM unset when this run publishes the version (#432)', () => {
+    const { read } = runStep('npm publish');
+    expect(read('github.env')).toBeUndefined();
+  });
+
+  it('does nothing when the version was already on npm and Release vX.Y.Z exists (#432)', () => {
+    // Un push su main che tocca package.json senza Version bump: niente da rilasciare, run verde.
+    // Senza i file della Release evidence: lo step deve uscire prima di copiarli.
+    const { status, stdout, calls } = runStep('gh release create', {
+      released: true,
+      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+    });
+    expect(status).toBe(0);
+    expect(calls).toEqual([`gh release view v${VERSION}`]);
+    expect(stdout).toContain(`v${VERSION} already exists`);
+  });
+
+  it('fails when Release vX.Y.Z exists but this run has just published the version (#432)', () => {
+    // Quella Release non contiene la Release evidence della run che ha pubblicato (ADR 0008): lo
+    // stato incoerente va segnalato, non nascosto da una run verde.
+    const { status, stderr, calls } = runStep('gh release create', {
+      released: true,
+      env: { SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+    });
+    expect(status).not.toBe(0);
+    expect(calls).toEqual([`gh release view v${VERSION}`]);
+    expect(stderr).toContain(`Release v${VERSION} already exists but this run has just published`);
+  });
+
+  it('still creates the Release on a re-run after a half-done release (#432)', () => {
+    // Versione già su npm ma Release assente: una run precedente ha pubblicato e poi è fallita.
+    const sbom = `thecore-auth-${VERSION}.cdx.json`;
+    const { status, calls } = runStep('gh release create', {
+      files: evidenceFiles(sbom),
+      env: { ALREADY_ON_NPM: 'true', SBOM: sbom, GITHUB_SHA: 'abc123' },
+    });
+    expect(status).toBe(0);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].startsWith(`gh release create v${VERSION} `)).toBe(true);
+  });
+
   it('creates the GitHub Release vX.Y.Z with the five versioned release-evidence assets', () => {
     // ADR 0008: SBOM, .sha256, JUnit e coverage summary della run che pubblica, poi il file VEX
     // (ADR 0011), nominati thecore-auth-X.Y.Z… così un file scaricato dice di che versione è.
     const sbom = `thecore-auth-${VERSION}.cdx.json`;
     const { status, stderr, calls, read } = runStep('gh release create', {
-      files: {
-        [sbom]: 'sbom',
-        [`${sbom}.sha256`]: 'checksum',
-        'reports/junit.xml': 'junit',
-        'coverage/coverage-summary.json': 'coverage',
-        'vex.cdx.json': 'vex',
-      },
+      files: evidenceFiles(sbom),
       env: { SBOM: sbom, GITHUB_SHA: 'abc123' },
     });
     expect(stderr).toBe('');
     expect(status).toBe(0);
     expect(calls).toEqual([
+      `gh release view v${VERSION}`,
       `gh release create v${VERSION} thecore-auth-${VERSION}.cdx.json thecore-auth-${VERSION}.cdx.json.sha256 ` +
         `thecore-auth-${VERSION}-junit.xml thecore-auth-${VERSION}-coverage-summary.json ` +
         `thecore-auth-${VERSION}.vex.cdx.json ` +
