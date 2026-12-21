@@ -4,9 +4,9 @@
 
 ## Panoramica
 
-`fetchAxiosConfig` è una factory asincrona che crea un'istanza [Axios](https://axios-http.com/) preconfigurata. Legge `baseURL` e i messaggi di errore da `/config.json`, inietta automaticamente il token JWT di accesso da `localStorage` in ogni richiesta e gestisce gli errori HTTP `401`, `404` e generici tramite un unico response interceptor.
+`fetchAxiosConfig` è una factory asincrona che crea un'istanza [Axios](https://axios-http.com/) preconfigurata. Legge `baseURL` e i messaggi di errore dalla config passata in `options.config` (con `AuthProvider`, la configurazione effettiva, configurazione del dispositivo inclusa) oppure, in sua assenza, da `/config.json`, inietta automaticamente il token JWT di accesso da `localStorage` in ogni richiesta e gestisce gli errori HTTP `401`, `404` e generici tramite un unico response interceptor.
 
-`/config.json` viene caricato una sola volta per pagina, anche quando più chiamate partono contemporaneamente. Ogni chiamata restituisce una nuova istanza Axios il cui response interceptor esegue le callback passate a **quella** chiamata, così pagine diverse (o un `AuthProvider` rimontato) hanno una propria gestione degli errori.
+Senza `options.config`, `/config.json` viene caricato una sola volta per pagina, anche quando più chiamate partono contemporaneamente. Ogni chiamata restituisce una nuova istanza Axios il cui response interceptor esegue le callback passate a **quella** chiamata, così pagine diverse (o un `AuthProvider` rimontato) hanno una propria gestione degli errori.
 
 ## Import
 
@@ -26,11 +26,11 @@ Crea un'istanza Axios configurata per l'applicazione corrente, legata alle callb
 | `onUnauthorized` | `() => void` \| `undefined` | Chiamato quando si riceve una risposta `401`. Usalo per reindirizzare l'utente alla pagina di login. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Chiamato quando si riceve una risposta `404`. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Chiamato per qualsiasi altro stato di errore HTTP. |
-| `options` | `{ onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Opzionale. `onTokenRenewed` viene chiamato con il valore dell'header `Token` di ogni risposta 2xx che ne porta uno. `getErrorMessage` decide il testo dell'alert di ogni risposta di errore (vedi sotto). `isStale` segnala la risposta di una sessione terminata (vedi sotto). Chiamata con quattro argomenti, la funzione si comporta come prima. |
+| `options` | `{ config?: object, onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Opzionale. `config` è un intero oggetto di config, di solito `useConfig()`: se fornito, `baseUri`, `axiosErrors` e `trustedOrigins` vengono da lì e `/config.json` non viene recuperato (vedi **Configurazione effettiva** più sotto). `onTokenRenewed` viene chiamato con il valore dell'header `Token` di ogni risposta 2xx che ne porta uno. `getErrorMessage` decide il testo dell'alert di ogni risposta di errore (vedi sotto). `isStale` segnala la risposta di una sessione terminata (vedi sotto). Chiamata con quattro argomenti, la funzione si comporta come prima. |
 
-**Restituisce:** `Promise<AxiosInstance>` — un'istanza Axios configurata per questo chiamante (`undefined` se `/config.json` non può essere caricato).
+**Restituisce:** `Promise<AxiosInstance>` — un'istanza Axios configurata per questo chiamante (`undefined` se `/config.json` non può essere caricato, o se la config non ha `axiosErrors`).
 
-**Struttura del file di config** (`/config.json`):
+**Struttura della config** (`options.config` o `/config.json`):
 
 ```json
 {
@@ -138,11 +138,12 @@ function UserProfile() {
 
 ## Note
 
+- **Configurazione effettiva** (ADR 0014): `AuthProvider` passa la configurazione effettiva (la configurazione del bundle con sopra la configurazione del dispositivo) come `options.config` a ogni istanza che crea, comprese le proprie richieste, quindi una configurazione del dispositivo che imposta `baseUri`, `axiosErrors` o `trustedOrigins` sposta anche questi, e una configurazione del dispositivo da sola basta per fare login. Quando chiami `fetchAxiosConfig` direttamente, passa `{ config: useConfig() }` per ottenere lo stesso risultato; senza, l'istanza legge solo il `/config.json` del bundle. Un'istanza mantiene la config con cui è stata creata: dopo `saveDeviceConfig` o `clearDeviceConfig`, crea una nuova istanza. Da 1.0.0 il fetch di `/config.json` potrebbe essere rimosso, rendendo `config` obbligatorio.
 - **Un'istanza per chiamata, config caricata una sola volta**: `/config.json` viene recuperato una volta per caricamento della pagina e condiviso da tutte le chiamate; se il caricamento fallisce, la chiamata successiva lo recupera di nuovo. Ogni chiamata restituisce una propria istanza, quindi gli interceptor o i default aggiunti a un'istanza non influenzano le altre: conserva un riferimento all'istanza che hai configurato. Le callback di un'istanza sono quelle passate alla sua creazione; un'istanza conservata da prima del remount di un `AuthProvider` richiama ancora il `logout` del vecchio provider, quindi dopo un remount chiedi una nuova istanza a `createAxiosInstances`.
 - **Sorgente del token**: il token viene letto da `localStorage` ad ogni richiesta (dentro il request interceptor), quindi i refresh del token si riflettono automaticamente senza ricreare l'istanza.
-- **Errori di configurazione**: se `/config.json` non può essere recuperato o analizzato, la factory registra l'errore in console e restituisce `undefined`. Nei chiamanti, verifica il valore restituito prima di usarlo.
+- **Errori di configurazione**: se `/config.json` non può essere recuperato o analizzato, o la config (recuperata o passata) non ha `axiosErrors`, la factory registra l'errore in console e restituisce `undefined`. Nei chiamanti, verifica il valore restituito prima di usarlo.
 - **Rinnovo del token**: `onTokenRenewed` si limita a segnalare l'header; decidere se adottare il token spetta alla callback. `AuthProvider` passa la propria quando `renewTokenFromResponse` è `true` (vedi [AuthProvider](../contexts/AuthProvider.md)). Il backend deve esporre l'header tramite CORS (`Access-Control-Expose-Headers: Token`), altrimenti il browser lo nasconde e nulla viene rinnovato.
 - **Origini fidate** (ADR 0012): quando `config.json` ha la chiave `trustedOrigins` (un array di origini, anche `[]`), le origini fidate sono l'origine di `baseUri` più quelle elencate. Il request interceptor imposta `Authorization` solo per un'origine fidata e lo rimuove altrimenti (la richiesta non viene bloccata), e `onTokenRenewed` riceve l'header `Token` solo di una risposta da un'origine fidata. L'origine di una richiesta è l'URL a cui axios la invia: un URL relativo conta come `baseURL`, uno assoluto o protocol-relative come se stesso, e un URL che non può essere analizzato come non fidato. Le origini vengono confrontate per schema, host e porta (`https://api.example.com:443/v2` e `https://api.example.com` sono la stessa origine). Una voce che non è un'origine valida viene ignorata con un solo `console.warn`; un valore che non è un array conta come `[]`, con un solo warning. Senza la chiave ogni origine è fidata, come prima: usa l'istanza solo verso backend di cui ti fidi, e un'istanza semplice (`axios.create()` dal re-export di `axios`) per gli URL di terze parti. Da 1.0.0 una chiave assente significa `[]`.
 - **Testi degli errori**: `AuthProvider` passa la propria prop `getAxiosErrorMessage` come `getErrorMessage` a ogni istanza che crea, comprese le proprie richieste (vedi [AuthProvider](../contexts/AuthProvider.md)).
 - **Tutti i parametri callback sono opzionali**: passa `undefined` per i gestori non necessari. L'interceptor usa l'optional chaining (`?.`) per tutte le callback.
-- La factory dipende da `/config.json` servito alla radice del server dev/prod. Nei test, mocka `fetch` o fornisci un file di config locale.
+- Senza `options.config`, la factory dipende da `/config.json` servito alla radice del server dev/prod. Nei test, mocka `fetch` o fornisci un file di config locale.

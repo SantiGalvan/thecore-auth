@@ -324,6 +324,8 @@ function Header() {
 
 Without the prop, alerts are unchanged. Instances created directly with `fetchAxiosConfig` take the same function as `{ getErrorMessage }` in its fifth argument.
 
+**Device config and requests**: every instance from `createAxiosInstances`, and the requests of `AuthProvider` itself (login, heartbeat), use the effective config, so a device config that sets `baseUri`, `axiosErrors` or `trustedOrigins` applies to them, and a device config alone is enough to log in. Instances created directly with `fetchAxiosConfig` read only the bundled `/config.json` unless you pass `{ config: useConfig() }` in its fifth argument ([reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/utils/fetchAxiosConfig.md)).
+
 **Session expired alert text from code** (`getSessionExpiredMessage` prop): pass a function to `AuthProvider` to decide the text of the session expired alert, for example to match your 401 text. It covers every session that ends because it expired: an expiring session whose session token runs out (`infiniteSession: false`), a stored session token that has already expired when the page reloads (either session mode), and a heartbeat that renews an infinite session without returning a session token. It takes no arguments and runs at alert time, so a language change shows up in the next alert.
 
 ```jsx

@@ -4,9 +4,9 @@
 
 ## Overview
 
-`fetchAxiosConfig` is an async factory that creates a pre-configured [Axios](https://axios-http.com/) instance. It reads `baseURL` and error messages from `/config.json`, automatically injects the JWT access token from `localStorage` into every request, and handles `401`, `404`, and generic HTTP errors through a unified response interceptor.
+`fetchAxiosConfig` is an async factory that creates a pre-configured [Axios](https://axios-http.com/) instance. It reads `baseURL` and error messages from the config you pass in `options.config` (with `AuthProvider`, the effective config, device config included) or, without it, from `/config.json`, automatically injects the JWT access token from `localStorage` into every request, and handles `401`, `404`, and generic HTTP errors through a unified response interceptor.
 
-`/config.json` is loaded only once per page, even when several calls run at the same time. Each call returns a new Axios instance whose response interceptor runs the callbacks passed to **that** call, so different pages (or a remounted `AuthProvider`) get their own error handling.
+Without `options.config`, `/config.json` is loaded only once per page, even when several calls run at the same time. Each call returns a new Axios instance whose response interceptor runs the callbacks passed to **that** call, so different pages (or a remounted `AuthProvider`) get their own error handling.
 
 ## Import
 
@@ -26,11 +26,11 @@ Creates an Axios instance configured for the current application, bound to the c
 | `onUnauthorized` | `() => void` \| `undefined` | Called when a `401` response is received. Use this to redirect the user to the login page. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Called when a `404` response is received. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Called for any other HTTP error status. |
-| `options` | `{ onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Optional. `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). `isStale` marks the response of a session that has ended (see below). Called with four arguments, the function behaves as before. |
+| `options` | `{ config?: object, onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Optional. `config` is a whole config object, usually `useConfig()`: when given, `baseUri`, `axiosErrors` and `trustedOrigins` come from it and `/config.json` is not fetched (see **Effective config** below). `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). `isStale` marks the response of a session that has ended (see below). Called with four arguments, the function behaves as before. |
 
-**Returns:** `Promise<AxiosInstance>` — a configured Axios instance for this caller (`undefined` if `/config.json` cannot be loaded).
+**Returns:** `Promise<AxiosInstance>` — a configured Axios instance for this caller (`undefined` if `/config.json` cannot be loaded, or if the config has no `axiosErrors`).
 
-**Config file shape** (`/config.json`):
+**Config shape** (`options.config` or `/config.json`):
 
 ```json
 {
@@ -138,11 +138,12 @@ function UserProfile() {
 
 ## Notes
 
+- **Effective config** (ADR 0014): `AuthProvider` passes the effective config (the bundled config with the device config laid over it) as `options.config` to every instance it creates, its own requests included, so a device config that sets `baseUri`, `axiosErrors` or `trustedOrigins` moves them too, and a device config alone is enough to log in. When you call `fetchAxiosConfig` directly, pass `{ config: useConfig() }` to get the same; without it the instance reads the bundled `/config.json` only. An instance keeps the config it was created with: after `saveDeviceConfig` or `clearDeviceConfig`, create a new instance. From 1.0.0 the fetch of `/config.json` may be removed, making `config` required.
 - **One instance per call, config loaded once**: `/config.json` is fetched once per page load and shared by every call; if the load fails, the next call fetches it again. Each call returns its own instance, so interceptors or defaults you add to one instance do not affect the others: keep a reference to the instance you configured. The callbacks of an instance are the ones passed when it was created; an instance kept from before an `AuthProvider` remount still calls the old provider's `logout`, so ask `createAxiosInstances` for a new one after a remount.
 - **Token source**: the token is read from `localStorage` on every request (inside the request interceptor), so token refreshes are reflected automatically without re-creating the instance.
-- **Config errors**: if `/config.json` cannot be fetched or parsed, the factory logs the error to the console and returns `undefined`. Guard against this in callers by checking the return value before use.
+- **Config errors**: if `/config.json` cannot be fetched or parsed, or the config (fetched or passed) has no `axiosErrors`, the factory logs the error to the console and returns `undefined`. Guard against this in callers by checking the return value before use.
 - **Token renewal**: `onTokenRenewed` only reports the header; deciding whether to adopt the token is up to the callback. `AuthProvider` passes its own when `renewTokenFromResponse` is `true` (see [AuthProvider](../contexts/AuthProvider.md)). The backend must expose the header through CORS (`Access-Control-Expose-Headers: Token`), otherwise the browser hides it and nothing is renewed.
 - **Trusted origins** (ADR 0012): when `config.json` has the key `trustedOrigins` (an array of origins, even `[]`), the trusted origins are the origin of `baseUri` plus the listed ones. The request interceptor sets `Authorization` only for a trusted origin and removes it otherwise (the request is not blocked), and `onTokenRenewed` receives the `Token` header only of a response from a trusted origin. The origin of a request is the URL axios sends it to: a relative URL counts as `baseURL`, an absolute or protocol-relative one as itself, and a URL that cannot be parsed as untrusted. Origins are compared by scheme, host and port (`https://api.example.com:443/v2` and `https://api.example.com` are the same origin). An entry that is not a valid origin is ignored with one `console.warn`; a value that is not an array counts as `[]`, with one warning. Without the key every origin is trusted, as before: use the instance only toward backends you trust, and a plain instance (`axios.create()` from the `axios` re-export) for third-party URLs. From 1.0.0 a missing key means `[]`.
 - **Error texts**: `AuthProvider` passes its `getAxiosErrorMessage` prop as `getErrorMessage` to every instance it creates, its own requests included (see [AuthProvider](../contexts/AuthProvider.md)).
 - **All callback parameters are optional**: pass `undefined` for any handler you do not need. The interceptor uses optional chaining (`?.`) for all callbacks.
-- The factory depends on `/config.json` being served at the root of the dev/prod server. In tests, mock `fetch` or provide a local config file accordingly.
+- Without `options.config`, the factory depends on `/config.json` being served at the root of the dev/prod server. In tests, mock `fetch` or provide a local config file accordingly.

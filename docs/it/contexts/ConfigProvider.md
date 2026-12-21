@@ -113,6 +113,11 @@ Contesto: [ADR 0006](../adr/0006-device-config-overlays-bundled-config.md).
   utente è autenticato, ricaricare o fare logout dopo il salvataggio. Una `sessionKey` già
   memorizzata per la scheda mantiene il suo prefisso fino alla prossima sessione del browser, anche
   se `appKey` cambia.
+- **Richieste.** `AuthProvider` e ogni istanza di `createAxiosInstances` usano la configurazione
+  effettiva, quindi `baseUri`, `axiosErrors` e `trustedOrigins` di una configurazione del dispositivo
+  si applicano ad esse; un'istanza mantiene la configurazione con cui è stata creata
+  ([ADR 0014](../adr/0014-axios-reads-the-effective-config.md),
+  [fetchAxiosConfig](../utils/fetchAxiosConfig.md)).
 
 ```jsx
 import { useState } from 'react';
