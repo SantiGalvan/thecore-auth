@@ -6,6 +6,7 @@ import { ConfigProvider } from "./ConfigContext.jsx";
 import { useConfig } from "./useConfig.js";
 import { CONFIG_NOT_FOUND, PACKAGE_JSON_INVALID, stubFetch } from "../../test/network.js";
 import { version as packageVersion } from "../../../package.json";
+import { DEVICE_CONFIG_DB, deleteDeviceConfig } from "../../test/deviceConfig.js";
 
 // Un config.json che salta il fetch di package.json.
 const DEV_CONFIG = { isDevelopment: true };
@@ -24,13 +25,6 @@ const renderLoadedConfig = async () => (await renderLoadedConfigHook()).result;
 const countConfigFetches = (fetchMock) =>
     fetchMock.mock.calls.filter(([url]) => url === "/config.json").length;
 
-const DEVICE_CONFIG_DB = "thecore-auth-device-config";
-
-const deleteDeviceConfig = () => new Promise((resolve, reject) => {
-    const request = indexedDB.deleteDatabase(DEVICE_CONFIG_DB);
-    request.onsuccess = resolve;
-    request.onerror = () => reject(request.error);
-});
 
 // Il device config sopravvive a un mount, come su un dispositivo reale (#36): ogni test del file parte senza (#419).
 beforeEach(async () => {

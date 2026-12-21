@@ -77,14 +77,14 @@ const loadConfig = () => {
 // Le callback, la rimozione del token sul 401 e la rejection avvengono comunque.
 // options.config: un oggetto config intero (di solito l'effective config di useConfig()); se
 // presente, baseUri, axiosErrors e trustedOrigins vengono da lì e /config.json non viene
-// scaricato (ADR 0014). L'istanza usa il config del momento in cui viene creata.
+// scaricato (ADR 0014). L'istanza usa il config del momento in cui viene creata. Solo
+// undefined fa scaricare /config.json: null vale come un config senza axiosErrors.
 // options.isStale(): chiamata all'arrivo di una risposta; true significa che la sessione
 // per cui era stata inviata la richiesta è terminata, quindi gli interceptor saltano ogni
 // side effect sopra (rinnovo, alert, rimozione del token sul 401, callback) e lasciano
 // solo passare la response o la rejection (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
-        // Con options.config (l'effective config, ADR 0014) /config.json non viene scaricato.
         const { baseURL, unauthorized, notFound, defaultMessage, trustedOrigins } = options?.config !== undefined
             ? readAxiosConfig(options.config)
             : await loadConfig();
