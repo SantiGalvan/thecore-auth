@@ -82,7 +82,6 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
   "isDevelopment": false,
   "hasSessionKey": false,
   "appKey": "mia-app",
-  "showHeaderButton": false,
   "useCustomLoginTimeout": false,
   "customLoginTimeout": 10000,
   "stopLoaderOnFinish": true,
@@ -143,7 +142,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `configRoutes` | `array` | Rotte aggiuntive iniettate dal pacchetto |
 | `tokenLog` | `boolean` | **Deprecata, rimossa nella 1.0.0.** Nessun effetto: il token di sessione e il backend token non vengono mai scritti nella console. Con `true`, un warning in console per caricamento di pagina chiede di rimuovere la chiave |
 | `environmentInfoLog` | `boolean` | Logga in console ogni lettura di `useEnvironmentInfo` (debug); assente o `false` disabilita il logging |
-| `showHeaderButton` | `boolean` | Mostra un pulsante di logout nell'header predefinito |
+| `showHeaderButton` | `boolean` | **Deprecata, rimossa nella 1.0.0.** Mostra il pulsante indietro del `Header` deprecato lontano da `home/:id`. Quando la chiave è nella configurazione effettiva, un warning in console per caricamento di pagina chiede di gestirla nella tua app host (con `AppHeader`, passa `showBack`) |
 | `useCustomLoginTimeout` | `boolean` | Abilita un timeout personalizzato per la richiesta di login |
 | `customLoginTimeout` | `number` | Timeout (ms) per il login quando `useCustomLoginTimeout` è `true` |
 | `stopLoaderOnFinish` | `boolean` | Ferma il loader globale al termine dell'animazione di SmartLogin |
@@ -670,6 +669,33 @@ Solo `Alert` e `Loading` sono esportati: la modal aperta con `useModal()` e i to
 
 ---
 
+### AppHeader / Header
+
+[→ AppHeader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/AppHeader.md) | [Header](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/SpotRfidHeader.md)
+
+Barra superiore con il tuo logo, il titolo della pagina e i pulsanti opzionali di logout e indietro, guidata dalle props.
+
+```jsx
+import { AppHeader } from 'thecore-auth';
+import CompanyLogo from './assets/company-logo.svg?react';
+
+<AppHeader
+  Logo={CompanyLogo}          // oppure logo="/assets/company-logo.png"; nessun logo di default
+  title="Magazzino"           // default: il title della route corrente in configRoutes, poi firstPrivateTitle
+  showLogout
+  showBack
+  logoutMessage="You signed out"
+  logoutLabel="Sign out"
+  backLabel="Back"
+/>
+```
+
+In una sessione con backend token (autologin, senza login da credenziali) il pulsante di logout non compare mai, qualunque cosa dica `showLogout`. L'header è nascosto mentre l'app sta caricando.
+
+**`Header` è deprecato**: usa `AppHeader`. `Header` mantiene il logo MyTrack e le sue regole, emette un solo warning in console per caricamento di pagina e viene rimosso nella 1.0.0.
+
+---
+
 ### Input / InputLabel
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/Input.md) | [InputLabel](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/InputLabel.md)
@@ -1191,6 +1217,8 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 | **Un `trustedOrigins` assente significa `[]`**: la credenziale corrente (token di sessione o backend token) va solo all'origine di `baseUri` ([ADR 0012](docs/it/adr/0012-trusted-origins.md)). | Aggiungi `trustedOrigins` a `config.json`, elencando ogni altro backend che chiami con un'istanza creata da `createAxiosInstances` o `fetchAxiosConfig` (`[]` se nessuno). Fattibile già oggi, e restringe già il token. |
 | **`sileo` e `ua-parser-js` diventano peer dependency opzionali** ([ADR 0013](docs/it/adr/0013-toast-library-loaded-on-demand.md)): npm non le installa più insieme a thecore-auth. | Se usi i toast (`sileoToastEnabled: true`, oppure `useToast`), aggiungi `sileo` al tuo `package.json`. Se usi `useDevice`, oppure i toast senza `customDeviceType`, aggiungi `ua-parser-js`. Altrimenti non fare nulla: escono dalle tue dipendenze runtime e dal tuo SBOM. |
 | **`ConfigFileReader` viene rimosso.** Deprecato dalla 0.0.238, scrive un warning in console quando viene renderizzato. | Renderizza al suo posto [`ConfigFileReaderAllBrowser`](docs/it/components/ConfigFileReaderAllBrowser.md): apre da sé il selettore di file del browser e passa l'evento `change` a `handleFileChange`, quindi leggi il file da `event.target.files[0]`. Fattibile già oggi. |
+| **`Header` viene rimosso.** Deprecato dalla 0.0.238, scrive un warning in console quando viene renderizzato. | Renderizza [`AppHeader`](docs/it/components/AppHeader.md) con il tuo logo. Per mantenere le regole di `Header`, passa `showLogout` su `home/:id` e `showBack` altrove. Fattibile già oggi. |
+| **`showHeaderButton` esce da `config.json`.** Deprecata dalla 0.0.238, scrive un warning in console quando è presente nella configurazione effettiva. | Se la tua app ha ancora bisogno dell'impostazione, leggila con la tua gestione della configurazione e passala ad `AppHeader` come `showBack`; poi elimina la chiave. Fattibile già oggi. |
 | **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
 
 **Se non puoi aggiornare**: l'ultima versione 0.0.x avvia la linea di manutenzione 0.0.x, che riceve correzioni di sicurezza e di bug critici fino a cinque anni (vedi [`SECURITY.md`](docs/it/SECURITY.md) per il periodo esatto). Resta sull'ultima patch 0.0.x.
@@ -1384,7 +1412,6 @@ my-app/
   "isDevelopment": false,
   "hasSessionKey": false,
   "appKey": "mia-app",
-  "showHeaderButton": false,
   "useCustomLoginTimeout": false,
   "customLoginTimeout": 10000,
   "stopLoaderOnFinish": true,

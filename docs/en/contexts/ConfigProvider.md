@@ -49,7 +49,6 @@ function App() {
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "showHeaderButton": true,
   "stopLoaderOnFinish": true
 }
 ```
@@ -199,3 +198,4 @@ function ApiExample() {
 - In development (`isDevelopment: true` in config), the version is read from `package.json` at build time. In production it is fetched from `/package.json` at runtime. If that fetch fails, answers a non-2xx status, or returns a body that is not a JSON object, the host app still renders: `version` is `undefined` (so the login version badge is hidden unless `customVersion` is set) and a console warning says the host app's `package.json` could not be read.
 - `renewTokenFromResponse` (optional, `false` when missing): when `true`, `AuthProvider` renews the session token from the `Token` header of every successful response. See [AuthProvider](./AuthProvider.md).
 - `hasSessionKey: true` + optional `appKey` string generates a prefixed UUID stored in `sessionStorage`. The key persists for the browser tab's lifetime.
+- `showHeaderButton` is **deprecated and leaves thecore-auth at 1.0.0** ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)): only the deprecated [`Header`](../components/SpotRfidHeader.md) reads it. When the key is in the effective config (bundled or device config, whatever its value), one console warning per page load asks you to handle it in the host app; with [`AppHeader`](../components/AppHeader.md), pass `showBack`. The key stays readable through `useConfig()` until then.
