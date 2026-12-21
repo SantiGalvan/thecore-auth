@@ -780,6 +780,30 @@ import { SwitchRadio } from 'thecore-auth';
 
 ---
 
+### RangeCard
+
+[→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/RangeCard.md)
+
+Una card con titolo, uno slider di tipo range che mostra il proprio valore sopra il cursore e un pulsante salva (controllata).
+
+```jsx
+import { RangeCard } from 'thecore-auth';
+
+<RangeCard
+  title="Luminosità"
+  min={0}
+  max={100}
+  step={5}
+  value={luminosita}
+  onChange={setLuminosita}
+  onSave={(value) => salvaLuminosita(value)}
+  saveLabel="Salva"
+  show
+/>
+```
+
+---
+
 ### SingleSelect / MultiSelect
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/SingleSelect.md) | [MultiSelect](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/MultiSelect.md)
@@ -1219,6 +1243,7 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 | **`ConfigFileReader` viene rimosso.** Deprecato dalla 0.0.238, scrive un warning in console quando viene renderizzato. | Renderizza al suo posto [`ConfigFileReaderAllBrowser`](docs/it/components/ConfigFileReaderAllBrowser.md): apre da sé il selettore di file del browser e passa l'evento `change` a `handleFileChange`, quindi leggi il file da `event.target.files[0]`. Fattibile già oggi. |
 | **`Header` viene rimosso.** Deprecato dalla 0.0.238, scrive un warning in console quando viene renderizzato. | Renderizza [`AppHeader`](docs/it/components/AppHeader.md) con il tuo logo. Per mantenere le regole di `Header`, passa `showLogout` su `home/:id` e `showBack` altrove. Fattibile già oggi. |
 | **`showHeaderButton` esce da `config.json`.** Deprecata dalla 0.0.238, scrive un warning in console quando è presente nella configurazione effettiva. | Se la tua app ha ancora bisogno dell'impostazione, leggila con la tua gestione della configurazione e passala ad `AppHeader` come `showBack`; poi elimina la chiave. Fattibile già oggi. |
+| **`CardInputRange` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. | Usa [`RangeCard`](docs/it/components/RangeCard.md): `minReadingPower` → `min`, `maxReadingPower` → `max`, `stepRangePower` → `step`, `rangeValue` → `value`, `setRangeValue` → `onChange`, `handleClick` → `onSave`, e passa `title="Configurazione Potenza"`. Fattibile già oggi. |
 | **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
 
 **Se non puoi aggiornare**: l'ultima versione 0.0.x avvia la linea di manutenzione 0.0.x, che riceve correzioni di sicurezza e di bug critici fino a cinque anni (vedi [`SECURITY.md`](docs/it/SECURITY.md) per il periodo esatto). Resta sull'ultima patch 0.0.x.

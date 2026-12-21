@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -76,5 +76,62 @@ describe("CardInputRange", () => {
 
         rerender(<PowerConfig show />);
         expect(card()).toHaveClass("opacity-100");
+    });
+});
+
+describe("CardInputRange - deprecation (ADR 0016)", () => {
+    beforeEach(() => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    // Il messaggio nomina il componente deprecato, il sostituto e la major che lo rimuove, in qualunque ordine.
+    const DEPRECATION = expect.stringMatching(/^(?=.*CardInputRange)(?=.*deprecat)(?=.*\bRangeCard\b)(?=.*1\.0\.0)/);
+    const deprecationWarnings = () => console.warn.mock.calls.filter(([first]) => /CardInputRange/.test(first));
+
+    // Il warning esce una volta per caricamento pagina: ogni test carica un modulo nuovo,
+    // come farebbe una pagina appena aperta.
+    const loadFreshCard = async () => {
+        vi.resetModules();
+        return (await import("./CardInputRange")).default;
+    };
+
+    const props = {
+        minReadingPower: 0,
+        maxReadingPower: 30,
+        stepRangePower: 1,
+        rangeValue: 20,
+        setRangeValue: () => {},
+        show: true,
+        handleClick: () => {},
+    };
+
+    it("warns exactly once per page load naming RangeCard and 1.0.0, however many times it renders or mounts", async () => {
+        const FreshCard = await loadFreshCard();
+
+        const first = render(<FreshCard {...props} />);
+        first.rerender(<FreshCard {...props} rangeValue={21} />);
+        first.unmount();
+        render(<FreshCard {...props} />);
+
+        expect(deprecationWarnings()).toEqual([[DEPRECATION]]);
+    });
+
+    it("warns again on the next page load", async () => {
+        const FreshCard = await loadFreshCard();
+        render(<FreshCard {...props} />);
+
+        expect(deprecationWarnings()).toEqual([[DEPRECATION]]);
+    });
+
+    it("still renders the power card while deprecated", async () => {
+        const FreshCard = await loadFreshCard();
+        render(<FreshCard {...props} />);
+
+        expect(screen.getByRole("heading", { name: "Configurazione Potenza" })).toBeInTheDocument();
+        expect(slider()).toHaveValue("20");
     });
 });
