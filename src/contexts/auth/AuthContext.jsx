@@ -40,6 +40,12 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     const tokenRef = useRef(token);
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [autoLoginError, setAutoLoginError] = useState(null);
+
+    // La credenziale che un'altra scheda ha salvato mentre questa non aveva, o ha appena chiuso, la
+    // sessione: questa scheda la adotta solo al reload, quindi non arma per essa né heartbeat né timer di
+    // scadenza. Uno state, non un ref: il suo cambio fa ripartire l'effect dei timer, che ferma quelli armati.
+    const [unadoptedToken, setUnadoptedToken] = useState(null);
+
     // True mentre è pending una richiesta di autologin avviata dall'effect sotto (#96).
     // Un ref, non isLoggingIn: non deve aggiungere un render né cambiare ciò che il context espone.
     const autoLoginPendingRef = useRef(false);
@@ -176,6 +182,8 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
                 setUser(user);
                 setToken(dataToken);
                 setIsAuthenticated(true);
+                // Una sessione aperta qui è di questa scheda, anche se un'altra ha salvato lo stesso token (#441).
+                setUnadoptedToken(null);
                 if (hasCredentialFallback) setIsCredentialLogin(true);
                 navigate(`${firstPrivatePath}${user.id}`);
 
@@ -319,6 +327,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
                 setUser(user);
                 setToken(token);
                 setIsAuthenticated(true);
+                setUnadoptedToken(null);
                 navigate(`${firstPrivatePath}${user.id}`);
             } else {
                 setAutoLoginError(new Error('Risposta del server non valida.'));
@@ -367,14 +376,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         userIdRef.current = user?.id;
     });
 
-    // La credenziale che un'altra scheda ha salvato mentre questa non aveva, o ha appena chiuso, la
-    // sessione: questa scheda la adotta solo al reload, quindi non arma per essa né heartbeat né timer di
-    // scadenza. Uno state, non un ref: il suo cambio fa ripartire l'effect dei timer, che ferma quelli armati.
-    const [otherTabToken, setOtherTabToken] = useState(null);
-
     useEffect(() => sessionStore.subscribeToOtherTabs(() => {
         if (!isAuthenticatedRef.current) {
-            setOtherTabToken(sessionStore.getToken());
+            setUnadoptedToken(sessionStore.getToken());
             return;
         }
 
@@ -384,7 +388,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         // dello stesso utente è un rinnovo: i timer lo seguono al render successivo.
         const storedToken = sessionStore.getToken();
         if (!storedToken || sessionStore.getUser()?.id !== userIdRef.current) {
-            setOtherTabToken(storedToken);
+            setUnadoptedToken(storedToken);
             setIsAuthenticated(false);
         }
     }), []);
@@ -467,7 +471,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         if (isBackendToken(token)) return;
 
         // Una sessione aperta in un'altra scheda, che questa scheda non ha adottato (#441).
-        if (token && token === otherTabToken) return;
+        if (token && token === unadoptedToken) return;
 
         // Arma il timer della sessione con scadenza con la durata calcolata ora, non con
         // uno state che si aggiorna solo al render successivo (#104). Voluto anche il setState del
@@ -514,11 +518,11 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         }
 
     // Voluto: i timer si riarmano solo al cambio del token, o di una sessione lasciata a un'altra scheda
-    // (otherTabToken, #441). Un device config che cambia infiniteSession o
-    // timerInfiniteSession a runtime non tocca la sessione in corso (ADR 0006) e vale dal prossimo token;
+    // (unadoptedToken, #441). Un device config che cambia infiniteSession o timerInfiniteSession a runtime
+    // non tocca la sessione in corso (ADR 0006) e vale dal prossimo token;
     // logout, fetchHeartbeat e gli altri helper vengono letti dal render in cui i timer si armano (#416).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [token, timeoutToken, otherTabToken]);
+    }, [token, timeoutToken, unadoptedToken]);
 
     const value = {
         isAuthenticated,

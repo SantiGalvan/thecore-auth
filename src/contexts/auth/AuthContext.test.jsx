@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { AuthProvider } from "./AuthContext";
 import { useAuth } from "./useAuth.js";
+import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { jwtDecode } from "jwt-decode";
 import { AxiosError } from "axios";
@@ -1293,6 +1294,43 @@ describe("AuthProvider - stored session changed in another tab (#441)", () => {
         expect(fakes.activeAlert).not.toHaveBeenCalled();
         expect(storedSessionToken()).toBe(otherUsersToken);
         expect(JSON.parse(localStorage.getItem("user"))).toEqual({ id: 9 });
+    });
+
+    it("never renders the other user's data as signed in while it ends this tab's session", async () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        storeUser({ id: 7 });
+        const renders = [];
+        renderHook(() => {
+            const { isAuthenticated } = useAuth();
+            const { user } = useAuthStorage();
+            renders.push({ isAuthenticated, userId: user?.id });
+        }, { wrapper: AuthProvider });
+
+        // Fuori da act, come in un browser: l'evento storage arriva dal browser, non da React.
+        globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+        try {
+            localStorage.setItem("user", JSON.stringify({ id: 9 }));
+            window.dispatchEvent(new StorageEvent("storage", { key: "user", storageArea: localStorage }));
+            await vi.advanceTimersByTimeAsync(0);
+        } finally {
+            globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+        }
+
+        expect(renders.filter(({ isAuthenticated, userId }) => isAuthenticated && userId === 9)).toEqual([]);
+        expect(renders.at(-1)).toEqual({ isAuthenticated: false, userId: 9 });
+    });
+
+    it("arms the session timers for its own login even when another tab stored the same session token first", async () => {
+        const sessionToken = sessionTokenExpiringIn(600);
+        fakeAxios({ post: vi.fn().mockResolvedValue({ headers: { token: sessionToken }, data: { id: 9 } }) });
+        const { result } = renderAuth();
+        loginInAnotherTab(sessionToken, { id: 9 });
+
+        await act(() => result.current.login(null, {}));
+        await advance(601_000);
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
     });
 
     describe("on an autologin installation", () => {
