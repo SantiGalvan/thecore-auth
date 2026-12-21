@@ -1,62 +1,78 @@
-default:
-  # Definisce l'immagine Docker usata per la pipeline CI/CD.
-  # È un container di sviluppo Node.js dal registry devcontainers di Microsoft.
-  # Il tag "1-22-bookworm" indica la versione di Node.js (22) e l'immagine base Debian (Bookworm).
-  image: docker:28.0.4
-  services:
-    - docker:28.0.4-dind  # Abilita Docker-in-Docker
-# mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
+# Immagine Node del job "bundle". Nel template, la revisione annuale della versione di Node (ogni
+# ottobre, ADR 0015) cambia solo questa riga.
+variables:
+  NODE_IMAGE: node:26-alpine
 
-# Definisce gli stage della pipeline.
-# In questo caso è definito solo uno stage "build".
+# Definisce gli stage della pipeline: "bundle" compila l'app con Node, "build" ne fa l'immagine nginx,
+# "deploy" la avvia sui deploy host.
 stages:
+  - bundle
   - build
   - deploy
 
-# NODE_ENV non è impostata per tutto il job: con NODE_ENV=production, "npm install" salterebbe
+# NODE_ENV non è impostata per tutto il job: con NODE_ENV=production, "npm ci" salterebbe
 # le devDependencies (Vite), e con NODE_ENV=development, "npm run build" produrrebbe una
 # build di sviluppo (runtime di sviluppo di React). Solo lo step di build la imposta, più sotto.
 
-before_script:
-  # Installa Node.js 22 e npm
-  - apk add --no-cache nodejs npm
-
-  # Verifica che Node.js e npm siano installati
-  - node -v
-  - npm -v
-  # Legge la versione dal file package.json
-  - export VERSION=$(node -p -e "require('./package.json').version")
-  - export NAME=$(node -p -e "require('./package.json').name")
-  - export IMAGE_TAG_FRONTEND=${CI_REGISTRY_IMAGE}/frontend:$VERSION
-
-# Definisce un job chiamato "build" che gira durante lo stage "build".
-build:
-  stage: build 
+# Compila l'app su $NODE_IMAGE e passa dist/ ai job successivi come artifact.
+bundle:
+  stage: bundle
+  image: $NODE_IMAGE
   only:
     refs:
       - release/3  # Garantisce che questo job giri solo sul branch "release/3".
-    changes:     
+    changes:
       - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
 
   script:
-    # Rimuove gli artifact di build e le dipendenze precedenti per garantire un'installazione pulita.
-    - rm -rf dist node_modules package-lock.json
+    - node -v
+    - npm -v
 
     # Configura l'autenticazione npm per il package registry di GitLab.
-    # Scrive un token di autenticazione nel file ".npmrc", permettendo a npm di pubblicare il pacchetto.
     - echo "//devops.bancolini.com/api/v4/packages/npm/:_authToken=${CI_JOB_TOKEN}" > .npmrc
     - echo "@dev:registry=https://devops.bancolini.com/api/v4/packages/npm/" >> .npmrc
     # Configurazione del registry npm di DHTMLX
     - echo "@dhx:registry=https://npm.dhtmlx.com/" >> .npmrc
     - echo "//npm.dhtmlx.com/:_authToken=\"${DHTMLX_AUTH_TOKEN}\"" >> .npmrc
 
-    # Installa le dipendenze del progetto in base al package.json.
-    - npm install  
+    # Installa esattamente le versioni del package-lock.json committato dalla host app: il deploy
+    # spedisce le dipendenze che sono state testate, non quelle risolte al momento.
+    - npm ci
 
     # Esegue lo script di build definito nel package.json in modalità production (minificato, runtime di produzione di React).
-    - NODE_ENV=production npm run build  
+    - NODE_ENV=production npm run build
 
-    # Dopo aver generato la cartella dist, il Dockerfile viene usato per fare la build dell'immagine frontend.
+    # Tag dell'immagine, con la versione letta dal package.json: i job "build" e "deploy" non hanno
+    # Node e lo ricevono come variabile dal report dotenv.
+    - echo "IMAGE_TAG_FRONTEND=${CI_REGISTRY_IMAGE}/frontend:$(node -p -e "require('./package.json').version")" > bundle.env
+
+  artifacts:
+    # Solo dist/: il file .npmrc contiene i token dei registry e non deve uscire dal job.
+    paths:
+      - dist/
+    reports:
+      dotenv: bundle.env
+    # Una settimana: un retry di "build" o "deploy" nei giorni successivi trova ancora dist/ e il tag.
+    expire_in: 1 week
+
+# Fa la build dell'immagine nginx da dist/ e la pubblica sul registry. Nessun Node qui.
+build:
+  stage: build
+  image: docker:28.0.4
+  services:
+    - docker:28.0.4-dind  # Abilita Docker-in-Docker
+  needs:
+    - bundle
+  only:
+    refs:
+      - release/3  # Garantisce che questo job giri solo sul branch "release/3".
+    changes:
+      - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
+
+  script:
+    # Senza il report dotenv di "bundle" (artifact scaduto) il tag sarebbe vuoto: il job si ferma qui.
+    - test -n "${IMAGE_TAG_FRONTEND}" || { echo "IMAGE_TAG_FRONTEND is empty, re-run the bundle job"; exit 1; }
+    # La cartella dist arriva dal job "bundle"; il Dockerfile la copia nell'immagine frontend.
     - cp installations/Dockerfile .
     - docker version
     - docker build --no-cache --pull -t "${IMAGE_TAG_FRONTEND}" .
@@ -65,15 +81,18 @@ build:
 
 deploy:
   stage: deploy  # Indica che questo job appartiene allo stage "deploy".
+  image: docker:28.0.4
 
-  # Questo job deve girare solo se quello di build è andato a buon fine
+  # Questo job deve girare solo se quello di build è andato a buon fine; da "bundle" riceve
+  # IMAGE_TAG_FRONTEND (report dotenv).
   dependencies:
+    - bundle
     - build
 
   only:
     refs:
       - release/3  # Garantisce che questo job giri solo sul branch "release/3".
-    changes:     
+    changes:
       - package.json  # Esegue questo job solo se "package.json" viene modificato in un commit.
 
   script:

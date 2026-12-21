@@ -136,6 +136,10 @@ _Avoid_: production dependency, prod deps, dependencies (unqualified)
 Everything a host app can rely on without changing its code across minor and patch versions: every export of the package entry (re-exports included), the `config.json` keys, the CSS variables and the `setup-deploy` command. Breaking any part of it needs a new major version.
 _Avoid_: exported API, surface, documented API
 
+**Deploy template**:
+The GitLab CI pipeline and Docker files that `npx setup-deploy` copies into a host app (`.gitlab-ci.yml`, `installations/Dockerfile`, the compose files). It builds the host app on the Node version thecore-auth's toolchain uses, from the host app's committed lockfile, and serves it with nginx. Part of the public API through `setup-deploy`; a host app gets a newer template by re-running `npx setup-deploy`.
+_Avoid_: deploy scripts, CI template (unqualified), pipeline
+
 **Support period**:
 How long a major version receives security fixes: five years from its first release, also after a newer major comes out. Published in `SECURITY.md`; extended if a downstream product is sold with a longer support commitment.
 _Avoid_: LTS, end of life (EOL is the date the support period ends)

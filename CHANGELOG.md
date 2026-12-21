@@ -17,6 +17,7 @@ of every entry lives under `docs/it/changelog/`.
 - [feature-cross-tab-session-sync](docs/en/changelog/2026-12-21-0.0.235-feature-cross-tab-session-sync.md) — Sync the stored session across tabs
 - [fix-alert-cancel-banner-timer](docs/en/changelog/2026-12-21-0.0.235-fix-alert-cancel-banner-timer.md) — Cancel the pending alert banner timer on unmount
 - [chore-toolchain-node-26](docs/en/changelog/2026-12-21-0.0.235-chore-toolchain-node-26.md) — Toolchain on Node 26 Active LTS
+- [fix-deploy-template-node-26](docs/en/changelog/2026-12-21-0.0.235-fix-deploy-template-node-26.md) — Deploy template on Node 26 with npm ci
 
 ## 0.0.234
 

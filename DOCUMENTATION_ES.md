@@ -1254,6 +1254,18 @@ Sobreescribe los design tokens del paquete en tu propio archivo CSS:
 Docker, `abslabs_dev/docker_host`, `abslabs_dev/docker.env`) y copia la plantilla GitLab CI del paquete
 en `.gitlab-ci.yml`. Volver a ejecutarlo actualiza a la plantilla un `.gitlab-ci.yml` existente.
 
+La plantilla ejecuta tres jobs en la rama `release/3`, cuando cambia `package.json`:
+
+| Job | Imagen | Qué hace |
+|-----|--------|----------|
+| `bundle` | `$NODE_IMAGE` (`node:26-alpine`) | Escribe `.npmrc`, ejecuta `npm ci` y el build de producción, y pasa `dist/` como artefacto. |
+| `build` | `docker:28.0.4` | Construye la imagen nginx (`installations/Dockerfile`, `nginx:1.30-alpine`) a partir de `dist/` y la sube al registry. |
+| `deploy` | `docker:28.0.4` | Arranca la imagen en cada host de deploy. |
+
+`npm ci` instala exactamente las versiones de `package-lock.json`, por lo que la app host debe
+commitear su lockfile; la plantilla ya no lo elimina. La versión de Node es la variable `NODE_IMAGE`
+al inicio de la plantilla.
+
 El job `deploy` se conecta por SSH a cada host listado en un archivo `installations/*/docker_host`. Lee
 estas variables CI/CD de GitLab:
 
