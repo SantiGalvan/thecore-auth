@@ -231,24 +231,27 @@ describe('publish workflow steps run in a shell', () => {
   it('fails when a release-evidence asset of Release vX.Y.Z is not fully uploaded (#434)', () => {
     // Un upload interrotto lascia l'asset nell'elenco con uno stato diverso da `uploaded`.
     const junit = `thecore-auth-${VERSION}-junit.xml`;
-    const { status, stderr } = runStep('gh release create', {
+    const { status, stderr, calls } = runStep('gh release create', {
       release: releaseWith({ assets: evidenceNames.map((name) => ({ name, state: name === junit ? 'open' : 'uploaded' })) }),
       env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
     });
     expect(status).not.toBe(0);
-    expect(stderr).toContain(`Release v${VERSION} has partial release evidence`);
-    expect(stderr).toContain(junit);
+    expect(calls).toEqual([viewCall]);
+    expect(stderr).toContain(`Release v${VERSION} has partial release evidence (${junit} not uploaded (state: open))`);
+    expect(stderr).toContain(`delete Release v${VERSION} (not the tag) and re-run`);
   });
 
   it('fails when Release vX.Y.Z is still a draft, even with every release-evidence asset (#434)', () => {
     // gh crea la Release come draft, carica gli asset e solo alla fine la pubblica: un draft è una
     // Release mai completata.
-    const { status, stderr } = runStep('gh release create', {
+    const { status, stderr, calls } = runStep('gh release create', {
       release: releaseWith({ isDraft: true }),
       env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
     });
     expect(status).not.toBe(0);
+    expect(calls).toEqual([viewCall]);
     expect(stderr).toContain(`Release v${VERSION} has partial release evidence (draft)`);
+    expect(stderr).toContain(`delete Release v${VERSION} (not the tag) and re-run`);
   });
 
   it('still creates the Release on a re-run after a half-done release (#432)', () => {
