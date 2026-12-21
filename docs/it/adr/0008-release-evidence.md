@@ -49,7 +49,7 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    versione già pubblicata, la run salta `npm publish` e crea comunque la Release, con evidence
    rigenerata da quella run sullo stesso commit.
    *(Modificata il 2026-12-17, #432: anche un push su `main` che modifica `package.json` senza un
-   incremento di versione raggiunge questo step. Quando la versione era già su npm prima dello step
+   Version bump raggiunge questo step. Quando la versione era già su npm prima dello step
    di publish e la Release `vX.Y.Z` esiste già, lo step della Release non fa nulla e la run termina
    verde; quando la Release esiste ma questa run ha appena pubblicato la versione, lo step fallisce,
    perché quella Release non può contenere l'evidence della run che ha pubblicato. Il salto resta
