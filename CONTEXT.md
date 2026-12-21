@@ -97,7 +97,7 @@ An installation option (config key `renewTokenFromResponse`, off by default): ev
 _Avoid_: sliding session, token refresh, auto-refresh
 
 **Stored session**:
-The current credential (session token or backend token) and the user, kept on the device so the session survives a reload. Every part of the package, and every host-app component that reads it through the package, sees the same copy: a renewal, a logout or a rejected credential reaches all of them at once. An unreadable stored value counts as no session.
+The current credential (session token or backend token) and the user, kept on the device so the session survives a reload. Every part of the package, and every host-app component that reads it through the package, sees the same copy: a renewal, a logout or a rejected credential reaches all of them at once, in every tab of the same browser. A session that ends in one tab, or is replaced by another user's, ends in every tab; a tab that is not signed in adopts a session opened in another tab only on reload. An unreadable stored value counts as no session.
 _Avoid_: auth storage, session store (the name of the module, not of the concept), cache
 
 **Landing page**:
