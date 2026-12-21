@@ -759,6 +759,30 @@ import { SwitchRadio } from 'thecore-auth';
 
 ---
 
+### RangeCard
+
+[→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/RangeCard.md)
+
+A card with a title, a range slider showing its value above the thumb, and a save button (controlled).
+
+```jsx
+import { RangeCard } from 'thecore-auth';
+
+<RangeCard
+  title="Brightness"
+  min={0}
+  max={100}
+  step={5}
+  value={brightness}
+  onChange={setBrightness}
+  onSave={(value) => saveBrightness(value)}
+  saveLabel="Save"
+  show
+/>
+```
+
+---
+
 ### SingleSelect / MultiSelect
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/SingleSelect.md) | [MultiSelect](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/MultiSelect.md)
@@ -1195,6 +1219,7 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 | **A missing `trustedOrigins` means `[]`**: the current credential (session token or backend token) goes only to the origin of `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Add `trustedOrigins` to `config.json`, listing every other backend you call with an instance from `createAxiosInstances` or `fetchAxiosConfig` (`[]` if none). Possible today, and it already restricts the token. |
 | **`sileo` and `ua-parser-js` become optional peer dependencies** ([ADR 0013](docs/en/adr/0013-toast-library-loaded-on-demand.md)): npm no longer installs them with thecore-auth. | If you use toasts (`sileoToastEnabled: true`, or `useToast`), add `sileo` to your `package.json`. If you use `useDevice`, or toasts without `customDeviceType`, add `ua-parser-js`. Otherwise do nothing: they leave your runtime dependencies and your SBOM. |
 | **`ConfigFileReader` is removed.** Deprecated since 0.0.238, it logs a console warning when rendered. | Render [`ConfigFileReaderAllBrowser`](docs/en/components/ConfigFileReaderAllBrowser.md) instead: it opens the browser file picker itself and passes the `change` event to `handleFileChange`, so read the file from `event.target.files[0]`. Possible today. |
+| **`CardInputRange` is removed** ([ADR 0016](docs/en/adr/0016-product-components-leave-at-1-0-0.md)). Deprecated since 0.0.238, it logs one console warning per page load. | Use [`RangeCard`](docs/en/components/RangeCard.md): `minReadingPower` → `min`, `maxReadingPower` → `max`, `stepRangePower` → `step`, `rangeValue` → `value`, `setRangeValue` → `onChange`, `handleClick` → `onSave`, and pass `title="Configurazione Potenza"`. Possible today. |
 | **`backendToken` and autologin do not change.** | Nothing. They are deprecated in a later 1.x minor, once the secure login methods that replace them are released: that minor names the replacement and logs a warning, and only a later major removes them. |
 
 **If you cannot upgrade**: the last 0.0.x version starts the 0.0.x maintenance line, which receives security and critical bug fixes for up to five years (see [`SECURITY.md`](SECURITY.md) for the exact period). Stay on the latest 0.0.x patch.
