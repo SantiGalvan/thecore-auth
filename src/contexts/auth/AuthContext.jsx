@@ -6,6 +6,7 @@ import { useLoading } from "../loading/useLoading.js";
 import { useAlert } from "../alert/useAlert.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
+import { sessionStore } from "./sessionStore.js";
 import { TOKEN_STATE, classifySessionToken, isBackendToken as isBackendTokenFor, toRenewalDelay as toRenewalDelayFor } from "./sessionToken.js";
 
 // Alert per una sessione terminata e per un token corrotto o senza exp (#105).
@@ -96,14 +97,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         else if (message) activeAlert('danger', message);
     };
 
-    // Il session token in localStorage, o null se non c'è o è illeggibile.
-    const readStoredToken = () => {
-        try {
-            return JSON.parse(localStorage.getItem('accessToken'));
-        } catch {
-            return null;
-        }
-    };
+    // La credenziale salvata in questo momento, o null se non c'è o è illeggibile: letta dal session
+    // store e non dallo state, che si aggiorna solo al render successivo (#440).
+    const readStoredToken = sessionStore.getToken;
 
     // Rinnovo del token dalla response (ADR 0005): adotta il session token portato da
     // una response riuscita tramite lo stesso setter usato da login(), così state,
