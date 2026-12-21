@@ -103,7 +103,7 @@ deadline it must stay before.
 
 ## Isolation traps
 
-Five pieces of state outlive a single test; reset them or tests leak into each other.
+Six pieces of state outlive a single test; reset them or tests leak into each other.
 
 - **Fetch-based config loading.** `ConfigProvider` calls `fetch('/config.json')`, and so does
   `fetchAxiosConfig` when called without `options.config` (`AuthProvider` always passes it, ADR 0014); `ConfigProvider` also fetches `/package.json` unless the config has
@@ -127,6 +127,13 @@ Five pieces of state outlive a single test; reset them or tests leak into each o
   `thecore-auth-device-config`, which survives an unmount on purpose (#36). A file that saves a
   device config (`saveDeviceConfig`) deletes it in its top-level `beforeEach`, not only in the
   `describe` that saves one, so its other tests start without it (#419).
+- **Session store.** `src/contexts/auth/sessionStore.js` exports one module-level `sessionStore`
+  shared by `useAuthStorage`, `AuthProvider` and the axios interceptors (#440). It reads
+  `localStorage` on every access, so `localStorage.clear()` resets what it returns; but a write that
+  `localStorage` refused stays in its memory until a later write succeeds. Test refused writes and
+  blocked storage on `createSessionStore(() => fakeStorage)`, never on the shared instance. A test that
+  needs `useAuthStorage` to see a 401 or renewal from an axios instance loaded after
+  `vi.resetModules()` re-imports `useAuthStorage` after the reset, so both share the same store.
 
 **Console assertions** (`src/test/console.js`, #377). To check that a value never reaches the
 console, call `spyConsoleOutput()`: it spies and silences every console method and returns a
