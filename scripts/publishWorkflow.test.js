@@ -135,6 +135,15 @@ describe('publish workflow steps run in a shell', () => {
     return { status: result.status, stdout: result.stdout, stderr: result.stderr, calls, read };
   };
 
+  // I file della Release evidence che gli step precedenti lasciano su disco prima dello step Release.
+  const evidenceFiles = (sbom) => ({
+    [sbom]: 'sbom',
+    [`${sbom}.sha256`]: 'checksum',
+    'reports/junit.xml': 'junit',
+    'coverage/coverage-summary.json': 'coverage',
+    'vex.cdx.json': 'vex',
+  });
+
   it('publishes with provenance when the version is not on npm yet', () => {
     const { status, calls } = runStep('npm publish');
     expect(status).toBe(0);
@@ -187,13 +196,7 @@ describe('publish workflow steps run in a shell', () => {
     // Versione già su npm ma Release assente: una run precedente ha pubblicato e poi è fallita.
     const sbom = `thecore-auth-${VERSION}.cdx.json`;
     const { status, calls } = runStep('gh release create', {
-      files: {
-        [sbom]: 'sbom',
-        [`${sbom}.sha256`]: 'checksum',
-        'reports/junit.xml': 'junit',
-        'coverage/coverage-summary.json': 'coverage',
-        'vex.cdx.json': 'vex',
-      },
+      files: evidenceFiles(sbom),
       env: { ALREADY_ON_NPM: 'true', SBOM: sbom, GITHUB_SHA: 'abc123' },
     });
     expect(status).toBe(0);
@@ -206,13 +209,7 @@ describe('publish workflow steps run in a shell', () => {
     // (ADR 0011), nominati thecore-auth-X.Y.Z… così un file scaricato dice di che versione è.
     const sbom = `thecore-auth-${VERSION}.cdx.json`;
     const { status, stderr, calls, read } = runStep('gh release create', {
-      files: {
-        [sbom]: 'sbom',
-        [`${sbom}.sha256`]: 'checksum',
-        'reports/junit.xml': 'junit',
-        'coverage/coverage-summary.json': 'coverage',
-        'vex.cdx.json': 'vex',
-      },
+      files: evidenceFiles(sbom),
       env: { SBOM: sbom, GITHUB_SHA: 'abc123' },
     });
     expect(stderr).toBe('');
