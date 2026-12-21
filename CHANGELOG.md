@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.236
+
+- [docs-announce-1-0-0-changes](docs/en/changelog/2026-12-21-0.0.236-docs-announce-1-0-0-changes.md) — Announce the host-app changes planned for 1.0.0
+
 ## 0.0.235
 
 - [feature-optimize-svg-assets](docs/en/changelog/2026-12-17-0.0.235-feature-optimize-svg-assets.md) — Optimize the SVG assets and drop the duplicate logo

@@ -1119,7 +1119,8 @@ thecore-auth divide le proprie dipendenze in due tipi ([ADR 0004](docs/it/adr/00
 | `react-router-dom` | Condivisa (peer, `^7.1.3`) | **L'intera API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa il router da `thecore-auth`; **non** aggiunge `react-router-dom` al proprio `package.json` |
 | `axios` | Interna | `axios` | Usa il re-export, oppure `fetchAxiosConfig` per l'istanza configurata |
 | `react-icons` | Interna | No | Se usa icone, dichiara da sé `react-icons` `^5`; npm installa una sola copia |
-| `jwt-decode`, `sileo`, `ua-parser-js` | Interna | No | Nulla |
+| `jwt-decode` | Interna | No | Nulla |
+| `sileo`, `ua-parser-js` | Interna (peer opzionali dalla 1.0.0) | No | Nulla fino alla 1.0.0: vedi [Aggiornamento alla 1.0.0](#aggiornamento-alla-100) |
 | `@tailwindcss/vite` | Interna (plugin di build, non usato a runtime) | No | Nulla |
 
 Importa il router dal pacchetto, così l'app e thecore-auth condividono un unico contesto Router:
@@ -1154,6 +1155,21 @@ Incolla questo blocco nell'`AGENTS.md` / `CLAUDE.md` dell'app host:
 - `react-icons`: se l'app usa icone, dichiara `react-icons` `^5` (stessa major di thecore-auth).
 - `axios`: usa il re-export di `axios` o `fetchAxiosConfig` da `thecore-auth`.
 ```
+
+---
+
+## Aggiornamento alla 1.0.0
+
+La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-public-api-and-semver-contract.md)): dopo di essa, una minor o una patch non rompe mai la tua app host. Porta inoltre le breaking change qui sotto, annunciate ora così puoi prepararti sulla linea 0.0.x. Ogni voce dice cosa fare; ogni passo si può fare già oggi.
+
+| Cosa cambia nella 1.0.0 | Cosa fa la tua app host |
+|---|---|
+| **`tokenLog` viene rimossa** da `config.json`. Deprecata dalla 0.0.231, non ha già alcun effetto. | Elimina la chiave da `config.json`. Fattibile già oggi. |
+| **Un `trustedOrigins` assente significa `[]`**: la credenziale corrente (token di sessione o backend token) va solo all'origine di `baseUri` ([ADR 0012](docs/it/adr/0012-trusted-origins.md)). | Aggiungi `trustedOrigins` a `config.json`, elencando ogni altro backend che chiami con un'istanza creata da `createAxiosInstances` o `fetchAxiosConfig` (`[]` se nessuno). Fattibile già oggi, e restringe già il token. |
+| **`sileo` e `ua-parser-js` diventano peer dependency opzionali** ([ADR 0013](docs/it/adr/0013-toast-library-loaded-on-demand.md)): npm non le installa più insieme a thecore-auth. | Se usi i toast (`sileoToastEnabled: true`, oppure `useToast`), aggiungi `sileo` al tuo `package.json`. Se usi `useDevice`, oppure i toast senza `customDeviceType`, aggiungi `ua-parser-js`. Altrimenti non fare nulla: escono dalle tue dipendenze runtime e dal tuo SBOM. |
+| **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
+
+**Se non puoi aggiornare**: l'ultima versione 0.0.x avvia la linea di manutenzione 0.0.x, che riceve correzioni di sicurezza e di bug critici fino a cinque anni (vedi [`SECURITY.md`](docs/it/SECURITY.md) per il periodo esatto). Resta sull'ultima patch 0.0.x.
 
 ---
 
