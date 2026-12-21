@@ -23,7 +23,8 @@ const logRequestError = (description, err) => console.error(`[Auth]: ${descripti
 
 const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage }) => {
 
-    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = useConfig();
+    const config = useConfig();
+    const { heartbeatEndpoint, firstPrivatePath, infiniteSession, timeDeducted, authenticatedEndpoint, autoLogin, autoLoginCredentialFallback, backendToken, useCustomLoginTimeout, stopLoaderOnFinish, customLoginTimeout, tokenLog, timerInfiniteSession, renewTokenFromResponse } = config;
     const { setIsLoading, showLoadingFor } = useLoading();
     const { setShowAlert, activeAlert } = useAlert();
     const { token, user, setToken, setUser, storageLogout } = useAuthStorage();
@@ -68,6 +69,14 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         getAxiosErrorMessageRef.current = getAxiosErrorMessage;
     });
     const getErrorMessage = (status, error) => getAxiosErrorMessageRef.current?.(status, error);
+
+    // L'effective config passato a ogni nuova istanza axios (ADR 0014), letto tramite un ref al momento
+    // della creazione: anche un createAxiosInstances conservato da un render precedente crea istanze
+    // con il config corrente, device config incluso. Si aggiorna in useLayoutEffect come i ref sopra.
+    const configRef = useRef(config);
+    useLayoutEffect(() => {
+        configRef.current = config;
+    });
 
     // Testo dell'alert di sessione scaduta da codice: letto tramite un ref al momento
     // dell'alert, come getAxiosErrorMessage. undefined mantiene il testo di default;
@@ -123,7 +132,7 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     // createAxiosInstances pubblica mantiene la sua firma.
     const makeAxiosInstance = async ({ onUnauthorized = logout, onNotFound, onGenericError, isStale } = {}) => {
 
-        const options = { getErrorMessage };
+        const options = { getErrorMessage, config: configRef.current };
         if (renewTokenFromResponse) options.onTokenRenewed = renewSessionToken;
         if (isStale) options.isStale = isStale;
 

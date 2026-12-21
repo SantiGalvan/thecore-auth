@@ -29,6 +29,9 @@ const { config, defaultConfig } = vi.hoisted(() => {
         tokenLog: false,
         timerInfiniteSession: undefined,
         renewTokenFromResponse: true,
+        // L'effective config porta baseUri e axiosErrors: AuthProvider lo passa a ogni istanza (ADR 0014).
+        baseUri: "https://api.example.test",
+        axiosErrors: { unauthorized: "Session expired", notFound: "Not found", defaultMessage: "Error" },
     };
     return { config: { ...defaultConfig }, defaultConfig };
 });
@@ -46,11 +49,6 @@ const { activeAlert } = vi.hoisted(() => ({ activeAlert: vi.fn() }));
 vi.mock("../alert/useAlert.js", () => ({
     useAlert: () => ({ setShowAlert: vi.fn(), activeAlert }),
 }));
-
-const appConfig = {
-    baseUri: "https://api.example.test",
-    axiosErrors: { unauthorized: "Session expired", notFound: "Not found", defaultMessage: "Error" },
-};
 
 const base64Url = (value) =>
     btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -103,7 +101,6 @@ describe("AuthProvider - response token renewal", () => {
         nextResponse = () => ({});
         originalAdapter = axios.defaults.adapter;
         axios.defaults.adapter = stubAdapter;
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
     });
 
     afterEach(() => {
@@ -307,7 +304,6 @@ describe("AuthProvider - heartbeat answered after its session ended (#269)", () 
         heartbeat = undefined;
         originalAdapter = axios.defaults.adapter;
         axios.defaults.adapter = pendingAdapter;
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
         vi.spyOn(console, "error").mockImplementation(() => {});
     });
 

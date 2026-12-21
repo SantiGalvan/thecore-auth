@@ -112,6 +112,11 @@ Contexto: [ADR 0006](../../en/adr/0006-device-config-overlays-bundled-config.md)
   archivo antes del login; si cambia `baseUri` o `backendToken` mientras un usuario ha iniciado
   sesión, recarga o cierra la sesión tras guardar. Un `sessionKey` ya almacenado para la pestaña
   conserva su prefijo hasta la siguiente sesión del navegador, aunque cambie `appKey`.
+- **Peticiones.** `AuthProvider` y cada instancia de `createAxiosInstances` usan la configuración
+  efectiva, así que `baseUri`, `axiosErrors` y `trustedOrigins` de una configuración del dispositivo
+  se aplican a ellas; una instancia conserva la configuración con la que se creó
+  ([ADR 0014](../../en/adr/0014-axios-reads-the-effective-config.md),
+  [fetchAxiosConfig](../utils/fetchAxiosConfig.md)).
 
 ```jsx
 import { useState } from 'react';

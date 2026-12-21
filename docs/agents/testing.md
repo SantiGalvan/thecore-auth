@@ -105,8 +105,8 @@ deadline it must stay before.
 
 Five pieces of state outlive a single test; reset them or tests leak into each other.
 
-- **Fetch-based config loading.** `ConfigProvider` and `fetchAxiosConfig` each call
-  `fetch('/config.json')`; `ConfigProvider` also fetches `/package.json` unless the config has
+- **Fetch-based config loading.** `ConfigProvider` calls `fetch('/config.json')`, and so does
+  `fetchAxiosConfig` when called without `options.config` (`AuthProvider` always passes it, ADR 0014); `ConfigProvider` also fetches `/package.json` unless the config has
   `isDevelopment: true`. Stub per test with `stubFetch` (**S1 helpers**), which answers by URL
   (`config.json` vs `package.json`), and call `vi.unstubAllGlobals()` in `afterEach`. The
   `fetchedRef` guard is per mount: a fresh `render` fetches again. `ConfigProvider` writes

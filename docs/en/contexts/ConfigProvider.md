@@ -107,6 +107,10 @@ behave exactly as before. Background: [ADR 0006](../adr/0006-device-config-overl
   session. Ask for the file before login; if it changes `baseUri` or `backendToken` while a user is
   logged in, reload or log out after saving. A `sessionKey` already stored for the tab keeps its
   prefix until the next browser session, even if `appKey` changes.
+- **Requests.** `AuthProvider` and every instance from `createAxiosInstances` use the effective
+  config, so `baseUri`, `axiosErrors` and `trustedOrigins` of a device config apply to them; an
+  instance keeps the config it was created with ([ADR 0014](../adr/0014-axios-reads-the-effective-config.md),
+  [fetchAxiosConfig](../utils/fetchAxiosConfig.md)).
 
 ```jsx
 import { useState } from 'react';

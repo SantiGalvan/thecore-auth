@@ -319,6 +319,8 @@ function Header() {
 
 Senza la prop, gli alert non cambiano. Le istanze create direttamente con `fetchAxiosConfig` accettano la stessa funzione come `{ getErrorMessage }` nel quinto argomento.
 
+**Configurazione del dispositivo e richieste**: ogni istanza creata da `createAxiosInstances`, e le richieste di `AuthProvider` stesso (login, heartbeat), usano la configurazione effettiva, quindi una configurazione del dispositivo che imposta `baseUri`, `axiosErrors` o `trustedOrigins` si applica ad esse, e una configurazione del dispositivo da sola basta per fare login. Le istanze create direttamente con `fetchAxiosConfig` leggono solo il `/config.json` del bundle, a meno che tu non passi `{ config: useConfig() }` nel quinto argomento ([riferimento](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/utils/fetchAxiosConfig.md)).
+
 **Testo dell'alert di sessione scaduta da codice** (prop `getSessionExpiredMessage`): passa una funzione ad `AuthProvider` per decidere il testo dell'alert di sessione scaduta, ad esempio per farlo coincidere con il testo del 401. Copre ogni sessione che termina perché scaduta: una sessione in scadenza il cui token di sessione si esaurisce (`infiniteSession: false`), un token di sessione memorizzato già scaduto al ricaricamento della pagina (in entrambe le modalità di sessione) e un heartbeat che rinnova una sessione infinita senza restituire un token di sessione. Non riceve argomenti e viene eseguita al momento dell'alert, quindi un cambio di lingua si vede nell'alert successivo.
 
 ```jsx

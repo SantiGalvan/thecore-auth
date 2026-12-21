@@ -29,7 +29,7 @@ A `config.json` picked on a single device and stored there. Its keys override th
 _Avoid_: local config, user config, installation config (an installation spans many devices)
 
 **Effective config**:
-The bundled config with the device config laid over it: what the host app reads through `useConfig()`.
+The bundled config with the device config laid over it: what the host app reads through `useConfig()` and what the package's authenticated requests use.
 _Avoid_: merged config, runtime config
 
 ### Authentication

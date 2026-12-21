@@ -11,8 +11,11 @@ vi.mock("react-router-dom", () => ({
     useNavigate: () => vi.fn(),
 }));
 
+// L'effective config porta baseUri e axiosErrors: AuthProvider lo passa a ogni istanza (ADR 0014).
 vi.mock("../config/useConfig.js", () => ({
     useConfig: () => ({
+        baseUri: "https://api.example.test",
+        axiosErrors: { unauthorized: "Session expired", notFound: "Not found", defaultMessage: "Error" },
         heartbeatEndpoint: "/heartbeat",
         firstPrivatePath: "/dashboard/",
         infiniteSession: false,
@@ -44,11 +47,6 @@ vi.mock("jwt-decode", () => ({
     jwtDecode: () => ({ exp: Math.floor(Date.now() / 1000) + 3600 }),
 }));
 
-const appConfig = {
-    baseUri: "https://api.example.test",
-    axiosErrors: { unauthorized: "Session expired", notFound: "Not found", defaultMessage: "Error" },
-};
-
 const respondUnauthorized = (config) =>
     Promise.reject(
         new AxiosError("Request failed", "ERR_BAD_REQUEST", config, null, {
@@ -65,7 +63,6 @@ describe("AuthProvider - createAxiosInstances after a remount", () => {
     beforeEach(() => {
         localStorage.clear();
         localStorage.setItem("accessToken", JSON.stringify("valid-token"));
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
     });
 
     afterEach(() => {
@@ -95,7 +92,6 @@ describe("AuthProvider - getAxiosErrorMessage", () => {
         localStorage.clear();
         localStorage.setItem("accessToken", JSON.stringify("valid-token"));
         activeAlert.mockClear();
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ json: async () => appConfig }));
     });
 
     afterEach(() => {
@@ -121,7 +117,7 @@ describe("AuthProvider - getAxiosErrorMessage", () => {
         expect(result.current.isAuthenticated).toBe(false);
     });
 
-    it("shows the config.json text when the prop is not passed", async () => {
+    it("shows the axiosErrors text of the config when the prop is not passed", async () => {
         const { result } = renderAuth();
         const axios = await act(() => result.current.createAxiosInstances());
 
@@ -148,7 +144,7 @@ describe("AuthProvider - getAxiosErrorMessage", () => {
         expect(localStorage.getItem("accessToken")).toBeNull();
     });
 
-    it("shows the config.json text when the prop returns undefined", async () => {
+    it("shows the axiosErrors text of the config when the prop returns undefined", async () => {
         const wrapper = ({ children }) => (
             <AuthProvider getAxiosErrorMessage={() => undefined}>{children}</AuthProvider>
         );

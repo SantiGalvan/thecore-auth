@@ -456,6 +456,69 @@ describe("fetchAxiosConfig", () => {
         expect(localStorage.getItem("accessToken")).toBeNull();
     });
 
+    describe("effective config passed in options.config (ADR 0014)", () => {
+        const DEVICE = {
+            baseUri: "https://device-backend.test/api/",
+            axiosErrors: {
+                unauthorized: "Device unauthorized",
+                notFound: "Device not found",
+                defaultMessage: "Device generic error",
+            },
+        };
+
+        it("sends requests to the baseUri of the passed config without fetching config.json", async () => {
+            const fetchMock = stubConfigFetch();
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { config: DEVICE });
+            await instance.get("users/");
+
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(fakeAdapter.mock.calls[0][0].baseURL).toBe(DEVICE.baseUri);
+        });
+
+        it("alerts the axiosErrors texts of the passed config", async () => {
+            stubConfigFetch();
+            const alert = vi.fn();
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig(alert, undefined, undefined, undefined, { config: DEVICE });
+
+            failWith(404);
+            await expect(instance.get("missing/")).rejects.toMatchObject({ response: { status: 404 } });
+
+            expect(alert).toHaveBeenCalledWith("danger", "Device not found");
+        });
+
+        it("sends the session token only to the trusted origins of the passed config", async () => {
+            stubConfigFetch();
+            localStorage.setItem("accessToken", JSON.stringify("session-token"));
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, {
+                config: { ...DEVICE, trustedOrigins: ["https://reports.test"] },
+            });
+
+            await instance.get("users/");
+            await instance.get("https://reports.test/summary");
+            await instance.get("https://third-party.test/rates");
+
+            expect([0, 1, 2].map((call) => fakeAdapter.mock.calls[call][0].headers.Authorization))
+                .toEqual(["Bearer session-token", "Bearer session-token", undefined]);
+        });
+
+        it("returns undefined and logs the error when the passed config has no axiosErrors", async () => {
+            const fetchMock = stubConfigFetch();
+            const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+
+            await expect(fetchAxiosConfig(undefined, undefined, undefined, undefined, {
+                config: { baseUri: DEVICE.baseUri },
+            })).resolves.toBeUndefined();
+
+            expect(consoleError).toHaveBeenCalledTimes(1);
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+    });
+
     describe("trusted origins (ADR 0012)", () => {
         const withTrustedOrigins = (trustedOrigins) => ({ ...CONFIG, trustedOrigins });
 
