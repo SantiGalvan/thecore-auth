@@ -1,9 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createSessionStore } from "./sessionStore.js";
 
 describe("session store", () => {
     beforeEach(() => {
         localStorage.clear();
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     it("reads the stored session token and user", () => {
@@ -104,7 +108,6 @@ describe("session store", () => {
 
         expect(items.get("accessToken")).toBe('"next-token"');
         expect(store.getToken()).toBe("next-token");
-        consoleError.mockRestore();
     });
 
     it("reads no session, and writes in memory, when the storage is blocked", () => {
@@ -122,7 +125,6 @@ describe("session store", () => {
 
         store.clear();
         expect(store.getUser()).toBeNull();
-        consoleError.mockRestore();
     });
 
     it("reads an unreadable stored value as no session, with one console error", () => {
@@ -133,6 +135,5 @@ describe("session store", () => {
         expect(store.getToken()).toBeNull();
         expect(store.getToken()).toBeNull();
         expect(consoleError).toHaveBeenCalledTimes(1);
-        consoleError.mockRestore();
     });
 });

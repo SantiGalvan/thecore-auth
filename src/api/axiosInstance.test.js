@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, waitFor } from "@testing-library/react";
 import { fakeAdapter, httpError, respond, stubFetch } from "../test/network.js";
 
 // Seam S1: la vera libreria axios e i suoi veri interceptor girano contro un fakeAdapter.
@@ -140,8 +141,8 @@ describe("fetchAxiosConfig", () => {
         stubConfigFetch();
         localStorage.setItem("accessToken", JSON.stringify("session-token"));
         const fetchAxiosConfig = await loadFetchAxiosConfig();
+        // Reimportato dopo vi.resetModules: condivide il session store dell'istanza axios.
         const { useAuthStorage } = await import("../hooks/auth/useAuthStorage.jsx");
-        const { renderHook, waitFor } = await import("@testing-library/react");
         const { result } = renderHook(() => useAuthStorage());
         const instance = await fetchAxiosConfig(vi.fn(), () => {});
         failWith(401);
