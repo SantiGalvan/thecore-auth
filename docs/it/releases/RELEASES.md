@@ -1,5 +1,29 @@
 # Note di rilascio
 
+## [0.0.237] — 2026-12-21
+
+Solo documentazione: nessuna modifica al codice, alle dipendenze di runtime o alle peer dependencies.
+Le app host si aggiornano con una normale installazione e senza modifiche al codice. Il README ora
+dice in un unico punto cosa chiederà loro la 1.0.0, così possono prepararsi sulla linea 0.0.x.
+
+### Previsto per la 1.0.0
+- **`sileo` e `ua-parser-js` diventano peer dependencies opzionali** (ADR 0013): npm non le
+  installerà più insieme a thecore-auth. Un'app host che usa i toast (`sileoToastEnabled: true`, o
+  `useToast`) aggiunge `sileo` al proprio `package.json`; una che usa `useDevice`, o i toast senza
+  `customDeviceType`, aggiunge `ua-parser-js`. Aggiungerle oggi non fa alcun danno.
+- Le altre modifiche della 1.0.0 sono state annunciate nella 0.0.231 e restano invariate: la chiave `tokenLog`
+  viene rimossa, e un `trustedOrigins` assente equivale a `[]`. `backendToken` e l'autologin non
+  cambiano nella 1.0.0.
+- Ogni modifica, con cosa fare, è nella nuova sezione del README
+  [Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100).
+
+### Documentazione
+- **Nuova sezione "Aggiornamento alla 1.0.0"** nel README e nelle sue traduzioni italiana e
+  spagnola, inclusa la linea di manutenzione 0.0.x per le app host che non possono aggiornare.
+
+### Dettagli
+- [Annuncio delle modifiche per le app host previste per la 1.0.0](../changelog/2026-12-21-0.0.236-docs-announce-1-0-0-changes.md)
+
 ## [0.0.236] — 2026-12-21
 
 Nessuna modifica alle dipendenze di runtime o alle peer dependencies: le app host si aggiornano con
