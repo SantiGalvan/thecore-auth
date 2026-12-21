@@ -1266,7 +1266,7 @@ The template runs three jobs on the `release/3` branch, when `package.json` chan
 | `deploy` | `docker:28.0.4` | Starts the image on every deploy host. |
 
 `npm ci` installs exactly the versions in `package-lock.json`, so the host app must commit its
-lockfile; it no longer deletes it. The Node version is the `NODE_IMAGE` variable at the top of the
+lockfile; the template no longer deletes it. The Node version is the `NODE_IMAGE` variable at the top of the
 template.
 
 The `deploy` job connects over SSH to every host listed in an `installations/*/docker_host` file. It
