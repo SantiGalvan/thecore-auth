@@ -1,5 +1,61 @@
 # Release Notes
 
+## [0.0.236] — 2026-12-21
+
+No change to the runtime dependencies or to the peer dependencies: host apps update with a normal
+install and no code change. The public API only gains one optional setting of `fetchAxiosConfig`;
+on the 0.0.x line additions ship as patches (ADR 0009 applies semver from 1.0.0). Host apps that
+deploy with `setup-deploy` should re-run `npx setup-deploy` to get the new deploy template, and
+must commit their `package-lock.json` (see below).
+
+### Added
+- **`fetchAxiosConfig` can use the effective config.** Pass `{ config: useConfig() }` in its fifth
+  argument and an instance created directly follows the device config too. Without it, nothing
+  changes: it reads the bundled `/config.json` as before.
+
+### Changed
+- **Session synced across tabs.** A logout, an expiry, a 401 or a renewal in one tab now reaches the
+  other tabs of the same browser: a tab no longer keeps showing a private page after the user signed
+  out elsewhere. A session ended in another tab logs this tab out without an alert; on an autologin
+  installation autologin runs again. No new export, prop or config key.
+- **Deploy template on Node 26 with `npm ci`.** The GitLab CI template of `setup-deploy` now builds
+  the host app in a `bundle` job on `node:26-alpine` (the `NODE_IMAGE` variable) with `npm ci`,
+  instead of the Node version Alpine happened to ship and a fresh `npm install`. The `build` job only
+  puts `dist/` in an `nginx:1.30-alpine` image; the `deploy` job works as before. The template no
+  longer deletes `package-lock.json`, so the host app must commit it. Re-run `npx setup-deploy` to
+  update `.gitlab-ci.yml` and `installations/Dockerfile`.
+
+### Fixed
+- **Device config in authenticated requests.** Login, heartbeat and the instances of
+  `createAxiosInstances` now use the effective config: a device config that sets `baseUri`,
+  `axiosErrors` or `trustedOrigins` applies to them, and a device config alone is enough to log in.
+- **Credential login fallback sessions are renewed.** On an autologin installation, a session opened
+  through the credential login fallback was never renewed from responses; it now behaves as on an
+  installation without autologin.
+- **One stored session for every component.** A mounted component now sees a renewal, a logout or a
+  401 handled elsewhere, and an unreadable stored token no longer makes every request throw.
+- **Reserved config keys.** A bundled `config.json` can no longer pose as a value the package
+  computes (such as `sessionKey`), as already happened for the device config (ADR 0006).
+- **Alert timer cancelled on unmount.** The 50 ms banner timer of `AlertProvider` is now cancelled
+  when the provider unmounts, so a host-app test that raises an alert last no longer fails with
+  `window is not defined` on Node 24 and later. Host apps can drop their workaround of waiting for
+  the alert delay at the end of each test file.
+
+### Development
+- **Toolchain on Node 26.** The dev container and the CI workflows moved to Node 26, the current
+  Active LTS; the toolchain follows Node's Active LTS and is reviewed every October (ADR 0015). The
+  package still declares no `engines`.
+
+### Details
+- [Axios uses the effective config](../changelog/2026-12-21-0.0.235-fix-axios-effective-config.md)
+- [Session token classification](../changelog/2026-12-21-0.0.235-refactor-session-token-classification.md)
+- [Stored session store](../changelog/2026-12-21-0.0.235-refactor-stored-session-store.md)
+- [Device config overlay](../changelog/2026-12-21-0.0.235-refactor-device-config-overlay.md)
+- [Cross-tab session sync](../changelog/2026-12-21-0.0.235-feature-cross-tab-session-sync.md)
+- [Alert banner timer](../changelog/2026-12-21-0.0.235-fix-alert-cancel-banner-timer.md)
+- [Toolchain on Node 26](../changelog/2026-12-21-0.0.235-chore-toolchain-node-26.md)
+- [Deploy template on Node 26](../changelog/2026-12-21-0.0.235-fix-deploy-template-node-26.md)
+
 ## [0.0.235] — 2026-12-21
 
 No change to the public API, to the runtime dependencies or to the peer dependencies: host apps

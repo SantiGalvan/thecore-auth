@@ -1,5 +1,67 @@
 # Note di rilascio
 
+## [0.0.236] — 2026-12-21
+
+Nessuna modifica alle dipendenze di runtime o alle peer dependencies: le app host si aggiornano con
+una normale installazione e senza modifiche al codice. L'API pubblica guadagna solo un'impostazione
+opzionale di `fetchAxiosConfig`; sulla linea 0.0.x le aggiunte escono come patch (l'ADR 0009 applica
+il semver dalla 1.0.0). Le app host che fanno il deploy con `setup-deploy` devono rieseguire
+`npx setup-deploy` per ottenere il nuovo template di deploy, e devono committare il proprio
+`package-lock.json` (vedi sotto).
+
+### Aggiunti
+- **`fetchAxiosConfig` può usare la config effettiva.** Passa `{ config: useConfig() }` nel quinto
+  argomento e anche un'istanza creata direttamente segue la config del dispositivo. Senza, non cambia
+  nulla: legge il `/config.json` incluso nel bundle come prima.
+
+### Modificati
+- **Sessione sincronizzata tra le schede.** Un logout, una scadenza, un 401 o un rinnovo in una
+  scheda ora raggiunge le altre schede dello stesso browser: una scheda non continua più a mostrare
+  una pagina privata dopo che l'utente è uscito altrove. Una sessione terminata in un'altra scheda
+  disconnette questa scheda senza avviso; in un'installazione con autologin l'autologin riparte.
+  Nessun nuovo export, prop o chiave di config.
+- **Template di deploy su Node 26 con `npm ci`.** Il template GitLab CI di `setup-deploy` ora compila
+  l'app host in un job `bundle` su `node:26-alpine` (la variabile `NODE_IMAGE`) con `npm ci`, invece
+  della versione di Node che Alpine includeva per caso e di un `npm install` da zero. Il job `build`
+  si limita a mettere `dist/` in un'immagine `nginx:1.30-alpine`; il job `deploy` funziona come
+  prima. Il template non cancella più `package-lock.json`, quindi l'app host deve committarlo.
+  Riesegui `npx setup-deploy` per aggiornare `.gitlab-ci.yml` e `installations/Dockerfile`.
+
+### Corretti
+- **Config del dispositivo nelle richieste autenticate.** Login, heartbeat e le istanze di
+  `createAxiosInstances` ora usano la config effettiva: una config del dispositivo che imposta
+  `baseUri`, `axiosErrors` o `trustedOrigins` si applica a loro, e una config del dispositivo da sola
+  basta per fare il login.
+- **Le sessioni del fallback di login con credenziali vengono rinnovate.** In un'installazione con
+  autologin, una sessione aperta tramite il fallback di login con credenziali non veniva mai
+  rinnovata dalle risposte; ora si comporta come in un'installazione senza autologin.
+- **Una sola sessione salvata per ogni componente.** Un componente montato ora vede un rinnovo, un
+  logout o un 401 gestiti altrove, e un token salvato illeggibile non fa più lanciare un'eccezione a
+  ogni richiesta.
+- **Chiavi di config riservate.** Un `config.json` incluso nel bundle non può più spacciarsi per un
+  valore calcolato dal pacchetto (come `sessionKey`), come già avveniva per la config del dispositivo
+  (ADR 0006).
+- **Timer dell'avviso annullato allo smontaggio.** Il timer del banner da 50 ms di `AlertProvider`
+  ora viene annullato quando il provider si smonta, così un test di un'app host che solleva un avviso
+  per ultimo non fallisce più con `window is not defined` su Node 24 e successivi. Le app host
+  possono eliminare il loro workaround di attendere il ritardo dell'avviso alla fine di ogni file di
+  test.
+
+### Sviluppo
+- **Toolchain su Node 26.** Il dev container e i workflow CI sono passati a Node 26, l'attuale Active
+  LTS; la toolchain segue l'Active LTS di Node ed è rivista ogni ottobre (ADR 0015). Il pacchetto
+  continua a non dichiarare `engines`.
+
+### Dettagli
+- [Axios usa la config effettiva](../changelog/2026-12-21-0.0.235-fix-axios-effective-config.md)
+- [Classificazione del token di sessione](../changelog/2026-12-21-0.0.235-refactor-session-token-classification.md)
+- [Store della sessione salvata](../changelog/2026-12-21-0.0.235-refactor-stored-session-store.md)
+- [Overlay della config del dispositivo](../changelog/2026-12-21-0.0.235-refactor-device-config-overlay.md)
+- [Sincronizzazione della sessione tra le schede](../changelog/2026-12-21-0.0.235-feature-cross-tab-session-sync.md)
+- [Timer del banner di avviso](../changelog/2026-12-21-0.0.235-fix-alert-cancel-banner-timer.md)
+- [Toolchain su Node 26](../changelog/2026-12-21-0.0.235-chore-toolchain-node-26.md)
+- [Template di deploy su Node 26](../changelog/2026-12-21-0.0.235-fix-deploy-template-node-26.md)
+
 ## [0.0.235] — 2026-12-21
 
 Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host
