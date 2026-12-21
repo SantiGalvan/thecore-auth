@@ -1,5 +1,53 @@
 # Release Notes
 
+## [0.0.235] — 2026-12-21
+
+No change to the public API, to the runtime dependencies or to the peer dependencies: host apps
+update with a normal install and no code change. Host apps with the recommended setup download
+about 140 kB less JavaScript at startup.
+
+### Changed
+- **Toast library and device detection load on demand.** `sileo` (with `motion`) and `ua-parser-js`
+  were in the initial JavaScript of every host app, even with toasts disabled. They now load in a
+  chunk of their own: at startup when `sileoToastEnabled` is on, otherwise on the first `useToast`
+  call or the first mobile toast. Alerts keep their order while the chunk loads. If it fails to
+  load, alerts fall back to the banner, so none is lost (session expired and axios errors
+  included). `useToast` and `useDevice` keep their documented behavior. Host apps need a bundler
+  that splits dynamic imports (Vite, webpack); PWAs precache the extra chunk, which
+  `vite-plugin-pwa` does by default. See ADR 0013.
+- **Lighter SVG assets.** The default logo and the default favicon now share one copy of the
+  MyWarehouse icon, and the login background is inlined in the CSS without base64. The icons look
+  the same.
+
+### Fixed
+- **Publish workflow.** A push to `main` that changed `package.json` without a version bump ended red
+  while trying to create a GitHub Release that already existed: it now skips that step. A Release
+  left with partial release evidence (for example after a failed upload) now fails the workflow
+  instead of ending green.
+
+### Development
+- **Size budget in CI.** Every PR toward `main` fails when the initial chunk of the recommended setup
+  or the CSS goes over the budget in `size-budget.json`, so a dependency cannot slip back into the
+  initial chunk unnoticed.
+- **Lint with zero warnings.** The hooks of the seven contexts moved to their own files, with the
+  same names exported by the package, and `npm run lint` now fails on any warning.
+- **Faster, order-independent tests.** The jsdom tests build jsdom once per worker instead of once
+  per file, and two test files no longer depend on the order of their tests.
+- **Version bump order.** The agent guide puts the release notes, translations and version number on
+  `main` before the version commit.
+
+### Details
+- [Toast library on demand](../changelog/2026-12-17-0.0.235-feature-toast-library-on-demand.md)
+- [Alert and device detection on demand](../changelog/2026-12-17-0.0.235-feature-alert-device-on-demand.md)
+- [Optimized SVG assets](../changelog/2026-12-17-0.0.235-feature-optimize-svg-assets.md)
+- [Size budget check](../changelog/2026-12-17-0.0.235-chore-size-budget-check.md)
+- [Publish skips an existing Release](../changelog/2026-12-21-0.0.234-fix-publish-skip-existing-release.md)
+- [Publish fails on partial release evidence](../changelog/2026-12-21-0.0.234-fix-publish-partial-release-evidence.md)
+- [Lint with zero warnings](../changelog/2026-12-17-0.0.234-refactor-lint-warnings-zero.md)
+- [Test pool vmForks](../changelog/2026-12-17-0.0.234-chore-test-pool-vmforks.md)
+- [Test order independence](../changelog/2026-12-17-0.0.234-fix-test-order-independence.md)
+- [Version bump order](../changelog/2026-12-17-0.0.234-docs-version-bump-order.md)
+
 ## [0.0.234] — 2026-12-17
 
 No change to the public API, to the runtime dependencies or to the peer dependencies: host apps

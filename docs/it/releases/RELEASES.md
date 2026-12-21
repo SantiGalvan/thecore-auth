@@ -1,5 +1,54 @@
 # Note di rilascio
 
+## [0.0.235] — 2026-12-21
+
+Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host
+si aggiornano con una normale installazione e senza modifiche al codice. Le app host con la
+configurazione consigliata scaricano circa 140 kB di JavaScript in meno all'avvio.
+
+### Modificati
+- **Libreria dei toast e rilevamento del dispositivo caricati on demand.** `sileo` (con `motion`) e
+  `ua-parser-js` stavano nel JavaScript iniziale di ogni app host, anche con i toast disattivati. Ora
+  vengono caricati in un chunk a parte: all'avvio quando `sileoToastEnabled` è attivo, altrimenti alla
+  prima chiamata di `useToast` o al primo toast mobile. Gli avvisi mantengono il loro ordine mentre il
+  chunk si carica. Se il caricamento fallisce, gli avvisi ripiegano sul banner, quindi nessuno va
+  perso (sessione scaduta ed errori axios inclusi). `useToast` e `useDevice` mantengono il
+  comportamento documentato. Le app host hanno bisogno di un bundler che divida gli import dinamici
+  (Vite, webpack); le PWA mettono in precache il chunk aggiuntivo, cosa che `vite-plugin-pwa` fa per
+  impostazione predefinita. Vedi ADR 0013.
+- **Asset SVG più leggeri.** Il logo predefinito e la favicon predefinita ora condividono una sola
+  copia dell'icona MyWarehouse, e lo sfondo del login è inserito nel CSS senza base64. Le icone hanno
+  lo stesso aspetto.
+
+### Corretti
+- **Workflow di publish.** Un push su `main` che modificava `package.json` senza un version bump
+  terminava in rosso nel tentativo di creare una GitHub Release già esistente: ora salta quel passo.
+  Una Release rimasta con evidenze di rilascio parziali (ad esempio dopo un upload fallito) ora fa
+  fallire il workflow invece di terminare in verde.
+
+### Sviluppo
+- **Budget di dimensione in CI.** Ogni PR verso `main` fallisce quando il chunk iniziale della
+  configurazione consigliata o il CSS superano il budget in `size-budget.json`, così una dipendenza
+  non può rientrare nel chunk iniziale senza essere notata.
+- **Lint a zero warning.** Gli hook dei sette contesti sono passati in file propri, con gli stessi
+  nomi esportati dal pacchetto, e `npm run lint` ora fallisce a qualsiasi warning.
+- **Test più veloci e indipendenti dall'ordine.** I test jsdom creano jsdom una volta per worker
+  invece che una volta per file, e due file di test non dipendono più dall'ordine dei loro test.
+- **Ordine del version bump.** La guida per gli agenti mette le note di rilascio, le traduzioni e il
+  numero di versione su `main` prima del commit di versione.
+
+### Dettagli
+- [Libreria dei toast on demand](../changelog/2026-12-17-0.0.235-feature-toast-library-on-demand.md)
+- [Avvisi e rilevamento del dispositivo on demand](../changelog/2026-12-17-0.0.235-feature-alert-device-on-demand.md)
+- [Asset SVG ottimizzati](../changelog/2026-12-17-0.0.235-feature-optimize-svg-assets.md)
+- [Controllo del budget di dimensione](../changelog/2026-12-17-0.0.235-chore-size-budget-check.md)
+- [Il publish salta una Release esistente](../changelog/2026-12-21-0.0.234-fix-publish-skip-existing-release.md)
+- [Il publish fallisce con evidenze di rilascio parziali](../changelog/2026-12-21-0.0.234-fix-publish-partial-release-evidence.md)
+- [Lint a zero warning](../changelog/2026-12-17-0.0.234-refactor-lint-warnings-zero.md)
+- [Pool di test vmForks](../changelog/2026-12-17-0.0.234-chore-test-pool-vmforks.md)
+- [Indipendenza dall'ordine dei test](../changelog/2026-12-17-0.0.234-fix-test-order-independence.md)
+- [Ordine del version bump](../changelog/2026-12-17-0.0.234-docs-version-bump-order.md)
+
 ## [0.0.234] — 2026-12-17
 
 Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle peer dependencies: le app host
