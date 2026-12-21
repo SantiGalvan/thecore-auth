@@ -124,7 +124,7 @@ describe("ConfigFileReaderAllBrowser", () => {
             const ConfigFileReaderAllBrowser = await loadReader();
             render(<ConfigFileReaderAllBrowser title="Select the device config.json" handleFileChange={() => {}} />);
 
-            expect(screen.getByRole("heading")).toHaveTextContent("Select the device config.json");
+            expect(screen.getByRole("heading")).toHaveTextContent(/^Select the device config\.json$/);
         });
 
         it("shows the iOS hint the host app passes on an iPhone", async () => {

@@ -4,6 +4,15 @@ import userEvent from "@testing-library/user-event";
 import ConfigFileReader from "./ConfigFileReader";
 
 describe("ConfigFileReader", () => {
+    // Il componente è deprecato (#456): silenzia il suo warning in tutti i test, così l'output resta pulito.
+    beforeEach(() => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it("asks the user for the config.json file", () => {
         render(<ConfigFileReader handleSelectFile={() => {}} />);
 
@@ -57,14 +66,6 @@ describe("ConfigFileReader", () => {
             vi.resetModules();
             return (await import("./ConfigFileReader")).default;
         };
-
-        beforeEach(() => {
-            vi.spyOn(console, "warn").mockImplementation(() => {});
-        });
-
-        afterEach(() => {
-            vi.restoreAllMocks();
-        });
 
         it("warns once per page load, naming ConfigFileReaderAllBrowser and 1.0.0, however many times it renders or mounts", async () => {
             const FreshReader = await loadFreshReader();
