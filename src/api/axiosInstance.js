@@ -42,17 +42,21 @@ const resolveTrustedOrigins = ({ baseUri, trustedOrigins }) => {
     return origins;
 };
 
+// Estrae dal config ciò che serve all'istanza. Un config senza axiosErrors lancia un errore:
+// vale come caricamento fallito, sia per /config.json sia per un config passato.
+const readAxiosConfig = (data) => {
+    const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
+    const trustedOrigins = resolveTrustedOrigins(data);
+    return { baseURL: data.baseUri, unauthorized, notFound, defaultMessage, trustedOrigins };
+};
+
 const loadConfig = () => {
     if (!configPromise) {
         configPromise = fetch('/config.json')
             .then(res => res.json())
-            .then((data) => {
-                // Anche un config senza axiosErrors è un caricamento fallito: reject così
-                // non finisce in cache e la chiamata successiva scarica di nuovo il file.
-                const { unauthorized, notFound, defaultMessage } = data.axiosErrors;
-                const trustedOrigins = resolveTrustedOrigins(data);
-                return { baseURL: data.baseUri, unauthorized, notFound, defaultMessage, trustedOrigins };
-            })
+            // Anche un config senza axiosErrors è un caricamento fallito: reject così
+            // non finisce in cache e la chiamata successiva scarica di nuovo il file.
+            .then(readAxiosConfig)
             .catch((err) => {
                 configPromise = undefined;
                 throw err;
@@ -71,13 +75,19 @@ const loadConfig = () => {
 // di errore, chiamata al momento dell'alert. Una stringa non vuota viene mostrata così
 // com'è; undefined ricade sul testo di config.json; null o '' non mostra alcun alert.
 // Le callback, la rimozione del token sul 401 e la rejection avvengono comunque.
+// options.config: un oggetto config intero (di solito l'effective config di useConfig()); se
+// presente, baseUri, axiosErrors e trustedOrigins vengono da lì e /config.json non viene
+// scaricato (ADR 0014). L'istanza usa il config del momento in cui viene creata.
 // options.isStale(): chiamata all'arrivo di una risposta; true significa che la sessione
 // per cui era stata inviata la richiesta è terminata, quindi gli interceptor saltano ogni
 // side effect sopra (rinnovo, alert, rimozione del token sul 401, callback) e lasciano
 // solo passare la response o la rejection (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
-        const { baseURL, unauthorized, notFound, defaultMessage, trustedOrigins } = await loadConfig();
+        // Con options.config (l'effective config, ADR 0014) /config.json non viene scaricato.
+        const { baseURL, unauthorized, notFound, defaultMessage, trustedOrigins } = options?.config !== undefined
+            ? readAxiosConfig(options.config)
+            : await loadConfig();
 
         const instance = axios.create({
             baseURL
