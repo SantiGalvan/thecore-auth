@@ -4,7 +4,7 @@
 
 ## Panoramica
 
-`ConfigFileReader` è un componente SPOT RFID che mostra un testo guida e un pulsante per selezionare un file `config.json`. È progettato per ambienti in cui l'integrazione nativa del file-picker è fornita esternamente (es. un bridge WebView o una API file-system personalizzata) — il componente renderizza solo il pulsante e delega l'apertura effettiva del file a `handleSelectFile`.
+`ConfigFileReader` è un componente core che mostra un testo guida e un pulsante per selezionare un file `config.json`. È progettato per ambienti in cui l'integrazione nativa del file-picker è fornita esternamente (es. un bridge WebView o una API file-system personalizzata) — il componente renderizza solo il pulsante e delega l'apertura effettiva del file a `handleSelectFile`.
 
 Supporta un'animazione di ingresso opzionale controllata dalla combinazione di `isConfigPage` e `show`.
 

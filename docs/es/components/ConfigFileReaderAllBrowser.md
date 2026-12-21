@@ -4,7 +4,7 @@
 
 ## Descripción general
 
-`ConfigFileReaderAllBrowser` es un componente SPOT RFID que proporciona un selector de archivos cross-browser para un archivo `config.json`. A diferencia de [`ConfigFileReader`](./ConfigFileReader.md), renderiza un `<input type="file" accept=".json">` oculto y usa un `ref` para activarlo programáticamente al hacer clic en el botón visible — haciéndolo compatible con navegadores de escritorio y móviles estándar sin requerir un bridge nativo.
+`ConfigFileReaderAllBrowser` es un componente core que proporciona un selector de archivos cross-browser para un archivo `config.json`. A diferencia de [`ConfigFileReader`](./ConfigFileReader.md), renderiza un `<input type="file" accept=".json">` oculto y usa un `ref` para activarlo programáticamente al hacer clic en el botón visible — haciéndolo compatible con navegadores de escritorio y móviles estándar sin requerir un bridge nativo.
 
 En iOS (iPad/iPhone/iPod), un mensaje de instrucción adicional guía al usuario a guardar el archivo en la app Archivos de iOS antes de seleccionarlo, sorteando las restricciones de acceso a archivos de iOS.
 

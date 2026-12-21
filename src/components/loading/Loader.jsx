@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useConfig } from "../../../contexts/config/useConfig.js";
-import { useLoading } from "../../../contexts/loading/useLoading.js";
+import { useConfig } from "../../contexts/config/useConfig.js";
+import { useLoading } from "../../contexts/loading/useLoading.js";
 import LogoLoader from "./LogoLoader";
 
 const Loader = ({ gradients, moreGradients, containerSize, overlayStyle, NewLogoLoader, Logo, spinnerColor }) => {
