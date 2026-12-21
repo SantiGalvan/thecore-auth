@@ -195,8 +195,8 @@ Variables for the SPOT RFID component family (`SpotRfidHeader`, `InputGroup`, `C
 |----------|---------|-------------|
 | `--header-height` | `60px` | Height of the `SpotRfidHeader` component |
 | `--width-logo-size` | `48px` | Width of the logo inside `SpotRfidHeader` |
-| `--color-primary-accent` | `#f56907` | Accent color used in `CardInputRange` |
-| `--color-save-button` | `#16A34A` | Save button color in `CardInputRange` |
+| `--color-primary-accent` | `#f56907` | Accent color used in `RangeCard` (and `CardInputRange`) |
+| `--color-save-button` | `#16A34A` | Save button color in `RangeCard` (and `CardInputRange`) |
 | `--color-write-button` | `#0284C7` | Write button color in `CardInputTag` |
 | `--color-focus-ring` | `#f5690780` | Focus ring color for SPOT RFID inputs |
 | `--color-focus-error` | `rgba(255,0,0,0.5)` | Error focus ring color |
