@@ -10,6 +10,7 @@ of every entry lives under `docs/it/changelog/`.
 - [feature-toast-library-on-demand](docs/en/changelog/2026-12-17-0.0.235-feature-toast-library-on-demand.md) — Load the toast library on demand for direct toasts
 - [feature-alert-device-on-demand](docs/en/changelog/2026-12-17-0.0.235-feature-alert-device-on-demand.md) — Choose toast or alert with on-demand device detection
 - [chore-size-budget-check](docs/en/changelog/2026-12-17-0.0.235-chore-size-budget-check.md) — Fail CI when the initial chunk or the CSS exceeds its size budget
+- [fix-axios-effective-config](docs/en/changelog/2026-12-21-0.0.235-fix-axios-effective-config.md) — Axios uses the effective config
 
 ## 0.0.234
 
