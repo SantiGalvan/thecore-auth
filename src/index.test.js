@@ -48,6 +48,7 @@ const PUBLIC_EXPORTS = [
 
     // Componenti
     "Alert",
+    "AppHeader",
     "CardInputRange",
     "CardInputTag",
     "ConfigFileReader",
