@@ -118,6 +118,43 @@ describe("ConfigFileReaderAllBrowser", () => {
         expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
     });
 
+    // Testi configurabili (#456): senza prop restano i testi italiani di oggi, coperti dai test sopra.
+    describe("custom texts", () => {
+        it("shows the title the host app passes", async () => {
+            const ConfigFileReaderAllBrowser = await loadReader();
+            render(<ConfigFileReaderAllBrowser title="Select the device config.json" handleFileChange={() => {}} />);
+
+            expect(screen.getByRole("heading")).toHaveTextContent("Select the device config.json");
+        });
+
+        it("shows the iOS hint the host app passes on an iPhone", async () => {
+            const ConfigFileReaderAllBrowser = await loadReader({ userAgent: IPHONE, maxTouchPoints: 5 });
+            render(<ConfigFileReaderAllBrowser iosHint="Save config.json in Files first." handleFileChange={() => {}} />);
+
+            expect(screen.getByText("Save config.json in Files first.")).toBeVisible();
+            expect(screen.queryByText(IOS_HINT)).not.toBeInTheDocument();
+        });
+
+        it("still shows no iOS hint on a desktop browser when the host app passes one", async () => {
+            const ConfigFileReaderAllBrowser = await loadReader({ userAgent: DESKTOP });
+            render(<ConfigFileReaderAllBrowser iosHint="Save config.json in Files first." handleFileChange={() => {}} />);
+
+            expect(screen.queryByText("Save config.json in Files first.")).not.toBeInTheDocument();
+        });
+
+        it("opens the file picker from a button with the label the host app passes", async () => {
+            const user = userEvent.setup();
+            const ConfigFileReaderAllBrowser = await loadReader();
+            const { container } = render(<ConfigFileReaderAllBrowser buttonLabel="Choose file" handleFileChange={() => {}} />);
+            const pickerOpened = vi.fn();
+            fileInput(container).addEventListener("click", pickerOpened);
+
+            await user.click(screen.getByRole("button", { name: "Choose file" }));
+
+            expect(pickerOpened).toHaveBeenCalledOnce();
+        });
+    });
+
     // L'animazione d'ingresso non ha ruolo né testo: il pannello è il container dell'heading.
     describe("entrance animation", () => {
         const panel = () => screen.getByRole("heading").parentElement;
