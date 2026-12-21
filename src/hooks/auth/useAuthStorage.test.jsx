@@ -17,13 +17,33 @@ describe("useAuthStorage", () => {
         expect(result.current.user).toEqual({ id: 7, name: "Ada" });
     });
 
-    it("starts with no session token and no user, stored as null", () => {
+    it("starts with no session token and no user, writing nothing to localStorage", () => {
+        // #440: leggere non scrive più la stringa "null" per le chiavi assenti.
         const { result } = renderHook(() => useAuthStorage());
 
         expect(result.current.token).toBeNull();
         expect(result.current.user).toBeNull();
-        expect(localStorage.getItem("accessToken")).toBe("null");
-        expect(localStorage.getItem("user")).toBe("null");
+        expect(localStorage.getItem("accessToken")).toBeNull();
+        expect(localStorage.getItem("user")).toBeNull();
+    });
+
+    it("gives every caller the same stored session, after a change and after storage logout", () => {
+        // #440: un componente già montato (header, pagina) vede rinnovo e logout fatti altrove.
+        const header = renderHook(() => useAuthStorage());
+        const page = renderHook(() => useAuthStorage());
+
+        act(() => {
+            page.result.current.setToken("session-token");
+            page.result.current.setUser({ id: 7 });
+        });
+
+        expect(header.result.current.token).toBe("session-token");
+        expect(header.result.current.user).toEqual({ id: 7 });
+
+        act(() => header.result.current.storageLogout());
+
+        expect(page.result.current.token).toBeNull();
+        expect(page.result.current.user).toBeNull();
     });
 
     it("stores the session token and the user it is given", () => {
