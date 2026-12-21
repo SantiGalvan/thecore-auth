@@ -66,6 +66,7 @@ const PUBLIC_EXPORTS = [
     "LoginForm",
     "LogoLoader",
     "MultiSelect",
+    "RangeCard",
     "SingleSelect",
     "SwitchRadio",
 

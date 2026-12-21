@@ -43,6 +43,7 @@ import axios from "axios";
 import InputGroup from "./components/SPOT RFID/inputs/InputGroup";
 import CardInputTag from "./components/SPOT RFID/card/CardInputTag";
 import CardInputRange from "./components/SPOT RFID/card/CardInputRange";
+import RangeCard from "./components/card/RangeCard";
 import ConfigFileReader from "./components/config/ConfigFileReader";
 import ConfigFileReaderAllBrowser from "./components/config/ConfigFileReaderAllBrowser";
 import Header from "./components/SPOT RFID/header/SpotRfidHeader";
@@ -97,6 +98,7 @@ export {
     InputGroup,
     CardInputTag,
     CardInputRange,
+    RangeCard,
     ConfigFileReader,
     ConfigFileReaderAllBrowser,
     Header,
