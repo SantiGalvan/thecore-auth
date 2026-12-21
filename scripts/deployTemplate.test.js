@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -38,6 +38,34 @@ const jobScript = (job) => {
 };
 
 const deployScript = jobScript('deploy');
+
+// Il blocco di un job di primo livello (o di `variables`), senza righe di commento.
+const jobBody = (job) => {
+  const lines = template.split('\n');
+  const start = lines.indexOf(`${job}:`);
+  if (start === -1) return '';
+  const end = lines.findIndex((line, i) => i > start && /^\S/.test(line) && !line.startsWith('#'));
+  return lines
+    .slice(start + 1, end === -1 ? undefined : end)
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
+};
+
+// Gli elementi della lista `key:` di un job (`needs`, `dependencies`, `paths` degli artifacts...).
+const listOf = (job, key) => {
+  const lines = jobBody(job).split('\n');
+  const at = lines.findIndex((line) => line.trim() === `${key}:`);
+  if (at === -1) return [];
+  const indent = lines[at].search(/\S/);
+  const items = [];
+  for (const line of lines.slice(at + 1)) {
+    if (line.trim() === '') continue;
+    if (line.search(/\S/) <= indent) break;
+    const item = line.match(/^\s*- (.*)$/);
+    if (item) items.push(item[1].replace(/\s+#.*$/, '').trim());
+  }
+  return items;
+};
 
 // Esegue il setup SSH del job di deploy (da `mkdir -p ~/.ssh` fino al loop delle installazioni) in una
 // shell POSIX con HOME in una directory temporanea, e ne restituisce lo stdout.
@@ -118,12 +146,90 @@ describe('GitLab CI deploy template', () => {
     expect(template).not.toMatch(/^\s*NODE_ENV\s*:/m);
   });
 
-  it('keeps the plain npm install, which installs devDependencies (Vite)', () => {
-    expect(commands).toContain('npm install');
+  it('builds the host app in production mode', () => {
+    expect(jobScript('bundle')).toContain('NODE_ENV=production npm run build');
+    expect(commands).not.toContain('npm run build');
+  });
+});
+
+describe('GitLab CI deploy template: bundle job on Node 26 (#448)', () => {
+  it('pins the Node image in the NODE_IMAGE variable, one line for the yearly Node review', () => {
+    expect(jobBody('variables')).toMatch(/^\s+NODE_IMAGE: node:26-alpine$/m);
   });
 
-  it('builds the host app in production mode', () => {
-    expect(commands).toContain('NODE_ENV=production npm run build');
-    expect(commands).not.toContain('npm run build');
+  it('runs the bundle job on $NODE_IMAGE', () => {
+    expect(jobBody('bundle')).toMatch(/^\s+image: \$NODE_IMAGE$/m);
+  });
+
+  it('installs the dependencies from the lockfile with npm ci, before the production build', () => {
+    const script = jobScript('bundle');
+    expect(script).toContain('npm ci');
+    expect(script).not.toContain('npm install');
+    expect(script.indexOf('npm ci')).toBeLessThan(script.indexOf('NODE_ENV=production npm run build'));
+  });
+
+  it('never deletes the lockfile', () => {
+    expect(template).not.toMatch(/rm\b[^\n]*package-lock\.json/);
+  });
+
+  it('writes .npmrc before npm ci, for the GitLab and DHTMLX registries', () => {
+    const script = jobScript('bundle');
+    const npmrc = script.filter((command) => command.includes('.npmrc'));
+    expect(npmrc.join('\n')).toMatch(/@dev:registry=/);
+    expect(npmrc.join('\n')).toMatch(/@dhx:registry=/);
+    for (const command of npmrc) expect(script.indexOf(command)).toBeLessThan(script.indexOf('npm ci'));
+  });
+
+  it('passes dist/ to the next jobs as an artifact, and never .npmrc', () => {
+    expect(listOf('bundle', 'paths')).toEqual(['dist/']);
+    expect(jobBody('bundle')).not.toMatch(/^\s+- \.npmrc$/m);
+  });
+
+  it('hands the image tag to the jobs without Node through a dotenv report', () => {
+    const dotenv = jobBody('bundle').match(/^\s+dotenv: (\S+)$/m)?.[1];
+    expect(dotenv).toBeDefined();
+    const dir = mkdtempSync(join(tmpdir(), 'deploy-bundle-'));
+    try {
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'host-app', version: '1.2.3' }));
+      const writes = jobScript('bundle').filter((command) => command.includes(dotenv));
+      execFileSync('sh', ['-e', '-c', writes.join('\n')], {
+        cwd: dir,
+        env: { PATH: process.env.PATH, CI_REGISTRY_IMAGE: 'registry.example.com/group/host-app' },
+      });
+      const variables = readFileSync(join(dir, dotenv), 'utf8');
+      expect(variables).toMatch(/^VERSION=1\.2\.3$/m);
+      expect(variables).toMatch(/^IMAGE_TAG_FRONTEND=registry\.example\.com\/group\/host-app\/frontend:1\.2\.3$/m);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('GitLab CI deploy template: build job without Node (#448)', () => {
+  it('runs after the bundle job and gets its artifacts', () => {
+    expect(listOf('build', 'needs')).toEqual(['bundle']);
+  });
+
+  it('installs and runs no Node', () => {
+    const build = jobScript('build').join('\n');
+    expect(build).not.toMatch(/\bnodejs\b|\bnpm\b|\bnode\b/);
+    expect(template).not.toMatch(/^before_script:/m);
+  });
+
+  it('builds the nginx image on Docker-in-Docker', () => {
+    expect(jobBody('build')).toMatch(/^\s+image: docker:28\.0\.4$/m);
+    expect(listOf('build', 'services')).toEqual(['docker:28.0.4-dind']);
+    expect(jobScript('build')).toContain('docker build --no-cache --pull -t "${IMAGE_TAG_FRONTEND}" .');
+  });
+
+  it('lets the deploy job read the image tag from the bundle job', () => {
+    expect(listOf('deploy', 'dependencies')).toContain('bundle');
+  });
+});
+
+describe('Dockerfile template (#448)', () => {
+  it('serves dist/ with nginx 1.30 on Alpine', () => {
+    const dockerfile = readFileSync(new URL('../deploy-scripts/templates/Dockerfile', import.meta.url), 'utf8');
+    expect(dockerfile).toMatch(/^FROM nginx:1\.30-alpine$/m);
   });
 });
