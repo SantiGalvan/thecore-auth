@@ -6,6 +6,9 @@ import { readWorkflowSteps } from './workflowSteps.js';
 // Config contract test su tutti i workflow GitHub Actions: checkout e setup-node restano almeno alla
 // major 7 (#340) e il runtime è Node 26, come nel devcontainer (#399, #447). Si leggono tutti i file della
 // cartella, così anche un workflow nuovo è coperto.
+// Major di Node del toolchain (ADR 0015): alla revisione di ottobre si cambia solo qui.
+const NODE_MAJOR = '26';
+
 const workflows = readdirSync(new URL('../.github/workflows/', import.meta.url)).filter((name) =>
   /\.ya?ml$/.test(name),
 );
@@ -36,7 +39,7 @@ describe.each(workflows)('workflow %s', (name) => {
     // Uno step setup-node senza node-version, o un node-version fuori posto, cambia il conteggio.
     expect(setups).not.toHaveLength(0);
     expect(versions).toHaveLength(setups.length);
-    for (const version of versions) expect(version).toMatch(/^26(?:\.|$)/);
+    for (const version of versions) expect(version).toMatch(new RegExp(`^${NODE_MAJOR}(?:\\.|$)`));
   });
 });
 
@@ -49,7 +52,9 @@ describe('devcontainer', () => {
   it('uses a Node 26 javascript-node image with the image major pinned', () => {
     const images = [...devcontainer.matchAll(/^\s*"image":\s*"([^"]+)"/gm)].map(([, image]) => image);
 
-    expect(images).toEqual([expect.stringMatching(/^mcr\.microsoft\.com\/devcontainers\/javascript-node:\d+-26(?:-[a-z]+)?$/)]);
+    expect(images).toEqual([
+      expect.stringMatching(new RegExp(`^mcr\\.microsoft\\.com/devcontainers/javascript-node:\\d+-${NODE_MAJOR}(?:-[a-z]+)?$`)),
+    ]);
   });
 });
 
