@@ -246,7 +246,7 @@ Solo le versioni major: la fonte di verità per le versioni esatte è `package.j
 - **Tipo di pacchetto**: libreria npm (pubblicata come `thecore-auth`)
 - **Runtime (peer dependency dell'app host)**: React 19, React Router 7
 - **Build/dev**: Vite 8 — solo devDependency, non arriva mai all'app host
-- **Toolchain**: Node 24 (devcontainer e CI)
+- **Toolchain**: Node 26, l'attuale Active LTS (devcontainer e CI; ADR 0015)
 - **Stili**: Tailwind CSS v4
 - **Client HTTP**: Axios
 - **Auth**: JWT tramite `jwt-decode`

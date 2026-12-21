@@ -247,7 +247,7 @@ Solo versiones major: `package.json` es la fuente de verdad de las versiones exa
 - **Tipo de paquete**: librería npm (publicada como `thecore-auth`)
 - **Runtime (peer dependencies de la app host)**: React 19, React Router 7
 - **Build/dev**: Vite 8 — solo devDependency, nunca llega a la app host
-- **Toolchain**: Node 24 (devcontainer y CI)
+- **Toolchain**: Node 26, el actual Active LTS (devcontainer y CI; ADR 0015)
 - **Estilos**: Tailwind CSS v4
 - **Cliente HTTP**: Axios
 - **Auth**: JWT mediante `jwt-decode`
