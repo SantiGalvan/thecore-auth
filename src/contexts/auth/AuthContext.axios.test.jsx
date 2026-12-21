@@ -158,3 +158,33 @@ describe("AuthProvider - getAxiosErrorMessage", () => {
         expect(activeAlert).toHaveBeenCalledWith("danger", "Session expired");
     });
 });
+
+describe("AuthProvider - 401 with an onUnauthorized that keeps the user in", () => {
+    beforeEach(() => {
+        localStorage.clear();
+        localStorage.setItem("accessToken", JSON.stringify("valid-token"));
+        activeAlert.mockClear();
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it("stops the expiring session timer of the rejected session token (#440)", async () => {
+        // L'onUnauthorized della host app non fa il logout: isAuthenticated resta alla host app, ma il
+        // timer della sessione con scadenza non deve più girare su una credenziale rifiutata.
+        const { result } = renderAuth();
+        const axios = await act(() => result.current.createAxiosInstances(() => {}));
+        await act(async () => {
+            await axios.get("/reservations", { adapter: respondUnauthorized }).catch(() => {});
+        });
+        activeAlert.mockClear();
+
+        await act(() => vi.advanceTimersByTimeAsync(2 * 60 * 60 * 1000));
+
+        expect(activeAlert).not.toHaveBeenCalled();
+        expect(result.current.isAuthenticated).toBe(true);
+    });
+});
