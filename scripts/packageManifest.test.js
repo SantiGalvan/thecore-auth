@@ -15,7 +15,8 @@ describe('package.json of thecore-auth', () => {
     );
   });
 
-  // Node 24 è una scelta solo di sviluppo (#399): un campo engines vincolerebbe le host app.
+  // La major di Node del toolchain è una scelta solo di sviluppo (#399, ADR 0015): un campo engines
+  // vincolerebbe le host app.
   it('declares no engines field', () => {
     expect(pkg).not.toHaveProperty('engines');
   });
