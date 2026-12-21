@@ -52,6 +52,12 @@ generated at every moment, a publish that runs only when every check is green an
    Release `vX.Y.Z` already exists, the Release step does nothing and the run ends green; when the
    Release exists but this run has just published the version, the step fails, since that Release
    cannot hold the evidence of the publishing run. The skip stays inside the step, without `if:`.)*
+   *(Amended 2026-12-21, #434: the step does nothing only when that Release holds complete release
+   evidence: all five versioned assets in state `uploaded`, and the Release not a draft. A failed
+   upload leaves a draft with fewer assets; on a partial Release the step fails, lists what is
+   missing, and the fix is to delete the Release (not the tag) and re-run the workflow, which
+   recreates it with that run's evidence. The step never uploads to or deletes an existing
+   Release by itself.)*
 5. **Evidence on every pull request.** `test.yml` uploads a `test-reports` artifact (JUnit XML,
    coverage HTML and `coverage-summary.json`) and writes the test counts and coverage to the job
    summary with its own step. `supply-chain-report.yml` generates the runtime SBOM and its

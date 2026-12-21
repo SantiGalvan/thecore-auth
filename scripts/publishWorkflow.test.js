@@ -102,9 +102,9 @@ describe('publish workflow steps run in a shell', () => {
   // Esegue lo script `run` dello step che contiene `command`, in una directory temporanea con
   // package.json e i file `files`, e con `npm` e `gh` finti nel PATH. Ogni chiamata finisce in
   // calls.log; `npm view` risponde con `published` (stringa vuota ed exit 1 = E404) e
-  // `gh release view` esce 0 solo se `released` (la Release vX.Y.Z esiste). GITHUB_ENV punta a
-  // github.env, letto con `read('github.env')`.
-  const runStep = (command, { published = '', released = false, files = {}, env = {} } = {}) => {
+  // `gh release view` stampa il JSON di `release` ed esce 0 solo se `release` c'è (la Release
+  // vX.Y.Z esiste). GITHUB_ENV punta a github.env, letto con `read('github.env')`.
+  const runStep = (command, { published = '', release, files = {}, env = {} } = {}) => {
     dir = mkdtempSync(join(tmpdir(), 'publish-step-'));
     const bin = join(dir, '.bin');
     const log = join(bin, 'calls.log');
@@ -114,7 +114,8 @@ describe('publish workflow steps run in a shell', () => {
       chmodSync(join(bin, name), 0o755);
     };
     fake('npm', `if [ "$1" = view ]; then\n  [ -n "${published}" ] || exit 1\n  echo "${published}"\nfi\n`);
-    fake('gh', `if [ "$1 $2" = "release view" ]; then\n  ${released ? 'exit 0' : 'exit 1'}\nfi\n`);
+    const view = release ? `cat <<'JSON'\n${JSON.stringify(release)}\nJSON\n  exit 0` : 'exit 1';
+    fake('gh', `if [ "$1 $2" = "release view" ]; then\n  ${view}\nfi\n`);
     for (const [path, content] of Object.entries({ 'package.json': JSON.stringify({ version: VERSION }), ...files })) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), content);
@@ -144,6 +145,24 @@ describe('publish workflow steps run in a shell', () => {
     'vex.cdx.json': 'vex',
   });
 
+  // I nomi dei cinque asset della Release evidence di vX.Y.Z (ADR 0008).
+  const evidenceNames = [
+    `thecore-auth-${VERSION}.cdx.json`,
+    `thecore-auth-${VERSION}.cdx.json.sha256`,
+    `thecore-auth-${VERSION}-junit.xml`,
+    `thecore-auth-${VERSION}-coverage-summary.json`,
+    `thecore-auth-${VERSION}.vex.cdx.json`,
+  ];
+
+  // La Release vX.Y.Z come la descrive `gh release view --json isDraft,assets`: di default pubblicata
+  // e con la Release evidence completa; `assets` e `isDraft` costruiscono i casi parziali (#434).
+  const releaseWith = ({ isDraft = false, assets = evidenceNames.map((name) => ({ name, state: 'uploaded' })) } = {}) => ({
+    isDraft,
+    assets,
+  });
+
+  const viewCall = `gh release view v${VERSION} --json isDraft,assets`;
+
   it('publishes with provenance when the version is not on npm yet', () => {
     const { status, calls } = runStep('npm publish');
     expect(status).toBe(0);
@@ -172,11 +191,11 @@ describe('publish workflow steps run in a shell', () => {
     // Un push su main che tocca package.json senza Version bump: niente da rilasciare, run verde.
     // Senza i file della Release evidence: lo step deve uscire prima di copiarli.
     const { status, stdout, calls } = runStep('gh release create', {
-      released: true,
+      release: releaseWith(),
       env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
     });
     expect(status).toBe(0);
-    expect(calls).toEqual([`gh release view v${VERSION}`]);
+    expect(calls).toEqual([viewCall]);
     expect(stdout).toContain(`v${VERSION} already exists`);
   });
 
@@ -184,12 +203,55 @@ describe('publish workflow steps run in a shell', () => {
     // Quella Release non contiene la Release evidence della run che ha pubblicato (ADR 0008): lo
     // stato incoerente va segnalato, non nascosto da una run verde.
     const { status, stderr, calls } = runStep('gh release create', {
-      released: true,
+      release: releaseWith(),
       env: { SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
     });
     expect(status).not.toBe(0);
-    expect(calls).toEqual([`gh release view v${VERSION}`]);
+    expect(calls).toEqual([viewCall]);
     expect(stderr).toContain(`Release v${VERSION} already exists but this run has just published`);
+  });
+
+  it('fails when the version is on npm but Release vX.Y.Z lacks a release-evidence asset (#434)', () => {
+    // Un upload fallito lascia una Release con Release evidence parziale: il rilancio non deve
+    // nasconderla dietro una run verde, ma dire cosa manca e come rimediare.
+    const { status, stderr, calls } = runStep('gh release create', {
+      release: releaseWith({ assets: evidenceNames.slice(0, 2).map((name) => ({ name, state: 'uploaded' })) }),
+      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+    });
+    expect(status).not.toBe(0);
+    expect(calls).toEqual([viewCall]);
+    expect(stderr).toContain(`Release v${VERSION} has partial release evidence`);
+    expect(stderr).toContain(`thecore-auth-${VERSION}-junit.xml`);
+    expect(stderr).toContain(`thecore-auth-${VERSION}-coverage-summary.json`);
+    expect(stderr).toContain(`thecore-auth-${VERSION}.vex.cdx.json`);
+    expect(stderr).not.toContain(`thecore-auth-${VERSION}.cdx.json.sha256`);
+    expect(stderr).toContain(`delete Release v${VERSION} (not the tag) and re-run`);
+  });
+
+  it('fails when a release-evidence asset of Release vX.Y.Z is not fully uploaded (#434)', () => {
+    // Un upload interrotto lascia l'asset nell'elenco con uno stato diverso da `uploaded`.
+    const junit = `thecore-auth-${VERSION}-junit.xml`;
+    const { status, stderr, calls } = runStep('gh release create', {
+      release: releaseWith({ assets: evidenceNames.map((name) => ({ name, state: name === junit ? 'open' : 'uploaded' })) }),
+      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+    });
+    expect(status).not.toBe(0);
+    expect(calls).toEqual([viewCall]);
+    expect(stderr).toContain(`Release v${VERSION} has partial release evidence (${junit} not uploaded (state: open))`);
+    expect(stderr).toContain(`delete Release v${VERSION} (not the tag) and re-run`);
+  });
+
+  it('fails when Release vX.Y.Z is still a draft, even with every release-evidence asset (#434)', () => {
+    // gh crea la Release come draft, carica gli asset e solo alla fine la pubblica: un draft è una
+    // Release mai completata.
+    const { status, stderr, calls } = runStep('gh release create', {
+      release: releaseWith({ isDraft: true }),
+      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+    });
+    expect(status).not.toBe(0);
+    expect(calls).toEqual([viewCall]);
+    expect(stderr).toContain(`Release v${VERSION} has partial release evidence (draft)`);
+    expect(stderr).toContain(`delete Release v${VERSION} (not the tag) and re-run`);
   });
 
   it('still creates the Release on a re-run after a half-done release (#432)', () => {
@@ -215,7 +277,7 @@ describe('publish workflow steps run in a shell', () => {
     expect(stderr).toBe('');
     expect(status).toBe(0);
     expect(calls).toEqual([
-      `gh release view v${VERSION}`,
+      viewCall,
       `gh release create v${VERSION} thecore-auth-${VERSION}.cdx.json thecore-auth-${VERSION}.cdx.json.sha256 ` +
         `thecore-auth-${VERSION}-junit.xml thecore-auth-${VERSION}-coverage-summary.json ` +
         `thecore-auth-${VERSION}.vex.cdx.json ` +

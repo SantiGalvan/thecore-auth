@@ -102,24 +102,45 @@ jobs:
       # sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
       # rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
       # Un push su main che tocca package.json senza Version bump trova versione su npm e Release già
-      # esistenti: lo step non fa nulla e la run resta verde. Se la Release esiste ma questa run ha
-      # appena pubblicato, lo step fallisce: quella Release non ha la sua Release evidence (#432).
+      # esistenti: se la Release ha la Release evidence completa (i cinque asset in stato `uploaded`,
+      # Release non in draft) lo step non fa nulla e la run resta verde. Se la Release esiste ma
+      # questa run ha appena pubblicato, lo step fallisce: quella Release non ha la sua Release
+      # evidence (#432). Una Release parziale (un upload fallito lascia un draft con meno asset) fa
+      # fallire lo step, che elenca cosa manca: si cancella la Release, non il tag, e si rilancia il
+      # workflow, che la ricrea con la Release evidence della run (#434).
       - name: Create GitHub Release with the release evidence
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          if gh release view "v$VERSION" > /dev/null 2>&1; then
-            if [ "${ALREADY_ON_NPM:-}" = true ]; then
-              echo "Release v$VERSION already exists: nothing to release"
-              exit 0
-            fi
-            echo "Release v$VERSION already exists but this run has just published thecore-auth@$VERSION: its release evidence is not in that Release" >&2
-            exit 1
-          fi
           JUNIT="thecore-auth-$VERSION-junit.xml"
           COVERAGE="thecore-auth-$VERSION-coverage-summary.json"
           VEX="thecore-auth-$VERSION.vex.cdx.json"
+          if RELEASE=$(gh release view "v$VERSION" --json isDraft,assets 2>/dev/null); then
+            if [ "${ALREADY_ON_NPM:-}" != true ]; then
+              echo "Release v$VERSION already exists but this run has just published thecore-auth@$VERSION: its release evidence is not in that Release" >&2
+              exit 1
+            fi
+            # Ciò che manca alla Release evidence della Release esistente: draft, asset assenti o non
+            # ancora in stato uploaded. Vuoto = Release evidence completa.
+            PROBLEMS=$(RELEASE="$RELEASE" EVIDENCE="$SBOM $SBOM.sha256 $JUNIT $COVERAGE $VEX" node -e '
+              const { isDraft, assets } = JSON.parse(process.env.RELEASE);
+              const states = new Map(assets.map((asset) => [asset.name, asset.state]));
+              const problems = isDraft ? ["draft"] : [];
+              for (const name of process.env.EVIDENCE.split(" ")) {
+                const state = states.get(name);
+                if (state === undefined) problems.push(`missing ${name}`);
+                else if (state !== "uploaded") problems.push(`${name} not uploaded (state: ${state})`);
+              }
+              console.log(problems.join(", "));
+            ')
+            if [ -n "$PROBLEMS" ]; then
+              echo "Release v$VERSION has partial release evidence ($PROBLEMS): delete Release v$VERSION (not the tag) and re-run this workflow" >&2
+              exit 1
+            fi
+            echo "Release v$VERSION already exists with complete release evidence: nothing to release"
+            exit 0
+          fi
           cp reports/junit.xml "$JUNIT"
           cp coverage/coverage-summary.json "$COVERAGE"
           cp vex.cdx.json "$VEX"

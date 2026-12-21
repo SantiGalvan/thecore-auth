@@ -54,6 +54,12 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    verde; quando la Release esiste ma questa run ha appena pubblicato la versione, lo step fallisce,
    perché quella Release non può contenere l'evidence della run che ha pubblicato. Il salto resta
    dentro lo step, senza `if:`.)*
+   *(Modificata il 2026-12-21, #434: lo step non fa nulla solo quando quella Release contiene la
+   release evidence completa: tutti e cinque gli asset versionati in stato `uploaded` e la Release
+   non in draft. Un upload fallito lascia un draft con meno asset; su una Release parziale lo step
+   fallisce ed elenca cosa manca, e il rimedio è cancellare la Release (non il tag) e rieseguire il
+   workflow, che la ricrea con l'evidence di quella run. Lo step non carica mai asset su una
+   Release esistente né la cancella da solo.)*
 5. **Evidence su ogni pull request.** `test.yml` carica un artifact `test-reports` (JUnit XML, HTML
    della coverage e `coverage-summary.json`) e scrive i conteggi dei test e la coverage nel job
    summary con uno step proprio. `supply-chain-report.yml` genera l'SBOM runtime e il suo
