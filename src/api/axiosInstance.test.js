@@ -121,6 +121,36 @@ describe("fetchAxiosConfig", () => {
         expect(onUnauthorized).toHaveBeenCalledTimes(1);
     });
 
+    it("sends the request without Authorization when the stored session token is unreadable", async () => {
+        // #440: prima la richiesta falliva con un'eccezione prima di partire.
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        stubConfigFetch();
+        localStorage.setItem("accessToken", "{not json");
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const instance = await fetchAxiosConfig();
+
+        await instance.get("users/");
+
+        expect(fakeAdapter.mock.calls[0][0].headers.Authorization).toBeUndefined();
+    });
+
+    it("on 401 the cleared session token reaches every mounted useAuthStorage, even if onUnauthorized keeps the user in", async () => {
+        // #440: un onUnauthorized della host app che non fa il logout non lascia una credenziale
+        // rifiutata nello state dei componenti montati.
+        stubConfigFetch();
+        localStorage.setItem("accessToken", JSON.stringify("session-token"));
+        const fetchAxiosConfig = await loadFetchAxiosConfig();
+        const { useAuthStorage } = await import("../hooks/auth/useAuthStorage.jsx");
+        const { renderHook, waitFor } = await import("@testing-library/react");
+        const { result } = renderHook(() => useAuthStorage());
+        const instance = await fetchAxiosConfig(vi.fn(), () => {});
+        failWith(401);
+
+        await expect(instance.get("users/")).rejects.toMatchObject({ response: { status: 401 } });
+
+        await waitFor(() => expect(result.current.token).toBeNull());
+    });
+
     it("on 404 alerts the not-found message and passes the error to onNotFound", async () => {
         stubConfigFetch();
         localStorage.setItem("accessToken", JSON.stringify("session-token"));

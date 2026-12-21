@@ -1,4 +1,5 @@
 import axios from "axios";
+import { sessionStore } from "../contexts/auth/sessionStore.js";
 
 // /config.json viene caricato una volta per pagina: le chiamate concorrenti condividono
 // la stessa promise pending invece di scaricare ognuna il file. Un caricamento fallito
@@ -109,7 +110,8 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
                     return config;
                 }
 
-                const token = JSON.parse(localStorage.getItem("accessToken"));
+                // Un valore illeggibile vale "nessuna sessione": la richiesta parte senza credenziale (#440).
+                const token = sessionStore.getToken();
 
                 if (token) {
                     config.headers.Authorization = `Bearer ${token}`;
@@ -149,7 +151,8 @@ const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericErro
 
                     switch (status) {
                         case 401:
-                            localStorage.removeItem('accessToken');
+                            // Ogni useAuthStorage montato vede subito la credenziale rifiutata sparire (#440).
+                            sessionStore.clearToken();
                             showAlert(unauthorized);
                             onUnauthorized?.();
                             break;
