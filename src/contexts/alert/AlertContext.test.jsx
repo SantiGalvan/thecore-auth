@@ -179,6 +179,57 @@ describe("AlertProvider", () => {
         });
     });
 
+    // L'alert compare 50 ms dopo activeAlert: il timer di quel ritardo non deve sopravvivere al provider (#446).
+    // Gli alert partono dall'API useAlert, come li lancia una host app: con l'orologio fermo l'asyncWrapper di
+    // Testing Library, dopo ogni evento di user-event, aspetterebbe per sempre un setTimeout(0) finto.
+    describe("alert delay", () => {
+        const ALERT_DELAY = 50;
+
+        // Lascia che la coda degli alert arrivi a programmare il banner, senza far scorrere l'orologio: con i
+        // toast disabilitati bastano pochi microtask, dieci lasciano margine.
+        const flushAlertQueue = () => act(async () => {
+            for (let i = 0; i < 10; i++) await Promise.resolve();
+        });
+
+        beforeEach(() => {
+            // Orologio finto fermo: con shouldAdvanceTime la deriva in tempo reale potrebbe superare i 50 ms.
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+        });
+
+        it("leaves no pending timer when the provider unmounts before the alert shows", async () => {
+            const { result, unmount } = renderHook(() => useAlert(), { wrapper: AlertProvider });
+
+            act(() => result.current.activeAlert("success", "Saved"));
+            await flushAlertQueue();
+            expect(vi.getTimerCount()).toBe(1);
+
+            unmount();
+
+            // Una host app che smonta il provider a fine test non trova più timer che scattano dopo il teardown.
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("shows only the last of two alerts raised within the delay", async () => {
+            const ShownAlert = () => useAlert().showAlert && <Alert />;
+            const { result } = renderHook(() => useAlert(), {
+                wrapper: ({ children }) => <AlertProvider>{children}<ShownAlert /></AlertProvider>,
+            });
+
+            act(() => result.current.activeAlert("success", "Saved"));
+            await flushAlertQueue();
+            advance(ALERT_DELAY - 20);
+            act(() => result.current.activeAlert("danger", "Save failed"));
+            await flushAlertQueue();
+
+            // Il ritardo del primo alert è scaduto, ma il secondo lo ha già sostituito.
+            advance(20);
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+            advance(ALERT_DELAY - 20);
+            expect(screen.getByRole("alert")).toHaveTextContent("Save failed");
+        });
+    });
+
     describe("toast on mobile and tablet with Sileo enabled", () => {
         beforeEach(() => {
             fakes.config = { ...fakes.config, sileoToastEnabled: true, customDeviceType: "mobile" };
