@@ -14,6 +14,7 @@ of every entry lives under `docs/it/changelog/`.
 - [refactor-session-token-classification](docs/en/changelog/2026-12-21-0.0.235-refactor-session-token-classification.md) — Session token classified in one pure module
 - [refactor-stored-session-store](docs/en/changelog/2026-12-21-0.0.235-refactor-stored-session-store.md) — Stored session read and written through one session store
 - [refactor-device-config-overlay](docs/en/changelog/2026-12-21-0.0.235-refactor-device-config-overlay.md) — Device config overlay rule in one pure module
+- [feature-cross-tab-session-sync](docs/en/changelog/2026-12-21-0.0.235-feature-cross-tab-session-sync.md) — Sync the stored session across tabs
 
 ## 0.0.234
 
