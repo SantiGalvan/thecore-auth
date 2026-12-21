@@ -1207,6 +1207,133 @@ describe("AuthProvider - credential login fallback (#213)", () => {
     });
 });
 
+describe("AuthProvider - stored session changed in another tab (#441)", () => {
+    withFakeClockAndQuietConsole();
+
+    // Un'altra scheda dello stesso browser scrive nel localStorage condiviso; il browser lo segnala a
+    // questa scheda con un evento storage. undefined = chiave rimossa.
+    const changeInAnotherTab = (key, value) => act(() => {
+        if (value === undefined) localStorage.removeItem(key);
+        else localStorage.setItem(key, JSON.stringify(value));
+        window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
+    });
+
+    // L'altra scheda fa logout: toglie il session token e poi lo user, come sessionStore.clear().
+    const logoutInAnotherTab = () => {
+        changeInAnotherTab("accessToken");
+        changeInAnotherTab("user");
+    };
+
+    it("ends this tab's session with no alert when another tab logs out", async () => {
+        storeSessionToken(sessionTokenExpiringIn(3600));
+        storeUser({ id: 7 });
+        const { result } = renderAuth();
+        expect(result.current.isAuthenticated).toBe(true);
+
+        logoutInAnotherTab();
+        await advance();
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+    });
+
+    // L'altra scheda fa login: salva lo user e poi il session token, come login().
+    const loginInAnotherTab = (sessionToken, user) => {
+        changeInAnotherTab("user", user);
+        changeInAnotherTab("accessToken", sessionToken);
+    };
+
+    it.each([
+        ["an expiring session", { infiniteSession: false }],
+        ["an infinite session", { infiniteSession: true, timeDeducted: 60_000 }],
+    ])("ignores a login made in another tab, with no timer of %s, until reload", async (_case, values) => {
+        givenConfig(values);
+        const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ headers: { token: sessionTokenExpiringIn(600) }, data: { id: 9 } }) });
+        const { result } = renderAuth();
+        expect(result.current.isAuthenticated).toBe(false);
+        const sessionToken = sessionTokenExpiringIn(600);
+
+        loginInAnotherTab(sessionToken, { id: 9 });
+        await advance(601_000);
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.navigate).not.toHaveBeenCalled();
+        expect(axios.get).not.toHaveBeenCalled();
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+        expect(storedSessionToken()).toBe(sessionToken);
+    });
+
+    it("adopts a session token renewed in another tab for the same user, and follows its expiry", async () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        storeUser({ id: 7 });
+        const { result } = renderAuth();
+
+        loginInAnotherTab(sessionTokenExpiringIn(1200), { id: 7 });
+        await advance(601_000);
+
+        expect(result.current.isAuthenticated).toBe(true);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+
+        await advance(600_000);
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("ends this tab's session with no alert, and keeps the new session stored, when another tab logs in as another user", async () => {
+        storeSessionToken(sessionTokenExpiringIn(600));
+        storeUser({ id: 7 });
+        const { result } = renderAuth();
+        const otherUsersToken = sessionTokenExpiringIn(600);
+
+        loginInAnotherTab(otherUsersToken, { id: 9 });
+        await advance(601_000);
+
+        expect(result.current.isAuthenticated).toBe(false);
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
+        expect(storedSessionToken()).toBe(otherUsersToken);
+        expect(JSON.parse(localStorage.getItem("user"))).toEqual({ id: 9 });
+    });
+
+    describe("on an autologin installation", () => {
+        const BACKEND_TOKEN = "installation-backend-token"; // Placeholder, non una credenziale. secret-check: allow
+
+        it("runs autologin again, as after a logout in this tab", async () => {
+            givenConfig({ autoLogin: true, backendToken: BACKEND_TOKEN });
+            storeSessionToken(BACKEND_TOKEN);
+            storeUser({ id: 7 });
+            const axios = fakeAxios({ get: vi.fn().mockResolvedValue({ data: { id: 7 } }) });
+            const { result } = renderAuth();
+            await advance();
+            expect(axios.get).not.toHaveBeenCalled();
+
+            logoutInAnotherTab();
+            await advance();
+
+            expect(axios.get).toHaveBeenCalledTimes(1);
+            expect(axios.get).toHaveBeenCalledWith("/heartbeat", { headers: { Authorization: `Bearer ${BACKEND_TOKEN}` } });
+            expect(result.current.isAuthenticated).toBe(true);
+            expect(fakes.activeAlert).not.toHaveBeenCalled();
+        });
+
+        it("does not run autologin after a credential login ends in another tab", async () => {
+            givenConfig({ autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN });
+            storeSessionToken(sessionTokenExpiringIn(3600));
+            storeUser({ id: 7 });
+            const axios = fakeAxios();
+            const { result } = renderAuth();
+            await advance();
+            expect(result.current.isCredentialLogin).toBe(true);
+
+            logoutInAnotherTab();
+            await advance();
+
+            expect(axios.get).not.toHaveBeenCalled();
+            expect(result.current.isAuthenticated).toBe(false);
+        });
+    });
+});
+
 describe("AuthProvider - no token in the console (#377)", () => {
     withFakeClockAndQuietConsole();
 

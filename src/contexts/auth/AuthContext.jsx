@@ -357,6 +357,38 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         }
     };
 
+    // La stored session cambiata in un'altra scheda dello stesso browser (#441). Si legge lo stato del
+    // momento tramite ref: l'evento arriva prima del render che aggiorna lo state.
+    const isAuthenticatedRef = useRef(isAuthenticated);
+    // Lo user della sessione che questa scheda mostra, cioè quello dell'ultimo render.
+    const userIdRef = useRef(user?.id);
+    useLayoutEffect(() => {
+        isAuthenticatedRef.current = isAuthenticated;
+        userIdRef.current = user?.id;
+    });
+
+    // La credenziale che un'altra scheda ha salvato mentre questa non aveva, o ha appena chiuso, la
+    // sessione: questa scheda la adotta solo al reload, quindi non arma per essa né heartbeat né timer di
+    // scadenza. Uno state, non un ref: il suo cambio fa ripartire l'effect dei timer, che ferma quelli armati.
+    const [otherTabToken, setOtherTabToken] = useState(null);
+
+    useEffect(() => sessionStore.subscribeToOtherTabs(() => {
+        if (!isAuthenticatedRef.current) {
+            setOtherTabToken(sessionStore.getToken());
+            return;
+        }
+
+        // La credenziale non c'è più (logout, scadenza o 401 nell'altra scheda, o un valore illeggibile),
+        // o appartiene a un altro utente: la sessione termina anche qui, senza alert. Logout solo locale:
+        // lo storage è condiviso e l'altra scheda ne ha già deciso il contenuto. Un nuovo session token
+        // dello stesso utente è un rinnovo: i timer lo seguono al render successivo.
+        const storedToken = sessionStore.getToken();
+        if (!storedToken || sessionStore.getUser()?.id !== userIdRef.current) {
+            setOtherTabToken(storedToken);
+            setIsAuthenticated(false);
+        }
+    }), []);
+
     // Deprecazione di tokenLog (#377): un solo warning per caricamento pagina, anche con più
     // render o più mount del provider.
     useEffect(() => {
@@ -434,6 +466,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         // li mantiene anche quando l'autologin è configurato (#99).
         if (isBackendToken(token)) return;
 
+        // Una sessione aperta in un'altra scheda, che questa scheda non ha adottato (#441).
+        if (token && token === otherTabToken) return;
+
         // Arma il timer della sessione con scadenza con la durata calcolata ora, non con
         // uno state che si aggiorna solo al render successivo (#104). Voluto anche il setState del
         // controllo (logout o timeout del token): i timer devono partire dalla durata letta in questo momento.
@@ -478,11 +513,12 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
             }
         }
 
-    // Voluto: i timer si riarmano solo al cambio del token. Un device config che cambia infiniteSession o
+    // Voluto: i timer si riarmano solo al cambio del token, o di una sessione lasciata a un'altra scheda
+    // (otherTabToken, #441). Un device config che cambia infiniteSession o
     // timerInfiniteSession a runtime non tocca la sessione in corso (ADR 0006) e vale dal prossimo token;
     // logout, fetchHeartbeat e gli altri helper vengono letti dal render in cui i timer si armano (#416).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [token, timeoutToken]);
+    }, [token, timeoutToken, otherTabToken]);
 
     const value = {
         isAuthenticated,
