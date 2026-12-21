@@ -63,12 +63,37 @@ export const createSessionStore = (getStorage = defaultStorage) => {
     };
 
     const listeners = new Set();
+    // Chi vuole sapere solo dei cambi fatti in un'altra scheda (#441): AuthProvider reagisce a quelli
+    // senza cambiare il comportamento della scheda che scrive.
+    const otherTabListeners = new Set();
     const notify = () => listeners.forEach((listener) => listener());
 
-    const subscribe = (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
+    // Un'altra scheda dello stesso browser ha cambiato la stored session (#441): il browser lo
+    // segnala con l'evento storage, mai alla scheda che scrive. key null = localStorage.clear().
+    const onStorage = (event) => {
+        if (event.key !== null && event.key !== TOKEN_KEY && event.key !== USER_KEY) return;
+        // Un evento storage arriva solo da uno storage che si può leggere: getStorage() qui non fallisce.
+        if (event.storageArea !== getStorage()) return;
+
+        // Lo storage ora contiene il valore scritto dall'altra scheda: vale più di quello rimasto in memoria.
+        if (event.key === null) unsaved.clear();
+        else unsaved.delete(event.key);
+        notify();
+        otherTabListeners.forEach((listener) => listener());
     };
+
+    // Il listener sul window resta attivo solo finché c'è almeno un iscritto, di uno dei due insiemi.
+    const hasSubscribers = () => listeners.size > 0 || otherTabListeners.size > 0;
+    const subscribeTo = (subscribers) => (listener) => {
+        if (!hasSubscribers()) globalThis.addEventListener("storage", onStorage);
+        subscribers.add(listener);
+        return () => {
+            subscribers.delete(listener);
+            if (!hasSubscribers()) globalThis.removeEventListener("storage", onStorage);
+        };
+    };
+
+    const subscribe = subscribeTo(listeners);
 
     // Accetta un valore o un updater (valore precedente → nuovo), come il setter di useState.
     const write = (key, value) => {
@@ -92,6 +117,7 @@ export const createSessionStore = (getStorage = defaultStorage) => {
         clearToken: () => remove(TOKEN_KEY),
         clear: () => remove(TOKEN_KEY, USER_KEY),
         subscribe,
+        subscribeToOtherTabs: subscribeTo(otherTabListeners),
     };
 };
 

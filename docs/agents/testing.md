@@ -131,7 +131,10 @@ Six pieces of state outlive a single test; reset them or tests leak into each ot
   shared by `useAuthStorage`, `AuthProvider` and the axios interceptors (#440). It reads
   `localStorage` on every access, so `localStorage.clear()` resets what it returns; but a write that
   `localStorage` refused stays in its memory until a later write succeeds. Test refused writes and
-  blocked storage on `createSessionStore(() => fakeStorage)`, never on the shared instance. A test that
+  blocked storage on `createSessionStore(() => fakeStorage)`, never on the shared instance. A test of a
+  change made in another tab (#441) dispatches a `StorageEvent`, whose `storageArea` jsdom accepts only
+  as a real `Storage`: it refuses writes with a `Storage.prototype.setItem` spy on a fresh
+  `createSessionStore()`, and unsubscribes in `afterEach` so no `storage` listener outlives the test. A test that
   needs `useAuthStorage` to see a 401 or renewal from an axios instance loaded after
   `vi.resetModules()` re-imports `useAuthStorage` after the reset, so both share the same store.
 
