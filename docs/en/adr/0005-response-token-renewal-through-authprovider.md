@@ -49,3 +49,11 @@ stay on the old token, and the user would be logged out at the first token's exp
   otherwise the browser hides it and nothing renews.
 - With an infinite session every renewal re-arms the heartbeat interval, so frequent responses
   postpone the heartbeat.
+
+## Update — 2026-12-21
+
+Point 4 protects the backend token, not every session of an installation with autologin (#438).
+A session opened through the credential login fallback holds a session token and behaves as on an
+installation without autologin, so response token renewal applies to it. The backend token is
+recognised by one rule shared by every session token check: `autoLogin` on, `backendToken` set,
+and the stored credential equal to it.

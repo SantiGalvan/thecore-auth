@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AuthContext } from "./useAuth.js";
-import { jwtDecode } from 'jwt-decode';
 import { useNavigate } from "react-router-dom";
 import { useConfig } from "../config/useConfig.js";
 import { useLoading } from "../loading/useLoading.js";
 import { useAlert } from "../alert/useAlert.js";
 import { fetchAxiosConfig } from "../../api/axiosInstance.js";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage.jsx";
+import { TOKEN_STATE, classifySessionToken, isBackendToken as isBackendTokenFor, toRenewalDelay as toRenewalDelayFor } from "./sessionToken.js";
 
 // Alert per una sessione terminata e per un token corrotto o senza exp (#105).
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
@@ -43,10 +43,15 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     // Un ref, non isLoggingIn: non deve aggiungere un render né cambiare ciò che il context espone.
     const autoLoginPendingRef = useRef(false);
 
+    // Lo stato di una credenziale (#438): tutte le regole sul token (backend token, scadenza,
+    // validità) stanno in sessionToken.js; qui restano solo gli effetti. Legge il clock: si chiama
+    // solo da effect e handler, mai durante il render.
+    const classify = (credential) => classifySessionToken(credential, { autoLogin, backendToken, now: Date.now() });
+
     // Dopo l'autologin lo slot accessToken contiene il backend token: l'interceptor di axios
     // lo invia con ogni richiesta. Non è un JWT e non scade mai, quindi i controlli sul
-    // session token non devono girare su di esso (#97).
-    const isBackendToken = (credential) => Boolean(autoLogin && backendToken && credential === backendToken);
+    // session token non devono girare su di esso (#97). Senza clock: si usa anche nel render.
+    const isBackendToken = (credential) => isBackendTokenFor(credential, { autoLogin, backendToken });
 
     // Un reload della pagina dopo l'autologin: backend token e user salvati ripristinano la sessione,
     // così l'autologin non riparte e l'utente resta sulla pagina ricaricata (#97).
@@ -108,22 +113,16 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
         const currentToken = readStoredToken();
 
-        // Ancora nessuna sessione (response di login()) o logout già avvenuto.
-        if (!currentToken) return;
-
-        // Autologin: il backend token non scade mai e non viene mai sostituito.
-        if (autoLogin || (backendToken && currentToken === backendToken)) return;
+        // Si rinnova solo un session token in corso (#438): mai prima di una sessione (response di
+        // login()), dopo un logout, su un token salvato scaduto o non valido, né il backend token,
+        // che non scade mai. Una sessione del credential login fallback ha un session token e si rinnova.
+        if (classify(currentToken).state !== TOKEN_STATE.VALID) return;
 
         if (newToken === currentToken) return;
 
         // Un header non deve mai causare il logout dell'utente: i token illeggibili o senza
         // un exp futuro vengono ignorati, senza scrivere nulla in console (#377).
-        try {
-            const { exp } = jwtDecode(newToken);
-            if (!exp || exp <= Math.floor(Date.now() / 1000)) return;
-        } catch {
-            return;
-        }
+        if (classify(newToken).state !== TOKEN_STATE.VALID) return;
 
         setToken(newToken);
     }
@@ -266,66 +265,47 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
     // Interno: getTokenExpiry espone il tempo al rinnovo, il timer della sessione con
     // scadenza usa direttamente la durata residua.
     const checkRemainingLifetime = (tokenToCheck) => {
-        const checkToken = tokenToCheck || token;
+        const { state, remainingLifetime } = classify(tokenToCheck || token);
 
-        if (!checkToken || isBackendToken(checkToken)) return;
-
-        try {
-            const decoded = jwtDecode(checkToken);
-            // Se il token non ha exp, consideralo non valido
-            if (!decoded.exp) {
-                logout();
-                activeAlert('danger', INVALID_TOKEN_MESSAGE);
-                return;
-            }
-
-            // La libreria chiama questo controllo solo da effect e handler, mai durante il render: Date.now
-            // qui è voluto. Il compiler non può saperlo perché getTokenExpiry è esposta nel context.
-            // eslint-disable-next-line react-hooks/purity
-            const currentTime = Math.floor(Date.now() / 1000);
-            const totalTime = (decoded.exp - currentTime) * 1000;
-
-            // Se il token è già scaduto
-            if (totalTime <= 0) {
-                logout();
-                showSessionExpiredAlert();
-                return;
-            }
-
-            // Imposta i timer per la sessione
-            setTimeoutToken(toRenewalDelay(totalTime));
-
-            return totalTime;
-
-        } catch {
+        // Token corrotto o senza exp
+        if (state === TOKEN_STATE.INVALID) {
             logout();
             activeAlert('danger', INVALID_TOKEN_MESSAGE);
+            return;
         }
+
+        // Token già scaduto
+        if (state === TOKEN_STATE.EXPIRED) {
+            logout();
+            showSessionExpiredAlert();
+            return;
+        }
+
+        // Nessun token, o il backend token che non scade mai
+        if (state !== TOKEN_STATE.VALID) return;
+
+        // Imposta i timer per la sessione
+        setTimeoutToken(toRenewalDelay(remainingLifetime));
+
+        return remainingLifetime;
     };
 
     // Tempo al rinnovo: la durata residua meno l'anticipo del rinnovo.
-    const toRenewalDelay = (remainingLifetime) => remainingLifetime && remainingLifetime - timeDeducted;
+    const toRenewalDelay = (remainingLifetime) => toRenewalDelayFor(remainingLifetime, timeDeducted);
 
     const getTokenExpiry = (tokenToCheck) => toRenewalDelay(checkRemainingLifetime(tokenToCheck));
 
     const checkTokenValidity = (token) => {
-        if (!token) return false;
-        if (isBackendToken(token)) return true;
+        const { state, error } = classify(token);
 
-        try {
-            const decoded = jwtDecode(token);
-            const currentTime = Math.floor(Date.now() / 1000);
+        if (state === TOKEN_STATE.VALID || state === TOKEN_STATE.BACKEND) return true;
 
-            if (!decoded.exp || decoded.exp <= currentTime) {
-                console.warn('[Auth]: Token scaduto o non valido');
-                return false;
-            }
+        // Token non decodificabile
+        if (error) console.error('[Auth]: Token non valido o corrotto', error);
+        // Token scaduto o senza exp
+        else if (state !== TOKEN_STATE.NONE) console.warn('[Auth]: Token scaduto o non valido');
 
-            return true; // Token valido
-        } catch (error) {
-            console.error('[Auth]: Token non valido o corrotto', error);
-            return false;
-        }
+        return false;
     };
 
     const fetchUser = async (token) => {

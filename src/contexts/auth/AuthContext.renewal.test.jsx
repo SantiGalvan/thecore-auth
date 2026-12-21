@@ -240,6 +240,42 @@ describe("AuthProvider - response token renewal", () => {
         expect(auth.result.current.isAuthenticated).toBe(true);
     });
 
+    // Una sessione del credential login fallback ha un session token e si comporta come su
+    // un'installazione senza autologin: il rinnovo la segue (#438, ADR 0005).
+    it("renews the session token of a credential login fallback session", async () => {
+        config.autoLogin = true;
+        config.autoLoginCredentialFallback = true;
+        config.backendToken = "backend-token"; // secret-check: allow (token di test finto)
+        const firstToken = tokenExpiringIn(60);
+        const renewedToken = tokenExpiringIn(60 * 60);
+        localStorage.setItem("accessToken", JSON.stringify(firstToken));
+        const auth = renderAuth();
+
+        await requestWith(auth, { headers: { Token: renewedToken } });
+        await act(async () => vi.advanceTimersByTime(2 * MINUTE));
+
+        expect(storedToken()).toBe(renewedToken);
+        expect(auth.result.current.isAuthenticated).toBe(true);
+        expect(activeAlert).not.toHaveBeenCalledWith("danger", "Sessione scaduta");
+    });
+
+    it("does not replace a stored session token that expired while the request was in flight", async () => {
+        localStorage.setItem("accessToken", JSON.stringify(tokenExpiringIn(60)));
+        const auth = renderAuth();
+        const expiredToken = makeJwt({ sub: "42", exp: nowInSeconds() - 1 });
+
+        await requestWith(auth, {
+            // Il getter gira mentre l'adapter costruisce la response: il token salvato scade
+            // mentre la richiesta è in corso, prima che l'interceptor legga l'header Token.
+            get headers() {
+                localStorage.setItem("accessToken", JSON.stringify(expiredToken));
+                return { Token: tokenExpiringIn(60 * 60) };
+            },
+        });
+
+        expect(storedToken()).toBe(expiredToken);
+    });
+
     it.each([
         ["absent", undefined],
         ["false", false],

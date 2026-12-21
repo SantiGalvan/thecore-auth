@@ -53,3 +53,11 @@ primo token.
   il browser lo nasconde e nulla viene rinnovato.
 - Con una sessione infinita ogni rinnovo riarma l'intervallo dell'heartbeat, quindi risposte frequenti
   posticipano l'heartbeat.
+
+## Aggiornamento — 2026-12-21
+
+Il punto 4 protegge il backend token, non ogni sessione di un'installazione con autologin (#438).
+Una sessione aperta tramite il credential login fallback ha un session token e si comporta come su
+un'installazione senza autologin, quindi il rinnovo dalla response si applica anche a lei. Il backend
+token si riconosce con un'unica regola condivisa da tutti i controlli del session token: `autoLogin`
+attivo, `backendToken` impostato e la credenziale salvata uguale a esso.
