@@ -145,8 +145,8 @@ A commit that changes the `version` of `package.json`. Only a version bump produ
 _Avoid_: release commit, publish (a push is not a publish unless it bumps the version)
 
 **Release evidence**:
-The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the artifacts of a single run, which expire.
-_Avoid_: release assets, artifacts (artifacts belong to one run and expire)
+The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the artifacts of a single run, which expire. A Release holds complete release evidence only when all five files are attached and the Release is published, not a draft; a Release with fewer is _partial_ and counts as not released.
+_Avoid_: release assets, artifacts (artifacts belong to one run and expire), incomplete release (say partial release evidence)
 
 **VEX statement**:
 An entry of `vex.cdx.json` (CycloneDX VEX) that explains why an advisory on a runtime dependency does not affect thecore-auth: the advisory, the package, the analysis state, justification and detail, and an expiry date after which it must be reviewed again. Only a valid, unexpired statement lets the audit pass an advisory.
