@@ -18,6 +18,7 @@ of every entry lives under `docs/it/changelog/`.
 - [chore-test-pool-vmforks](docs/en/changelog/2026-12-17-0.0.234-chore-test-pool-vmforks.md) — Run the jsdom tests on the vmForks pool
 - [fix-test-order-independence](docs/en/changelog/2026-12-17-0.0.234-fix-test-order-independence.md) — Test files pass in any test order
 - [fix-publish-skip-existing-release](docs/en/changelog/2026-12-21-0.0.234-fix-publish-skip-existing-release.md) — Publish workflow no longer fails on pushes without a version bump
+- [fix-publish-partial-release-evidence](docs/en/changelog/2026-12-21-0.0.234-fix-publish-partial-release-evidence.md) — Publish fails on a Release with partial release evidence
 
 ## 0.0.233
 
