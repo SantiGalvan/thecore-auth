@@ -2,6 +2,8 @@
 
 > [English](../../../docs/en/components/ConfigFileReader.md) | [Versione italiana](../../it/components/ConfigFileReader.md)
 
+> **Obsoleto**: usa [`ConfigFileReaderAllBrowser`](./ConfigFileReaderAllBrowser.md). `ConfigFileReader` registra un warning en consola por cada carga de página y se elimina en la 1.0.0 ([ADR 0016](../../en/adr/0016-product-components-leave-at-1-0-0.md)). El renderizado no cambia hasta entonces.
+
 ## Descripción general
 
 `ConfigFileReader` es un componente core que muestra un texto guía y un botón para seleccionar un archivo `config.json`. Está diseñado para entornos donde la integración nativa del file-picker se proporciona externamente (ej. un bridge WebView o una API de sistema de archivos personalizada) — el componente solo renderiza el botón y delega la apertura efectiva del archivo a `handleSelectFile`.
@@ -55,3 +57,4 @@ function ConfigPage({ isReady }) {
 - Para que el archivo que devuelve el bridge sea la configuración propia de este dispositivo, pasa su contenido (objeto, cadena JSON o `File`) a `saveDeviceConfig` de `useConfig()`: consulta [Configuración del dispositivo](../contexts/ConfigProvider.md#configuración-del-dispositivo).
 - La animación solo está activa cuando `isConfigPage={true}`. Cuando `isConfigPage` es `false` u omitido, `show` no tiene efecto.
 - El texto de instrucción ("Seleziona il file **config.json**…") está fijo en italiano como requisito de producto.
+- **Migrar a `ConfigFileReaderAllBrowser`**: abre por sí mismo el selector de archivos del navegador, así que elimina la llamada al bridge y lee el archivo desde `event.target.files[0]` en `handleFileChange`. Sus textos son configurables (`title`, `iosHint`, `buttonLabel`).

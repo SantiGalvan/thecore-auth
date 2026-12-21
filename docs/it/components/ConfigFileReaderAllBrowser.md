@@ -23,6 +23,9 @@ import { ConfigFileReaderAllBrowser } from 'thecore-auth';
 | `handleFileChange` | `function` | — | ✅ | Handler `onChange` per l'input file nascosto. Riceve il `ChangeEvent` nativo. Usare `event.target.files[0]` per leggere il file selezionato. |
 | `show` | `boolean` | — | — | Quando `isConfigPage` è `true`, controlla l'animazione di ingresso: `true` → visibile, `false` → nascosto con offset verso il basso. |
 | `isConfigPage` | `boolean` | — | — | Abilita il comportamento animato show/hide guidato da `show`. Quando `false`, il componente è sempre completamente visibile senza animazione. |
+| `title` | `ReactNode` | "Seleziona il file **config.json** per recuperare le chiavi univoche del dispositivo" | — | Testo del titolo. Accetta markup, ad esempio `<>Select the <strong>config.json</strong> file</>`. |
+| `iosHint` | `ReactNode` | "Su iPhone/iPad: ricevi il file **config.json** e salvalo nell'app **File** prima di selezionarlo." | — | Suggerimento mostrato solo sui dispositivi iOS (vedi Note). |
+| `buttonLabel` | `ReactNode` | "Seleziona file" | — | Testo del pulsante che apre il selettore di file; è anche il suo nome accessibile. |
 
 ## Variabili CSS
 
@@ -62,12 +65,23 @@ function ConfigPage({ isReady }) {
 }
 ```
 
+Con i testi in un'altra lingua:
+
+```jsx
+<ConfigFileReaderAllBrowser
+  handleFileChange={handleFileChange}
+  title={<>Select the device <strong>config.json</strong></>}
+  iosHint="On iPhone/iPad, save the file in the Files app first."
+  buttonLabel="Choose file"
+/>
+```
+
 ## Note
 
 - Il rilevamento iOS (`/iPad|iPhone|iPod/` in `navigator.userAgent`, oppure uno user agent `Macintosh` con `navigator.maxTouchPoints > 1` — l'iPad in modalità desktop che Safari su iPadOS 13+ usa di default) viene eseguito al momento della valutazione del modulo, non all'interno del componente — non è reattivo ai cambiamenti dello user-agent durante la sessione.
 - L'`<input type="file">` nascosto accetta solo file `.json` (`accept=".json"`). La restrizione del tipo di file è applicata dalla UI del browser; `handleFileChange` dovrebbe comunque validare il contenuto del file.
 - Ogni clic sul bottone svuota l'input nascosto prima di aprire il selettore, così l'utente può selezionare di nuovo lo stesso `config.json` (ad esempio dopo aver corretto un file rifiutato dall'app host) e `handleFileChange` viene comunque chiamato. L'evento ricevuto dall'host non cambia.
-- Usare questo componente invece di [`ConfigFileReader`](./ConfigFileReader.md) quando non è disponibile un bridge WebView nativo.
+- Usare questo componente invece di [`ConfigFileReader`](./ConfigFileReader.md), che è deprecato e rimosso nella 1.0.0.
 - Per fare del file scelto la configurazione propria di questo dispositivo, passarlo a `saveDeviceConfig` di `useConfig()` (`await saveDeviceConfig(event.target.files[0])`): vedi [Configurazione del dispositivo](../contexts/ConfigProvider.md#configurazione-del-dispositivo).
 - Il comportamento dell'animazione è identico a `ConfigFileReader`: attivo solo quando `isConfigPage={true}`.
-- Il testo istruzione e il messaggio guida iOS sono fissi in italiano come requisito di prodotto.
+- Senza `title`, `iosHint` e `buttonLabel` i testi sono quelli italiani indicati sopra, invariati rispetto alle versioni precedenti.

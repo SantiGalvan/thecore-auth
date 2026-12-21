@@ -802,6 +802,29 @@ import { Loader } from 'thecore-auth';
 
 ---
 
+### ConfigFileReaderAllBrowser / ConfigFileReader
+
+[→ ConfigFileReaderAllBrowser](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/components/ConfigFileReaderAllBrowser.md) | [ConfigFileReader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/components/ConfigFileReader.md)
+
+Pide al usuario un archivo `config.json`, por ejemplo la [configuración del dispositivo](#configprovider--useconfig). `title`, `iosHint` y `buttonLabel` sustituyen a los textos italianos por defecto, así que el componente funciona en cualquier idioma.
+
+```jsx
+import { ConfigFileReaderAllBrowser, useConfig } from 'thecore-auth';
+
+const { saveDeviceConfig } = useConfig();
+
+<ConfigFileReaderAllBrowser
+  handleFileChange={(event) => saveDeviceConfig(event.target.files[0])}
+  title={<>Select the device <strong>config.json</strong></>}
+  iosHint="On iPhone/iPad, save the file in the Files app first."
+  buttonLabel="Choose file"
+/>
+```
+
+**`ConfigFileReader` está obsoleto**: usa `ConfigFileReaderAllBrowser`. Registra un warning en consola por cada carga de página y se elimina en la 1.0.0.
+
+---
+
 ### Alert
 
 [→ Referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/components/Alert.md)
@@ -1166,6 +1189,7 @@ La 1.0.0 es la primera versión que sigue semver ([ADR 0009](docs/en/adr/0009-pu
 | **`tokenLog` se elimina** de `config.json`. Obsoleta desde la 0.0.231, ya no tiene ningún efecto. | Elimina la clave de `config.json`. Se puede hacer hoy. |
 | **Un `trustedOrigins` ausente equivale a `[]`**: la credencial actual (token de sesión o backend token) va solo al origen de `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Añade `trustedOrigins` a `config.json`, listando cada otro backend al que llames con una instancia creada por `createAxiosInstances` o `fetchAxiosConfig` (`[]` si ninguno). Se puede hacer hoy, y ya restringe el token. |
 | **`sileo` y `ua-parser-js` pasan a ser peer dependencies opcionales** ([ADR 0013](docs/en/adr/0013-toast-library-loaded-on-demand.md)): npm ya no las instala con thecore-auth. | Si usas toasts (`sileoToastEnabled: true`, o `useToast`), añade `sileo` a tu `package.json`. Si usas `useDevice`, o toasts sin `customDeviceType`, añade `ua-parser-js`. De lo contrario no hagas nada: salen de tus dependencias runtime y de tu SBOM. |
+| **`ConfigFileReader` se elimina.** Obsoleto desde la 0.0.238, registra un warning en consola al renderizarse. | Renderiza en su lugar [`ConfigFileReaderAllBrowser`](docs/es/components/ConfigFileReaderAllBrowser.md): abre por sí mismo el selector de archivos del navegador y pasa el evento `change` a `handleFileChange`, así que lee el archivo desde `event.target.files[0]`. Se puede hacer hoy. |
 | **`backendToken` y el autologin no cambian.** | Nada. Se marcan como obsoletos en una minor 1.x posterior, una vez publicados los métodos de login seguros que los sustituyen: esa minor indica el reemplazo y registra un warning, y solo una major posterior los elimina. |
 
 **Si no puedes actualizar**: la última versión 0.0.x inicia la línea de mantenimiento 0.0.x, que recibe correcciones de seguridad y de bugs críticos durante hasta cinco años (consulta [`SECURITY.md`](docs/es/SECURITY.md) para el período exacto). Quédate en el último patch 0.0.x.
