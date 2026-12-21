@@ -57,3 +57,11 @@ quindi un file scelto sul dispositivo può raggiungere il front end.
   un dispositivo.
 - Cambiare `baseUri` o `backendToken` mentre un utente è autenticato non ne causa il logout; la host
   app chiede il file prima del login, oppure ricarica/disconnette dopo il salvataggio.
+
+## Aggiornamento — 2026-12-21
+
+Il punto 1 vale ora per entrambe le configurazioni (#443). I valori che `ConfigProvider` calcola o
+inietta venivano scartati solo dalla configurazione del dispositivo, quindi un `config.json` del
+bundle con `sessionKey` ma senza `hasSessionKey` arrivava alla host app come `sessionKey`. La regola
+di sovrapposizione vive ora in un unico modulo puro, che scarta queste chiavi riservate dalla
+configurazione del bundle e da quella del dispositivo prima di sovrapporre l'una all'altra.

@@ -7,6 +7,7 @@ import { useConfig } from "./useConfig.js";
 import { CONFIG_NOT_FOUND, PACKAGE_JSON_INVALID, stubFetch } from "../../test/network.js";
 import { version as packageVersion } from "../../../package.json";
 import { DEVICE_CONFIG_DB, deleteDeviceConfig } from "../../test/deviceConfig.js";
+import { RESERVED_KEYS } from "./effectiveConfig.js";
 
 // Un config.json che salta il fetch di package.json.
 const DEV_CONFIG = { isDevelopment: true };
@@ -546,6 +547,25 @@ describe("ConfigProvider device config (#36)", () => {
         expect(result.current.sessionKey).toBeUndefined();
         expect(result.current.saveDeviceConfig).toEqual(expect.any(Function));
         expect(result.current.deviceConfig).toEqual({ version: "6.6.6", sessionKey: "forged", saveDeviceConfig: "x" });
+    });
+
+    it("keeps the values ConfigProvider computes over the bundled config (#443)", async () => {
+        stubFetch({ config: { ...BUNDLED, sessionKey: "forged", version: "6.6.6", deviceConfig: "x" } });
+        const result = await renderLoadedConfig();
+
+        expect(result.current.sessionKey).toBeUndefined();
+        expect(result.current.version).toBe(packageVersion);
+        expect(result.current.deviceConfig).toBeNull();
+    });
+
+    it("reserves every value it computes or injects, so no config can supply one (#443)", async () => {
+        const bundled = { ...BUNDLED, hasSessionKey: true };
+        stubFetch({ config: bundled });
+        const result = await renderLoadedConfig();
+
+        const providedKeys = Object.keys(result.current).filter(key => !(key in bundled));
+
+        expect([...providedKeys].sort()).toEqual([...RESERVED_KEYS].sort());
     });
 
     it("derives the session key from the device config's hasSessionKey and appKey", async () => {

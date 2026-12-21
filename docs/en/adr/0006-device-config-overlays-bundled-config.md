@@ -50,3 +50,11 @@ the front end.
   the host app must ship a bundled config to set up a device.
 - Changing `baseUri` or `backendToken` while a user is logged in does not log them out; the host app
   asks for the file before login, or reloads/logs out after saving.
+
+## Update — 2026-12-21
+
+Point 1 now holds for both configs (#443). The values `ConfigProvider` computes or injects were
+dropped from the device config only, so a bundled `config.json` carrying `sessionKey` without
+`hasSessionKey` reached the host app as `sessionKey`. The overlay rule now lives in one pure module,
+which drops these reserved keys from the bundled config and from the device config before laying
+one over the other.

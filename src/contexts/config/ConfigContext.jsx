@@ -3,6 +3,7 @@ import { ConfigContext } from "./useConfig.js";
 import { version as packageVersion } from '../../../package.json';
 import ErrorPage from "../../pages/error/ErrorPage";
 import { useUserActivity } from "../../hooks/visibility/useUserActivity";
+import { overlayDeviceConfig } from "./effectiveConfig.js";
 
 // Dove viene salvato il device config sul dispositivo (#36, ADR 0006).
 const DEVICE_CONFIG_DB = "thecore-auth-device-config";
@@ -289,11 +290,13 @@ Esempio di config.json:
         });
     }
 
-    // Costruisce il config effettivo: il device config sovrapposto al bundled config, in modo shallow (ADR 0006).
-    // I valori che ConfigProvider calcola o inietta vincono sempre su entrambi. Senza nessuno dei due config
-    // non c'è nulla su cui far girare la host app: viene mostrata la pagina di errore di configurazione.
+    // Costruisce il config effettivo con la regola di overlay di effectiveConfig.js (ADR 0006) e vi aggiunge
+    // i valori che ConfigProvider calcola o inietta. Senza nessuno dei due config viene mostrata la pagina
+    // di errore di configurazione.
     const applyConfig = async (bundled, device) => {
-        if (!bundled && !device) {
+        const data = overlayDeviceConfig(bundled, device);
+
+        if (!data) {
             setConfig({});
             setErrorShow(true);
             return;
@@ -310,10 +313,6 @@ Esempio di config.json:
             saveDeviceConfig,
             clearDeviceConfig
         }
-        const computedKeys = [...Object.keys(injected), "version", "sessionKey", "activity"];
-
-        const deviceKeys = Object.fromEntries(Object.entries(device ?? {}).filter(([key]) => !computedKeys.includes(key)));
-        const data = { ...bundled, ...deviceKeys };
 
         if (!data.isDevelopment) hostVersionRef.current ??= fetchHostAppVersion();
         const version = data.isDevelopment ? packageVersion : await hostVersionRef.current;

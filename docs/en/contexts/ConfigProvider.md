@@ -91,7 +91,8 @@ behave exactly as before. Background: [ADR 0006](../adr/0006-device-config-overl
   (e.g. `axiosErrors`) included, so supply a nested object whole. Keys the device config does not
   carry keep their bundled value.
 - **Computed values win.** `version`, `sessionKey`, `activity`, `deviceConfig`, the device config
-  functions and the IndexedDB/date helpers cannot be overridden by a device config. `isDevelopment`,
+  functions and the IndexedDB/date helpers cannot be overridden by a device config or by the bundled
+  config: a config that carries one of these keys has it dropped. `isDevelopment`,
   `hasSessionKey` and `appKey` are read from the effective config like any other key.
 - **Persistence.** The device config is stored in IndexedDB (database `thecore-auth-device-config`,
   store `deviceConfig`) and applied on every start, across new builds, until it is replaced or

@@ -94,8 +94,9 @@ Contexto: [ADR 0006](../../en/adr/0006-device-config-overlays-bundled-config.md)
   configuración del dispositivo no incluye conservan su valor del bundle.
 - **Los valores calculados prevalecen.** `version`, `sessionKey`, `activity`, `deviceConfig`, las
   funciones de la configuración del dispositivo y los helpers de IndexedDB/fecha no pueden ser
-  sobrescritos por una configuración del dispositivo. `isDevelopment`, `hasSessionKey` y `appKey` se
-  leen de la configuración efectiva como cualquier otra clave.
+  sobrescritos por una configuración del dispositivo ni por la configuración del bundle: una
+  configuración que incluye una de estas claves la ve descartada. `isDevelopment`, `hasSessionKey` y
+  `appKey` se leen de la configuración efectiva como cualquier otra clave.
 - **Persistencia.** La configuración del dispositivo se almacena en IndexedDB (base de datos
   `thecore-auth-device-config`, store `deviceConfig`) y se aplica en cada arranque, entre builds nuevas, hasta que
   se reemplaza o se elimina. La base de datos la crea el primer `saveDeviceConfig`: una app host que
