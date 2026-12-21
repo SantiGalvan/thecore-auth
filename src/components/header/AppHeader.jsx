@@ -32,8 +32,8 @@ const AppHeader = ({
     }
 
     // Titolo passato dalla host app, altrimenti quello della rotta corrente in configRoutes, poi firstPrivateTitle.
-    const currentPath = configRoutes?.find(item => item.path === location.pathname);
-    const pageTitle = title || currentPath?.title || firstPrivateTitle;
+    const currentRoute = configRoutes?.find(item => item.path === location.pathname);
+    const pageTitle = title || currentRoute?.title || firstPrivateTitle;
 
     // In una sessione con backend token il logout non compare mai, qualunque cosa dicano le props:
     // un kiosk non deve poter uscire verso un autologin immediato. Compare dopo un login con credenziali (#213).
