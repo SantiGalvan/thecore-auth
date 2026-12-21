@@ -3,7 +3,7 @@
 {
 	"name": "thecore-auth",
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
-	"image": "mcr.microsoft.com/devcontainers/javascript-node:24-bookworm",
+	"image": "mcr.microsoft.com/devcontainers/javascript-node:5-26-trixie",
 	"customizations": {
 		"vscode": {
 			"extensions": [
