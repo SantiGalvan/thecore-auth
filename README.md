@@ -807,6 +807,29 @@ import { Loader } from 'thecore-auth';
 
 ---
 
+### ConfigFileReaderAllBrowser / ConfigFileReader
+
+[→ ConfigFileReaderAllBrowser](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/ConfigFileReaderAllBrowser.md) | [ConfigFileReader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/ConfigFileReader.md)
+
+Asks the user for a `config.json` file, for example the [device config](#configprovider--useconfig). `title`, `iosHint` and `buttonLabel` replace the default Italian texts, so the component works in any language.
+
+```jsx
+import { ConfigFileReaderAllBrowser, useConfig } from 'thecore-auth';
+
+const { saveDeviceConfig } = useConfig();
+
+<ConfigFileReaderAllBrowser
+  handleFileChange={(event) => saveDeviceConfig(event.target.files[0])}
+  title={<>Select the device <strong>config.json</strong></>}
+  iosHint="On iPhone/iPad, save the file in the Files app first."
+  buttonLabel="Choose file"
+/>
+```
+
+**`ConfigFileReader` is deprecated**: use `ConfigFileReaderAllBrowser`. It logs one console warning per page load and is removed in 1.0.0.
+
+---
+
 ### Alert
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/Alert.md)
@@ -1171,6 +1194,7 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 | **`tokenLog` is removed** from `config.json`. Deprecated since 0.0.231, it already has no effect. | Delete the key from `config.json`. Possible today. |
 | **A missing `trustedOrigins` means `[]`**: the current credential (session token or backend token) goes only to the origin of `baseUri` ([ADR 0012](docs/en/adr/0012-trusted-origins.md)). | Add `trustedOrigins` to `config.json`, listing every other backend you call with an instance from `createAxiosInstances` or `fetchAxiosConfig` (`[]` if none). Possible today, and it already restricts the token. |
 | **`sileo` and `ua-parser-js` become optional peer dependencies** ([ADR 0013](docs/en/adr/0013-toast-library-loaded-on-demand.md)): npm no longer installs them with thecore-auth. | If you use toasts (`sileoToastEnabled: true`, or `useToast`), add `sileo` to your `package.json`. If you use `useDevice`, or toasts without `customDeviceType`, add `ua-parser-js`. Otherwise do nothing: they leave your runtime dependencies and your SBOM. |
+| **`ConfigFileReader` is removed.** Deprecated since 0.0.238, it logs a console warning when rendered. | Render [`ConfigFileReaderAllBrowser`](docs/en/components/ConfigFileReaderAllBrowser.md) instead: it opens the browser file picker itself and passes the `change` event to `handleFileChange`, so read the file from `event.target.files[0]`. Possible today. |
 | **`backendToken` and autologin do not change.** | Nothing. They are deprecated in a later 1.x minor, once the secure login methods that replace them are released: that minor names the replacement and logs a warning, and only a later major removes them. |
 
 **If you cannot upgrade**: the last 0.0.x version starts the 0.0.x maintenance line, which receives security and critical bug fixes for up to five years (see [`SECURITY.md`](SECURITY.md) for the exact period). Stay on the latest 0.0.x patch.

@@ -4,7 +4,19 @@ import { useRef } from "react";
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
     || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
-const ConfigFileReaderAllBrowser = ({ show, isConfigPage, handleFileChange }) => {
+// Testi italiani di default (#456): un'app host li sostituisce con le prop title, iosHint e buttonLabel.
+const DEFAULT_TITLE = <>Seleziona il file <strong>config.json</strong> per recuperare le chiavi univoche del dispositivo</>;
+const DEFAULT_IOS_HINT = <>Su iPhone/iPad: ricevi il file <strong>config.json</strong> e salvalo nell&apos;app <strong>File</strong> prima di selezionarlo.</>;
+const DEFAULT_BUTTON_LABEL = "Seleziona file";
+
+const ConfigFileReaderAllBrowser = ({
+    show,
+    isConfigPage,
+    handleFileChange,
+    title = DEFAULT_TITLE,
+    iosHint = DEFAULT_IOS_HINT,
+    buttonLabel = DEFAULT_BUTTON_LABEL,
+}) => {
 
     const fileInputRef = useRef(null);
 
@@ -19,11 +31,11 @@ const ConfigFileReaderAllBrowser = ({ show, isConfigPage, handleFileChange }) =>
     return (
         <div className={`${isConfigPage ? `${show ? "opacity-100 translate-y-0 delay-200" : "opacity-0 translate-y-10"}` : ''}  p-4 text-center transition-all duration-700 transform`}>
 
-            <h2 className="text-xl my-4">Seleziona il file <strong>config.json</strong> per recuperare le chiavi univoche del dispositivo</h2>
+            <h2 className="text-xl my-4">{title}</h2>
 
             {isIOS && (
                 <p className="text-sm text-gray-500 mb-2">
-                    Su iPhone/iPad: ricevi il file <strong>config.json</strong> e salvalo nell&apos;app <strong>File</strong> prima di selezionarlo.
+                    {iosHint}
                 </p>
             )}
 
@@ -42,7 +54,7 @@ const ConfigFileReaderAllBrowser = ({ show, isConfigPage, handleFileChange }) =>
                     onClick={handleSelectFile}
                     className="my-4 bg-blue-500 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-600 transition-colors"
                 >
-                    Seleziona file
+                    {buttonLabel}
                 </button>
             </div>
 
