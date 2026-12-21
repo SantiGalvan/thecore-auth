@@ -13,6 +13,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-axios-effective-config](docs/en/changelog/2026-12-21-0.0.235-fix-axios-effective-config.md) — Axios uses the effective config
 - [refactor-session-token-classification](docs/en/changelog/2026-12-21-0.0.235-refactor-session-token-classification.md) — Session token classified in one pure module
 - [refactor-stored-session-store](docs/en/changelog/2026-12-21-0.0.235-refactor-stored-session-store.md) — Stored session read and written through one session store
+- [refactor-device-config-overlay](docs/en/changelog/2026-12-21-0.0.235-refactor-device-config-overlay.md) — Device config overlay rule in one pure module
 
 ## 0.0.234
 
