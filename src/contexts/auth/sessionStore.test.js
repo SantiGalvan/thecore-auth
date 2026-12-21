@@ -138,6 +138,23 @@ describe("session store", () => {
     });
 
     describe("changes made in another tab (#441)", () => {
+        // Ogni iscrizione si chiude dopo il test, anche se un'asserzione fallisce prima: un listener
+        // storage rimasto sul window riceverebbe gli eventi dei test successivi.
+        const unsubscribes = [];
+        const subscribeFor = (subscribe, listener) => {
+            const unsubscribe = subscribe(listener);
+            unsubscribes.push(unsubscribe);
+            return unsubscribe;
+        };
+
+        beforeEach(() => {
+            sessionStorage.clear();
+        });
+
+        afterEach(() => {
+            unsubscribes.splice(0).forEach((unsubscribe) => unsubscribe());
+        });
+
         // Il browser avvisa le altre schede con un evento storage: lo storage della scheda che lo
         // riceve contiene già il nuovo valore.
         const changeInAnotherTab = (key, value, storageArea = localStorage) => {
@@ -150,7 +167,7 @@ describe("session store", () => {
             const store = createSessionStore();
             store.setToken("session-token");
             const subscriber = vi.fn();
-            const unsubscribe = store.subscribe(subscriber);
+            subscribeFor(store.subscribe, subscriber);
 
             changeInAnotherTab("accessToken", null);
 
@@ -161,14 +178,12 @@ describe("session store", () => {
 
             expect(subscriber).toHaveBeenCalledTimes(2);
             expect(store.getUser()).toEqual({ id: 9 });
-
-            unsubscribe();
         });
 
         it("tells the other-tab subscribers only about changes made in another tab", () => {
             const store = createSessionStore();
             const fromAnotherTab = vi.fn();
-            const unsubscribe = store.subscribeToOtherTabs(fromAnotherTab);
+            const unsubscribe = subscribeFor(store.subscribeToOtherTabs, fromAnotherTab);
 
             store.setToken("session-token");
             store.clear();
@@ -189,8 +204,8 @@ describe("session store", () => {
             const store = createSessionStore();
             const subscriber = vi.fn();
             const other = vi.fn();
-            const unsubscribe = store.subscribe(subscriber);
-            const unsubscribeOther = store.subscribe(other);
+            const unsubscribe = subscribeFor(store.subscribe, subscriber);
+            const unsubscribeOther = subscribeFor(store.subscribe, other);
 
             changeInAnotherTab("sessionKey", "changed");
             changeInAnotherTab("accessToken", JSON.stringify("other-token"), sessionStorage);
@@ -208,7 +223,6 @@ describe("session store", () => {
             changeInAnotherTab("accessToken", null);
 
             expect(subscriber).toHaveBeenCalledTimes(1);
-            sessionStorage.clear();
         });
 
         it("tells every subscriber when another tab clears the whole storage", () => {
@@ -216,7 +230,7 @@ describe("session store", () => {
             store.setToken("session-token");
             store.setUser({ id: 7 });
             const subscriber = vi.fn();
-            const unsubscribe = store.subscribe(subscriber);
+            subscribeFor(store.subscribe, subscriber);
 
             localStorage.clear();
             window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
@@ -224,10 +238,10 @@ describe("session store", () => {
             expect(subscriber).toHaveBeenCalledTimes(1);
             expect(store.getToken()).toBeNull();
             expect(store.getUser()).toBeNull();
-
-            unsubscribe();
         });
 
+        // Lo storage che rifiuta le scritture è il vero localStorage con setItem bloccato, non un fake
+        // (testing.md): l'evento storage di jsdom accetta come storageArea solo un vero Storage.
         it("reads the value another tab stored over a value it could not persist", () => {
             vi.spyOn(console, "error").mockImplementation(() => {});
             const realSetItem = Storage.prototype.setItem;
@@ -236,13 +250,12 @@ describe("session store", () => {
             });
             const store = createSessionStore();
             store.setToken("unsaved-token");
-            const unsubscribe = store.subscribe(() => {});
+            subscribeFor(store.subscribe, () => {});
             setItem.mockImplementation(realSetItem);
 
             changeInAnotherTab("accessToken", JSON.stringify("other-tab-token"));
 
             expect(store.getToken()).toBe("other-tab-token");
-            unsubscribe();
         });
     });
 });

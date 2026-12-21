@@ -83,12 +83,13 @@ export const createSessionStore = (getStorage = defaultStorage) => {
     };
 
     // Il listener sul window resta attivo solo finché c'è almeno un iscritto, di uno dei due insiemi.
-    const subscribeTo = (set) => (listener) => {
-        if (listeners.size === 0 && otherTabListeners.size === 0) globalThis.addEventListener("storage", onStorage);
-        set.add(listener);
+    const hasSubscribers = () => listeners.size > 0 || otherTabListeners.size > 0;
+    const subscribeTo = (subscribers) => (listener) => {
+        if (!hasSubscribers()) globalThis.addEventListener("storage", onStorage);
+        subscribers.add(listener);
         return () => {
-            set.delete(listener);
-            if (listeners.size === 0 && otherTabListeners.size === 0) globalThis.removeEventListener("storage", onStorage);
+            subscribers.delete(listener);
+            if (!hasSubscribers()) globalThis.removeEventListener("storage", onStorage);
         };
     };
 
