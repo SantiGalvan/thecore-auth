@@ -96,6 +96,10 @@ _Avoid_: late heartbeat, old heartbeat
 An installation option (config key `renewTokenFromResponse`, off by default): every successful backend response that carries a new session token replaces the current one, so the session lasts as long as the user keeps using the app. Independent of the session type: it lengthens an expiring session and runs alongside the heartbeat of an infinite session. It never replaces the backend token, which does not expire, and never applies before a session token exists; a session opened through the credential login fallback holds a session token, so it is renewed.
 _Avoid_: sliding session, token refresh, auto-refresh
 
+**Stored session**:
+The current credential (session token or backend token) and the user, kept on the device so the session survives a reload. Every part of the package and of the host app sees the same copy: a renewal, a logout or a rejected credential reaches all of them at once. An unreadable stored value counts as no session.
+_Avoid_: auth storage, session store (the name of the module, not of the concept), cache
+
 **Landing page**:
 The first private page a user reaches after login, bound to the user's id (config key `firstPrivatePath`).
 _Avoid_: first private path, home, dashboard
