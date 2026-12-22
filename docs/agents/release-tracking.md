@@ -203,8 +203,10 @@ released only when the maintainer approves it on npm.
 3. **AGENTS.md translations**: run the `translator` subagent twice, `AGENTS.md` →
    `docs/it/AGENTS.md` (Italian) and `AGENTS.md` → `docs/es/AGENTS.md` (Spanish). Relay its
    terminology doubts to the user.
-4. **Version number**: write X.Y.Z in `README.md`, `DOCUMENTATION_IT.md`, and
-   `DOCUMENTATION_ES.md`.
+4. **Version number and quality metrics**: run `npm run readme-metrics -- X.Y.Z`. It runs the tests
+   with coverage and the size check, then writes the version and the metrics table in `README.md`,
+   `DOCUMENTATION_IT.md`, and `DOCUMENTATION_ES.md`. If a measurement fails it changes none of them:
+   fix the cause and run it again, never write the numbers by hand.
 5. **Commit and push the docs to `main`**, as two commits:
    - `docs(agents): sync the Italian and Spanish AGENTS.md translations` (step 3)
    - `docs(release): add the X.Y.Z release notes and version number` (steps 1 and 4)
@@ -227,6 +229,16 @@ released only when the maintainer approves it on npm.
    version nobody can install yet. The maintainer compares version, commit and integrity (or shasum)
    with the job summary of the stage job, then approves with 2FA on npmjs.com (package page, Staged
    Packages tab). Give them the link to the run, and stop: approving is always theirs.
+   - Before giving them the link, compare the docs with the evidence in the draft Release:
+
+     ```bash
+     dir=$(mktemp -d)
+     gh release download vX.Y.Z -p '*-junit.xml' -p '*-coverage-summary.json' -D "$dir"
+     npm run readme-metrics -- --check X.Y.Z --junit "$dir"/*-junit.xml --coverage "$dir"/*-coverage-summary.json
+     ```
+
+     On a mismatch, tell the maintainer to reject the version: its README would stay wrong on npm. The
+     size is not compared, because it is not release evidence.
    - The release job waits 30 minutes, then fails. After a late approval the maintainer chooses
      "Re-run failed jobs" on that run, or, when GitHub no longer allows it (30 days), starts
      `publish.yml` by hand on `main`.
