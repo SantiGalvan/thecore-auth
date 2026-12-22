@@ -13,9 +13,9 @@ const testFiles = readdirSync(DIR).filter((name) => name.endsWith('.test.js') &&
 const source = (name) => readFileSync(new URL(name, DIR), 'utf8');
 
 // Un test lancia npm quando genera l'SBOM runtime (`runtimeSbom.js` chiama `npm sbom`) o quando lancia npm
-// direttamente; carica tutti i plugin quando importa ESLint, in modo statico o dinamico. Sono i lavori che
+// direttamente o tramite `readmeMetrics.js` (#494); carica tutti i plugin quando importa ESLint, in modo statico o dinamico. Sono i lavori che
 // sotto `npm run test:coverage` superano i 5 s.
-const SLOW_WORK = [/runtimeSbom\.js/, /spawnSync\(\s*['"]npm['"]/, /from ['"]eslint['"]/, /import\(\s*['"]eslint['"]\s*\)/];
+const SLOW_WORK = [/runtimeSbom\.js/, /readmeMetrics\.js/, /spawnSync\(\s*['"]npm['"]/, /from ['"]eslint['"]/, /import\(\s*['"]eslint['"]\s*\)/];
 const isSlowScriptTest = (text) => SLOW_WORK.some((pattern) => pattern.test(text));
 const appliesBudget = (text) => /vi\.setConfig\(SCRIPT_TIMEOUTS\)/.test(text);
 
@@ -23,7 +23,13 @@ const slow = testFiles.filter((name) => isSlowScriptTest(source(name))).sort();
 
 it('finds the script tests that run npm or load ESLint', () => {
   // Lista nota: se cambia, va deciso se il file nuovo paga davvero il lavoro lento.
-  expect(slow).toEqual(['eslintConfig.test.js', 'licencePolicy.test.js', 'runtimeSbom.test.js', 'sbomVerify.test.js']);
+  expect(slow).toEqual([
+    'eslintConfig.test.js',
+    'licencePolicy.test.js',
+    'readmeMetrics.test.js',
+    'runtimeSbom.test.js',
+    'sbomVerify.test.js',
+  ]);
 });
 
 describe.each(slow)('%s', (name) => {
