@@ -3,15 +3,17 @@
 // di fixture con rolldown (minificato, React, React DOM e il router esterni) e confronta con il budget
 // il chunk iniziale (i chunk dinamici, caricati on demand, non contano) e il CSS della libreria.
 //
-// Uso: node scripts/sizeCheck.js [--budget <path>] [--fixture <path>]
+// Uso: node scripts/sizeCheck.js [--budget <path>] [--fixture <path>] [--report <path>]
 // Senza --budget usa size-budget.json nella root del repo; senza --fixture la host app del setup
 // consigliato (scripts/fixtures/sizeCheck/recommendedSetup.js).
-// Exit code: 0 sotto budget, 1 oltre budget, 2 budget non valido, 3 build fallita.
+// Con --report scrive anche le misure in byte come JSON (#494), sia sotto sia oltre budget.
+// Exit code: 0 sotto budget, 1 oltre budget, 2 budget non valido, 3 build fallita, 4 report non scrivibile.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { writeReport } from './writeReport.js';
 
 const EXIT_OVER_BUDGET = 1;
 const EXIT_INVALID_BUDGET = 2;
@@ -26,7 +28,9 @@ const DEFAULT_FIXTURE = fileURLToPath(new URL('./fixtures/sizeCheck/recommendedS
 const PEERS = Object.keys(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).peerDependencies);
 const isPeer = (id) => PEERS.some((peer) => id === peer || id.startsWith(`${peer}/`));
 
-const { values } = parseArgs({ options: { budget: { type: 'string' }, fixture: { type: 'string' } } });
+const { values } = parseArgs({
+  options: { budget: { type: 'string' }, fixture: { type: 'string' }, report: { type: 'string' } },
+});
 
 // Esce con `code` stampando il messaggio su stderr.
 const fail = (code, message) => {
@@ -112,6 +116,7 @@ try {
   rmSync(outDir, { recursive: true, force: true });
 }
 if (buildError) fail(EXIT_BUILD_FAILED, `Size check could not build: ${buildError.message}`);
+writeReport(values.report, measured);
 
 const bytes = (n) => `${n.toLocaleString('en-US')} B`;
 const signed = (n) => `${n > 0 ? '+' : n < 0 ? '-' : '±'}${bytes(Math.abs(n))}`;
