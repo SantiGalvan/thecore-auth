@@ -82,6 +82,8 @@ both lists, so the built-in flags cover only part of what host apps install (#28
    Release assets into the release evidence and verifies the SBOM before `npm publish`.
    *(Amended 2026-12-22: the Release is created first, as a draft, and becomes public after
    `npm publish`; see ADR 0008.)*
+   *(Amended 2026-12-22: ADR 0017 replaces `npm publish` with `npm stage publish`, still with
+   provenance; the Release becomes public after the maintainer approves the version.)*
    *(Amended 2026-12-22: the GitHub Actions updates arrive in one grouped PR.)*
 7. **Manual repository settings.** Outside the code, the maintainer enables by hand in the GitHub
    repository settings:

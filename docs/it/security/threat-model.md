@@ -160,7 +160,8 @@ viene pubblicato con il suo nome.
   [ADR 0008](../adr/0008-release-evidence.md)): la GitHub Release di ogni versione pubblicata porta
   l'SBOM CycloneDX delle dipendenze runtime, il suo `.sha256`, il report dei test, il riepilogo
   della coverage, il file VEX, il report dell'audit e il report delle licenze; l'SBOM viene
-  verificato, e tutti i file sono archiviati in una Release in draft, prima di `npm publish`.
+  verificato, e tutti i file sono archiviati in una Release in draft, prima che la versione venga
+  caricata su npm.
 - **Audit a ogni severità, con VEX** ([ADR 0011](../adr/0011-audit-every-severity-with-vex.md)):
   la publish e la run notturna si bloccano su qualsiasi advisory di una dipendenza runtime che uno
   statement valido di `vex.cdx.json` non risolva; il file VEX è allegato alla Release.
@@ -168,13 +169,20 @@ viene pubblicato con il suo nome.
   entrare nell'albero runtime.
 - **Provenance** (ADR 0007): il tarball è pubblicato con la provenance di npm, legata a questo
   repository e al suo workflow di publish.
+- **Trusted publishing e staged publishing** ([ADR 0017](../adr/0017-trusted-staged-publishing.md)):
+  il workflow non possiede alcun token npm; npm accetta solo `publish.yml` eseguito da `main`, e solo
+  per mettere in stage una versione, che nessuno può installare finché il maintainer non la approva
+  con la 2FA. Il job che può fare lo stage non esegue alcun codice delle devDependencies.
 - **`main` protetto** (ADR 0010): nulla arriva su `main` senza una pull request e un check `test`
   verde, eccetto il bump di versione del maintainer.
 
-**Rischio residuo.** Un account maintainer o un token npm compromessi possono ancora pubblicare; è un
-incidente grave e segue il [percorso dell'art. 14](vulnerability-handling.md#percorso-dellart-14).
-Un advisory pubblicato dopo una release viene intercettato dalla successiva run notturna, non
-retroattivamente.
+**Rischio residuo.** Un account npm compromesso del maintainer, 2FA compresa, può ancora pubblicare;
+un account GitHub rubato, da solo, può soltanto mettere in stage una versione. In entrambi i casi si
+tratta di un incidente grave che segue il
+[percorso dell'art. 14](vulnerability-handling.md#percorso-dellart-14). Una devDependency compromessa
+può ancora alterare i file compilati prima che vengano messi in stage, e l'approvazione non lo
+rileva: la difesa sono il lockfile, le action fissate e Dependabot. Un advisory pubblicato dopo una
+release viene intercettato dalla successiva run notturna, non retroattivamente.
 
 **Cosa può fare l'app host.** Eseguire `npm audit signatures` per verificare la provenance, verificare
 l'SBOM con `sha256sum -c`, e usare l'SBOM e il file VEX della Release nella propria gestione delle

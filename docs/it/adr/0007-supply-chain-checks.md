@@ -88,6 +88,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
    della Release alla release evidence e verifica l'SBOM prima di `npm publish`.
    *(Modificata il 2026-12-22: la Release si crea per prima, in draft, e diventa pubblica dopo
    `npm publish`; vedi ADR 0008.)*
+   *(Modificata il 2026-12-22: l'ADR 0017 sostituisce `npm publish` con `npm stage publish`, sempre
+   con provenance; la Release diventa pubblica dopo che il maintainer approva la versione.)*
    *(Modificata il 2026-12-22: gli aggiornamenti delle GitHub Actions arrivano in un'unica PR
    raggruppata.)*
 7. **Impostazioni manuali del repository.** Fuori dal codice, il maintainer abilita a mano nelle

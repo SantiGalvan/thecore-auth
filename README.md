@@ -1273,14 +1273,17 @@ Every version published to npm has a GitHub Release `vX.Y.Z` carrying its **rele
 | `thecore-auth-X.Y.Z-audit.json` | Audit report (JSON): every advisory on a runtime dependency, whether a VEX statement covers it, and the statements applied |
 | `thecore-auth-X.Y.Z-licences.json` | Licence report (JSON): version, licence, verdict and reason for every runtime dependency |
 
-Before `npm publish`, the publish run verifies the SBOM (present, matching its `.sha256`, CycloneDX,
+Before anything reaches npm, the publish run verifies the SBOM (present, matching its `.sha256`, CycloneDX,
 about this package and version), audits the runtime dependencies for advisories of every severity
 ([ADR 0011](docs/en/adr/0011-audit-every-severity-with-vex.md)), checks their licences, and runs lint and the tests with the 100% coverage thresholds. A red check
 stops the run: nothing reaches npm. The SBOM in the Release is the same file those checks judged.
 
-The run then stores the seven files in a **draft** Release, publishes to npm, and only then makes the
-Release public. A failed upload stops the run before `npm publish`, so no version is on npm without
-its evidence stored.
+The run then stores the seven files in a **draft** Release and uploads the version to npm as a
+**staged version**, which nobody can install until the maintainer approves it with 2FA
+([ADR 0017](docs/en/adr/0017-trusted-staged-publishing.md)). After the approval, the run checks that
+npm serves the same tarball it staged and makes the Release public. The workflow holds no npm token:
+npm recognises it by its GitHub identity (trusted publishing). A failed upload stops the run before
+the staging, so no version is on npm without its evidence stored.
 
 An advisory passes the audit only when `vex.cdx.json`, at the repository root, holds a statement
 for it: the advisory id (`GHSA-…`), the package as an npm purl in `affects`, `analysis.state`
@@ -1303,15 +1306,16 @@ Re-running the workflow is safe: it acts on what it finds.
 
 | Version on npm | Release `vX.Y.Z` | What the run does |
 |---|---|---|
-| no | none | Creates the draft, publishes, makes the Release public |
-| no | draft | Deletes the draft and creates it again, then as above |
+| no | none | Creates the draft, stages the version, waits up to 30 minutes for the approval, makes the Release public |
+| no | draft, not marked as staged | Deletes the draft and creates it again, then as above |
+| no | draft marked as staged | Nothing, and the run ends green: the version waits for approval |
 | no | public | Fails: that Release cannot hold the evidence of this run |
-| yes | complete draft (seven assets uploaded) | Makes that draft public, without touching its assets |
+| yes | complete draft (seven assets uploaded) | Makes that draft public, without touching its assets; fails if it is marked with a different integrity |
 | yes | incomplete draft | Fails and lists what is missing |
 | yes | public | Nothing, and the run ends green |
 | yes | none | Creates the Release with the evidence of this run, on the commit that published the version |
 
-The workflow deletes only drafts, never a public Release or a tag. Runs wait for each other, and a
+The workflow deletes only drafts not marked as staged, never a public Release or a tag. Runs wait for each other, and a
 run stops if npm or GitHub does not answer.
 
 Earlier Releases are left as they were: `v0.0.227` to `v0.0.229` carry only `sbom.cdx.json`,

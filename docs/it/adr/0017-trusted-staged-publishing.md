@@ -42,13 +42,17 @@ build, che eseguono il codice delle devDependencies.
 
 4. **La run attende l'approvazione per 30 minuti.** Trascorsi questi, il job di release fallisce, il
    che invia un'email al maintainer; una volta approvata la versione, "Re-run failed jobs" ripete
-   solo quel job. Rende pubblica la Release solo se l'integrity su npm è quella messa in stage.
+   solo quel job. Rende pubblica la Release solo se l'integrity su npm è quella messa in stage. Il
+   workflow si può avviare anche a mano, per una versione la cui run manca o è troppo vecchia per
+   essere rieseguita.
 5. **Solo `main`.** npm riconosce il workflow dal nome del file, non dal branch. Il job di stage gira
    nell'environment `npm` di GitHub, che accetta solo `main`, e il trusted publisher indica
    quell'environment.
 6. **Una run non tocca mai un draft segnato come staged.** Un workflow non può chiedere a npm le
-   staged version: può farlo solo un maintainer autenticato. È il segno sul draft a informare le run.
-   Questa tabella sostituisce quella dell'ADR 0008:
+   staged version: può farlo solo un maintainer autenticato. È il segno sul draft a informare le run:
+   un commento HTML nelle sue note, `<!-- staged-integrity: sha512-… -->`, così che una run
+   successiva possa anche confrontare l'integrity su npm con quella messa in stage. Questa tabella
+   sostituisce quella dell'ADR 0008:
 
    | Versione su npm | Release `vX.Y.Z` | Cosa fa la run |
    |---|---|---|
@@ -56,7 +60,7 @@ build, che eseguono il codice delle devDependencies.
    | no | draft, non segnato | Cancella il draft e lo ricrea, poi come sopra |
    | no | draft, segnato come staged | Nulla, e la run termina verde: la versione attende l'approvazione |
    | no | pubblica | Fallisce: quella Release non può contenere l'evidence di questa run |
-   | sì | draft con tutti e sette gli asset caricati | Rende pubblico quel draft |
+   | sì | draft con tutti e sette gli asset caricati | Rende pubblico quel draft, a meno che il suo segno abbia un'altra integrity: in tal caso fallisce |
    | sì | draft, incompleto | Fallisce ed elenca cosa manca; decide il maintainer |
    | sì | pubblica | Nulla, e la run termina verde |
    | sì | nessuna | Crea la Release con l'evidence di questa run |

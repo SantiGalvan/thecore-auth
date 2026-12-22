@@ -161,7 +161,7 @@ A version line older than the current one that still receives security fixes wit
 _Avoid_: legacy branch, old version, LTS
 
 **Version bump**:
-A commit that changes the `version` of `package.json`. Only a version bump produces a new published version and its GitHub Release; any other change to `package.json` reaching `main` (a dependency update, an epic merge) publishes nothing.
+A commit that changes the `version` of `package.json`. Only a version bump produces a new staged version, which becomes a published version with its GitHub Release once approved; any other change to `package.json` reaching `main` (a dependency update, an epic merge) publishes nothing.
 _Avoid_: release commit, publish (a push is not a publish unless it bumps the version)
 
 **Staged version**:

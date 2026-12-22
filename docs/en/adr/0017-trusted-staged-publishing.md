@@ -41,12 +41,15 @@ the devDependencies.
 
 4. **The run waits 30 minutes for the approval.** After that the release job fails, which sends the
    maintainer an email; once the version is approved, "Re-run failed jobs" repeats only that job. It
-   makes the Release public only if the integrity on npm is the one that was staged.
+   makes the Release public only if the integrity on npm is the one that was staged. The workflow can
+   also be started by hand, for a version whose run is missing or too old to re-run.
 5. **Only `main`.** npm recognises the workflow by its file name, not by its branch. The stage job runs
    in the GitHub environment `npm`, which accepts only `main`, and the trusted publisher names that
    environment.
 6. **A run never touches a draft marked as staged.** A workflow cannot ask npm for the staged
-   versions: only a logged-in maintainer can. The mark on the draft tells the runs. This table
+   versions: only a logged-in maintainer can. The mark on the draft tells the runs: an HTML
+   comment in its notes, `<!-- staged-integrity: sha512-… -->`, so that a later run can also compare
+   the integrity on npm with the staged one. This table
    replaces the one of ADR 0008:
 
    | Version on npm | Release `vX.Y.Z` | What the run does |
@@ -55,7 +58,7 @@ the devDependencies.
    | no | draft, not marked | Deletes the draft and creates it again, then as above |
    | no | draft, marked as staged | Nothing, and the run ends green: the version waits for approval |
    | no | public | Fails: that Release cannot hold the evidence of this run |
-   | yes | draft with all seven assets uploaded | Makes that draft public |
+   | yes | draft with all seven assets uploaded | Makes that draft public, unless its mark has another integrity: then fails |
    | yes | draft, incomplete | Fails and lists what is missing; the maintainer decides |
    | yes | public | Nothing, and the run ends green |
    | yes | none | Creates the Release with the evidence of this run |

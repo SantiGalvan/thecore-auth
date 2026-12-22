@@ -149,7 +149,7 @@ name.
   [ADR 0008](../adr/0008-release-evidence.md)): every published version's GitHub Release carries the
   CycloneDX SBOM of the runtime dependencies, its `.sha256`, the test report, the coverage
   summary, the VEX file, the audit report and the licence report; the SBOM is verified, and all
-  the files are stored in a draft Release, before `npm publish`.
+  the files are stored in a draft Release, before the version is uploaded to npm.
 - **Audit at every severity, with VEX** ([ADR 0011](../adr/0011-audit-every-severity-with-vex.md)):
   the publish and the nightly run block on any advisory of a runtime dependency that a valid
   statement of `vex.cdx.json` does not clear; the VEX file is attached to the Release.
@@ -157,11 +157,18 @@ name.
   runtime tree.
 - **Provenance** (ADR 0007): the tarball is published with npm provenance, tied to this repository
   and its publish workflow.
+- **Trusted, staged publishing** ([ADR 0017](../adr/0017-trusted-staged-publishing.md)): the workflow
+  holds no npm token; npm accepts only `publish.yml` run from `main`, and only to stage a version,
+  which nobody can install until the maintainer approves it with 2FA. The job that can stage runs no
+  code of the devDependencies.
 - **Protected `main`** (ADR 0010): nothing reaches `main` without a pull request and a green `test`
   check, except the maintainer's version bump.
 
-**Residual risk.** A compromised maintainer account or npm token can still publish; it is a severe
-incident and follows the [Art. 14 path](vulnerability-handling.md#art-14-path). An advisory
+**Residual risk.** A compromised npm account of the maintainer, 2FA included, can still publish; a
+stolen GitHub account alone can only stage a version. Either is a severe incident and follows the
+[Art. 14 path](vulnerability-handling.md#art-14-path). A compromised devDependency can still alter the
+built files before they are staged, and the approval does not detect it: the lockfile, the pinned
+actions and Dependabot are the defence. An advisory
 published after a release is caught by the next nightly run, not retroactively.
 
 **What the host app can do.** Run `npm audit signatures` to check provenance, verify the SBOM with

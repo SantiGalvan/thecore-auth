@@ -179,7 +179,8 @@ Task.create({'name': '<nome task principale>', 'project_id': PROJECT_ID, 'stage_
 ## Version bump
 
 Only when the user asks for it (AGENTS.md §5). Follow these steps in order: every docs commit
-reaches `main` before the bump, and the bump is the last commit of the release.
+reaches `main` before the bump, the bump is the last commit of the release, and the version is
+released only when the maintainer approves it on npm.
 
 0. **Decide the version X.Y.Z** (ADR 0009); release notes, version numbers and the container name
    all use it:
@@ -222,8 +223,20 @@ reaches `main` before the bump, and the bump is the last commit of the release.
    - `npm run increment-version:major`: major. It prints the current and the next version and asks
      `y/n`: the maintainer answers, so run it in their terminal or have them run it; any answer but
      `y` stops it before `npm version`.
-7. **Close the container**: rename it to X.Y.Z if it carries another version (a minor or a major
-   differs from the container's patch + 1), comment the final list of what shipped, and close it.
+7. **Approval on npm** (ADR 0017): the push starts `publish.yml`, whose stage job uploads a staged
+   version nobody can install yet. The maintainer compares version, commit and integrity (or shasum)
+   with the job summary of the stage job, then approves with 2FA on npmjs.com (package page, Staged
+   Packages tab). Give them the link to the run, and stop: approving is always theirs.
+   - The release job waits 30 minutes, then fails. After a late approval the maintainer chooses
+     "Re-run failed jobs" on that run, or, when GitHub no longer allows it (30 days), starts
+     `publish.yml` by hand on `main`.
+   - To give the version up: reject it on npm, then delete the draft of its Release.
+
+   Done when `npm view thecore-auth@X.Y.Z version` prints X.Y.Z and
+   `gh release view vX.Y.Z --json isDraft` says `false`.
+8. **Close the container**, only after step 7: rename it to X.Y.Z if it carries another version (a
+   minor or a major differs from the container's patch + 1), comment the final list of what shipped,
+   and close it.
 
 ## Known Odooly pitfalls
 

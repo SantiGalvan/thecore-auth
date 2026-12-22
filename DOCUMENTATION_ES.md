@@ -1268,16 +1268,19 @@ Cada versión publicada en npm tiene una GitHub Release `vX.Y.Z` que lleva su **
 | `thecore-auth-X.Y.Z-audit.json` | Informe de auditoría (JSON): cada advisory sobre una dependencia runtime, si un statement VEX lo cubre, y los statements aplicados |
 | `thecore-auth-X.Y.Z-licences.json` | Informe de licencias (JSON): versión, licencia, veredicto y motivo de cada dependencia runtime |
 
-Antes de `npm publish`, la run de publish verifica el SBOM (presente, coincidente con su `.sha256`,
-CycloneDX, referido a este paquete y a esta versión), audita las dependencias runtime en busca de
-advisories de cualquier severidad
+Antes de que nada llegue a npm, la run de publish verifica el SBOM (presente, coincidente con su
+`.sha256`, CycloneDX, referido a este paquete y a esta versión), audita las dependencias runtime en
+busca de advisories de cualquier severidad
 ([ADR 0011](docs/en/adr/0011-audit-every-severity-with-vex.md)), comprueba sus licencias y ejecuta
 lint y los tests con los umbrales de coverage del 100%. Una comprobación en rojo detiene la run: nada
 llega a npm. El SBOM de la Release es el mismo archivo que esas comprobaciones juzgaron.
 
-Después, la run guarda los siete archivos en una Release en **draft**, publica en npm y solo entonces
-hace pública la Release. Una subida fallida detiene la run antes de `npm publish`, de modo que ninguna
-versión está en npm sin su evidence guardada.
+Después, la run guarda los siete archivos en una Release en **draft** y sube la versión a npm como
+**staged version**, que nadie puede instalar hasta que el maintainer la apruebe con 2FA
+([ADR 0017](docs/en/adr/0017-trusted-staged-publishing.md)). Tras la aprobación, la run comprueba que
+npm sirve el mismo tarball que dejó en staging y hace pública la Release. El workflow no tiene ningún
+token de npm: npm lo reconoce por su identidad de GitHub (trusted publishing). Una subida fallida
+detiene la run antes del staging, de modo que ninguna versión está en npm sin su evidence guardada.
 
 Un advisory supera la auditoría solo cuando `vex.cdx.json`, en la raíz del repositorio, contiene un
 statement que lo cubre: el id del advisory (`GHSA-…`), el paquete como purl npm en `affects`,
@@ -1300,16 +1303,17 @@ Volver a ejecutar el workflow es seguro: actúa según lo que encuentra.
 
 | Versión en npm | Release `vX.Y.Z` | Qué hace la run |
 |---|---|---|
-| no | ninguna | Crea el draft, publica, hace pública la Release |
-| no | draft | Elimina el draft y lo crea de nuevo, y luego como arriba |
+| no | ninguna | Crea el draft, deja la versión en staging, espera hasta 30 minutos la aprobación y hace pública la Release |
+| no | draft, no marcado como staged | Elimina el draft y lo crea de nuevo, y luego como arriba |
+| no | draft marcado como staged | Nada, y la run termina en verde: la versión espera la aprobación |
 | no | pública | Falla: esa Release no puede contener la evidence de esta run |
-| sí | draft completo (siete assets subidos) | Hace público ese draft, sin tocar sus assets |
+| sí | draft completo (siete assets subidos) | Hace público ese draft, sin tocar sus assets; falla si está marcado con una integrity distinta |
 | sí | draft incompleto | Falla y enumera lo que falta |
 | sí | pública | Nada, y la run termina en verde |
 | sí | ninguna | Crea la Release con la evidence de esta run, sobre el commit que publicó la versión |
 
-El workflow solo elimina drafts, nunca una Release pública ni un tag. Las runs se esperan unas a
-otras, y una run se detiene si npm o GitHub no responden.
+El workflow solo elimina drafts no marcados como staged, nunca una Release pública ni un tag. Las runs
+se esperan unas a otras, y una run se detiene si npm o GitHub no responden.
 
 Las Releases anteriores se dejan como estaban: de `v0.0.227` a `v0.0.229` llevan solo
 `sbom.cdx.json`, y las publicadas hasta `v0.0.238` no tienen informe de auditoría ni de licencias.
