@@ -2,15 +2,21 @@
 
 Every Monday Dependabot opens pull requests toward `main` (`.github/dependabot.yml`): one for the
 `runtime` group (production minor + patch), one for the `dev` group (development minor + patch),
-one per major update, and one per GitHub Action update. Classify each PR before touching it.
+one per npm major update, and one for the `github-actions` group (every GitHub Action version
+update, majors included; a security update still comes in a PR of its own). Classify each PR before
+touching it.
+
+The `github-actions` PR is classified as a whole, **by the highest bump it contains**: one major
+among its updates makes the whole PR a major. Read the bump from the version comments in the diff
+(`# v7.0.1` → `# v7.1.0`): every `uses:` names a full commit SHA (ADR 0007, decision 8).
 
 ## Classify
 
 | The PR | Class |
 |--------|-------|
 | npm minor or patch updates, and `npm test`, `npm run lint`, `npm run licence-check` pass on it unchanged | `trivial` (AGENTS.md §1.0): propose it, the maintainer confirms |
-| A GitHub Action minor or patch update, with the PR's CI checks green | `trivial`, as above |
-| A major update (npm or GitHub Actions) | Full workflow, Steps 1–5, as in **A major Dependabot PR** |
+| A `github-actions` PR whose highest bump is minor or patch, with the PR's CI checks green | `trivial`, as above |
+| An npm major update, or a `github-actions` PR with at least one major | Full workflow, Steps 1–5, as in **A major Dependabot PR** |
 | Any update that needs a change beyond the version bump: code in `src/`, a test, config, a lint fix | Full workflow, Steps 1–5 |
 | A licence check failure | Full workflow: a new licence changes `licence-policy.json` or rejects the update |
 
@@ -44,18 +50,21 @@ superseded, each with a link to the ticket PR that replaces it.
 
 1. **Grilling**: the full workflow above. Majors that are open together can join one spec: the
    grilling decides the grouping and the order (a plugin that needs the new toolchain lands after
-   it). `/to-spec` → `/to-tickets` gives one ticket per major, and the spec runs as an epic
+   it). `/to-spec` → `/to-tickets` gives one ticket per npm major and a single ticket for a
+   `github-actions` PR, covering every bump in it, minors too; the spec runs as an epic
    (`docs/agents/epic-flow.md`). A spec with a single ticket follows the trunk flow instead
    (AGENTS.md §2.3, §2.7): read `main` wherever the steps below say the epic.
 2. **Tracking**: the spec issue and one issue per ticket come from `/to-tickets`; `odoo-tracker`
    creates the Odoo main task for the spec and one subtask per ticket (AGENTS.md §2.5, §2.6). List
    the Dependabot PRs each ticket supersedes in the epic PR description.
 3. **Bump on the ticket branch**: cut the branch as `epic-flow.md` says, then redo the bump there
-   with `npx -y npm@11 install <pkg>@<version>` (`-D` for a devDependency), or edit the workflow
-   file for a GitHub Action. npm 11 keeps the `libc` fields Dependabot writes in
-   `package-lock.json`; `git diff --stat -- package-lock.json` shows only the bump. The Dependabot
-   PR keeps its branch and its `main` target untouched: Dependabot force-pushes its branch on every
-   rebase, which would wipe commits of ours, so its PR is never retargeted to the epic or built on.
+   with `npx -y npm@11 install <pkg>@<version>` (`-D` for a devDependency), or, for a GitHub
+   Action, write the commit SHA of the official release tag and its full version in the comment
+   (`gh api repos/<owner>/<repo>/commits/vX.Y.Z -q .sha`) in every workflow that uses it. npm
+   11 keeps the `libc` fields Dependabot writes in `package-lock.json`;
+   `git diff --stat -- package-lock.json` shows only the bump. The Dependabot PR keeps its branch and
+   its `main` target untouched: Dependabot force-pushes its branch on every rebase, which would wipe
+   commits of ours, so its PR is never retargeted to the epic or built on.
    When the grilling drops the package instead of bumping it, the ticket removes it and supersedes
    the PR all the same.
 4. **Changelog** (§2.9): the version an epic ticket's entry goes under is in
