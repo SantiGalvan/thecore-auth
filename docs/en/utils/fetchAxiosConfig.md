@@ -26,7 +26,7 @@ Creates an Axios instance configured for the current application, bound to the c
 | `onUnauthorized` | `() => void` \| `undefined` | Called when a `401` response is received. Use this to redirect the user to the login page. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Called when a `404` response is received. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Called for any other HTTP error status. |
-| `options` | `{ config?: object, onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Optional. `config` is a whole config object, usually `useConfig()`: when given, `baseUri`, `axiosErrors` and `trustedOrigins` come from it and `/config.json` is not fetched (see **Effective config** below). `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). `isStale` marks the response of a session that has ended (see below). Called with four arguments, the function behaves as before. |
+| `options` | `{ config?: object, onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Optional; **`config` is required from 1.0.0**. `config` is a whole config object, usually `useConfig()`: when given, `baseUri`, `axiosErrors` and `trustedOrigins` come from it and `/config.json` is not fetched (see **Effective config** below). `onTokenRenewed` is called with the value of the `Token` header of every 2xx response that carries one. `getErrorMessage` decides the alert text of each error response (see below). `isStale` marks the response of a session that has ended (see below). Without `config` the function reads `/config.json` as before and logs one console warning per page load. |
 
 **Returns:** `Promise<AxiosInstance>` — a configured Axios instance for this caller (`undefined` if `/config.json` cannot be loaded, or if the config has no `axiosErrors`).
 
@@ -82,6 +82,7 @@ const axios = await fetchAxiosConfig(alert, onUnauthorized, undefined, undefined
     if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
     return undefined; // keep the config.json text
   },
+  config, // from useConfig()
 });
 ```
 
@@ -91,6 +92,7 @@ const axios = await fetchAxiosConfig(
   () => navigate('/login'),
   (err) => console.warn('Not found', err),
   (err) => console.error('Server error', err),
+  { config },   // from useConfig()
 );
 
 const { data } = await axios.get('/users/me');
@@ -101,11 +103,12 @@ const { data } = await axios.get('/users/me');
 ## Usage
 
 ```jsx
-import { fetchAxiosConfig, useAlert, useAuth, useNavigate } from 'thecore-auth';
+import { fetchAxiosConfig, useAlert, useConfig, useNavigate } from 'thecore-auth';
 import { useEffect, useState } from 'react';
 
 function UserProfile() {
   const { alert } = useAlert();
+  const config = useConfig();
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
 
@@ -116,6 +119,7 @@ function UserProfile() {
         () => navigate('/login'),   // redirect on 401
         (err) => console.warn('Not found:', err.response?.config?.url),
         (err) => console.error('Unexpected error:', err),
+        { config },                 // effective config, required from 1.0.0
       );
 
       const { data } = await axios.get('/users/me');
@@ -138,7 +142,8 @@ function UserProfile() {
 
 ## Notes
 
-- **Effective config** (ADR 0014): `AuthProvider` passes the effective config (the bundled config with the device config laid over it) as `options.config` to every instance it creates, its own requests included, so a device config that sets `baseUri`, `axiosErrors` or `trustedOrigins` moves them too, and a device config alone is enough to log in. When you call `fetchAxiosConfig` directly, pass `{ config: useConfig() }` to get the same; without it the instance reads the bundled `/config.json` only. An instance keeps the config it was created with: after `saveDeviceConfig` or `clearDeviceConfig`, create a new instance. From 1.0.0 the fetch of `/config.json` may be removed, making `config` required.
+- **Effective config** (ADR 0014): `AuthProvider` passes the effective config (the bundled config with the device config laid over it) as `options.config` to every instance it creates, its own requests included, so a device config that sets `baseUri`, `axiosErrors` or `trustedOrigins` moves them too, and a device config alone is enough to log in. When you call `fetchAxiosConfig` directly, pass `{ config: useConfig() }` to get the same; without it the instance reads the bundled `/config.json` only. An instance keeps the config it was created with: after `saveDeviceConfig` or `clearDeviceConfig`, create a new instance.
+- **`config` is required from 1.0.0** (ADR 0014): the fetch of `/config.json` is removed, and a call without `config` logs an error and returns `undefined`. Until then such a call works as before and logs one console warning per page load. Pass `{ config: useConfig() }` today and nothing changes at the upgrade. Outside React, where `useConfig()` is not available, load the config yourself and pass the whole object.
 - **One instance per call, config loaded once**: `/config.json` is fetched once per page load and shared by every call; if the load fails, the next call fetches it again. Each call returns its own instance, so interceptors or defaults you add to one instance do not affect the others: keep a reference to the instance you configured. The callbacks of an instance are the ones passed when it was created; an instance kept from before an `AuthProvider` remount still calls the old provider's `logout`, so ask `createAxiosInstances` for a new one after a remount.
 - **Token source**: the token is read from `localStorage` on every request (inside the request interceptor), so token refreshes are reflected automatically without re-creating the instance.
 - **Config errors**: if `/config.json` cannot be fetched or parsed, or the config (fetched or passed) has no `axiosErrors`, the factory logs the error to the console and returns `undefined`. Guard against this in callers by checking the return value before use.

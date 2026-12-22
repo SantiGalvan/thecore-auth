@@ -27,6 +27,11 @@ React, where no effective config exists.
    `saveDeviceConfig` or `clearDeviceConfig` affects only the instances created after it.
 4. **Same failure contract.** A config without `axiosErrors` fails as a `/config.json` without it:
    `console.error` and an `undefined` instance.
+5. **Config required from 1.0.0.** *(Added 2026-12-22, #474.)* The fetch of `/config.json` is removed
+   at 1.0.0. The signature does not change: the config stays in `options.config`, so a caller that
+   passes it today does nothing at the upgrade. A call without it follows the failure contract of
+   point 4, with an error that names the missing config. Until then it works as before and logs one
+   `console.warn` per page load (ADR 0009 §3).
 
 ## Considered options
 
@@ -34,7 +39,11 @@ React, where no effective config exists.
   direct callers too, but it is hidden global state shared by two modules, the same coupling that
   broke remounted providers before 0.0.218, and it makes tests harder to isolate.
 - **Config required, no fetch**: rejected for now; it breaks host apps that call `fetchAxiosConfig`
-  with four arguments, so it needs a major (ADR 0009). It is the target for 1.0.0.
+  with four arguments, so it needs a major (ADR 0009). Point 5 plans it for 1.0.0.
+- **Throw when the config is missing**: rejected; it is as safe as returning `undefined` (no instance,
+  no credential sent), but it would be a second breaking change, in how the function reports errors.
+- **Config as the first argument at 1.0.0**: rejected; every direct caller would have to change its
+  code on the day of the upgrade instead of before it.
 - **Live read on every request**: rejected; an instance could send the credential to a new
   `baseUri` while its session was opened on the old one.
 

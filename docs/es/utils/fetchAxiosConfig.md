@@ -26,7 +26,7 @@ Crea una instancia Axios configurada para la aplicación actual, vinculada a las
 | `onUnauthorized` | `() => void` \| `undefined` | Llamado cuando se recibe una respuesta `401`. Úsalo para redirigir al usuario a la página de login. |
 | `onNotFound` | `(error: AxiosError) => void` \| `undefined` | Llamado cuando se recibe una respuesta `404`. |
 | `onGenericError` | `(error: AxiosError) => void` \| `undefined` | Llamado para cualquier otro estado de error HTTP. |
-| `options` | `{ config?: object, onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Opcional. `config` es un objeto de config completo, normalmente `useConfig()`: si se proporciona, `baseUri`, `axiosErrors` y `trustedOrigins` salen de él y `/config.json` no se obtiene (ver **Configuración efectiva** más abajo). `onTokenRenewed` se llama con el valor del header `Token` de cada respuesta 2xx que lo incluya. `getErrorMessage` decide el texto de la alerta de cada respuesta de error (ver más abajo). `isStale` marca la respuesta de una sesión que ha terminado (ver más abajo). Llamada con cuatro argumentos, la función se comporta como antes. |
+| `options` | `{ config?: object, onTokenRenewed?: (token: string) => void, getErrorMessage?: (status: number, error: AxiosError) => string \| null \| undefined, isStale?: () => boolean }` \| `undefined` | Opcional; **`config` es obligatorio desde 1.0.0**. `config` es un objeto de config completo, normalmente `useConfig()`: si se proporciona, `baseUri`, `axiosErrors` y `trustedOrigins` salen de él y `/config.json` no se obtiene (ver **Configuración efectiva** más abajo). `onTokenRenewed` se llama con el valor del header `Token` de cada respuesta 2xx que lo incluya. `getErrorMessage` decide el texto de la alerta de cada respuesta de error (ver más abajo). `isStale` marca la respuesta de una sesión que ha terminado (ver más abajo). Sin `config`, la función lee `/config.json` como antes y registra un warning en consola por carga de página. |
 
 **Devuelve:** `Promise<AxiosInstance>` — una instancia Axios configurada para este llamante (`undefined` si `/config.json` no puede cargarse, o si la config no tiene `axiosErrors`).
 
@@ -82,6 +82,7 @@ const axios = await fetchAxiosConfig(alert, onUnauthorized, undefined, undefined
     if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
     return undefined; // keep the config.json text
   },
+  config, // from useConfig()
 });
 ```
 
@@ -91,6 +92,7 @@ const axios = await fetchAxiosConfig(
   () => navigate('/login'),
   (err) => console.warn('Not found', err),
   (err) => console.error('Server error', err),
+  { config },   // from useConfig()
 );
 
 const { data } = await axios.get('/users/me');
@@ -101,11 +103,12 @@ const { data } = await axios.get('/users/me');
 ## Uso
 
 ```jsx
-import { fetchAxiosConfig, useAlert, useAuth, useNavigate } from 'thecore-auth';
+import { fetchAxiosConfig, useAlert, useConfig, useNavigate } from 'thecore-auth';
 import { useEffect, useState } from 'react';
 
 function UserProfile() {
   const { alert } = useAlert();
+  const config = useConfig();
   const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
 
@@ -116,6 +119,7 @@ function UserProfile() {
         () => navigate('/login'),   // redirige al login en 401
         (err) => console.warn('Not found:', err.response?.config?.url),
         (err) => console.error('Error inesperado:', err),
+        { config },                 // configuración efectiva, obligatoria desde 1.0.0
       );
 
       const { data } = await axios.get('/users/me');
@@ -138,7 +142,8 @@ function UserProfile() {
 
 ## Notas
 
-- **Configuración efectiva** (ADR 0014): `AuthProvider` pasa la configuración efectiva (la configuración del bundle con la configuración del dispositivo superpuesta) como `options.config` a cada instancia que crea, incluidas sus propias peticiones, así que una configuración del dispositivo que establece `baseUri`, `axiosErrors` o `trustedOrigins` también los mueve, y una configuración del dispositivo sola basta para iniciar sesión. Cuando llames a `fetchAxiosConfig` directamente, pasa `{ config: useConfig() }` para obtener lo mismo; sin ella, la instancia lee solo el `/config.json` del bundle. Una instancia conserva la config con la que se creó: tras `saveDeviceConfig` o `clearDeviceConfig`, crea una instancia nueva. Desde 1.0.0 la obtención de `/config.json` podría eliminarse, haciendo `config` obligatorio.
+- **Configuración efectiva** (ADR 0014): `AuthProvider` pasa la configuración efectiva (la configuración del bundle con la configuración del dispositivo superpuesta) como `options.config` a cada instancia que crea, incluidas sus propias peticiones, así que una configuración del dispositivo que establece `baseUri`, `axiosErrors` o `trustedOrigins` también los mueve, y una configuración del dispositivo sola basta para iniciar sesión. Cuando llames a `fetchAxiosConfig` directamente, pasa `{ config: useConfig() }` para obtener lo mismo; sin ella, la instancia lee solo el `/config.json` del bundle. Una instancia conserva la config con la que se creó: tras `saveDeviceConfig` o `clearDeviceConfig`, crea una instancia nueva.
+- **`config` es obligatorio desde 1.0.0** (ADR 0014): la obtención de `/config.json` se elimina, y una llamada sin `config` registra un error y devuelve `undefined`. Hasta entonces, esa llamada funciona como antes y registra un warning en consola por carga de página. Pasa `{ config: useConfig() }` hoy y nada cambia en la actualización. Fuera de React, donde `useConfig()` no está disponible, carga la config tú mismo y pasa el objeto completo.
 - **Una instancia por llamada, config cargada una sola vez**: `/config.json` se obtiene una vez por carga de página y lo comparten todas las llamadas; si la carga falla, la siguiente llamada lo obtiene de nuevo. Cada llamada devuelve su propia instancia, por lo que los interceptores o valores por defecto que añadas a una instancia no afectan a las demás: conserva una referencia a la instancia que configuraste. Las callbacks de una instancia son las pasadas al crearla; una instancia conservada de antes del remontaje de un `AuthProvider` sigue llamando al `logout` del proveedor antiguo, así que tras un remontaje pide una nueva a `createAxiosInstances`.
 - **Fuente del token**: el token se lee desde `localStorage` en cada petición (dentro del request interceptor), por lo que los refresh del token se reflejan automáticamente sin recrear la instancia.
 - **Errores de configuración**: si `/config.json` no puede obtenerse o analizarse, o la config (obtenida o pasada) no tiene `axiosErrors`, la factory registra el error en consola y devuelve `undefined`. En los llamantes, verifica el valor devuelto antes de usarlo.
