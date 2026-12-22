@@ -8,6 +8,7 @@ of every entry lives under `docs/it/changelog/`.
 
 - [docs-cra-contact-procedure](docs/en/changelog/2026-12-22-0.0.239-docs-cra-contact-procedure.md) — Name the CRA contact in the vulnerability handling procedure
 - [chore-pin-actions-npm-ci](docs/en/changelog/2026-12-22-0.0.239-chore-pin-actions-npm-ci.md) — Actions pinned by commit SHA and publish from npm ci
+- [feature-supply-chain-json-reports](docs/en/changelog/2026-12-22-0.0.239-feature-supply-chain-json-reports.md) — Audit and licence reports attached to every Release
 
 ## 0.0.238
 
