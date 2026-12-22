@@ -2,8 +2,9 @@
 
 Every Monday Dependabot opens pull requests toward `main` (`.github/dependabot.yml`): one for the
 `runtime` group (production minor + patch), one for the `dev` group (development minor + patch),
-one per npm major update, and one for the `github-actions` group (every GitHub Action update, majors
-included). Classify each PR before touching it.
+one per npm major update, and one for the `github-actions` group (every GitHub Action version
+update, majors included; a security update still comes in a PR of its own). Classify each PR before
+touching it.
 
 The `github-actions` PR is classified as a whole, **by the highest bump it contains**: one major
 among its updates makes the whole PR a major. Read the bump from the version comments in the diff
@@ -49,7 +50,8 @@ superseded, each with a link to the ticket PR that replaces it.
 
 1. **Grilling**: the full workflow above. Majors that are open together can join one spec: the
    grilling decides the grouping and the order (a plugin that needs the new toolchain lands after
-   it). `/to-spec` → `/to-tickets` gives one ticket per major, and the spec runs as an epic
+   it). `/to-spec` → `/to-tickets` gives one ticket per npm major and a single ticket for a
+   `github-actions` PR, covering every bump in it, minors too; the spec runs as an epic
    (`docs/agents/epic-flow.md`). A spec with a single ticket follows the trunk flow instead
    (AGENTS.md §2.3, §2.7): read `main` wherever the steps below say the epic.
 2. **Tracking**: the spec issue and one issue per ticket come from `/to-tickets`; `odoo-tracker`
