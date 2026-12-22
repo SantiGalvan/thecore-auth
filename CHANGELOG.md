@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.240
 
 - [docs-adr-0017-staged-email](docs/en/changelog/2026-12-22-0.0.240-docs-adr-0017-staged-email.md) — Record that npm emails the maintainer about a staged version
+- [feature-readme-quality-metrics](docs/en/changelog/2026-12-22-0.0.240-feature-readme-quality-metrics.md) — Quality metrics in the README, refreshed at every version bump
 
 ## 0.0.239
 
