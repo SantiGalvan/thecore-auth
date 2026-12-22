@@ -6,6 +6,18 @@ import { sessionStore } from "../contexts/auth/sessionStore.js";
 // non finisce in cache, quindi la chiamata successiva riprova.
 let configPromise;
 
+// Chiamata senza options.config deprecata (#474, ADR 0014): un solo warning per caricamento
+// pagina, anche con più chiamate, e nessun cambio di comportamento fino alla 1.0.0.
+const CONFIG_REQUIRED_MESSAGE = "[fetchAxiosConfig]: chiamata senza config, passa { config: useConfig() } come quinto argomento. Dalla 1.0.0 la config è obbligatoria e /config.json non viene più scaricato.";
+let hasWarnedMissingConfig = false;
+
+const warnMissingConfig = () => {
+    if (hasWarnedMissingConfig) return;
+
+    hasWarnedMissingConfig = true;
+    console.warn(CONFIG_REQUIRED_MESSAGE);
+};
+
 // Origine normalizzata di un URL (URL porta schema e host in minuscolo e toglie la porta di
 // default); un URL relativo si risolve su `base`. null se l'URL non è analizzabile o non ha
 // un'origine vera (es. "mailto:", "localhost:3000").
@@ -52,6 +64,8 @@ const readAxiosConfig = (data) => {
 };
 
 const loadConfig = () => {
+    warnMissingConfig();
+
     if (!configPromise) {
         configPromise = fetch('/config.json')
             .then(res => res.json())
@@ -79,7 +93,8 @@ const loadConfig = () => {
 // options.config: un oggetto config intero (di solito l'effective config di useConfig()); se
 // presente, baseUri, axiosErrors e trustedOrigins vengono da lì e /config.json non viene
 // scaricato (ADR 0014). L'istanza usa il config del momento in cui viene creata. Solo
-// undefined fa scaricare /config.json: null vale come un config senza axiosErrors.
+// undefined fa scaricare /config.json, con un warning perché dalla 1.0.0 il config è
+// obbligatorio (#474): null vale come un config senza axiosErrors.
 // options.isStale(): chiamata all'arrivo di una risposta; true significa che la sessione
 // per cui era stata inviata la richiesta è terminata, quindi gli interceptor saltano ogni
 // side effect sopra (rinnovo, alert, rimozione del token sul 401, callback) e lasciano
