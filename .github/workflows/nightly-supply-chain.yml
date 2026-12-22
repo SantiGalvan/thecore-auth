@@ -3,6 +3,8 @@ name: Nightly supply-chain check
 # Run notturno su main di SBOM runtime (generazione e verifica), audit (advisory di ogni severità non
 # coperti da vex.cdx.json, ADR 0011) e licence check, tutti sulle sole Runtime dependency: trova gli
 # advisory pubblicati dopo un merge senza aspettare la PR successiva.
+# Ogni controllo gira su due insiemi di versioni: il lockfile, con cui testiamo, e la fresh resolution,
+# ciò che un'app host installerebbe oggi dai nostri range (CONTEXT.md, #482).
 # Quando fallisce apre un'issue con l'etichetta supply-chain, o commenta quella già aperta; quando
 # torna verde la chiude. Mai più di un'issue aperta con quell'etichetta (#285). L'issue è assegnata al
 # maintainer; l'email di una run fallita è la notifica di GitHub, senza SMTP né secret (ADR 0007).
@@ -45,7 +47,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Nomi dei file della nightly evidence, gli stessi della Release evidence. In uno step a parte, così
+      # Nomi dei file della nightly evidence: quelli del lockfile sono gli stessi della Release evidence,
+      # quelli della fresh resolution hanno `-fresh`. In uno step a parte, così
       # audit e licence check hanno il loro anche quando l'SBOM fallisce.
       - name: Name the nightly evidence files
         shell: bash
@@ -54,8 +57,12 @@ jobs:
           echo "SBOM=thecore-auth-$VERSION.cdx.json" >> "$GITHUB_ENV"
           echo "AUDIT=thecore-auth-$VERSION-audit.json" >> "$GITHUB_ENV"
           echo "LICENCES=thecore-auth-$VERSION-licences.json" >> "$GITHUB_ENV"
+          echo "FRESH_SBOM=thecore-auth-$VERSION-fresh.cdx.json" >> "$GITHUB_ENV"
+          echo "FRESH_AUDIT=thecore-auth-$VERSION-fresh-audit.json" >> "$GITHUB_ENV"
+          echo "FRESH_LICENCES=thecore-auth-$VERSION-fresh-licences.json" >> "$GITHUB_ENV"
+          echo "FRESH_DIR=$RUNNER_TEMP/fresh-resolution" >> "$GITHUB_ENV"
 
-      # continue-on-error, qui e nei due controlli seguenti: ognuno gira anche se un altro fallisce, e lo
+      # continue-on-error, qui e in tutti i controlli seguenti: ognuno gira anche se un altro fallisce, e lo
       # step dell'issue legge gli esiti; l'ultimo step fa poi fallire la run. shell bash attiva pipefail,
       # quindi tee non nasconde l'exit code. Generazione e verifica sono un controllo solo: un SBOM rotto
       # deve emergere di notte e non al rilascio, dove fermerebbe il publish (ADR 0007, ADR 0008).
@@ -86,6 +93,40 @@ jobs:
         shell: bash
         run: npm run --silent licence-check -- --report "$LICENCES" 2>&1 | tee licences.txt
 
+      # Fresh resolution: risolta dai soli range di dependencies e peerDependencies, in una directory
+      # temporanea e senza script di installazione (scripts/freshResolution.js). Se non si riesce a
+      # calcolarla, FRESH_DIR resta senza lockfile e falliscono anche i tre controlli seguenti: non prova
+      # nulla, quindi non passa. Con --dir ognuno legge SBOM, audit e lockfile da quella directory; VEX e
+      # licence policy restano quelli del repository.
+      - name: Compute the fresh resolution
+        id: fresh
+        continue-on-error: true
+        shell: bash
+        run: npm run --silent fresh-resolution -- --out "$FRESH_DIR" 2>&1 | tee fresh.txt
+
+      - name: Generate and verify runtime SBOM of the fresh resolution
+        id: fresh-sbom
+        continue-on-error: true
+        shell: bash
+        run: |
+          {
+            npm run --silent sbom:runtime -- --dir "$FRESH_DIR" --out "$FRESH_SBOM"
+            sha256sum "$FRESH_SBOM" > "$FRESH_SBOM.sha256"
+            npm run --silent sbom:verify -- "$FRESH_SBOM"
+          } 2>&1 | tee fresh-sbom.txt
+
+      - name: Audit the fresh resolution
+        id: fresh-audit
+        continue-on-error: true
+        shell: bash
+        run: npm run --silent audit:runtime -- --dir "$FRESH_DIR" --vex vex.cdx.json --report "$FRESH_AUDIT" 2>&1 | tee fresh-audit.txt
+
+      - name: Check licences of the fresh resolution
+        id: fresh-licences
+        continue-on-error: true
+        shell: bash
+        run: npm run --silent licence-check -- --dir "$FRESH_DIR" --report "$FRESH_LICENCES" 2>&1 | tee fresh-licences.txt
+
       # Nightly evidence (CONTEXT.md): prova datata di ciò che la run ha controllato, anche quando un
       # controllo fallisce. Scade dopo 90 giorni, a differenza della Release evidence. Un file che il suo
       # controllo non ha scritto manca e basta: la run è già rossa.
@@ -99,6 +140,10 @@ jobs:
             ${{ env.SBOM }}.sha256
             ${{ env.AUDIT }}
             ${{ env.LICENCES }}
+            ${{ env.FRESH_SBOM }}
+            ${{ env.FRESH_SBOM }}.sha256
+            ${{ env.FRESH_AUDIT }}
+            ${{ env.FRESH_LICENCES }}
           if-no-files-found: warn
           retention-days: 90
 
@@ -115,6 +160,10 @@ jobs:
           SBOM_OUTCOME: ${{ steps.sbom.outcome }}
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
           LICENCES_OUTCOME: ${{ steps.licences.outcome }}
+          FRESH_OUTCOME: ${{ steps.fresh.outcome }}
+          FRESH_SBOM_OUTCOME: ${{ steps.fresh-sbom.outcome }}
+          FRESH_AUDIT_OUTCOME: ${{ steps.fresh-audit.outcome }}
+          FRESH_LICENCES_OUTCOME: ${{ steps.fresh-licences.outcome }}
           # Il repository è personale: il proprietario è il maintainer.
           MAINTAINER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -131,14 +180,14 @@ jobs:
           }
 
           # Sezione con l'output di un controllo, troncato perché il corpo dell'issue resti sotto il
-          # limite di GitHub (65536 caratteri) anche con tutte e tre le sezioni; il troncamento si
+          # limite di GitHub (65536 caratteri) anche con tutte e sette le sezioni; il troncamento si
           # dichiara e rimanda al log della run.
-          OUTPUT_LIMIT=20000
+          OUTPUT_LIMIT=8000
           output_section() {
-            local title="$1" file="$2"
+            local title="$1" versions="$2" file="$3"
             [ -s "$file" ] || return 0
             echo
-            echo "<details><summary>$title output</summary>"
+            echo "<details><summary>$title output ($versions)</summary>"
             echo
             echo '```'
             head -c "$OUTPUT_LIMIT" "$file"
@@ -164,10 +213,16 @@ jobs:
             --json number,assignees --jq 'min_by(.number) // empty | "\(.number) \(.assignees | length)"')
           read -r OPEN_ISSUE ASSIGNEES <<< "$OLDEST"
 
-          if [ "$SBOM_OUTCOME" = success ] && [ "$AUDIT_OUTCOME" = success ] && [ "$LICENCES_OUTCOME" = success ]; then
+          ALL_PASSED=true
+          for outcome in "$SBOM_OUTCOME" "$AUDIT_OUTCOME" "$LICENCES_OUTCOME" \
+            "$FRESH_OUTCOME" "$FRESH_SBOM_OUTCOME" "$FRESH_AUDIT_OUTCOME" "$FRESH_LICENCES_OUTCOME"; do
+            if [ "$outcome" != success ]; then ALL_PASSED=false; fi
+          done
+
+          if [ "$ALL_PASSED" = true ]; then
             if [ -n "$OPEN_ISSUE" ]; then
               gh issue close "$OPEN_ISSUE" \
-                --comment "✅ The nightly supply-chain check is green again: SBOM, audit and licence check pass on the runtime dependencies. Run: $RUN_URL"
+                --comment "✅ The nightly supply-chain check is green again: SBOM, audit and licence check pass on the runtime dependencies, both in the lockfile and in the fresh resolution. Run: $RUN_URL"
               echo "Closed issue #$OPEN_ISSUE."
             else
               echo "All checks passed, no open $LABEL issue."
@@ -178,14 +233,24 @@ jobs:
           {
             echo "The nightly supply-chain check on \`$GITHUB_REF_NAME\` failed. Run: $RUN_URL"
             echo
-            echo "| Check | Result |"
-            echo "|-------|--------|"
-            echo "| SBOM (generation and verification, \`npm run sbom:runtime\`, \`npm run sbom:verify\`) | $(check_result "$SBOM_OUTCOME") |"
-            echo "| Audit (advisories of every severity, \`npm run audit:runtime\`, \`vex.cdx.json\`) | $(check_result "$AUDIT_OUTCOME") |"
-            echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | $(check_result "$LICENCES_OUTCOME") |"
-            output_section "SBOM" sbom.txt
-            output_section "Audit" audit.txt
-            output_section "Licence check" licences.txt
+            echo "Lockfile: the versions thecore-auth is tested with; update \`package-lock.json\`. Fresh resolution: the versions a host app gets today; look at the ranges in \`package.json\`."
+            echo
+            echo "| Check | Versions | Result |"
+            echo "|-------|----------|--------|"
+            echo "| SBOM (generation and verification, \`npm run sbom:runtime\`, \`npm run sbom:verify\`) | Lockfile | $(check_result "$SBOM_OUTCOME") |"
+            echo "| Audit (advisories of every severity, \`npm run audit:runtime\`, \`vex.cdx.json\`) | Lockfile | $(check_result "$AUDIT_OUTCOME") |"
+            echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | Lockfile | $(check_result "$LICENCES_OUTCOME") |"
+            echo "| Resolution (\`npm run fresh-resolution\`) | Fresh resolution | $(check_result "$FRESH_OUTCOME") |"
+            echo "| SBOM (generation and verification) | Fresh resolution | $(check_result "$FRESH_SBOM_OUTCOME") |"
+            echo "| Audit (advisories of every severity, \`vex.cdx.json\`) | Fresh resolution | $(check_result "$FRESH_AUDIT_OUTCOME") |"
+            echo "| Licence check (\`licence-policy.json\`) | Fresh resolution | $(check_result "$FRESH_LICENCES_OUTCOME") |"
+            output_section "SBOM" "lockfile" sbom.txt
+            output_section "Audit" "lockfile" audit.txt
+            output_section "Licence check" "lockfile" licences.txt
+            output_section "Resolution" "fresh resolution" fresh.txt
+            output_section "SBOM" "fresh resolution" fresh-sbom.txt
+            output_section "Audit" "fresh resolution" fresh-audit.txt
+            output_section "Licence check" "fresh resolution" fresh-licences.txt
           } > report.md
 
           if [ -n "$OPEN_ISSUE" ]; then
@@ -211,12 +276,23 @@ jobs:
 
       # La run è rossa quando un controllo fallisce, così il fallimento si vede anche in Actions.
       - name: Fail when a check failed
-        if: steps.sbom.outcome != 'success' || steps.audit.outcome != 'success' || steps.licences.outcome != 'success'
+        if: >-
+          steps.sbom.outcome != 'success' ||
+          steps.audit.outcome != 'success' ||
+          steps.licences.outcome != 'success' ||
+          steps.fresh.outcome != 'success' ||
+          steps.fresh-sbom.outcome != 'success' ||
+          steps.fresh-audit.outcome != 'success' ||
+          steps.fresh-licences.outcome != 'success'
         shell: bash
         env:
           SBOM_OUTCOME: ${{ steps.sbom.outcome }}
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
           LICENCES_OUTCOME: ${{ steps.licences.outcome }}
+          FRESH_OUTCOME: ${{ steps.fresh.outcome }}
+          FRESH_SBOM_OUTCOME: ${{ steps.fresh-sbom.outcome }}
+          FRESH_AUDIT_OUTCOME: ${{ steps.fresh-audit.outcome }}
+          FRESH_LICENCES_OUTCOME: ${{ steps.fresh-licences.outcome }}
         run: |
-          echo "::error::Supply-chain check failed (SBOM: $SBOM_OUTCOME, audit: $AUDIT_OUTCOME, licences: $LICENCES_OUTCOME)."
+          echo "::error::Supply-chain check failed on the lockfile (SBOM: $SBOM_OUTCOME, audit: $AUDIT_OUTCOME, licences: $LICENCES_OUTCOME) or on the fresh resolution (resolution: $FRESH_OUTCOME, SBOM: $FRESH_SBOM_OUTCOME, audit: $FRESH_AUDIT_OUTCOME, licences: $FRESH_LICENCES_OUTCOME)."
           exit 1

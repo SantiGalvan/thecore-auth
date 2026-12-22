@@ -2,9 +2,10 @@
 // Licence check delle Runtime dependency: legge un SBOM CycloneDX e una policy JSON e fallisce
 // su ogni pacchetto la cui licenza non è consentita (deny by default).
 //
-// Uso: node scripts/licenceCheck.js [--sbom <path>] [--policy <path>] [--report <path>]
+// Uso: node scripts/licenceCheck.js [--dir <dir>] [--sbom <path>] [--policy <path>] [--report <path>]
 // Senza --sbom genera l'SBOM runtime del repo (scripts/runtimeSbom.js); senza --policy usa
-// licence-policy.json nella root del repo.
+// licence-policy.json nella root del repo. Con --dir l'SBOM si genera da <dir> invece che dal repo (la
+// fresh resolution, scripts/freshResolution.js); la policy resta quella del repo.
 // Con --report scrive anche un report JSON (scripts/writeReport.js) con ogni Runtime dependency, la sua
 // licenza, il verdetto e il motivo, sia quando passa sia quando trova violazioni. Un input non
 // leggibile non scrive nessun report.
@@ -26,7 +27,12 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEFAULT_POLICY = fileURLToPath(new URL('../licence-policy.json', import.meta.url));
 
 const { values } = parseArgs({
-  options: { sbom: { type: 'string' }, policy: { type: 'string' }, report: { type: 'string' } },
+  options: {
+    dir: { type: 'string' },
+    sbom: { type: 'string' },
+    policy: { type: 'string' },
+    report: { type: 'string' },
+  },
 });
 
 // Esce con `code` stampando il messaggio su stderr.
@@ -205,12 +211,12 @@ if (policyErrors.length > 0) {
 // L'SBOM viene letto solo dopo aver validato la policy: una policy rotta si segnala per prima.
 const loadDefaultSbom = () => {
   try {
-    return buildRuntimeSbom(REPO_ROOT);
+    return buildRuntimeSbom(values.dir ?? REPO_ROOT);
   } catch (error) {
     return fail(EXIT_INVALID_SBOM, `Invalid SBOM: ${error.message}`);
   }
 };
-const sbomLabel = values.sbom ?? 'the runtime SBOM of the repository';
+const sbomLabel = values.sbom ?? `the runtime SBOM of ${values.dir ?? 'the repository'}`;
 const sbom = values.sbom ? readJson(values.sbom, EXIT_INVALID_SBOM, 'Invalid SBOM') : loadDefaultSbom();
 if (!Array.isArray(sbom?.components)) fail(EXIT_INVALID_SBOM, `Invalid SBOM: ${sbomLabel} has no "components" list`);
 const components = sbom.components;

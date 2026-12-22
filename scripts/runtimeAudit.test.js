@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./runtimeAudit.js', import.meta.url));
@@ -415,6 +416,61 @@ describe('runtime audit CLI', () => {
 
     expect(status).toBe(3);
     expect(output).toContain('Invalid SBOM');
+  });
+
+  describe('--dir (#482)', () => {
+    // Una directory con manifest e lockfile, e un `npm` finto che risponde ad `audit` e `sbom` con i file
+    // che trova nella directory da cui è lanciato: un comando lanciato altrove non troverebbe nulla.
+    const runOnDir = ({ statements, lock = true, audit } = {}) => {
+      const packages = [component('fresh-lib', '2.0.0')];
+      const target = join(dir, 'fresh');
+      const bin = join(dir, 'bin');
+      mkdirSync(target);
+      mkdirSync(bin);
+      writeFileSync(join(bin, 'npm'), '#!/bin/sh\ncat "$1.json"\n');
+      chmodSync(join(bin, 'npm'), 0o755);
+      const manifest = { name: 'root-app', version: '0.0.1', dependencies: { 'fresh-lib': '^2.0.0' } };
+      const document = JSON.parse(lockDocument(packages));
+      document.packages[''] = manifest;
+      writeFileSync(join(target, 'package.json'), JSON.stringify(manifest));
+      if (lock) writeFileSync(join(target, 'package-lock.json'), JSON.stringify(document));
+      writeFileSync(
+        join(target, 'sbom.json'),
+        JSON.stringify({ metadata: { component: { 'bom-ref': 'root-app@0.0.1' } }, components: packages }),
+      );
+      writeFileSync(
+        join(target, 'audit.json'),
+        audit ?? JSON.stringify({ vulnerabilities: { 'fresh-lib': vulnerability('fresh-lib', 'low') } }),
+      );
+      writeFileSync(join(dir, 'vex.cdx.json'), vexDocument(statements));
+      const result = spawnSync(process.execPath, [SCRIPT, '--dir', target, '--vex', join(dir, 'vex.cdx.json')], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      });
+      return { status: result.status, output: result.stdout + result.stderr };
+    };
+
+    it('takes SBOM, audit data and lockfile from that directory', () => {
+      const { status, output } = runOnDir();
+
+      expect(status).toBe(1);
+      expect(output).toContain('fresh-lib@2.0.0');
+    });
+
+    it('still applies the VEX statements', () => {
+      const { status, output } = runOnDir({ statements: [statement('fresh-lib')] });
+
+      expect(status).toBe(0);
+      expect(output).toContain('covered by VEX GHSA-fresh-lib');
+    });
+
+    it('exits 3 when the directory has no lockfile', () => {
+      expect(runOnDir({ lock: false }).status).toBe(3);
+    });
+
+    it('exits 3 when npm audit prints nothing for that directory', () => {
+      expect(runOnDir({ audit: '' }).status).toBe(3);
+    });
   });
 
   describe('JSON report (#479)', () => {

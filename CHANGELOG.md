@@ -11,6 +11,7 @@ of every entry lives under `docs/it/changelog/`.
 - [feature-supply-chain-json-reports](docs/en/changelog/2026-12-22-0.0.239-feature-supply-chain-json-reports.md) — Audit and licence reports attached to every Release
 - [feature-draft-first-publish](docs/en/changelog/2026-12-22-0.0.239-feature-draft-first-publish.md) — Draft the Release before npm publish, with safe re-runs
 - [feature-nightly-evidence](docs/en/changelog/2026-12-22-0.0.239-feature-nightly-evidence.md) — Nightly evidence kept 90 days and supply-chain issue assigned
+- [feature-nightly-fresh-resolution](docs/en/changelog/2026-12-22-0.0.239-feature-nightly-fresh-resolution.md) — Nightly check on the fresh resolution
 
 ## 0.0.238
 

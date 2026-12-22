@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('./licenceCheck.js', import.meta.url));
@@ -336,6 +337,42 @@ describe('licence check CLI', () => {
     expect(status).toBe(3);
     expect(output).toContain('Invalid SBOM');
     expect(output).toContain('components');
+  });
+
+  describe('--dir (#482)', () => {
+    it('judges the runtime dependencies of that directory instead of those of the repository', () => {
+      const target = join(dir, 'fresh');
+      const bin = join(dir, 'bin');
+      mkdirSync(target);
+      mkdirSync(bin);
+      // `npm sbom` finto: risponde con il file della directory da cui è lanciato.
+      writeFileSync(join(bin, 'npm'), '#!/bin/sh\ncat "$1.json"\n');
+      chmodSync(join(bin, 'npm'), 0o755);
+      const manifest = { name: 'root-app', version: '0.0.1', dependencies: { 'fresh-lib': '^2.0.0' } };
+      const packages = { '': manifest, 'node_modules/fresh-lib': { version: '2.0.0' } };
+      const metadata = { component: { 'bom-ref': 'root-app@0.0.1' } };
+      writeFileSync(join(target, 'package.json'), JSON.stringify(manifest));
+      writeFileSync(join(target, 'package-lock.json'), JSON.stringify({ packages }));
+      writeFileSync(
+        join(target, 'sbom.json'),
+        JSON.stringify({ metadata, components: [component('fresh-lib', id('AGPL-3.0-only'), '2.0.0')] }),
+      );
+
+      const result = spawnSync(process.execPath, [SCRIPT, '--dir', target], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      });
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('fresh-lib@2.0.0');
+    });
+
+    it('exits 3 when the directory does not exist', () => {
+      const { status, output } = run({ components: [], args: ['--dir', join(dir, 'missing')] });
+
+      expect(status).toBe(3);
+      expect(output).toContain('Invalid SBOM');
+    });
   });
 
   describe('JSON report (#479)', () => {
