@@ -2,7 +2,7 @@
 
 > [English](../../../docs/en/components/InputGroup.md) | [Versione italiana](../../it/components/InputGroup.md)
 
-> **Deprecado.** `InputGroup` se elimina en la 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)), sin reemplazo en thecore-auth. Cópialo en tu app (para SPOT RFID, en `@dev/spot-rfid`). En el primer render de cada carga de página emite un único `console.warn` que nombra la 1.0.0 y `@dev/spot-rfid`; no cambia nada más.
+> **Obsoleto.** `InputGroup` se elimina en la 1.0.0 ([ADR 0016](../../en/adr/0016-product-components-leave-at-1-0-0.md)), sin reemplazo en thecore-auth. Cópialo en tu app (para SPOT RFID, en `@dev/spot-rfid`). En el primer render de cada carga de página emite un único `console.warn` que nombra la 1.0.0 y `@dev/spot-rfid`; no cambia nada más.
 
 ## Descripción general
 

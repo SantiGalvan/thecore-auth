@@ -2,7 +2,7 @@
 
 > [English](../../../docs/en/components/CardInputRange.md) | [Versione italiana](../../it/components/CardInputRange.md)
 
-> **Deprecado.** `CardInputRange` se elimina en la 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)). Usa [`RangeCard`](RangeCard.md): `minReadingPower` → `min`, `maxReadingPower` → `max`, `stepRangePower` → `step`, `rangeValue` → `value`, `setRangeValue` → `onChange`, `handleClick` → `onSave`, más `title="Configurazione Potenza"`. En el primer render de cada carga de página emite un único `console.warn` que nombra `RangeCard` y la 1.0.0; no cambia nada más.
+> **Deprecado.** `CardInputRange` se elimina en la 1.0.0 ([ADR 0016](../../en/adr/0016-product-components-leave-at-1-0-0.md)). Usa [`RangeCard`](RangeCard.md): `minReadingPower` → `min`, `maxReadingPower` → `max`, `stepRangePower` → `step`, `rangeValue` → `value`, `setRangeValue` → `onChange`, `handleClick` → `onSave`, más `title="Configurazione Potenza"`. En el primer render de cada carga de página emite un único `console.warn` que nombra `RangeCard` y la 1.0.0; no cambia nada más.
 
 ## Descripción general
 
