@@ -15,6 +15,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.237
 
 - [dependabot-npm_and_yarn-dev-96f8ead705](docs/en/changelog/2026-12-22-0.0.237-dependabot-npm_and_yarn-dev-96f8ead705.md) — Bump the dev group: vite 8.4.4, react-router-dom 7.18.8
+- [chore-bump-jest-dom-8-globals-17](docs/en/changelog/2026-12-22-0.0.237-chore-bump-jest-dom-8-globals-17.md) — Bump @testing-library/jest-dom to 8 and globals to 17
 
 ## 0.0.236
 
