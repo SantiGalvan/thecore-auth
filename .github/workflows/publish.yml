@@ -106,8 +106,8 @@ jobs:
       # nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
       # rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
       # Un push su main che tocca package.json senza Version bump trova versione su npm e Release già
-      # esistenti: se la Release ha la Release evidence completa (Release non in draft e asset
-      # in stato `uploaded`) lo step non fa nulla e la run resta verde. Se la Release esiste ma
+      # esistenti: se la Release ha i cinque asset comuni a ogni Release (in stato
+      # `uploaded`, Release non in draft) lo step non fa nulla e la run resta verde. Se la Release esiste ma
       # questa run ha appena pubblicato, lo step fallisce: quella Release non ha la sua Release
       # evidence (#432). Una Release parziale (un upload fallito lascia un draft con meno asset) fa
       # fallire lo step, che elenca cosa manca: si cancella la Release, non il tag, e si rilancia il
@@ -126,8 +126,8 @@ jobs:
               exit 1
             fi
             # Ciò che manca alla Release evidence della Release esistente: draft, asset assenti o non
-            # ancora in stato uploaded. Vuoto = Release evidence completa. Si cercano solo i cinque
-            # asset che ogni Release ha: quelle fino alla 0.0.238 non hanno i due report JSON, e un
+            # ancora in stato uploaded. Vuoto = niente da segnalare. Si cercano solo i cinque asset
+            # comuni a ogni Release: quelle fino alla 0.0.238 non hanno i due report JSON, e un
             # upload dei report fallito lascia comunque un draft.
             PROBLEMS=$(RELEASE="$RELEASE" EVIDENCE="$SBOM $SBOM.sha256 $JUNIT $COVERAGE $VEX" node -e '
               const { isDraft, assets } = JSON.parse(process.env.RELEASE);
