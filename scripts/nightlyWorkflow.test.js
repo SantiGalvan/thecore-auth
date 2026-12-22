@@ -80,6 +80,20 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
     }
   });
 
+  it.each([
+    [SBOM, 'sbom', 'SBOM_OUTCOME'],
+    ['audit:runtime', 'audit', 'AUDIT_OUTCOME'],
+    ['licence-check', 'licences', 'LICENCES_OUTCOME'],
+  ])('hands the outcome of "%s" to the issue step', (check, id, variable) => {
+    // I test in shell danno loro gli esiti allo step: qui si controlla che arrivino dallo step giusto.
+    expect(step(check)).toMatch(new RegExp(`^\\s+id: ${id}$`, 'm'));
+    expect(step(ISSUE)).toContain(`          ${variable}: \${{ steps.${id}.outcome }}\n`);
+  });
+
+  it('assigns the issue to the owner of the repository, who is the maintainer', () => {
+    expect(step(ISSUE)).toContain('          MAINTAINER: ${{ github.repository_owner }}\n');
+  });
+
   it('serialises overlapping runs so they cannot open two issues', () => {
     expect(block('concurrency')).toMatch(/cancel-in-progress: false/);
   });

@@ -14,7 +14,7 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch:
 
-# Unica scrittura concessa al token: le issue (etichetta, apertura, commento, chiusura).
+# Unica scrittura concessa al token: le issue (etichetta, apertura, assegnazione, commento, chiusura).
 # contents: read serve solo al checkout.
 permissions:
   contents: read
