@@ -39,7 +39,7 @@ jobs:
       # il suo .sha256 in formato sha256sum (ADR 0008): lo stesso file passa a verifica, audit e licence
       # check e poi si allega alla Release, così l'SBOM pubblicato è quello controllato. sbom:runtime e
       # non `npm sbom --omit=dev`, che perde axios, react e altri (scripts/runtimeSbom.js). GITHUB_ENV
-      # passa il percorso agli step seguenti.
+      # passa agli step seguenti il percorso dell'SBOM e i nomi dei report JSON di audit e licence check.
       - name: Generate runtime SBOM
         run: |
           VERSION=$(node -p "require('./package.json').version")
@@ -47,6 +47,8 @@ jobs:
           npm run --silent sbom:runtime -- --out "$SBOM"
           sha256sum "$SBOM" > "$SBOM.sha256"
           echo "SBOM=$SBOM" >> "$GITHUB_ENV"
+          echo "AUDIT=thecore-auth-$VERSION-audit.json" >> "$GITHUB_ENV"
+          echo "LICENCES=thecore-auth-$VERSION-licences.json" >> "$GITHUB_ENV"
 
       # Niente SBOM verificato, niente publish: un SBOM mancante, vuoto, alterato, non CycloneDX o di
       # un altro pacchetto o versione ferma il workflow prima di audit, licence check e publish.
@@ -57,13 +59,14 @@ jobs:
       # uno statement valido di vex.cdx.json, o uno statement VEX scaduto o incompleto, ferma il
       # workflow prima di build e publish, quindi npm resta intatto (ADR 0011). audit:runtime e non
       # `npm audit --omit=dev`: npm scarta i pacchetti che stanno anche nelle devDependencies
-      # (scripts/runtimeAudit.js).
+      # (scripts/runtimeAudit.js). --report scrive il report JSON da allegare alla Release (#479).
       - name: Audit runtime dependencies
-        run: npm run --silent audit:runtime -- --sbom "$SBOM" --vex vex.cdx.json
+        run: npm run --silent audit:runtime -- --sbom "$SBOM" --vex vex.cdx.json --report "$AUDIT"
 
       # Gate delle licenze: una Runtime dependency fuori da licence-policy.json ferma il workflow.
+      # Anche il suo report JSON va nella Release (#479).
       - name: Check runtime licences
-        run: npm run --silent licence-check -- --sbom "$SBOM"
+        run: npm run --silent licence-check -- --sbom "$SBOM" --report "$LICENCES"
 
       # Lint e test con le soglie di coverage di vite.config.js, come su ogni PR (ADR 0002): un errore
       # di lint, un test fallito o un calo di coverage bloccano build e publish.
@@ -98,13 +101,13 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Token npm salvato nei GitHub Secrets
 
       # GitHub Release per il tag della versione appena pubblicata, con la Release evidence di questa
-      # run come asset (ADR 0008): SBOM, il suo .sha256, report JUnit, coverage summary e il file VEX
-      # letto dall'audit (ADR 0011), tutti nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora
-      # sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
+      # run come asset (ADR 0008): SBOM, il suo .sha256, report JUnit, coverage summary, il file VEX
+      # letto dall'audit (ADR 0011) e i report JSON di audit e licence check (#479), sette file tutti
+      # nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
       # rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
       # Un push su main che tocca package.json senza Version bump trova versione su npm e Release già
-      # esistenti: se la Release ha la Release evidence completa (i cinque asset in stato `uploaded`,
-      # Release non in draft) lo step non fa nulla e la run resta verde. Se la Release esiste ma
+      # esistenti: se la Release ha la Release evidence completa (Release non in draft e asset
+      # in stato `uploaded`) lo step non fa nulla e la run resta verde. Se la Release esiste ma
       # questa run ha appena pubblicato, lo step fallisce: quella Release non ha la sua Release
       # evidence (#432). Una Release parziale (un upload fallito lascia un draft con meno asset) fa
       # fallire lo step, che elenca cosa manca: si cancella la Release, non il tag, e si rilancia il
@@ -123,7 +126,9 @@ jobs:
               exit 1
             fi
             # Ciò che manca alla Release evidence della Release esistente: draft, asset assenti o non
-            # ancora in stato uploaded. Vuoto = Release evidence completa.
+            # ancora in stato uploaded. Vuoto = Release evidence completa. Si cercano solo i cinque
+            # asset che ogni Release ha: quelle fino alla 0.0.238 non hanno i due report JSON, e un
+            # upload dei report fallito lascia comunque un draft.
             PROBLEMS=$(RELEASE="$RELEASE" EVIDENCE="$SBOM $SBOM.sha256 $JUNIT $COVERAGE $VEX" node -e '
               const { isDraft, assets } = JSON.parse(process.env.RELEASE);
               const states = new Map(assets.map((asset) => [asset.name, asset.state]));
@@ -145,7 +150,7 @@ jobs:
           cp reports/junit.xml "$JUNIT"
           cp coverage/coverage-summary.json "$COVERAGE"
           cp vex.cdx.json "$VEX"
-          gh release create "v$VERSION" "$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" "$VEX" \
+          gh release create "v$VERSION" "$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" "$VEX" "$AUDIT" "$LICENCES" \
             --target "$GITHUB_SHA" \
             --title "v$VERSION" \
             --generate-notes
