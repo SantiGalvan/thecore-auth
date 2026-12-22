@@ -1,5 +1,25 @@
 # Release Notes
 
+## [0.0.240] — 2026-12-22
+
+Only the way the package reaches npm changes: no change to the code, the public API, the runtime
+dependencies or the peer dependencies. Host apps update with a normal install and no code change.
+
+### Changed
+- **Every version waits for the maintainer's approval**: the publish workflow uploads the version to
+  npm, where nobody can install it until the maintainer approves it with 2FA. The GitHub Release
+  becomes public only after the approval, once npm serves the same package that was uploaded.
+
+### Security
+- **No npm token any more**: npm recognises the publish workflow by its GitHub identity (trusted
+  publishing), so there is no secret that could be stolen to publish a version. A stolen GitHub account
+  alone cannot reach host apps.
+- **The code of the development dependencies runs apart** from the job that can upload to npm. The
+  package keeps its provenance: `npm audit signatures` checks it as before.
+
+### Details
+- [Publish to npm with trusted, staged publishing](../changelog/2026-12-22-0.0.239-feature-npm-trusted-publishing.md)
+
 ## [0.0.239] — 2026-12-22
 
 Supply-chain checks and release evidence only: no change to the code, the public API, the runtime
