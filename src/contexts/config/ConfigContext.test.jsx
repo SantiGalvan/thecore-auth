@@ -702,3 +702,70 @@ describe("ConfigProvider device config (#36)", () => {
         expect(result.current.baseUri).toBe("https://bundled.example.test");
     });
 });
+
+describe("ConfigProvider showHeaderButton deprecation (#457)", () => {
+    const deprecationWarnings = () => console.warn.mock.calls.filter(([first]) => /showHeaderButton/.test(first));
+
+    // Il warning esce una volta per caricamento pagina: ogni test carica un modulo nuovo,
+    // come farebbe una pagina appena aperta.
+    const loadFreshProvider = async () => {
+        vi.resetModules();
+        const { ConfigProvider: FreshProvider } = await import("./ConfigContext.jsx");
+        const { useConfig: freshUseConfig } = await import("./useConfig.js");
+        return async () => {
+            const hook = renderHook(() => freshUseConfig(), { wrapper: FreshProvider });
+            await waitFor(() => expect(hook.result.current).not.toBeNull());
+            return hook;
+        };
+    };
+
+    beforeEach(() => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    it("warns once per page load when the effective config has showHeaderButton, however many times it loads", async () => {
+        stubFetch({ config: { ...DEV_CONFIG, showHeaderButton: true } });
+        const renderFresh = await loadFreshProvider();
+
+        const { result } = await renderFresh();
+        await act(() => result.current.saveDeviceConfig({ baseUri: "https://device.example.test" }));
+        await renderFresh();
+
+        expect(deprecationWarnings()).toEqual([[expect.stringMatching(/showHeaderButton.*deprecat.*1\.0\.0/)]]);
+    });
+
+    it("warns for a showHeaderButton set to false too: the key leaves thecore-auth at 1.0.0", async () => {
+        stubFetch({ config: { ...DEV_CONFIG, showHeaderButton: false } });
+
+        await (await loadFreshProvider())();
+
+        expect(deprecationWarnings()).toHaveLength(1);
+    });
+
+    it("warns when only the device config has showHeaderButton", async () => {
+        stubFetch({ config: DEV_CONFIG });
+        const { result } = await (await loadFreshProvider())();
+        expect(deprecationWarnings()).toHaveLength(0);
+
+        await act(() => result.current.saveDeviceConfig({ showHeaderButton: true }));
+
+        expect(deprecationWarnings()).toHaveLength(1);
+    });
+
+    it("does not warn when the config has no showHeaderButton", async () => {
+        stubFetch({ config: DEV_CONFIG });
+
+        const { result } = await (await loadFreshProvider())();
+
+        expect(result.current.isDevelopment).toBe(true);
+        expect(deprecationWarnings()).toHaveLength(0);
+    });
+
+    it("keeps showHeaderButton in the config the host app reads", async () => {
+        stubFetch({ config: { ...DEV_CONFIG, showHeaderButton: true } });
+
+        const { result } = await (await loadFreshProvider())();
+
+        expect(result.current.showHeaderButton).toBe(true);
+    });
+});

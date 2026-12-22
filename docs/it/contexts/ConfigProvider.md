@@ -49,7 +49,6 @@ function App() {
   "autoLoginCredentialFallback": false,
   "backendToken": "",
   "isDebug": false,
-  "showHeaderButton": true,
   "stopLoaderOnFinish": true
 }
 ```
@@ -209,3 +208,4 @@ function ApiExample() {
 - In sviluppo (`isDevelopment: true` nella config), la versione è letta da `package.json` a build time. In produzione viene recuperata da `/package.json` a runtime. Se il fetch fallisce, risponde con uno stato non 2xx o restituisce un body che non è un oggetto JSON, l'app host viene comunque renderizzata: `version` è `undefined` (quindi il badge di versione del login è nascosto a meno che `customVersion` sia impostato) e un warning in console segnala che il `package.json` dell'app host non è stato letto.
 - `renewTokenFromResponse` (opzionale, `false` se assente): quando è `true`, `AuthProvider` rinnova il token di sessione dall'header `Token` di ogni risposta riuscita. Vedi [AuthProvider](./AuthProvider.md).
 - `hasSessionKey: true` + stringa `appKey` opzionale genera un UUID prefissato memorizzato in `sessionStorage`. La chiave persiste per tutta la durata del tab del browser.
+- `showHeaderButton` è **deprecata ed esce da thecore-auth nella 1.0.0** ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)): la legge solo il [`Header`](../components/SpotRfidHeader.md) deprecato. Quando la chiave è nella configurazione effettiva (del bundle o del dispositivo, qualunque sia il valore), un warning in console per caricamento di pagina chiede di gestirla nella app host; con [`AppHeader`](../components/AppHeader.md), passa `showBack`. Fino ad allora la chiave resta leggibile tramite `useConfig()`.

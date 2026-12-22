@@ -2,9 +2,11 @@
 
 > [English](../../../docs/en/components/ConfigFileReader.md) | [Versión española](../../es/components/ConfigFileReader.md)
 
+> **Deprecato**: usare [`ConfigFileReaderAllBrowser`](./ConfigFileReaderAllBrowser.md). `ConfigFileReader` scrive un warning in console per ogni caricamento di pagina e viene rimosso nella 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)). Il rendering resta invariato fino ad allora.
+
 ## Panoramica
 
-`ConfigFileReader` è un componente SPOT RFID che mostra un testo guida e un pulsante per selezionare un file `config.json`. È progettato per ambienti in cui l'integrazione nativa del file-picker è fornita esternamente (es. un bridge WebView o una API file-system personalizzata) — il componente renderizza solo il pulsante e delega l'apertura effettiva del file a `handleSelectFile`.
+`ConfigFileReader` è un componente core che mostra un testo guida e un pulsante per selezionare un file `config.json`. È progettato per ambienti in cui l'integrazione nativa del file-picker è fornita esternamente (es. un bridge WebView o una API file-system personalizzata) — il componente renderizza solo il pulsante e delega l'apertura effettiva del file a `handleSelectFile`.
 
 Supporta un'animazione di ingresso opzionale controllata dalla combinazione di `isConfigPage` e `show`.
 
@@ -55,3 +57,4 @@ function ConfigPage({ isReady }) {
 - Per fare del file restituito dal bridge la configurazione propria di questo dispositivo, passarne il contenuto (oggetto, stringa JSON o `File`) a `saveDeviceConfig` di `useConfig()`: vedi [Configurazione del dispositivo](../contexts/ConfigProvider.md#configurazione-del-dispositivo).
 - L'animazione è attiva solo quando `isConfigPage={true}`. Quando `isConfigPage` è `false` o omesso, `show` non ha effetto.
 - Il testo istruzione ("Seleziona il file **config.json**…") è fisso in italiano come requisito di prodotto.
+- **Migrare a `ConfigFileReaderAllBrowser`**: apre da sé il selettore di file del browser, quindi si elimina la chiamata al bridge e si legge il file da `event.target.files[0]` in `handleFileChange`. I suoi testi sono configurabili (`title`, `iosHint`, `buttonLabel`).

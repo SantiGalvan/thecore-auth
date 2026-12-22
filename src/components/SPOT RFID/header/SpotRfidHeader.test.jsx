@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
@@ -196,5 +196,57 @@ describe("SPOT RFID Header", () => {
         renderHeader();
 
         expect(screen.getByRole("banner")).toBeVisible();
+    });
+});
+
+describe("SPOT RFID Header deprecation (#457)", () => {
+    beforeEach(() => {
+        fakes.logout = vi.fn();
+        fakes.isCredentialLogin = false;
+        fakes.activeAlert = vi.fn();
+        fakes.isLoading = false;
+        fakes.config = { autoLogin: false, showHeaderButton: true, firstPrivateTitle: "Dashboard", configRoutes: [] };
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    const deprecationWarnings = () => console.warn.mock.calls.filter(([first]) => /Header/.test(first));
+
+    // Il warning esce una volta per caricamento pagina: ogni test carica un modulo nuovo,
+    // come farebbe una pagina appena aperta.
+    const loadFreshHeader = async () => {
+        vi.resetModules();
+        return (await import("./SpotRfidHeader")).default;
+    };
+
+    it("warns once per page load, naming AppHeader and 1.0.0, however many times it renders", async () => {
+        const FreshHeader = await loadFreshHeader();
+
+        const { unmount } = render(<MemoryRouter initialEntries={["/home/7"]}><FreshHeader /></MemoryRouter>);
+        unmount();
+        render(<MemoryRouter initialEntries={["/settings"]}><FreshHeader /></MemoryRouter>);
+
+        expect(deprecationWarnings()).toEqual([[expect.stringMatching(/Header.*deprecat.*AppHeader.*1\.0\.0/)]]);
+    });
+
+    it("warns again on a new page load", async () => {
+        const FirstLoad = await loadFreshHeader();
+        render(<MemoryRouter><FirstLoad /></MemoryRouter>);
+        const SecondLoad = await loadFreshHeader();
+        render(<MemoryRouter><SecondLoad /></MemoryRouter>);
+
+        expect(deprecationWarnings()).toHaveLength(2);
+    });
+
+    it("still renders as before", async () => {
+        const FreshHeader = await loadFreshHeader();
+
+        render(<MemoryRouter initialEntries={["/home/7"]}><FreshHeader /></MemoryRouter>);
+
+        expect(screen.getByRole("img", { name: "MyTrack" })).toBeVisible();
+        expect(screen.getByRole("button", { name: "Logout" })).toBeVisible();
     });
 });

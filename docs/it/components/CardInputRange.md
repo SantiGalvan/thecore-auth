@@ -2,11 +2,13 @@
 
 > [English](../../../docs/en/components/CardInputRange.md) | [Versión española](../../es/components/CardInputRange.md)
 
+> **Deprecato.** `CardInputRange` viene rimosso alla 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)). Usa [`RangeCard`](RangeCard.md): `minReadingPower` → `min`, `maxReadingPower` → `max`, `stepRangePower` → `step`, `rangeValue` → `value`, `setRangeValue` → `onChange`, `handleClick` → `onSave`, più `title="Configurazione Potenza"`. Al primo render di ogni caricamento di pagina emette un solo `console.warn` che cita `RangeCard` e la 1.0.0; non cambia nient'altro.
+
 ## Panoramica
 
 `CardInputRange` è un componente card SPOT RFID per la configurazione della potenza di trasmissione del lettore RFID. Renderizza uno slider con un tooltip flottante che segue il valore corrente e un pulsante salva che conferma il valore selezionato.
 
-La card si anima dal basso in base alla prop `show`. La posizione del tooltip è calcolata come percentuale del range in modo che si allinei sempre al cursore dello slider.
+È un adapter sopra [`RangeCard`](RangeCard.md) con il titolo "Configurazione Potenza" e l'`id` dello slider `power`. La card si anima dal basso in base alla prop `show`. La posizione del tooltip è calcolata come percentuale del range in modo che si allinei sempre al cursore dello slider.
 
 ## Import
 
