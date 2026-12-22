@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,7 +88,7 @@ const lockDocument = (packages) =>
     },
   });
 
-const run = ({ components, devPackages = [], vulnerabilities = {}, audit, statements, vex, lock, npm10 = false }) => {
+const run = ({ components, devPackages = [], vulnerabilities = {}, audit, statements, vex, lock, npm10 = false, report }) => {
   const sbomPath = join(dir, 'sbom.json');
   const auditPath = join(dir, 'audit.json');
   const vexPath = join(dir, 'vex.cdx.json');
@@ -109,8 +109,18 @@ const run = ({ components, devPackages = [], vulnerabilities = {}, audit, statem
     }),
   );
   writeFileSync(auditPath, audit ?? JSON.stringify({ auditReportVersion: 2, vulnerabilities }));
-  const result = spawnSync('node', [SCRIPT, '--audit', auditPath, '--sbom', sbomPath, '--vex', vexPath, '--lock', lockPath], { encoding: 'utf8' });
+  const args = ['--audit', auditPath, '--sbom', sbomPath, '--vex', vexPath, '--lock', lockPath];
+  if (report) args.push('--report', report);
+  const result = spawnSync('node', [SCRIPT, ...args], { encoding: 'utf8' });
   return { status: result.status, output: result.stdout + result.stderr };
+};
+
+// Come `run`, ma con --report: aggiunge il testo del report e il suo contenuto, se è stato scritto.
+const runWithReport = (options) => {
+  const path = join(dir, 'report.json');
+  const result = run({ ...options, report: path });
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+  return { ...result, text, report: text && JSON.parse(text) };
 };
 
 beforeEach(() => {
@@ -405,5 +415,132 @@ describe('runtime audit CLI', () => {
 
     expect(status).toBe(3);
     expect(output).toContain('Invalid SBOM');
+  });
+
+  describe('JSON report (#479)', () => {
+    it('lists every runtime advisory, covered by VEX or not, and the statements applied', () => {
+      const { status, report } = runWithReport({
+        components: [component('axios', '1.7.9'), component('sileo', '0.1.4')],
+        devPackages: [devPackage('vite', '6.0.0')],
+        vulnerabilities: {
+          axios: vulnerability('axios', 'high', { title: 'Axios SSRF' }),
+          sileo: vulnerability('sileo', 'low'),
+          vite: vulnerability('vite', 'critical'),
+        },
+        statements: [statement('sileo'), statement('react')],
+      });
+
+      expect(status).toBe(1);
+      expect(report).toEqual({
+        result: 'failed',
+        runtimeDependencies: 2,
+        advisories: [
+          {
+            id: 'GHSA-axios',
+            package: 'axios',
+            version: '1.7.9',
+            severity: 'high',
+            title: 'Axios SSRF',
+            url: 'https://github.com/advisories/GHSA-axios',
+            coveredByVex: false,
+          },
+          {
+            id: 'GHSA-sileo',
+            package: 'sileo',
+            version: '0.1.4',
+            severity: 'low',
+            title: 'sileo is broken',
+            url: 'https://github.com/advisories/GHSA-sileo',
+            coveredByVex: true,
+          },
+        ],
+        vexStatementsApplied: [
+          {
+            id: 'GHSA-sileo',
+            affects: ['pkg:npm/sileo'],
+            state: 'not_affected',
+            justification: 'code_not_reachable',
+            detail: 'thecore-auth never calls the vulnerable code of sileo.',
+            expires: '2999-12-31',
+          },
+        ],
+        invalidVexStatements: [],
+      });
+    });
+
+    it('is written when the audit passes', () => {
+      const { status, report } = runWithReport({ components: [component('axios', '1.7.9')] });
+
+      expect(status).toBe(0);
+      expect(report).toEqual({
+        result: 'passed',
+        runtimeDependencies: 1,
+        advisories: [],
+        vexStatementsApplied: [],
+        invalidVexStatements: [],
+      });
+    });
+
+    it('says why the audit failed when only a VEX statement is wrong', () => {
+      const { status, report } = runWithReport({
+        components: [component('axios', '1.7.9')],
+        statements: [statement('axios', { properties: [{ name: 'thecore:expires', value: '2000-01-01' }] })],
+      });
+
+      expect(status).toBe(1);
+      expect(report.result).toBe('failed');
+      expect(report.advisories).toEqual([]);
+      expect(report.invalidVexStatements).toEqual([
+        'vulnerabilities[0] (GHSA-axios): expired on 2000-01-01: review it again',
+      ]);
+    });
+
+    it('lists once an advisory that reaches two installed copies of the same version', () => {
+      const nested = 'node_modules/axios/node_modules/qs';
+      const { report } = runWithReport({
+        components: [component('axios', '1.7.9'), component('qs', '6.13.0')],
+        devPackages: [devPackage('qs', '6.13.0', nested)],
+        vulnerabilities: { qs: { ...vulnerability('qs', 'high'), nodes: ['node_modules/qs', nested] } },
+        statements: [statement('qs')],
+      });
+
+      expect(report.advisories).toHaveLength(1);
+      expect(report.vexStatementsApplied).toHaveLength(1);
+    });
+
+    it('leaves text output and exit code as without the option, and holds no path', () => {
+      const options = {
+        components: [component('axios', '1.7.9')],
+        vulnerabilities: { axios: vulnerability('axios', 'high') },
+      };
+      const plain = run(options);
+      const { status, output, text } = runWithReport(options);
+
+      expect({ status, output }).toEqual(plain);
+      expect(text).not.toContain(dir);
+      expect(text).not.toContain('node_modules');
+    });
+
+    it.each([
+      ['audit report', { audit: 'not json' }],
+      ['VEX file', { vex: 'not json' }],
+      ['lockfile', { lock: 'not json' }],
+      ['SBOM', { components: undefined }],
+    ])('is not written when the %s cannot be read', (_label, broken) => {
+      const { status, text } = runWithReport({ components: [component('axios', '1.7.9')], ...broken });
+
+      expect(status).toBe(3);
+      expect(text).toBeUndefined();
+    });
+
+    it('exits 4, not as a finding, when the report cannot be written', () => {
+      const { status, output } = run({
+        components: [component('axios', '1.7.9')],
+        report: join(dir, 'missing', 'report.json'),
+      });
+
+      expect(status).toBe(4);
+      expect(output).toContain('Cannot write the report');
+    });
   });
 });

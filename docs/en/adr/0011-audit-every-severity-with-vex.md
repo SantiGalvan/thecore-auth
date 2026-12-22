@@ -50,3 +50,4 @@ at any severity.
   vulnerability handling.
 - The audit blocks more often; the nightly `supply-chain` issue surfaces it the next morning.
 - The Release asset list of ADR 0008 grows to five names, and they stay a contract.
+  *(2026-12-22: seven, with the audit and licence reports; see ADR 0008.)*

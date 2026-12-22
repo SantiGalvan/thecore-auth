@@ -1261,7 +1261,7 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 ## Release evidence
 
 Every version published to npm has a GitHub Release `vX.Y.Z` carrying its **release evidence**
-([ADR 0008](docs/en/adr/0008-release-evidence.md)), all produced by the run that published it:
+([ADR 0008](docs/en/adr/0008-release-evidence.md)), seven files all produced by the run that published it:
 
 | Asset | Content |
 |---|---|
@@ -1270,6 +1270,8 @@ Every version published to npm has a GitHub Release `vX.Y.Z` carrying its **rele
 | `thecore-auth-X.Y.Z-junit.xml` | Test report (JUnit XML) |
 | `thecore-auth-X.Y.Z-coverage-summary.json` | Coverage summary (istanbul `json-summary`) |
 | `thecore-auth-X.Y.Z.vex.cdx.json` | VEX statements (CycloneDX) for advisories that do not affect thecore-auth |
+| `thecore-auth-X.Y.Z-audit.json` | Audit report (JSON): every advisory on a runtime dependency, whether a VEX statement covers it, and the statements applied |
+| `thecore-auth-X.Y.Z-licences.json` | Licence report (JSON): version, licence, verdict and reason for every runtime dependency |
 
 Before `npm publish`, the publish run verifies the SBOM (present, matching its `.sha256`, CycloneDX,
 about this package and version), audits the runtime dependencies for advisories of every severity
@@ -1295,8 +1297,8 @@ built by this repository's publish workflow.
 
 If the Release step fails after `npm publish`, re-running the workflow skips `npm publish` (the
 version is already on npm) and creates the Release with the evidence of the re-run, on the same
-commit. Releases published before the release evidence are left as they were: `v0.0.227` to
-`v0.0.229` carry only `sbom.cdx.json`.
+commit. Earlier Releases are left as they were: `v0.0.227` to `v0.0.229` carry only `sbom.cdx.json`,
+and those up to `v0.0.238` have no audit or licence report.
 
 ---
 

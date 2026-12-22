@@ -158,8 +158,9 @@ viene pubblicato con il suo nome.
 
 - **SBOM runtime** ([ADR 0007](../adr/0007-supply-chain-checks.md),
   [ADR 0008](../adr/0008-release-evidence.md)): la GitHub Release di ogni versione pubblicata porta
-  l'SBOM CycloneDX delle dipendenze runtime, il suo `.sha256`, il report dei test e il riepilogo
-  della coverage; l'SBOM viene verificato prima di `npm publish`.
+  l'SBOM CycloneDX delle dipendenze runtime, il suo `.sha256`, il report dei test, il riepilogo
+  della coverage, il file VEX, il report dell'audit e il report delle licenze; l'SBOM viene
+  verificato prima di `npm publish`.
 - **Audit a ogni severità, con VEX** ([ADR 0011](../adr/0011-audit-every-severity-with-vex.md)):
   la publish e la run notturna si bloccano su qualsiasi advisory di una dipendenza runtime che uno
   statement valido di `vex.cdx.json` non risolva; il file VEX è allegato alla Release.

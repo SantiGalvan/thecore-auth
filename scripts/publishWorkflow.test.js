@@ -90,7 +90,14 @@ describe('publish workflow of thecore-auth', () => {
   });
 
   it('blocks on the audit with the VEX file of the repository (ADR 0011)', () => {
-    expect(step('audit:runtime')).toMatch(/npm run --silent audit:runtime -- --sbom "\$SBOM" --vex vex\.cdx\.json$/m);
+    expect(step('audit:runtime')).toMatch(/npm run --silent audit:runtime -- --sbom "\$SBOM" --vex vex\.cdx\.json /);
+  });
+
+  it.each([
+    ['audit:runtime', 'AUDIT'],
+    ['licence-check', 'LICENCES'],
+  ])('makes "%s" write the JSON report attached to the Release (#479)', (gate, variable) => {
+    expect(step(gate)).toMatch(new RegExp(`run: npm run --silent ${gate} -- .*--report "\\$${variable}"$`, 'm'));
   });
 
   it('creates the GitHub Release after publishing', () => {
@@ -100,6 +107,10 @@ describe('publish workflow of thecore-auth', () => {
 
 describe('publish workflow steps run in a shell', () => {
   const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+  const AUDIT = `thecore-auth-${VERSION}-audit.json`;
+  const LICENCES = `thecore-auth-${VERSION}-licences.json`;
+  // L'ambiente dello step Release: i nomi passati via GITHUB_ENV e il commit della run.
+  const releaseEnv = { SBOM: `thecore-auth-${VERSION}.cdx.json`, AUDIT, LICENCES, GITHUB_SHA: 'abc123' };
   let dir;
 
   afterEach(() => {
@@ -151,15 +162,19 @@ describe('publish workflow steps run in a shell', () => {
     'reports/junit.xml': 'junit',
     'coverage/coverage-summary.json': 'coverage',
     'vex.cdx.json': 'vex',
+    [AUDIT]: 'audit',
+    [LICENCES]: 'licences',
   });
 
-  // I nomi dei cinque asset della Release evidence di vX.Y.Z (ADR 0008).
+  // I nomi dei sette asset della Release evidence di vX.Y.Z (ADR 0008).
   const evidenceNames = [
     `thecore-auth-${VERSION}.cdx.json`,
     `thecore-auth-${VERSION}.cdx.json.sha256`,
     `thecore-auth-${VERSION}-junit.xml`,
     `thecore-auth-${VERSION}-coverage-summary.json`,
     `thecore-auth-${VERSION}.vex.cdx.json`,
+    AUDIT,
+    LICENCES,
   ];
 
   // La Release vX.Y.Z come la descrive `gh release view --json isDraft,assets`: di default pubblicata
@@ -200,7 +215,7 @@ describe('publish workflow steps run in a shell', () => {
     // Senza i file della Release evidence: lo step deve uscire prima di copiarli.
     const { status, stdout, calls } = runStep('gh release create', {
       release: releaseWith(),
-      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+      env: { ALREADY_ON_NPM: 'true', ...releaseEnv },
     });
     expect(status).toBe(0);
     expect(calls).toEqual([viewCall]);
@@ -212,7 +227,7 @@ describe('publish workflow steps run in a shell', () => {
     // stato incoerente va segnalato, non nascosto da una run verde.
     const { status, stderr, calls } = runStep('gh release create', {
       release: releaseWith(),
-      env: { SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+      env: releaseEnv,
     });
     expect(status).not.toBe(0);
     expect(calls).toEqual([viewCall]);
@@ -224,7 +239,7 @@ describe('publish workflow steps run in a shell', () => {
     // nasconderla dietro una run verde, ma dire cosa manca e come rimediare.
     const { status, stderr, calls } = runStep('gh release create', {
       release: releaseWith({ assets: evidenceNames.slice(0, 2).map((name) => ({ name, state: 'uploaded' })) }),
-      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+      env: { ALREADY_ON_NPM: 'true', ...releaseEnv },
     });
     expect(status).not.toBe(0);
     expect(calls).toEqual([viewCall]);
@@ -241,7 +256,7 @@ describe('publish workflow steps run in a shell', () => {
     const junit = `thecore-auth-${VERSION}-junit.xml`;
     const { status, stderr, calls } = runStep('gh release create', {
       release: releaseWith({ assets: evidenceNames.map((name) => ({ name, state: name === junit ? 'open' : 'uploaded' })) }),
-      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+      env: { ALREADY_ON_NPM: 'true', ...releaseEnv },
     });
     expect(status).not.toBe(0);
     expect(calls).toEqual([viewCall]);
@@ -254,7 +269,7 @@ describe('publish workflow steps run in a shell', () => {
     // Release mai completata.
     const { status, stderr, calls } = runStep('gh release create', {
       release: releaseWith({ isDraft: true }),
-      env: { ALREADY_ON_NPM: 'true', SBOM: `thecore-auth-${VERSION}.cdx.json`, GITHUB_SHA: 'abc123' },
+      env: { ALREADY_ON_NPM: 'true', ...releaseEnv },
     });
     expect(status).not.toBe(0);
     expect(calls).toEqual([viewCall]);
@@ -267,20 +282,20 @@ describe('publish workflow steps run in a shell', () => {
     const sbom = `thecore-auth-${VERSION}.cdx.json`;
     const { status, calls } = runStep('gh release create', {
       files: evidenceFiles(sbom),
-      env: { ALREADY_ON_NPM: 'true', SBOM: sbom, GITHUB_SHA: 'abc123' },
+      env: { ALREADY_ON_NPM: 'true', ...releaseEnv },
     });
     expect(status).toBe(0);
     expect(calls).toHaveLength(2);
     expect(calls[1].startsWith(`gh release create v${VERSION} `)).toBe(true);
   });
 
-  it('creates the GitHub Release vX.Y.Z with the five versioned release-evidence assets', () => {
+  it('creates the GitHub Release vX.Y.Z with the seven versioned release-evidence assets', () => {
     // ADR 0008: SBOM, .sha256, JUnit e coverage summary della run che pubblica, poi il file VEX
-    // (ADR 0011), nominati thecore-auth-X.Y.Z… così un file scaricato dice di che versione è.
+    // (ADR 0011) e i report di audit e licence check (#479), nominati thecore-auth-X.Y.Z… così un file scaricato dice di che versione è.
     const sbom = `thecore-auth-${VERSION}.cdx.json`;
     const { status, stderr, calls, read } = runStep('gh release create', {
       files: evidenceFiles(sbom),
-      env: { SBOM: sbom, GITHUB_SHA: 'abc123' },
+      env: releaseEnv,
     });
     expect(stderr).toBe('');
     expect(status).toBe(0);
@@ -288,7 +303,7 @@ describe('publish workflow steps run in a shell', () => {
       viewCall,
       `gh release create v${VERSION} thecore-auth-${VERSION}.cdx.json thecore-auth-${VERSION}.cdx.json.sha256 ` +
         `thecore-auth-${VERSION}-junit.xml thecore-auth-${VERSION}-coverage-summary.json ` +
-        `thecore-auth-${VERSION}.vex.cdx.json ` +
+        `thecore-auth-${VERSION}.vex.cdx.json ${AUDIT} ${LICENCES} ` +
         `--target abc123 --title v${VERSION} --generate-notes`,
     ]);
     expect(read(`thecore-auth-${VERSION}.cdx.json`)).toBe('sbom');
@@ -296,5 +311,21 @@ describe('publish workflow steps run in a shell', () => {
     expect(read(`thecore-auth-${VERSION}-junit.xml`)).toBe('junit');
     expect(read(`thecore-auth-${VERSION}-coverage-summary.json`)).toBe('coverage');
     expect(read(`thecore-auth-${VERSION}.vex.cdx.json`)).toBe('vex');
+  });
+
+  it('hands the names of the SBOM and of the two JSON reports to the later steps (#479)', () => {
+    const sbom = `thecore-auth-${VERSION}.cdx.json`;
+    const { status, read } = runStep(SBOM, { files: { [sbom]: 'sbom' } });
+    expect(status).toBe(0);
+    expect(read('github.env')).toBe(`SBOM=${sbom}\nAUDIT=${AUDIT}\nLICENCES=${LICENCES}\n`);
+  });
+
+  it('does nothing on a public Release with the five assets of the versions up to 0.0.238 (#479)', () => {
+    const { status, calls } = runStep('gh release create', {
+      release: releaseWith({ assets: evidenceNames.slice(0, 5).map((name) => ({ name, state: 'uploaded' })) }),
+      env: { ALREADY_ON_NPM: 'true', ...releaseEnv },
+    });
+    expect(status).toBe(0);
+    expect(calls).toEqual([viewCall]);
   });
 });
