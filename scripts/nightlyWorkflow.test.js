@@ -22,6 +22,7 @@ const CHECKS = [
   { name: 'Audit the fresh resolution', id: 'fresh-audit', row: ['Audit', 'Fresh resolution'], outcome: 'FRESH_AUDIT_OUTCOME', output: 'fresh-audit.txt' },
   { name: 'Check licences of the fresh resolution', id: 'fresh-licences', row: ['Licence check', 'Fresh resolution'], outcome: 'FRESH_LICENCES_OUTCOME', output: 'fresh-licences.txt' },
 ];
+const check = (id) => CHECKS.find((c) => c.id === id);
 
 // Blocco YAML di primo livello `key:` fino alla chiave successiva di primo livello.
 const block = (key) => workflow.match(new RegExp(`^${key}:\\n((?: .*\\n|\\n)*)`, 'm'))?.[1] ?? '';
@@ -59,15 +60,15 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
   });
 
   it('judges SBOM, audit and licences of the fresh resolution after computing it', () => {
-    const directory = '--dir "$FRESH_DIR"';
+    const dirOption = '--dir "$FRESH_DIR"';
     expect(named('Audit the fresh resolution')).toContain(
-      `npm run --silent audit:runtime -- ${directory} --vex vex.cdx.json --report "$FRESH_AUDIT"`,
+      `npm run --silent audit:runtime -- ${dirOption} --vex vex.cdx.json --report "$FRESH_AUDIT"`,
     );
     expect(named('Check licences of the fresh resolution')).toContain(
-      `npm run --silent licence-check -- ${directory} --report "$FRESH_LICENCES"`,
+      `npm run --silent licence-check -- ${dirOption} --report "$FRESH_LICENCES"`,
     );
-    for (const { name } of CHECKS.slice(4)) {
-      expect(named(name)).toContain(directory);
+    for (const { name } of CHECKS.filter(({ id }) => id.startsWith('fresh-'))) {
+      expect(named(name)).toContain(dirOption);
       expect(namedIndex(name)).toBeGreaterThan(namedIndex('Compute the fresh resolution'));
     }
   });
@@ -168,7 +169,7 @@ describe('nightly supply-chain workflow steps run in a shell', () => {
     }
     for (const [path, content] of Object.entries(files)) writeFileSync(join(dir, path), content);
     const run = text.match(/run: \|\n((?:(?: {10}.*)?\n)+)/);
-    if (!run) throw new Error(`the step has no multiline run: block`);
+    if (!run) throw new Error(`the step "${text.split('\n', 1)[0]}" has no multiline run: block`);
     // Stessa shell di GitHub Actions per `shell: bash`.
     const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', run[1].replace(/^ {10}/gm, '')], {
       cwd: dir,
@@ -203,11 +204,11 @@ describe('nightly supply-chain workflow steps run in a shell', () => {
   });
 
   describe.each([
-    ['the lockfile', CHECKS[0], 'SBOM', ''],
-    ['the fresh resolution', CHECKS[4], 'FRESH_SBOM', '--dir /tmp/fresh '],
-  ])('SBOM check on %s', (_, { name, output }, variable, directory) => {
+    ['the lockfile', check('sbom'), 'SBOM', ''],
+    ['the fresh resolution', check('fresh-sbom'), 'FRESH_SBOM', '--dir /tmp/fresh '],
+  ])('SBOM check on %s', (_, { name, output }, variable, dirOption) => {
     const sbom = 'thecore-auth-1.2.3.cdx.json';
-    const generate = `npm run --silent sbom:runtime -- ${directory}--out ${sbom}`;
+    const generate = `npm run --silent sbom:runtime -- ${dirOption}--out ${sbom}`;
     const env = { [variable]: sbom, FRESH_DIR: '/tmp/fresh' };
     const verify = `npm run --silent sbom:verify -- ${sbom}`;
     // `npm` finto: genera l'SBOM e fallisce nello script `failing`, se dato.
