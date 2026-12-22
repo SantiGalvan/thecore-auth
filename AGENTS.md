@@ -325,7 +325,8 @@ doubts to the user.
 The version lives in `package.json` and is bumped **only when the user asks**. On that request,
 **read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (version, release
 notes, Odoo container reconciliation, AGENTS.md translation sync, doc version numbers, docs pushed
-to `main`, then `npm run increment-version` as the last commit).
+to `main`, then `npm run increment-version` as the last commit, and the maintainer's approval of the
+staged version on npm).
 
 ---
 

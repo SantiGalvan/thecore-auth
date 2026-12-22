@@ -156,7 +156,8 @@ partir de este repositorio.
   [ADR 0008](../../en/adr/0008-release-evidence.md)): la GitHub Release de cada versión publicada
   lleva el SBOM CycloneDX de las dependencias runtime, su `.sha256`, el informe de tests, el
   resumen de la coverage, el archivo VEX, el informe de auditoría y el informe de licencias; el SBOM
-  se verifica, y todos los archivos se guardan en una Release en draft, antes de `npm publish`.
+  se verifica, y todos los archivos se guardan en una Release en draft, antes de que la versión se
+  suba a npm.
 - **Auditoría de cualquier severidad, con VEX**
   ([ADR 0011](../../en/adr/0011-audit-every-severity-with-vex.md)): la publicación y la run nocturna
   se bloquean ante cualquier advisory de una dependencia runtime que un statement válido de
@@ -165,13 +166,20 @@ partir de este repositorio.
   entrar nunca en el árbol runtime.
 - **Provenance** (ADR 0007): el tarball se publica con la provenance de npm, vinculada a este
   repositorio y a su workflow de publish.
+- **Trusted publishing con staging** ([ADR 0017](../../en/adr/0017-trusted-staged-publishing.md)): el
+  workflow no tiene ningún token de npm; npm solo acepta `publish.yml` ejecutado desde `main`, y solo
+  para crear una staged version, que nadie puede instalar hasta que el maintainer la apruebe con 2FA.
+  El job que puede hacer el staging no ejecuta código de las devDependencies.
 - **`main` protegido** (ADR 0010): nada llega a `main` sin un pull request y un check `test` en
   verde, salvo el bump de versión del maintainer.
 
-**Riesgo residual.** Una cuenta de maintainer o un token de npm comprometidos todavía pueden publicar;
-es un incidente grave y sigue la [ruta del Art. 14](vulnerability-handling.md#ruta-del-art-14). Un
-advisory publicado después de una release lo detecta la siguiente run nocturna, no de forma
-retroactiva.
+**Riesgo residual.** Una cuenta de npm del maintainer comprometida, 2FA incluida, todavía puede
+publicar; una cuenta de GitHub robada, por sí sola, solo puede crear una staged version. Cualquiera de
+los dos casos es un incidente grave y sigue la
+[ruta del Art. 14](vulnerability-handling.md#ruta-del-art-14). Una devDependency comprometida todavía
+puede alterar los archivos generados por el build antes del staging, y la aprobación no lo detecta: la
+defensa son el lockfile, las actions fijadas (pinned) y Dependabot. Un advisory publicado
+después de una release lo detecta la siguiente run nocturna, no de forma retroactiva.
 
 **Qué puede hacer la app host.** Ejecutar `npm audit signatures` para comprobar la provenance,
 verificar el SBOM con `sha256sum -c`, y usar el SBOM y el archivo VEX de la Release en su propia

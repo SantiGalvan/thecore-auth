@@ -56,6 +56,8 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    come draft: build → Release in draft con tutti e sette gli asset → `npm publish` → il draft
    diventa pubblico. Ora un upload fallito ferma il pacchetto, quindi nessuna versione è pubblica su
    npm senza che la sua evidence sia archiviata.)*
+   *(Modificata il 2026-12-22 dall'ADR 0017: tre job invece di uno, e `npm stage publish` invece di
+   `npm publish`; l'ordine dei gate non cambia.)*
 4. **Una riesecuzione completa un rilascio a metà.** Quando `npm view thecore-auth@X.Y.Z` trova la
    versione già pubblicata, la run salta `npm publish` e crea comunque la Release, con evidence
    rigenerata da quella run sullo stesso commit.
@@ -90,6 +92,9 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    (`gitHead`). Un errore di npm o di GitHub ferma la run e non conta mai come "nessuna". Le run di
    publish sono messe in coda e non si annullano mai a vicenda. (#480)*
 
+   *(Sostituita il 2026-12-22 dalla tabella dell'ADR 0017, che aggiunge il draft di una staged
+   version.)*
+
 5. **Evidence su ogni pull request.** `test.yml` carica un artifact `test-reports` (JUnit XML, HTML
    della coverage e `coverage-summary.json`) e scrive i conteggi dei test e la coverage nel job
    summary con uno step proprio. `supply-chain-report.yml` genera l'SBOM runtime e il suo
@@ -108,6 +113,8 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
 - **Dividere `publish.yml` in job concatenati con `needs`, come fa la CI ATOM**: scartata. La
   pipeline dura pochi minuti; in un solo job l'ordine degli step già condiziona il publish e i file
   restano su disco, senza passaggi di artifact che possano fallire.
+  *(Ribaltata il 2026-12-22 dall'ADR 0017: con il trusted publishing, il job che può pubblicare non
+  deve eseguire il codice delle devDependencies.)*
 - **Un'action di terze parti per i report dei test (es. `dorny/test-reporter`)**: scartata.
   Aggiungerebbe una dipendenza di terze parti alla pipeline mentre l'ADR 0007 le sta riducendo; un
   job summary scritto dal workflow stesso fornisce i conteggi.

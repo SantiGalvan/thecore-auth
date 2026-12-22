@@ -8,10 +8,16 @@ export const readWorkflowSteps = (name) => {
 
   // Gli step in ordine: da ogni riga `- name:` del job fino alla successiva. Le righe di commento
   // (che descrivono lo step seguente ma cadono in coda al blocco precedente) si tolgono prima.
-  const steps = workflow
-    .replace(/^\s*#.*\n/gm, '')
+  // Uno step finisce anche dove finisce il suo job (riga con al più quattro spazi).
+  const code = workflow.replace(/^\s*#.*\n/gm, '');
+  const steps = code
     .split(/^ {6}- name: /m)
-    .slice(1);
+    .slice(1)
+    .map((s) => s.replace(/\n {0,4}\S[\s\S]*$/, '\n'));
+
+  // Il testo di ogni job, senza commenti, per nome: `{ build: '…', stage: '…' }`.
+  const [, ...jobParts] = (code.split(/^jobs:\n/m)[1] ?? '').split(/^ {2}([\w-]+):\n/m);
+  const jobs = Object.fromEntries(jobParts.flatMap((part, i) => (i % 2 ? [] : [[part, jobParts[i + 1]]])));
 
   // Indice del primo step il cui `run` (anche multilinea) contiene `command`; uno step assente fa
   // fallire il test.
@@ -31,7 +37,7 @@ export const readWorkflowSteps = (name) => {
   };
   const named = (name) => steps[namedIndex(name)];
 
-  return { workflow, steps, stepIndex, step, namedIndex, named };
+  return { workflow, steps, jobs, stepIndex, step, namedIndex, named };
 };
 
 // Le righe `uses:` di un workflow che non fissano l'action a un commit SHA completo seguito dalla

@@ -6,13 +6,17 @@ on:
       - main # Si attiva su push alla branch principale
     paths:
       - 'package.json' # Il workflow parte solo se cambia il package.json
+  # Avvio a mano, da `main`: completa la Release di una versione la cui run manca (pubblicazione manuale
+  # in emergenza) o è troppo vecchia per "Re-run failed jobs".
+  workflow_dispatch:
 
-# id-token: write serve a npm per firmare la provenance del tarball (OIDC di GitHub Actions);
-# contents: write serve a creare la GitHub Release della versione con la Release evidence allegata
-# (#284, ADR 0008).
-permissions:
-  contents: write
-  id-token: write
+# Trusted e staged publishing (ADR 0017): nessun token npm, npm riconosce questo workflow dalla sua
+# identità OIDC. Tre job, perché chi gira in un job con id-token: write può chiedere quell'identità:
+# le devDependencies girano solo in `build`, che non ha nessun permesso di scrittura.
+#   build   → installa, controlla, testa, compila; consegna dist/ e la Release evidence
+#   stage   → crea il draft della Release e carica la versione su npm, dove attende l'approvazione
+#   release → attende l'approvazione del maintainer e rende pubblica la Release
+permissions: {}
 
 # Una run di publish alla volta: due run sovrapposte potrebbero cancellarsi il draft a vicenda. Nessuna
 # annulla l'altra: con queue: max anche le run in attesa restano in coda, mentre di default GitHub
@@ -28,8 +32,10 @@ defaults:
     shell: bash
 
 jobs:
-  build-and-publish:
+  build:
     runs-on: ubuntu-latest # Usa una macchina virtuale Ubuntu per il job
+    permissions:
+      contents: read
 
     steps:
       # Checkout del codice dal repository
@@ -41,7 +47,6 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26" # Versione di Node.js utilizzata
-          registry-url: https://registry.npmjs.org/ # Registry npm ufficiale
 
       # Installa le dipendenze (produzione + sviluppo) esattamente dal lockfile: ciò che si pubblica è
       # ciò che è stato testato, e un lockfile non allineato a package.json ferma il workflow (ADR 0008).
@@ -95,23 +100,81 @@ jobs:
       - name: Build the package
         run: npm run build # Assicurati che esista lo script "build" nel package.json
 
+      # I sette file della Release evidence (ADR 0008), con il loro nome versionato.
+      - name: Gather the release evidence
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir release-evidence
+          cp "$SBOM" "$SBOM.sha256" "$AUDIT" "$LICENCES" release-evidence/
+          cp reports/junit.xml "release-evidence/thecore-auth-$VERSION-junit.xml"
+          cp coverage/coverage-summary.json "release-evidence/thecore-auth-$VERSION-coverage-summary.json"
+          cp vex.cdx.json "release-evidence/thecore-auth-$VERSION.vex.cdx.json"
+
+      # overwrite: rieseguendo tutta la run, l'artifact del tentativo precedente si sostituisce.
+      - name: Hand over the build to the stage job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: publish-handover
+          path: |
+            dist/
+            release-evidence/
+          if-no-files-found: error
+          overwrite: true
+
+  # L'unico job che può usare l'identità del workflow su npm: non installa dipendenze e non esegue
+  # script del pacchetto. L'environment `npm` accetta solo `main`, e il trusted publisher su npmjs.com
+  # nomina questo file e quell'environment: rinominare l'uno o l'altro ferma il publish.
+  stage:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write # crea la GitHub Release in draft
+      id-token: write # identità per npm e firma della provenance
+    outputs:
+      version: ${{ steps.stage.outputs.version }}
+      plan: ${{ steps.stage.outputs.plan }}
+      integrity: ${{ steps.stage.outputs.integrity }}
+
+    steps:
+      # Il checkout dà a npm package.json, README e il commit da registrare come gitHead.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Senza registry-url: setup-node scriverebbe un .npmrc che si aspetta un token.
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      # In una cartella a parte: nessun file dell'artifact può sostituire quelli del checkout.
+      - name: Take over the build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publish-handover
+          path: handover
+
       # Nessuna versione arriva su npm senza la sua Release evidence già salvata (#480, ADR 0008): la
-      # Release vX.Y.Z nasce in draft con i sette asset, poi il publish, poi il draft diventa pubblico.
+      # Release vX.Y.Z nasce in draft con i sette asset, poi lo stage, poi il draft diventa pubblico.
       # Un upload fallito ferma qui la run, e npm resta intatto.
       # Una riesecuzione, o un push che tocca package.json senza Version bump, agisce su ciò che trova:
       #
-      #   su npm | Release           | esito
-      #   no     | nessuna           | crea il draft, pubblica, rende pubblica la Release
-      #   no     | draft             | cancella il draft e lo ricrea, poi come sopra
-      #   no     | pubblica          | errore: non può contenere la Release evidence di questa run
-      #   sì     | draft completo    | lo rende pubblico: ha la Release evidence della run che ha pubblicato
-      #   sì     | draft incompleto  | errore con l'elenco di cosa manca: decide il maintainer
-      #   sì     | pubblica          | niente, run verde (non si controllano gli asset: fino alla 0.0.238 sono cinque)
-      #   sì     | nessuna           | crea la Release con la Release evidence di questa run
+      #   su npm | Release               | esito
+      #   no     | nessuna               | crea il draft, stage, attende, rende pubblica la Release
+      #   no     | draft non segnato     | cancella il draft e lo ricrea, poi come sopra
+      #   no     | draft segnato staged  | nulla, run verde: la versione attende l'approvazione
+      #   no     | pubblica              | fallisce: quella Release non può contenere l'evidence di questa run
+      #   sì     | draft completo        | rende pubblico quel draft, con i suoi asset; fallisce se il segno ha un'altra integrity
+      #   sì     | draft incompleto      | fallisce ed elenca cosa manca
+      #   sì     | pubblica              | nulla, run verde
+      #   sì     | nessuna               | crea la Release con l'evidence di questa run
       #
-      # Si cancella solo un draft, mai una Release pubblica né un tag. npm o GitHub che non rispondono
-      # non valgono come "assente": fermano la run, altrimenti si perderebbe il draft di una versione
-      # già pubblicata. Il tag nasce quando il draft diventa pubblico, sul commit di --target: quello di
+      # Il segno è un commento HTML nelle note del draft, con l'integrity della versione in stage: un
+      # workflow non può chiedere a npm quali versioni sono in stage (ADR 0017, decisione 6).
+      # Si cancella solo un draft non segnato, mai una Release pubblica né un tag. Di una Release pubblica
+      # non si controllano gli asset: fino alla 0.0.238 sono cinque. Solo E404 e "release not found"
+      # valgono come assenza: ogni altro errore di npm o GitHub ferma la run, altrimenti si perderebbe il
+      # draft di una versione già pubblicata. Il tag nasce quando il draft diventa pubblico, sul commit salvato nel draft: quello di
       # questa run o, se la versione è già su npm, quello che l'ha pubblicata (gitHead).
       # RELEASE_PLAN dice agli step seguenti cosa resta da fare, senza `if:`.
       - name: Draft the GitHub Release with the release evidence
@@ -119,12 +182,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          JUNIT="thecore-auth-$VERSION-junit.xml"
-          COVERAGE="thecore-auth-$VERSION-coverage-summary.json"
-          VEX="thecore-auth-$VERSION.vex.cdx.json"
-          EVIDENCE=("$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" "$VEX" "$AUDIT" "$LICENCES")
+          EVIDENCE=(
+            "thecore-auth-$VERSION.cdx.json"
+            "thecore-auth-$VERSION.cdx.json.sha256"
+            "thecore-auth-$VERSION-junit.xml"
+            "thecore-auth-$VERSION-coverage-summary.json"
+            "thecore-auth-$VERSION.vex.cdx.json"
+            "thecore-auth-$VERSION-audit.json"
+            "thecore-auth-$VERSION-licences.json"
+          )
           ERRORS=$(mktemp)
 
+          STAGED_INTEGRITY=
           ON_NPM=false
           if PUBLISHED=$(npm view "thecore-auth@$VERSION" version 2>"$ERRORS"); then
             if [ "$PUBLISHED" = "$VERSION" ]; then ON_NPM=true; fi
@@ -133,8 +202,12 @@ jobs:
             exit 1
           fi
 
-          if RELEASE=$(gh release view "v$VERSION" --json isDraft,assets 2>"$ERRORS"); then
+          if RELEASE=$(gh release view "v$VERSION" --json isDraft,assets,body 2>"$ERRORS"); then
             RELEASE_STATE=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).isDraft ? "draft" : "public"')
+            NOTES=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).body')
+            if [[ "$NOTES" =~ \<!--\ staged-integrity:\ (sha512-[A-Za-z0-9+/=]+)\ --\> ]]; then
+              STAGED_INTEGRITY="${BASH_REMATCH[1]}"
+            fi
           elif grep -q "release not found" "$ERRORS"; then
             RELEASE_STATE=none
           else
@@ -143,10 +216,14 @@ jobs:
           fi
 
           TARGET="$GITHUB_SHA"
-          RELEASE_PLAN=publish
+          RELEASE_PLAN=stage
           case "$ON_NPM $RELEASE_STATE" in
             "false none") ;;
             "false draft")
+              if [ -n "$STAGED_INTEGRITY" ]; then
+                echo "RELEASE_PLAN=waiting" >> "$GITHUB_ENV"
+                exit 0
+              fi
               gh release delete "v$VERSION" --yes
               ;;
             "false public")
@@ -167,6 +244,7 @@ jobs:
                 exit 1
               fi
               echo "RELEASE_PLAN=make-public" >> "$GITHUB_ENV"
+              echo "STAGED_INTEGRITY=$STAGED_INTEGRITY" >> "$GITHUB_ENV"
               exit 0
               ;;
             "true public")
@@ -184,38 +262,142 @@ jobs:
               ;;
           esac
 
-          cp reports/junit.xml "$JUNIT"
-          cp coverage/coverage-summary.json "$COVERAGE"
-          cp vex.cdx.json "$VEX"
-          gh release create "v$VERSION" "${EVIDENCE[@]}" \
+          gh release create "v$VERSION" "${EVIDENCE[@]/#/handover/release-evidence/}" \
             --draft \
             --target "$TARGET" \
             --title "v$VERSION" \
             --generate-notes
           echo "RELEASE_PLAN=$RELEASE_PLAN" >> "$GITHUB_ENV"
 
-      # Pubblica il pacchetto su npm usando il token con bypass 2FA. --provenance lega il tarball a
-      # questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
-      # Un piano assente o sconosciuto ferma la run: senza draft non si pubblica.
-      - name: Publish to npm
+      # Carica la versione su npm, dove nessuno può installarla finché il maintainer non la approva con
+      # 2FA. Si parte dalla cartella e non da un tarball, che perderebbe gitHead. --provenance lega il
+      # tarball a questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
+      # Un piano assente o sconosciuto ferma la run: senza draft non si carica nulla. --loglevel verbose:
+      # solo lì npm dice perché ha rifiutato l'identità OIDC, altrimenti resta un generico ENEEDAUTH.
+      - name: Stage the version on npm
+        id: stage
         run: |
+          VERSION=$(node -p "require('./package.json').version")
+          INTEGRITY="${STAGED_INTEGRITY:-}"
           case "${RELEASE_PLAN:-}" in
-            publish) npm publish --access public --provenance ;;
-            make-public | nothing) echo "This version is already on npm: nothing to publish" ;;
+            stage)
+              cp -r handover/dist dist
+              STAGED=$(npm stage publish --ignore-scripts --access public --provenance --json --loglevel verbose)
+              field() {
+                STAGED="$STAGED" node -p '(JSON.parse(process.env.STAGED)["thecore-auth"] ?? {})[process.argv[1]] ?? ""' "$1"
+              }
+              INTEGRITY=$(field integrity)
+              if [ -z "$INTEGRITY" ]; then
+                echo "npm staged thecore-auth@$VERSION but did not report the integrity: reject the staged version on npmjs.com and re-run this workflow" >&2
+                exit 1
+              fi
+              {
+                echo "## thecore-auth@$VERSION waits for approval"
+                echo
+                echo "| | |"
+                echo "|---|---|"
+                echo "| Version | \`$VERSION\` |"
+                echo "| Commit | \`$GITHUB_SHA\` |"
+                echo "| Integrity | \`$INTEGRITY\` |"
+                echo "| Shasum | \`$(field shasum)\` |"
+                echo
+                echo "Compare these values with the staged version, then approve it with 2FA: on npmjs.com (package page, Staged Packages tab) or with \`npm stage approve $(field stageId)\`."
+                echo "The release job waits 30 minutes. After that, approve and choose \"Re-run failed jobs\"."
+              } >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            waiting)
+              echo "thecore-auth@$VERSION is staged and waits for approval: approve it on npmjs.com, then re-run this workflow. To give it up, reject it on npmjs.com and delete the draft of Release v$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+              ;;
+            make-public | nothing) echo "This version is already on npm: nothing to stage" ;;
             *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
           esac
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Token npm salvato nei GitHub Secrets
+          {
+            echo "version=$VERSION"
+            echo "plan=$RELEASE_PLAN"
+            echo "integrity=$INTEGRITY"
+          } >> "$GITHUB_OUTPUT"
+
+  # In un job a sé, così "Re-run failed jobs" dopo l'approvazione ripete solo questo. Nessun checkout:
+  # versione, piano e integrity arrivano dal job stage.
+  release:
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.stage.outputs.version }}
+      RELEASE_PLAN: ${{ needs.stage.outputs.plan }}
+      INTEGRITY: ${{ needs.stage.outputs.integrity }}
+
+    steps:
+      # Da qui le altre run lasciano stare questo draft. Le note generate da GitHub restano.
+      - name: Mark the draft as staged
+        run: |
+          case "${RELEASE_PLAN:-}" in
+            stage) ;;
+            make-public | waiting | nothing) echo "No version staged by this run"; exit 0 ;;
+            *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
+          esac
+          MARK="<!-- staged-integrity: ${INTEGRITY:?no integrity from the stage job} -->"
+          RELEASE=$(gh release view "v$VERSION" --json isDraft,body,targetCommitish)
+          IS_DRAFT=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).isDraft')
+          TARGET=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).targetCommitish')
+          NOTES=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).body')
+          if [ "$IS_DRAFT" != true ]; then
+            echo "Release v$VERSION is already public"
+          elif [ "$TARGET" != "$GITHUB_SHA" ]; then
+            echo "The draft of Release v$VERSION was created by another run, from commit $TARGET and not $GITHUB_SHA: its evidence is not the one of this staged version. Reject the staged version on npmjs.com, delete the draft and run this workflow again" >&2
+            exit 1
+          elif [[ "$NOTES" == *"$MARK"* ]]; then
+            echo "The draft is already marked"
+          elif [[ "$NOTES" == *"<!-- staged-integrity:"* ]]; then
+            echo "The draft of Release v$VERSION belongs to another staged version of a later run: use that run" >&2
+            exit 1
+          else
+            gh release edit "v$VERSION" --notes "$NOTES"$'\n\n'"$MARK"
+          fi
+
+      # Solo E404 vale come "non ancora approvata". La Release diventa pubblica solo se npm serve proprio
+      # il tarball messo in stage. Senza integrity (versione pubblicata a mano in emergenza, o draft
+      # rimasto senza segno) non c'è nulla da confrontare.
+      - name: Wait for the approval on npm
+        run: |
+          case "${RELEASE_PLAN:-}" in
+            stage | make-public) ;;
+            waiting | nothing) echo "Nothing to wait for"; exit 0 ;;
+            *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
+          esac
+          ERRORS=$(mktemp)
+          WAITED=0
+          while true; do
+            if NPM_INTEGRITY=$(npm view "thecore-auth@$VERSION" dist.integrity 2>"$ERRORS"); then
+              if [ -n "$NPM_INTEGRITY" ]; then break; fi
+            elif ! grep -q E404 "$ERRORS"; then
+              cat "$ERRORS" >&2
+              echo "npm did not answer: once it does, choose \"Re-run failed jobs\"" >&2
+              exit 1
+            fi
+            if [ "$WAITED" -ge 1800 ]; then
+              echo "thecore-auth@$VERSION was not approved within 30 minutes: approve it on npmjs.com, then choose \"Re-run failed jobs\". To give it up, reject it on npmjs.com and delete the draft of Release v$VERSION" >&2
+              exit 1
+            fi
+            sleep 30
+            WAITED=$((WAITED + 30))
+          done
+          if [ -n "$INTEGRITY" ] && [ "$NPM_INTEGRITY" != "$INTEGRITY" ]; then
+            echo "thecore-auth@$VERSION on npm has integrity $NPM_INTEGRITY, not the staged $INTEGRITY: the Release stays a draft. Find out who published that version before anything else" >&2
+            exit 1
+          fi
 
       # Il draft diventa la Release pubblica della versione ora su npm. Senza --target: resta il commit
       # salvato nel draft, anche quando a renderlo pubblico è una run successiva.
       - name: Make the GitHub Release public
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
           case "${RELEASE_PLAN:-}" in
-            publish | make-public) gh release edit "v$VERSION" --draft=false ;;
+            stage | make-public) gh release edit "v$VERSION" --draft=false ;;
+            waiting) echo "Release v$VERSION stays a draft until thecore-auth@$VERSION is approved on npm" ;;
             nothing) echo "Release v$VERSION is already public" ;;
             *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
           esac
