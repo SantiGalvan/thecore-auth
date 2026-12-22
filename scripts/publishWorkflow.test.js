@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { readWorkflowSteps } from './workflowSteps.js';
 
-const { workflow, stepIndex, step } = readWorkflowSteps('publish.yml');
+const { workflow, steps, stepIndex, step } = readWorkflowSteps('publish.yml');
 
 const INSTALL = 'npm ci';
 const SBOM = 'npm run --silent sbom:runtime';
@@ -23,7 +23,8 @@ describe('publish workflow of thecore-auth', () => {
   it('installs exactly the lockfile, never re-resolving the versions', () => {
     // `npm install` può cambiare le versioni risolte: si pubblicherebbe altro da ciò che è testato (ADR 0008).
     expect(step(INSTALL)).toMatch(/run: npm ci$/m);
-    expect(workflow).not.toMatch(/run:.*npm (?:install|i)\b/);
+    // `steps` è senza commenti e comprende anche i blocchi `run: |` multilinea.
+    expect(steps.join('')).not.toMatch(/npm (?:install|i)\b/);
   });
 
   it.each(['npm run --silent audit:runtime', 'npm run --silent licence-check'])(
