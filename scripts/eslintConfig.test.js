@@ -36,6 +36,14 @@ const severityOf = (config, rule) => {
   return ['off', 'warn', 'error'][level] ?? level;
 };
 
+// Lint di un sorgente fittizio come se fosse un file di `src/`, così vale la config reale.
+const lintSource = async (code) => {
+  const [result] = await eslint.lintText(code, { filePath: 'src/eslintConfigFixture.jsx' });
+  return result.messages;
+};
+
+const ruleIds = (messages) => messages.map((message) => message.ruleId);
+
 describe('ESLint config of thecore-auth', () => {
   it.each(['dist/thecore-auth.esm.js', 'coverage/prettify.js'])('ignores the generated file "%s"', async (file) => {
     expect(await eslint.isPathIgnored(file)).toBe(true);
@@ -57,17 +65,16 @@ describe('ESLint config of thecore-auth', () => {
     });
   });
 
+  // `currentTime` esiste solo dentro un AudioWorklet: globals 15 la dava per definita in ogni file del
+  // browser, e una variabile dimenticata passava il lint (#472).
+  it('reports no-undef on an undeclared currentTime in a source file', async () => {
+    const messages = await lintSource('export const isExpired = (exp) => exp < currentTime;\n');
+    expect(ruleIds(messages)).toContain('no-undef');
+  });
+
   // Senza eslint-plugin-react (#402) è lo scope analysis di eslint 10 a tracciare i riferimenti JSX:
   // questi test provano che la rimozione del plugin non perde nulla che conti.
   describe('JSX without eslint-plugin-react', () => {
-    // Lint di un sorgente fittizio come se fosse un file di `src/`, così vale la config reale.
-    const lintSource = async (code) => {
-      const [result] = await eslint.lintText(code, { filePath: 'src/eslintConfigFixture.jsx' });
-      return result.messages;
-    };
-
-    const ruleIds = (messages) => messages.map((message) => message.ruleId);
-
     it('does not report no-unused-vars on a component imported and used only in JSX', async () => {
       const messages = await lintSource(
         "import Badge from './Badge.jsx';\n\nconst Card = () => <Badge />;\n\nexport default Card;\n",
