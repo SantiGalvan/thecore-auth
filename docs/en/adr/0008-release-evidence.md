@@ -98,6 +98,8 @@ generated at every moment, a publish that runs only when every check is green an
    (`--reporter=default --reporter=junit --outputFile.junit=reports/junit.xml`); a local
    `npm test` writes no report. `json-summary` joins the coverage reporters in `vite.config.js`,
    since it lands in the ignored `coverage/` folder.
+   *(Amended 2026-12-22, #494: `npm run readme-metrics`, run at the version bump, adds the reporter
+   the same way to count the tests for the README. A plain `npm test` still writes no report.)*
 7. **Immutable Releases** *(added 2026-12-22)*. After the first release that succeeds in the new
    order, the maintainer enables GitHub's immutable releases in the repository settings: the assets
    and the tag of a public Release can no longer change.
