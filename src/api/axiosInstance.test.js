@@ -658,7 +658,6 @@ describe("fetchAxiosConfig", () => {
 
         it("ignores each invalid entry with one warning and keeps the valid ones", async () => {
             const config = withTrustedOrigins(["not an origin", "mailto:ops@reports.test", "https://reports.test"]);
-            stubConfigFetch(config);
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             const fetchAxiosConfig = await loadFetchAxiosConfig();
             const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { config });
@@ -678,7 +677,6 @@ describe("fetchAxiosConfig", () => {
             ["a string", "https://reports.test"],
         ])("treats trustedOrigins set to %s as an empty list, with one warning", async (_label, value) => {
             const config = withTrustedOrigins(value);
-            stubConfigFetch(config);
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             const fetchAxiosConfig = await loadFetchAxiosConfig();
             const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { config });

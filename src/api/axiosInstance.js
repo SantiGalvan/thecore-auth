@@ -8,7 +8,7 @@ let configPromise;
 
 // Chiamata senza options.config deprecata (#474, ADR 0014): un solo warning per caricamento
 // pagina, anche con più chiamate, e nessun cambio di comportamento fino alla 1.0.0.
-const CONFIG_REQUIRED_MESSAGE = "[fetchAxiosConfig]: chiamata senza config, passa { config: useConfig() } come quinto argomento. Dalla 1.0.0 la config è obbligatoria e /config.json non viene più scaricato.";
+const CONFIG_REQUIRED_MESSAGE = "[fetchAxiosConfig]: la chiamata senza config è deprecata, passa { config: useConfig() } come quinto argomento. Dalla 1.0.0 la config è obbligatoria e /config.json non viene più scaricato.";
 let hasWarnedMissingConfig = false;
 
 const warnMissingConfig = () => {
@@ -64,8 +64,6 @@ const readAxiosConfig = (data) => {
 };
 
 const loadConfig = () => {
-    warnMissingConfig();
-
     if (!configPromise) {
         configPromise = fetch('/config.json')
             .then(res => res.json())
@@ -101,7 +99,10 @@ const loadConfig = () => {
 // solo passare la response o la rejection (#269).
 const fetchAxiosConfig = async (alert, onUnauthorized, onNotFound, onGenericError, options = {}) => {
     try {
-        const { baseURL, unauthorized, notFound, defaultMessage, trustedOrigins } = options?.config !== undefined
+        const hasConfig = options?.config !== undefined;
+        if (!hasConfig) warnMissingConfig();
+
+        const { baseURL, unauthorized, notFound, defaultMessage, trustedOrigins } = hasConfig
             ? readAxiosConfig(options.config)
             : await loadConfig();
 
