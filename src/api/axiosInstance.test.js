@@ -548,6 +548,31 @@ describe("fetchAxiosConfig", () => {
             expect(consoleError).toHaveBeenCalledTimes(1);
             expect(fetchMock).not.toHaveBeenCalled();
         });
+
+        it("without a config warns once per page load that 1.0.0 requires it, and keeps reading config.json (#474)", async () => {
+            const fetchMock = stubConfigFetch();
+            const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+
+            await fetchAxiosConfig();
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { getErrorMessage: () => null });
+            await instance.get("users/");
+
+            expect(consoleWarn).toHaveBeenCalledTimes(1);
+            expect(consoleWarn).toHaveBeenCalledWith(expect.stringMatching(/fetchAxiosConfig.*\{ config: useConfig\(\) \}.*1\.0\.0/));
+            expect(fetchMock).toHaveBeenCalledWith("/config.json");
+            expect(fakeAdapter.mock.calls[0][0].baseURL).toBe(CONFIG.baseUri);
+        });
+
+        it("does not warn when the config is passed (#474)", async () => {
+            stubConfigFetch();
+            const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+            const fetchAxiosConfig = await loadFetchAxiosConfig();
+
+            await fetchAxiosConfig(undefined, undefined, undefined, undefined, { config: DEVICE });
+
+            expect(consoleWarn).not.toHaveBeenCalled();
+        });
     });
 
     describe("trusted origins (ADR 0012)", () => {
@@ -632,10 +657,10 @@ describe("fetchAxiosConfig", () => {
         });
 
         it("ignores each invalid entry with one warning and keeps the valid ones", async () => {
-            stubConfigFetch(withTrustedOrigins(["not an origin", "mailto:ops@reports.test", "https://reports.test"]));
+            const config = withTrustedOrigins(["not an origin", "mailto:ops@reports.test", "https://reports.test"]);
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             const fetchAxiosConfig = await loadFetchAxiosConfig();
-            const instance = await fetchAxiosConfig();
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { config });
 
             await instance.get("users/");
             await instance.get("https://reports.test/summary");
@@ -651,10 +676,10 @@ describe("fetchAxiosConfig", () => {
             ["null", null],
             ["a string", "https://reports.test"],
         ])("treats trustedOrigins set to %s as an empty list, with one warning", async (_label, value) => {
-            stubConfigFetch(withTrustedOrigins(value));
+            const config = withTrustedOrigins(value);
             const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
             const fetchAxiosConfig = await loadFetchAxiosConfig();
-            const instance = await fetchAxiosConfig();
+            const instance = await fetchAxiosConfig(undefined, undefined, undefined, undefined, { config });
 
             await instance.get("users/");
             await instance.get("https://reports.test/summary");

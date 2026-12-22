@@ -28,6 +28,11 @@ non esiste alcuna config effettiva.
    `saveDeviceConfig` o `clearDeviceConfig` riguarda solo le istanze create dopo di esso.
 4. **Stesso contratto di errore.** Una config senza `axiosErrors` fallisce come un `/config.json`
    che ne è privo: `console.error` e un'istanza `undefined`.
+5. **Config obbligatoria da 1.0.0.** *(Aggiunto il 2026-12-22, #474.)* Il fetch di `/config.json` viene
+   rimosso alla 1.0.0. La firma non cambia: la config resta in `options.config`, quindi un chiamante che
+   la passa oggi non deve fare nulla all'aggiornamento. Una chiamata senza config segue il contratto di
+   errore del punto 4, con un errore che nomina la config mancante. Fino ad allora funziona come prima e
+   registra un `console.warn` per ogni caricamento della pagina (ADR 0009 §3).
 
 ## Opzioni considerate
 
@@ -36,8 +41,13 @@ non esiste alcuna config effettiva.
   accoppiamento che prima della 0.0.218 rompeva i provider rimontati, e rende più difficile isolare i
   test.
 - **Config obbligatoria, nessun fetch**: scartata per ora; rompe le app host che chiamano
-  `fetchAxiosConfig` con quattro argomenti, quindi richiede una major (ADR 0009). È l'obiettivo per
-  la 1.0.0.
+  `fetchAxiosConfig` con quattro argomenti, quindi richiede una major (ADR 0009). Il punto 5 la
+  pianifica per la 1.0.0.
+- **Lanciare un'eccezione quando la config manca**: scartata; è sicura quanto restituire `undefined`
+  (nessuna istanza, nessuna credenziale inviata), ma sarebbe un secondo breaking change, nel modo in
+  cui la funzione segnala gli errori.
+- **Config come primo argomento alla 1.0.0**: scartata; ogni chiamante diretto dovrebbe cambiare il
+  proprio codice il giorno dell'aggiornamento invece che prima.
 - **Lettura live a ogni richiesta**: scartata; un'istanza potrebbe inviare la credenziale a un nuovo
   `baseUri` mentre la sua sessione è stata aperta su quello precedente.
 

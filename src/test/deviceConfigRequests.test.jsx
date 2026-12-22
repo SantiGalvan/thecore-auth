@@ -142,6 +142,16 @@ describe("authenticated requests follow the device config", () => {
         expect(baseUrlOf("post", BUNDLED_CONFIG.authenticatedEndpoint)).toBe(DEVICE_BASE_URI);
     });
 
+    it("logs the user in without warning that fetchAxiosConfig needs the config (#474)", async () => {
+        const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        stubFetch({ config: BUNDLED_CONFIG });
+        renderAppTree();
+
+        await logIn(userEvent.setup());
+
+        expect(consoleWarn).not.toHaveBeenCalledWith(expect.stringContaining("[fetchAxiosConfig]"));
+    });
+
     it("alerts the axiosErrors text of the device config when the credentials are wrong", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         stubFetch({ config: BUNDLED_CONFIG });
