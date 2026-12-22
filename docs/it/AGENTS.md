@@ -336,7 +336,7 @@ La versione vive in `package.json` e si aggiorna **solo quando lo chiede l'utent
 **leggi `docs/agents/release-tracking.md` §"Version bump" e seguilo in ordine** (versione, note di
 rilascio, riconciliazione del container Odoo, sincronizzazione delle traduzioni di AGENTS.md, numeri
 di versione nella documentazione, docs pushati su `main`, poi `npm run increment-version` come
-ultimo commit).
+ultimo commit, e l'approvazione da parte del maintainer della staged version su npm).
 
 ---
 

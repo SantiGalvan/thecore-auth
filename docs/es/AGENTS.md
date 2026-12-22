@@ -336,8 +336,9 @@ terminológicas. Transmite las dudas al usuario.
 La versión vive en `package.json` y se incrementa **solo cuando el usuario lo pide**. En ese
 momento, **lee `docs/agents/release-tracking.md` §"Version bump" y síguelo en orden** (versión,
 notas de release, conciliación del contenedor Odoo, sincronización de las traducciones de
-AGENTS.md, números de versión en la documentación, documentación enviada a `main`, y por último
-`npm run increment-version` como último commit).
+AGENTS.md, números de versión en la documentación, documentación enviada a `main`, luego
+`npm run increment-version` como último commit, y la aprobación por parte del maintainer de la
+staged version en npm).
 
 ---
 
