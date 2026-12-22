@@ -103,12 +103,12 @@ jobs:
       # GitHub Release per il tag della versione appena pubblicata, con la Release evidence di questa
       # run come asset (ADR 0008): SBOM, il suo .sha256, report JUnit, coverage summary, il file VEX
       # letto dall'audit (ADR 0011) e i report JSON di audit e licence check (#479), sette file tutti
-      # nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora sul remoto, gh lo crea sul commit di questa run. Se questo step fallisce dopo il publish,
-      # rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
+      # nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora sul remoto, gh lo crea sul
+      # commit di questa run. Se questo step fallisce dopo il publish, rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
       # Un push su main che tocca package.json senza Version bump trova versione su npm e Release già
       # esistenti: se la Release ha i cinque asset comuni a ogni Release (in stato
-      # `uploaded`, Release non in draft) lo step non fa nulla e la run resta verde. Se la Release esiste ma
-      # questa run ha appena pubblicato, lo step fallisce: quella Release non ha la sua Release
+      # `uploaded`, Release non in draft) lo step non fa nulla e la run resta verde. Se la Release
+      # esiste ma questa run ha appena pubblicato, lo step fallisce: quella Release non ha la sua Release
       # evidence (#432). Una Release parziale (un upload fallito lascia un draft con meno asset) fa
       # fallire lo step, che elenca cosa manca: si cancella la Release, non il tag, e si rilancia il
       # workflow, che la ricrea con la Release evidence della run (#434).
