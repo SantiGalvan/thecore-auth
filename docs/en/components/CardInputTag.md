@@ -2,6 +2,8 @@
 
 > [Versione italiana](../../docs/it/components/CardInputTag.md) | [Versión española](../../docs/es/components/CardInputTag.md)
 
+> **Deprecated.** `CardInputTag` is removed at 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)), with no replacement in thecore-auth. Copy it into your app together with [`InputGroup`](InputGroup.md), which it renders (for SPOT RFID, into `@dev/spot-rfid`). On the first render of each page load it logs one `console.warn` naming 1.0.0 and `@dev/spot-rfid`; it changes nothing else.
+
 ## Overview
 
 `CardInputTag` is a SPOT RFID card component that displays the TID and EPC values of a single RFID tag. It renders two read-only `InputGroup` fields and an optional write button. The card animates in from below using a CSS transition driven by the `showTag` prop.

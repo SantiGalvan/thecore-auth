@@ -71,4 +71,4 @@ function BrightnessSetting() {
 - `onChange` recibe un `Number`, no la cadena del evento nativo: el estado de la app host debe aceptar un número.
 - `onSave` recibe el `value` actual como único argumento; no recibe el evento nativo.
 - La posición del tooltip es un porcentaje del rango, por lo que puede desviarse ligeramente en los extremos del slider debido al ancho del cursor del navegador.
-- `RangeCard` sustituye al `CardInputRange` de SPOT RFID, que está deprecado y se elimina en la 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)).
+- `RangeCard` sustituye al `CardInputRange` de SPOT RFID, que está deprecado y se elimina en la 1.0.0 ([ADR 0016](../../en/adr/0016-product-components-leave-at-1-0-0.md)).

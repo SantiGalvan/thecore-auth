@@ -200,9 +200,11 @@ Variables para la familia de componentes SPOT RFID (`SpotRfidHeader`, `InputGrou
 | `--color-write-button` | `#0284C7` | Color del botón escribir en `CardInputTag` |
 | `--color-focus-ring` | `#f5690780` | Color del anillo de enfoque para inputs SPOT RFID |
 | `--color-focus-error` | `rgba(255,0,0,0.5)` | Color del anillo de enfoque en caso de error |
-| `--color-spot-rfid-input-border` | `#f56907` | Color del borde de los inputs SPOT RFID |
-| `--shadow-spot-rfid-input` | `0 0 0 4px var(--color-focus-ring)` | Sombra de caja al enfocar un input SPOT RFID |
-| `--shadow-spot-rfid-error` | `0 0 0 4px var(--color-focus-error)` | Sombra de caja en error de input SPOT RFID |
+| `--color-spot-rfid-input-border` | `#f56907` | **Obsoleta.** Color del borde de los inputs SPOT RFID |
+| `--shadow-spot-rfid-input` | `0 0 0 4px var(--color-focus-ring)` | **Obsoleta.** Sombra de caja al enfocar un input SPOT RFID |
+| `--shadow-spot-rfid-error` | `0 0 0 4px var(--color-focus-error)` | **Obsoleta.** Sombra de caja en error de input SPOT RFID |
+
+Las tres variables `--*-spot-rfid-*` están obsoletas y salen de thecore-auth en la 1.0.0 junto con `InputGroup`, su único usuario ([ADR 0016](../../en/adr/0016-product-components-leave-at-1-0-0.md)). Ningún warning puede detectar una sobreescritura en tu CSS, así que esta página y la sección [Actualización a la 1.0.0](../../../DOCUMENTATION_ES.md#actualización-a-la-100) son el único aviso: si las sobreescribes, mantenlas con los mismos nombres junto a tu copia de `InputGroup`.
 
 ---
 

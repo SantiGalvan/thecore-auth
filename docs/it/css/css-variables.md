@@ -200,9 +200,11 @@ Variabili per la famiglia di componenti SPOT RFID (`SpotRfidHeader`, `InputGroup
 | `--color-write-button` | `#0284C7` | Colore del pulsante scrivi in `CardInputTag` |
 | `--color-focus-ring` | `#f5690780` | Colore del focus ring per gli input SPOT RFID |
 | `--color-focus-error` | `rgba(255,0,0,0.5)` | Colore del focus ring in caso di errore |
-| `--color-spot-rfid-input-border` | `#f56907` | Colore del bordo degli input SPOT RFID |
-| `--shadow-spot-rfid-input` | `0 0 0 4px var(--color-focus-ring)` | Ombra al focus degli input SPOT RFID |
-| `--shadow-spot-rfid-error` | `0 0 0 4px var(--color-focus-error)` | Ombra in caso di errore degli input SPOT RFID |
+| `--color-spot-rfid-input-border` | `#f56907` | **Deprecata.** Colore del bordo degli input SPOT RFID |
+| `--shadow-spot-rfid-input` | `0 0 0 4px var(--color-focus-ring)` | **Deprecata.** Ombra al focus degli input SPOT RFID |
+| `--shadow-spot-rfid-error` | `0 0 0 4px var(--color-focus-error)` | **Deprecata.** Ombra in caso di errore degli input SPOT RFID |
+
+Le tre variabili `--*-spot-rfid-*` sono deprecate e lasciano thecore-auth alla 1.0.0 insieme a `InputGroup`, il loro unico utilizzatore ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)). Nessun warning può rilevare un override nel tuo CSS, quindi questa pagina e la sezione [Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100) sono l'unico avviso: se le sovrascrivi, mantienile con gli stessi nomi accanto alla tua copia di `InputGroup`.
 
 ---
 

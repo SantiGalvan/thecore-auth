@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import CardInputTag from "./CardInputTag";
@@ -89,5 +89,63 @@ describe("CardInputTag", () => {
         render(<CardInputTag title="TAG B" showTag />);
 
         expect(screen.getByRole("heading", { name: "TAG B" }).parentElement).toHaveClass("delay-200");
+    });
+});
+
+describe("CardInputTag - deprecation (ADR 0016)", () => {
+    beforeEach(() => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    // Il messaggio nomina il componente deprecato, la major che lo rimuove e dove copiarlo, in qualunque ordine.
+    const DEPRECATION = expect.stringMatching(/^(?=.*\[CardInputTag\])(?=.*deprecat)(?=.*1\.0\.0)(?=.*copia)(?=.*@dev\/spot-rfid)/);
+    const deprecationWarnings = () => console.warn.mock.calls.filter(([first]) => /\[CardInputTag\]/.test(first));
+
+    // Il warning esce una volta per caricamento pagina: ogni test carica un modulo nuovo,
+    // come farebbe una pagina appena aperta.
+    const loadFreshCard = async () => {
+        vi.resetModules();
+        return (await import("./CardInputTag")).default;
+    };
+
+    it("warns exactly once per page load naming 1.0.0 and @dev/spot-rfid, however many times it renders or mounts", async () => {
+        const FreshCard = await loadFreshCard();
+
+        const first = render(<FreshCard title="TAG A" tag="a" showTag value={readTag} />);
+        first.rerender(<FreshCard title="TAG A" tag="a" showTag />);
+        first.unmount();
+        render(<><FreshCard title="TAG A" tag="a" showTag /><FreshCard title="TAG B" tag="b" showTag /></>);
+
+        expect(deprecationWarnings()).toEqual([[DEPRECATION]]);
+    });
+
+    it("warns again on the next page load", async () => {
+        const FreshCard = await loadFreshCard();
+        render(<FreshCard title="TAG A" showTag />);
+
+        expect(deprecationWarnings()).toEqual([[DEPRECATION]]);
+    });
+
+    // CardInputTag renderizza InputGroup: chi copia la card deve copiare anche l'input, quindi la pagina
+    // riceve entrambi i warning (scelta voluta, vedi changelog #459).
+    it("also logs the InputGroup warning, since copying the card means copying InputGroup too", async () => {
+        const FreshCard = await loadFreshCard();
+        render(<FreshCard title="TAG A" tag="a" showTag value={readTag} />);
+
+        const inputGroupWarnings = console.warn.mock.calls.filter(([first]) => /\[InputGroup\]/.test(first));
+        expect(inputGroupWarnings).toHaveLength(1);
+    });
+
+    it("still renders the tag card while deprecated", async () => {
+        const FreshCard = await loadFreshCard();
+        render(<FreshCard title="TAG A" tag="a" showTag value={readTag} />);
+
+        expect(screen.getByRole("heading", { name: "TAG A" })).toBeInTheDocument();
+        expect(screen.getByLabelText("TID")).toHaveValue(readTag.valueTID);
+        expect(writeButton()).toBeEnabled();
     });
 });
