@@ -44,6 +44,9 @@ version while a new MyTrack is built on the secure login methods planned for 1.0
    incident the maintainer alerts the company's CRA owner within 24 hours, so that the early
    warning (24 h), the notification (72 h) and the final report (14 days after the fix) reach the
    ENISA single reporting platform. Until the owner is named, the procedure says so.
+   *(Amended 2026-12-22: the company has a CRA contact. The maintainer receives the report and
+   forwards it to that contact within 24 hours of becoming aware. Public documents name the role,
+   never the person or the address.)*
 6. **Ruleset on `main`**: pull request required, the `test` check green and the branch up to date,
    no force push, no deletion; no required approval (one maintainer cannot approve their own pull
    request) and no linear history (epic pull requests use merge commits). The repository admin can
@@ -70,4 +73,5 @@ version while a new MyTrack is built on the secure login methods planned for 1.0
 - Every major costs five years of security fixes; with ADR 0009 majors stay few.
 - From 1.0.0 two lines are maintained: the current major and `maintenance/0.0.x`.
 - Nothing reaches `main` without a pull request and a green `test` check, except the admin's bump.
-- The Art. 14 procedure is incomplete until the company names its CRA owner.
+- The Art. 14 procedure is incomplete until the company names its CRA owner. *(Resolved 2026-12-22,
+  see decision 5.)*

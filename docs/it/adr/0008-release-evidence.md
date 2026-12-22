@@ -36,6 +36,13 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    Le Release pubblicate prima di questa decisione mantengono il loro unico `sbom.cdx.json`.
    *(Modificata il 2026-12-15, #379: il file VEX è il quinto asset, dopo gli altri quattro nello
    stesso ordine; vedi ADR 0011.)*
+   *(Modificata il 2026-12-22: altri due asset, entrambi limitati alle dipendenze runtime, quindi
+   l'elenco sale a sette:*
+   ```
+   thecore-auth-X.Y.Z-audit.json                advisories found and VEX statements applied
+   thecore-auth-X.Y.Z-licences.json             licence and verdict of every package
+   ```
+   *Le Release fino alla 0.0.238 mantengono i loro cinque.)*
 2. **Nessun SBOM verificato, nessuna pubblicazione.** `npm run sbom:verify`
    (`scripts/sbomVerify.js`, testato con vitest come CLI, come `licenceCheck.js`) controlla che
    l'SBOM esista e non sia vuoto, che il suo `.sha256` corrisponda, che `bomFormat` sia
@@ -45,6 +52,10 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    in quest'ordine: SBOM runtime e `.sha256` → `sbom:verify` → audit runtime → controllo licenze →
    `npm run lint` → `npm run test:coverage` con il reporter JUnit → build → `npm publish` → GitHub
    Release con la release evidence. L'ordine degli step è il gate.
+   *(Modificata il 2026-12-22: le dipendenze sono installate con `npm ci`, e la Release viene prima,
+   come draft: build → Release in draft con tutti e sette gli asset → `npm publish` → il draft
+   diventa pubblico. Ora un upload fallito ferma il pacchetto, quindi nessuna versione è pubblica su
+   npm senza che la sua evidence sia archiviata.)*
 4. **Una riesecuzione completa un rilascio a metà.** Quando `npm view thecore-auth@X.Y.Z` trova la
    versione già pubblicata, la run salta `npm publish` e crea comunque la Release, con evidence
    rigenerata da quella run sullo stesso commit.
@@ -60,6 +71,20 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    fallisce ed elenca cosa manca, e il rimedio è cancellare la Release (non il tag) e rieseguire il
    workflow, che la ricrea con l'evidence di quella run. Lo step non carica mai asset su una
    Release esistente né la cancella da solo.)*
+   *(Modificata il 2026-12-22, in sostituzione delle due modifiche precedenti: con il draft per
+   primo, una Release pubblica è completa per costruzione, e una riesecuzione agisce in base a ciò
+   che trova.)*
+
+   | Versione su npm | Release `vX.Y.Z` | Cosa fa la run |
+   |---|---|---|
+   | no | nessuna | Percorso normale: draft, publish, rende pubblica |
+   | no | draft | Cancella il draft e lo ricrea con la propria evidence |
+   | no | pubblica | Fallisce: quella Release non può contenere l'evidence di questa run |
+   | sì | draft con tutti e sette gli asset caricati | Rende pubblico quel draft: contiene l'evidence della run che ha pubblicato |
+   | sì | draft, incompleto | Fallisce ed elenca cosa manca; decide il maintainer |
+   | sì | pubblica | Nulla, e la run termina verde |
+   | sì | nessuna | Come prima: crea la Release con l'evidence di questa run |
+
 5. **Evidence su ogni pull request.** `test.yml` carica un artifact `test-reports` (JUnit XML, HTML
    della coverage e `coverage-summary.json`) e scrive i conteggi dei test e la coverage nel job
    summary con uno step proprio. `supply-chain-report.yml` genera l'SBOM runtime e il suo
@@ -69,6 +94,9 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    (`--reporter=default --reporter=junit --outputFile.junit=reports/junit.xml`); un `npm test`
    locale non scrive alcun report. `json-summary` entra tra i reporter della coverage in
    `vite.config.js`, dato che finisce nella cartella ignorata `coverage/`.
+7. **Immutable Releases** *(aggiunta il 2026-12-22)*. Dopo la prima release che va a buon fine nel
+   nuovo ordine, il maintainer abilita le immutable releases di GitHub nelle impostazioni del
+   repository: gli asset e il tag di una Release pubblica non possono più cambiare.
 
 ## Opzioni considerate
 
@@ -82,6 +110,10 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
   riepilogo prova il gate al 100% e l'HTML resta nell'artifact della run.
 - **Generare l'SBOM anche nella run notturna**: scartata. Lì nessuno lo consuma; la run notturna
   continua a giudicare audit e licenze.
+  *(Ribaltata il 2026-12-22: la run notturna conserva i propri SBOM come **nightly evidence**
+  (`CONTEXT.md`) per 90 giorni. Ancora nessuno li consuma, e né il CRA né la CI ATOM fissano una
+  scadenza per un SBOM; sono conservati come prova datata di ciò che è stato controllato, al costo
+  di uno step. Vedi ADR 0007.)*
 - **Il lato GitLab della CI ATOM (Generic package registry e GitLab Release)**: non applicabile.
   Questo repository vive solo su GitHub.
 - **Reporter JUnit in `vite.config.js`**: scartata. Ogni run locale scriverebbe un report che
@@ -99,3 +131,5 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
   `gh release create` manuale dell'ADR 0007 non serve più.
 - I nomi degli asset sono un contratto per chi li scarica: cambiarli richiede una nuova decisione.
 - Gli artifact delle pull request scadono dopo 30 giorni; la release evidence è permanente.
+- *(2026-12-22)* Con le immutable releases una Release sbagliata non si può correggere: serve una
+  nuova versione, e il tag di una Release cancellata non può essere riusato.

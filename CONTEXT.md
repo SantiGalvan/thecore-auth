@@ -132,6 +132,10 @@ _Avoid_: bundled dependency
 Any package a host app installs because of thecore-auth: the shared dependencies, the internal dependencies, and all their transitive dependencies. devDependencies are not runtime dependencies, even when a runtime dependency is also listed among them. The audit and the licence check judge runtime dependencies only.
 _Avoid_: production dependency, prod deps, dependencies (unqualified)
 
+**Fresh resolution**:
+The versions of the runtime dependencies a host app would get by installing thecore-auth today, resolved from its version ranges alone. The lockfile instead records the versions thecore-auth is developed and tested with; the two drift apart as new versions come out.
+_Avoid_: fresh tree, latest versions (a range may exclude the latest), clean install
+
 **Public API**:
 Everything a host app can rely on without changing its code across minor and patch versions: every export of the package entry (re-exports included), the `config.json` keys, the CSS variables and the `setup-deploy` command. Breaking any part of it needs a new major version.
 _Avoid_: exported API, surface, documented API
@@ -157,8 +161,12 @@ A commit that changes the `version` of `package.json`. Only a version bump produ
 _Avoid_: release commit, publish (a push is not a publish unless it bumps the version)
 
 **Release evidence**:
-The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the artifacts of a single run, which expire. A Release holds complete release evidence only when all five files are attached and fully uploaded and the Release is published, not a draft; a Release with fewer is _partial_ and counts as not released.
-_Avoid_: release assets, artifacts (artifacts belong to one run and expire), incomplete release (say partial release evidence)
+The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the audit report, the licence report, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the nightly evidence, which expires. The files are gathered in a draft before the version is published, and the Release becomes public only after it: a public Release therefore holds complete release evidence, while a draft counts as not released. Versions up to 0.0.238 carry no audit or licence report.
+_Avoid_: release assets, artifacts (artifacts belong to one run and expire), incomplete release (say draft)
+
+**Nightly evidence**:
+The files each nightly check keeps to show what it checked that night, on the lockfile and on the fresh resolution: the runtime SBOMs, their sha256 and the audit and licence reports, also when a check fails. It expires after 90 days; an SBOM itself does not expire, only this copy of it does.
+_Avoid_: nightly SBOM (it is one of the files), release evidence (that belongs to a published version and is permanent)
 
 **VEX statement**:
 An entry of `vex.cdx.json` (CycloneDX VEX) that explains why an advisory on a runtime dependency does not affect thecore-auth: the advisory, the package, the analysis state, justification and detail, and an expiry date after which it must be reviewed again. Only a valid, unexpired statement lets the audit pass an advisory.

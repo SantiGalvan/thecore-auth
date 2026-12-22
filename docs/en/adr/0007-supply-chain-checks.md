@@ -46,6 +46,13 @@ both lists, so the built-in flags cover only part of what host apps install (#28
    - `.github/workflows/nightly-supply-chain.yml` runs both checks on `main` every night (and on
      manual dispatch). On failure it opens an issue labelled `supply-chain`, or comments on the
      oldest open one instead of opening another; when green it closes it.
+     *(Amended 2026-12-22: the nightly run judges two sets of versions, the lockfile and the **fresh
+     resolution** (`CONTEXT.md`), because host apps resolve our ranges and never see our lockfile.
+     It also generates and verifies the SBOM of both, and keeps SBOMs and reports for 90 days as
+     **nightly evidence**, also when red. Any failure goes to the same issue, assigned to the
+     maintainer; the failure email is GitHub's own notification, with no SMTP secret. The fresh
+     resolution does not gate the publish: an upstream problem must not hold back an urgent security
+     release.)*
 4. **JSON licence policy, modelled on the ATOM CI rules.** The rules are copied, the Ruby scripts
    are not: `scripts/licenceCheck.js` (`npm run licence-check`) is a Node script tested with vitest
    as a CLI. It reads the runtime SBOM and `licence-policy.json`:
@@ -73,10 +80,16 @@ both lists, so the built-in flags cover only part of what host apps install (#28
    verifies it with `npm audit signatures`. It then creates the GitHub Release `vX.Y.Z` with the
    runtime SBOM that the gates checked as an asset (`contents: write`). ADR 0008 extends the
    Release assets into the release evidence and verifies the SBOM before `npm publish`.
+   *(Amended 2026-12-22: the GitHub Actions updates arrive in one grouped PR.)*
 7. **Manual repository settings.** Outside the code, the maintainer enables by hand in the GitHub
    repository settings:
    - **Dependabot security updates** (Settings → Code security);
-   - **CodeQL default setup** (Settings → Code security → Code scanning).
+   - **CodeQL default setup** (Settings → Code security → Code scanning);
+   - *(2026-12-22)* **Require actions to be pinned to a full-length commit SHA** (Settings → Actions →
+     General), once decision 8 is on `main`, checking that CodeQL and Dependabot still run.
+8. **Actions pinned by commit SHA** *(added 2026-12-22)*. Every `uses:` in the workflows names a full
+   commit SHA, with the version in a comment, and a test enforces it: a tag can be moved to other
+   code, and `publish.yml` holds the npm token.
 
 ## Considered options
 

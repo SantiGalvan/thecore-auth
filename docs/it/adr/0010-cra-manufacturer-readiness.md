@@ -47,6 +47,9 @@ mentre viene costruito un nuovo MyTrack sui metodi di login sicuri previsti per 
    che l'allerta precoce (24 h), la notifica (72 h) e il rapporto finale (14 giorni dopo la
    correzione) arrivino alla piattaforma unica di segnalazione ENISA. Finché il responsabile non è
    nominato, la procedura lo dichiara.
+   *(Modificata il 2026-12-22: l'azienda ha un contatto CRA. Il maintainer riceve la segnalazione e
+   la inoltra a quel contatto entro 24 ore dal momento in cui ne viene a conoscenza. I documenti
+   pubblici indicano il ruolo, mai la persona o l'indirizzo.)*
 6. **Ruleset su `main`**: pull request obbligatoria, check `test` verde e branch aggiornato, niente
    force push, niente cancellazione; nessuna approvazione obbligatoria (un solo maintainer non può
    approvare la propria pull request) e nessuna cronologia lineare (le pull request delle epic usano
@@ -75,4 +78,4 @@ mentre viene costruito un nuovo MyTrack sui metodi di login sicuri previsti per 
 - Dalla 1.0.0 vengono mantenute due linee: la major corrente e `maintenance/0.0.x`.
 - Nulla arriva su `main` senza una pull request e un check `test` verde, eccetto il bump dell'admin.
 - La procedura dell'art. 14 resta incompleta finché l'azienda non nomina il proprio responsabile
-  CRA.
+  CRA. *(Risolto il 2026-12-22, vedi la decisione 5.)*
