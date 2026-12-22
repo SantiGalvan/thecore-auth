@@ -2,16 +2,22 @@
 // Licence check delle Runtime dependency: legge un SBOM CycloneDX e una policy JSON e fallisce
 // su ogni pacchetto la cui licenza non è consentita (deny by default).
 //
-// Uso: node scripts/licenceCheck.js [--sbom <path>] [--policy <path>]
+// Uso: node scripts/licenceCheck.js [--dir <dir>] [--sbom <path>] [--policy <path>] [--report <path>]
 // Senza --sbom genera l'SBOM runtime del repo (scripts/runtimeSbom.js); senza --policy usa
-// licence-policy.json nella root del repo.
-// Exit code: 0 conforme, 1 violazioni, 2 policy non valida, 3 SBOM non leggibile.
+// licence-policy.json nella root del repo. Con --dir l'SBOM si genera da <dir> invece che dal repo (la
+// fresh resolution, scripts/freshResolution.js); la policy resta quella del repo.
+// Con --report scrive anche un report JSON (scripts/writeReport.js) con ogni Runtime dependency, la sua
+// licenza, il verdetto e il motivo, sia quando passa sia quando trova violazioni. Un input non
+// leggibile non scrive nessun report.
+// Exit code: 0 conforme, 1 violazioni, 2 policy non valida, 3 SBOM non leggibile, 4 report non
+// scrivibile.
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import semver from 'semver';
 import { buildRuntimeSbom } from './runtimeSbom.js';
+import { writeReport } from './writeReport.js';
 
 const EXIT_VIOLATIONS = 1;
 const EXIT_INVALID_POLICY = 2;
@@ -20,7 +26,14 @@ const EXIT_INVALID_SBOM = 3;
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEFAULT_POLICY = fileURLToPath(new URL('../licence-policy.json', import.meta.url));
 
-const { values } = parseArgs({ options: { sbom: { type: 'string' }, policy: { type: 'string' } } });
+const { values } = parseArgs({
+  options: {
+    dir: { type: 'string' },
+    sbom: { type: 'string' },
+    policy: { type: 'string' },
+    report: { type: 'string' },
+  },
+});
 
 // Esce con `code` stampando il messaggio su stderr.
 const fail = (code, message) => {
@@ -111,33 +124,42 @@ const findException = (policy, component, licence) =>
       (e.version === undefined || semver.satisfies(component.version, e.version)),
   );
 
+// Un giudizio dice se la licenza è conforme e perché, anche quando passa: il report lo riporta.
+const accept = (reason) => ({ ok: true, reasons: [reason] });
+const reject = (reason) => ({ ok: false, reasons: [reason] });
+
 // Giudica una singola licenza: never_excepted vince su tutto, poi l'allowlist, poi le eccezioni.
 const judgeLicence = (policy, component, licence) => {
-  if (isNeverExcepted(policy, licence)) return [`${licence}: never excepted`];
-  if (isAllowed(policy, licence)) return [];
+  if (isNeverExcepted(policy, licence)) return reject(`${licence}: never excepted`);
+  if (isAllowed(policy, licence)) return accept(`${licence}: in the allowlist`);
   const exception = findException(policy, component, licence);
-  if (!exception) return [`${licence}: not in the allowlist`];
-  return exception.expires < today ? [`${licence}: exception expired on ${exception.expires}`] : [];
+  if (!exception) return reject(`${licence}: not in the allowlist`);
+  return exception.expires < today
+    ? reject(`${licence}: exception expired on ${exception.expires}`)
+    : accept(`${licence}: exception valid until ${exception.expires} (${exception.note})`);
 };
 
-// Restituisce l'elenco dei motivi di fallimento: vuoto se il nodo è conforme.
+// Giudica un nodo dell'espressione. I motivi sono solo quelli che decidono l'esito: di un OR conforme
+// la prima alternativa conforme, di un AND non conforme i soli termini rifiutati.
 const evaluate = (policy, component, node) => {
   if (!node.op) return judgeLicence(policy, component, node.id);
   const results = node.items.map((item) => evaluate(policy, component, item));
-  if (node.op === 'OR') return results.some((r) => r.length === 0) ? [] : results.flat();
-  return results.flat();
+  const reasonsOf = (judgements) => judgements.flatMap((judgement) => judgement.reasons);
+  if (node.op === 'OR') return results.find((r) => r.ok) ?? { ok: false, reasons: reasonsOf(results) };
+  const ok = results.every((r) => r.ok);
+  return { ok, reasons: reasonsOf(results.filter((r) => r.ok === ok)) };
 };
 
 // Giudica un componente dell'SBOM: una voce di licenza vuota vale come licenza mancante.
 const judgeComponent = (policy, component) => {
   const entries = component.licenses ?? [];
-  if (entries.length === 0 || !entries.every(entryText)) return ['no licence declared'];
+  if (entries.length === 0 || !entries.every(entryText)) return reject('no licence declared');
   let tree;
   try {
     // Più voci nello stesso componente valgono tutte insieme: le trattiamo come AND.
     tree = { op: 'AND', items: entries.map(entryTree) };
   } catch (error) {
-    return [`invalid SPDX expression (${error.message})`];
+    return reject(`invalid SPDX expression (${error.message})`);
   }
   return evaluate(policy, component, tree);
 };
@@ -189,21 +211,32 @@ if (policyErrors.length > 0) {
 // L'SBOM viene letto solo dopo aver validato la policy: una policy rotta si segnala per prima.
 const loadDefaultSbom = () => {
   try {
-    return buildRuntimeSbom(REPO_ROOT);
+    return buildRuntimeSbom(values.dir ?? REPO_ROOT);
   } catch (error) {
     return fail(EXIT_INVALID_SBOM, `Invalid SBOM: ${error.message}`);
   }
 };
-const sbomLabel = values.sbom ?? 'the runtime SBOM of the repository';
+const sbomLabel = values.sbom ?? `the runtime SBOM of ${values.dir ?? 'the repository'}`;
 const sbom = values.sbom ? readJson(values.sbom, EXIT_INVALID_SBOM, 'Invalid SBOM') : loadDefaultSbom();
 if (!Array.isArray(sbom?.components)) fail(EXIT_INVALID_SBOM, `Invalid SBOM: ${sbomLabel} has no "components" list`);
 const components = sbom.components;
 
-const violations = components.flatMap((c) => {
-  const reasons = judgeComponent(policy, c);
-  if (reasons.length === 0) return [];
-  const licence = (c.licenses ?? []).map(entryText).filter(Boolean).join(' AND ') || '(none)';
-  return [{ ref: `${c.name}@${c.version}`, licence, reason: [...new Set(reasons)].join('; ') }];
+const judgedPackages = components.map((c) => {
+  const { ok, reasons } = judgeComponent(policy, c);
+  return {
+    package: c.name,
+    version: c.version,
+    licence: (c.licenses ?? []).map(entryText).filter(Boolean).join(' AND ') || null,
+    verdict: ok ? 'compliant' : 'violation',
+    reason: [...new Set(reasons)].join('; '),
+  };
+});
+const violations = judgedPackages.filter(({ verdict }) => verdict === 'violation');
+
+writeReport(values.report, {
+  result: violations.length === 0 ? 'passed' : 'failed',
+  runtimeDependencies: components.length,
+  packages: judgedPackages,
 });
 
 if (violations.length === 0) {
@@ -214,6 +247,6 @@ fail(
   EXIT_VIOLATIONS,
   [
     `Licence check failed: ${violations.length} of ${components.length} runtime dependencies violate the policy.`,
-    ...violations.map((v) => `  ✗ ${v.ref} — licence: ${v.licence} — ${v.reason}`),
+    ...violations.map((v) => `  ✗ ${v.package}@${v.version} — licence: ${v.licence ?? '(none)'} — ${v.reason}`),
   ].join('\n'),
 );

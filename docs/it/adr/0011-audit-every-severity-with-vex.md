@@ -32,6 +32,9 @@ advisory, a nessuna severità.
    justification, detail o scadenza, fa fallire l'audit; una dichiarazione scaduta va rivalutata.
 4. **Release evidence**: il file VEX è allegato alla GitHub Release come
    `thecore-auth-X.Y.Z.vex.cdx.json`, il quinto asset dell'ADR 0008.
+   *(Modificata il 2026-12-22: viene allegato anche il report dell'audit,
+   `thecore-auth-X.Y.Z-audit.json`, che elenca le dichiarazioni applicate; gli asset sono ora sette,
+   vedi ADR 0008.)*
 
 ## Opzioni considerate
 
@@ -48,3 +51,4 @@ advisory, a nessuna severità.
   propria gestione delle vulnerabilità.
 - L'audit blocca più spesso; la issue notturna `supply-chain` lo segnala la mattina dopo.
 - L'elenco degli asset della Release dell'ADR 0008 sale a cinque nomi, e restano un contratto.
+  *(2026-12-22: sette, con i report dell'audit e delle licenze; vedi ADR 0008.)*

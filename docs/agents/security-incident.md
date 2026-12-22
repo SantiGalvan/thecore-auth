@@ -20,8 +20,11 @@ reshapes AGENTS.md §2 until the advisory is published:
 
 1. **Escalate.** Tell the maintainer what was found and a first severity guess. If it may be
    actively exploited, or a release or the npm token may be compromised, lead with that: the
-   24-hour alert to the company CRA owner (Art. 14 path) is the maintainer's, and its clock already
-   runs. Done when the maintainer has answered.
+   maintainer forwards the report to the CRA contact within 24 hours of becoming aware ([Art. 14
+   path](../en/security/vulnerability-handling.md#art-14-path)), and the ENISA early warning has the
+   same 24 hours from the same moment, so the maintainer forwards at once. Give the maintainer the
+   facts that path lists under "What to send", ready to paste, without waiting for steps 2–4. Done
+   when the maintainer has answered.
 2. **Draft advisory.** If none exists, write `advisory.json` outside the working copy (`summary`,
    `description`, `cvss_vector_string`, `vulnerabilities` with package `thecore-auth`, ecosystem
    `npm`, affected range), show it to the maintainer, then:
@@ -38,6 +41,7 @@ reshapes AGENTS.md §2 until the advisory is published:
    affected supported line.
 5. **Hand over** to the maintainer, ready to paste: the [notice to downstream
    products](../en/security/vulnerability-handling.md#notice-to-downstream-products), the advisory
-   fields, and, on the Art. 14 path, the facts for the CRA owner. Then stop: the maintainer merges,
-   bumps, publishes the advisory, requests the CVE, sends the notice, and handles every contact
-   outside the conversation (reporter, downstream products, CRA owner, CSIRT, ENISA).
+   fields, and, on the Art. 14 path, what changed since the report was forwarded to the CRA contact
+   (step 1). Then stop: the maintainer merges, bumps, publishes the advisory, requests the CVE,
+   sends the notice, and handles every contact outside the conversation (reporter, downstream
+   products, CRA contact, CSIRT, ENISA).

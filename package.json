@@ -33,6 +33,7 @@
     "size-check": "node ./scripts/sizeCheck.js",
     "audit:runtime": "node ./scripts/runtimeAudit.js",
     "sbom:runtime": "node ./scripts/runtimeSbom.js",
+    "fresh-resolution": "node ./scripts/freshResolution.js",
     "sbom:verify": "node ./scripts/sbomVerify.js",
     "test-report:summary": "node ./scripts/testReportSummary.js"
   },

@@ -1257,7 +1257,7 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 ## Release evidence
 
 Ogni versione pubblicata su npm ha una GitHub Release `vX.Y.Z` che porta la propria **release evidence**
-([ADR 0008](docs/it/adr/0008-release-evidence.md)), tutta prodotta dalla run che l'ha pubblicata:
+([ADR 0008](docs/it/adr/0008-release-evidence.md)), sette file tutti prodotti dalla run che l'ha pubblicata:
 
 | Asset | Contenuto |
 |---|---|
@@ -1266,6 +1266,8 @@ Ogni versione pubblicata su npm ha una GitHub Release `vX.Y.Z` che porta la prop
 | `thecore-auth-X.Y.Z-junit.xml` | Report dei test (JUnit XML) |
 | `thecore-auth-X.Y.Z-coverage-summary.json` | Riepilogo della coverage (istanbul `json-summary`) |
 | `thecore-auth-X.Y.Z.vex.cdx.json` | Statement VEX (CycloneDX) per gli advisory che non riguardano thecore-auth |
+| `thecore-auth-X.Y.Z-audit.json` | Report di audit (JSON): ogni advisory su una dipendenza runtime, se uno statement VEX lo copre, e gli statement applicati |
+| `thecore-auth-X.Y.Z-licences.json` | Report delle licenze (JSON): versione, licenza, verdetto e motivo per ogni dipendenza runtime |
 
 Prima di `npm publish`, la run di publish verifica l'SBOM (presente, corrispondente al suo `.sha256`,
 CycloneDX, relativo a questo pacchetto e a questa versione), esegue l'audit delle dipendenze runtime
@@ -1273,6 +1275,10 @@ per advisory di qualsiasi severità
 ([ADR 0011](docs/it/adr/0011-audit-every-severity-with-vex.md)), controlla le loro licenze ed esegue
 lint e test con le soglie di coverage al 100%. Un controllo rosso ferma la run: nulla arriva su npm.
 L'SBOM nella Release è lo stesso file che quei controlli hanno giudicato.
+
+La run archivia poi i sette file in una Release in **draft**, pubblica su npm e solo allora rende
+pubblica la Release. Un upload fallito ferma la run prima di `npm publish`, quindi nessuna versione è
+su npm senza che la sua evidence sia archiviata.
 
 Un advisory supera l'audit solo quando `vex.cdx.json`, nella root del repository, contiene uno
 statement che lo riguarda: l'id dell'advisory (`GHSA-…`), il pacchetto come purl npm in `affects`,
@@ -1291,10 +1297,23 @@ sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256
 Anche il tarball npm porta la provenance: `npm audit signatures` nell'app host verifica che sia stato
 costruito dal workflow di publish di questo repository.
 
-Se lo step Release fallisce dopo `npm publish`, rieseguire il workflow salta `npm publish` (la
-versione è già su npm) e crea la Release con l'evidence della nuova run, sullo stesso commit. Le
-Release pubblicate prima della release evidence restano com'erano: da `v0.0.227` a `v0.0.229`
-portano solo `sbom.cdx.json`.
+Rieseguire il workflow è sicuro: agisce in base a ciò che trova.
+
+| Versione su npm | Release `vX.Y.Z` | Cosa fa la run |
+|---|---|---|
+| no | nessuna | Crea il draft, pubblica, rende pubblica la Release |
+| no | draft | Cancella il draft e lo ricrea, poi come sopra |
+| no | pubblica | Fallisce: quella Release non può contenere l'evidence di questa run |
+| sì | draft completo (sette asset caricati) | Rende pubblico quel draft, senza toccarne gli asset |
+| sì | draft incompleto | Fallisce ed elenca cosa manca |
+| sì | pubblica | Nulla, e la run termina verde |
+| sì | nessuna | Crea la Release con l'evidence di questa run, sul commit che ha pubblicato la versione |
+
+Il workflow cancella solo i draft, mai una Release pubblica o un tag. Le run si aspettano a vicenda, e
+una run si ferma se npm o GitHub non rispondono.
+
+Le Release precedenti restano com'erano: da `v0.0.227` a `v0.0.229` portano solo `sbom.cdx.json`,
+e quelle fino a `v0.0.238` non hanno né il report di audit né quello delle licenze.
 
 ---
 

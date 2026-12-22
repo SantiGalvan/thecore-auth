@@ -49,6 +49,13 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
    - `.github/workflows/nightly-supply-chain.yml` esegue entrambi i controlli su `main` ogni notte
      (e su dispatch manuale). In caso di fallimento apre una issue con etichetta `supply-chain`, o
      commenta la più vecchia già aperta invece di aprirne un'altra; quando torna verde la chiude.
+     *(Modificata il 2026-12-22: la run notturna giudica due insiemi di versioni, il lockfile e la
+     **fresh resolution** (`CONTEXT.md`), perché le app host risolvono i nostri range e non vedono
+     mai il nostro lockfile. Inoltre genera e verifica l'SBOM di entrambi, e conserva SBOM e report
+     per 90 giorni come **nightly evidence**, anche quando è rossa. Qualsiasi fallimento finisce
+     nella stessa issue, assegnata al maintainer; l'email di fallimento è la notifica di GitHub
+     stesso, senza alcun secret SMTP. La fresh resolution non fa da gate al publish: un problema a
+     monte non deve trattenere una release di sicurezza urgente.)*
 4. **Policy di licenze in JSON, modellata sulle regole della CI ATOM.** Le regole sono copiate, gli
    script Ruby no: `scripts/licenceCheck.js` (`npm run licence-check`) è uno script Node testato
    con vitest come CLI. Legge l'SBOM runtime e `licence-policy.json`:
@@ -79,10 +86,20 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
    host lo verifica con `npm audit signatures`. Poi crea la GitHub Release `vX.Y.Z` con, come
    asset, l'SBOM runtime verificato dai gate (`contents: write`). L'ADR 0008 estende gli asset
    della Release alla release evidence e verifica l'SBOM prima di `npm publish`.
+   *(Modificata il 2026-12-22: la Release si crea per prima, in draft, e diventa pubblica dopo
+   `npm publish`; vedi ADR 0008.)*
+   *(Modificata il 2026-12-22: gli aggiornamenti delle GitHub Actions arrivano in un'unica PR
+   raggruppata.)*
 7. **Impostazioni manuali del repository.** Fuori dal codice, il maintainer abilita a mano nelle
    impostazioni del repository GitHub:
    - **Dependabot security updates** (Settings → Code security);
-   - **CodeQL default setup** (Settings → Code security → Code scanning).
+   - **CodeQL default setup** (Settings → Code security → Code scanning);
+   - *(2026-12-22)* **Require actions to be pinned to a full-length commit SHA** (Settings → Actions →
+     General), una volta che la decisione 8 è su `main`, controllando che CodeQL e Dependabot
+     girino ancora.
+8. **Action fissate tramite commit SHA** *(aggiunta il 2026-12-22)*. Ogni `uses:` nei workflow indica
+   un commit SHA completo, con la versione in un commento, e un test lo impone: un tag può essere
+   spostato su altro codice, e `publish.yml` detiene il token npm.
 
 ## Opzioni considerate
 
@@ -116,7 +133,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
   porta la provenance. La provenance richiede runner ospitati da GitHub e un `NPM_TOKEN` valido.
 - Se lo step della Release fallisce dopo `npm publish`, rieseguire il job fallisce sulla versione
   già pubblicata: la Release si crea a mano con `gh release create` e `npm run sbom:runtime`.
-  Superata dall'ADR 0008, dove una riesecuzione salta `npm publish` e crea la Release.
+  Superata dall'ADR 0008, dove la Release viene creata in draft prima di `npm publish` e una
+  riesecuzione la completa.
 - Dependabot security updates e CodeQL dipendono dalle impostazioni del repository, non dal
   codice: sono efficaci solo dopo che il maintainer le abilita.
 - `ua-parser-js` resta sulla linea 1.x (MIT) finché non viene rimosso o sostituito; questa scelta è

@@ -4,6 +4,15 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.239
+
+- [docs-cra-contact-procedure](docs/en/changelog/2026-12-22-0.0.239-docs-cra-contact-procedure.md) — Name the CRA contact in the vulnerability handling procedure
+- [chore-pin-actions-npm-ci](docs/en/changelog/2026-12-22-0.0.239-chore-pin-actions-npm-ci.md) — Actions pinned by commit SHA and publish from npm ci
+- [feature-supply-chain-json-reports](docs/en/changelog/2026-12-22-0.0.239-feature-supply-chain-json-reports.md) — Audit and licence reports attached to every Release
+- [feature-draft-first-publish](docs/en/changelog/2026-12-22-0.0.239-feature-draft-first-publish.md) — Draft the Release before npm publish, with safe re-runs
+- [feature-nightly-evidence](docs/en/changelog/2026-12-22-0.0.239-feature-nightly-evidence.md) — Nightly evidence kept 90 days and supply-chain issue assigned
+- [feature-nightly-fresh-resolution](docs/en/changelog/2026-12-22-0.0.239-feature-nightly-fresh-resolution.md) — Nightly check on the fresh resolution
+
 ## 0.0.238
 
 - [feature-deprecate-spot-rfid-inputs](docs/en/changelog/2026-12-21-0.0.238-feature-deprecate-spot-rfid-inputs.md) — CardInputTag and InputGroup deprecated; SPOT RFID CSS variables deprecated in the docs

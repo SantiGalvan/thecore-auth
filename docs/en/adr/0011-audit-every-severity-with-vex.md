@@ -32,6 +32,8 @@ at any severity.
    again.
 4. **Release evidence**: the VEX file is attached to the GitHub Release as
    `thecore-auth-X.Y.Z.vex.cdx.json`, the fifth asset of ADR 0008.
+   *(Amended 2026-12-22: the audit report, `thecore-auth-X.Y.Z-audit.json`, is attached too and lists
+   the statements applied; the assets are now seven, see ADR 0008.)*
 
 ## Considered options
 
@@ -48,3 +50,4 @@ at any severity.
   vulnerability handling.
 - The audit blocks more often; the nightly `supply-chain` issue surfaces it the next morning.
 - The Release asset list of ADR 0008 grows to five names, and they stay a contract.
+  *(2026-12-22: seven, with the audit and licence reports; see ADR 0008.)*

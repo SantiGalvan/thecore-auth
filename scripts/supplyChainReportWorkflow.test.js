@@ -39,7 +39,7 @@ describe('supply-chain report workflow of thecore-auth', () => {
   it('uploads the verified SBOM and its .sha256 as the sbom artifact for 30 days', () => {
     const upload = named(UPLOAD);
     expect(namedIndex(UPLOAD)).toBeGreaterThan(stepIndex(VERIFY));
-    expect(upload).toMatch(/uses: actions\/upload-artifact@v\d+/);
+    expect(upload).toMatch(/uses: actions\/upload-artifact@/);
     expect(upload).toMatch(/name: sbom$/m);
     expect(upload).toMatch(/^\s+\$\{\{ env\.SBOM \}\}$/m);
     expect(upload).toMatch(/^\s+\$\{\{ env\.SBOM \}\}\.sha256$/m);

@@ -147,8 +147,9 @@ name.
 
 - **Runtime SBOM** ([ADR 0007](../adr/0007-supply-chain-checks.md),
   [ADR 0008](../adr/0008-release-evidence.md)): every published version's GitHub Release carries the
-  CycloneDX SBOM of the runtime dependencies, its `.sha256`, the test report and the coverage
-  summary; the SBOM is verified before `npm publish`.
+  CycloneDX SBOM of the runtime dependencies, its `.sha256`, the test report, the coverage
+  summary, the VEX file, the audit report and the licence report; the SBOM is verified, and all
+  the files are stored in a draft Release, before `npm publish`.
 - **Audit at every severity, with VEX** ([ADR 0011](../adr/0011-audit-every-severity-with-vex.md)):
   the publish and the nightly run block on any advisory of a runtime dependency that a valid
   statement of `vex.cdx.json` does not clear; the VEX file is attached to the Release.

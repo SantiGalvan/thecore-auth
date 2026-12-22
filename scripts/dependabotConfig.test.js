@@ -33,6 +33,12 @@ describe('Dependabot config of thecore-auth', () => {
     expect(ecosystem('github-actions')).toMatch(WEEKLY_ON_MONDAY);
   });
 
+  it('groups every GitHub Actions update, majors included, in one pull request', () => {
+    // Senza `update-types` il gruppo raccoglie anche i major; `"*"` prende ogni action (ADR 0007).
+    const groups = ecosystem('github-actions').match(/\n {4}groups:\n((?: {6,}.*\n?)+)/)?.[1];
+    expect(groups).toBe('      github-actions:\n        patterns: ["*"]\n');
+  });
+
   it('ignores the semver-major updates of ua-parser-js (2.x is AGPL-3.0-or-later, #276)', () => {
     expect(npm).toMatch(
       /- dependency-name: "ua-parser-js"\n\s+update-types: \["version-update:semver-major"\]/,
@@ -51,7 +57,7 @@ describe('Dependabot config of thecore-auth', () => {
     );
   });
 
-  it('leaves every major update in its own pull request', () => {
+  it('leaves every npm major update in its own pull request', () => {
     // Un gruppo con "major" raccoglierebbe i major: nessun gruppo deve nominarlo.
     expect(npm).not.toMatch(/update-types: \[[^\]]*"major"/);
   });
