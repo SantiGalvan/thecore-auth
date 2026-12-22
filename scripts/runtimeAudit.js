@@ -17,18 +17,24 @@
 // chiave con cui si cercano i componenti dell'SBOM runtime (npm 11 non vi scrive più i percorsi, #405).
 //
 // Uso: node scripts/runtimeAudit.js [--audit <path>] [--sbom <path>] [--vex <path>] [--lock <path>]
+//      [--report <path>]
 // Senza --audit esegue `npm audit --json` nel repo; senza --sbom genera l'SBOM runtime del repo;
 // senza --vex usa vex.cdx.json nella root del repo; senza --lock usa package-lock.json del repo.
 // SBOM, audit e lockfile devono venire dallo stesso albero: con un SBOM di una release passata serve
 // anche il lockfile di quella release, o i pacchetti cambiati di versione non si ritrovano.
+// Con --report scrive anche un report JSON (scripts/writeReport.js), sia quando passa sia quando trova
+// problemi: ogni advisory runtime, coperto o no, e gli statement VEX applicati. Un input non leggibile
+// non scrive nessun report.
 // Exit code: 0 nessun advisory scoperto e VEX valido, 1 advisory scoperti o statement VEX non validi,
-// 3 audit, SBOM, file VEX o lockfile non leggibili, o un nodo dell'audit assente dal lockfile.
+// 3 audit, SBOM, file VEX o lockfile non leggibili, o un nodo dell'audit assente dal lockfile,
+// 4 report non scrivibile.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { buildRuntimeSbom, componentKey, lockEntryKey } from './runtimeSbom.js';
+import { writeReport } from './writeReport.js';
 
 const EXIT_FINDINGS = 1;
 const EXIT_INPUT_ERROR = 3;
@@ -67,6 +73,7 @@ const { values } = parseArgs({
     sbom: { type: 'string' },
     vex: { type: 'string' },
     lock: { type: 'string' },
+    report: { type: 'string' },
   },
 });
 
@@ -249,13 +256,47 @@ const advisories = Object.values(audit.vulnerabilities).flatMap((vulnerability) 
 const findings = advisories.filter(({ statement }) => !statement);
 const covered = advisories.filter(({ statement }) => statement);
 
+const passed = findings.length === 0 && statementProblems.length === 0;
+
+// Due copie installate della stessa versione danno lo stesso advisory due volte: nel report, che
+// identifica i pacchetti per nome e versione e non per percorso, compare una volta sola.
+const reportedAdvisories = new Map(
+  advisories.map(({ component, advisory, statement }) => [
+    `${advisory.url} ${componentKey(component)}`,
+    {
+      id: advisoryId(advisory),
+      package: component.name,
+      version: component.version,
+      severity: advisory.severity,
+      title: advisory.title,
+      url: advisory.url,
+      coveredByVex: statement !== undefined,
+    },
+  ]),
+);
+const appliedStatements = [...new Set(covered.map(({ statement }) => statement))];
+writeReport(values.report, {
+  result: passed ? 'passed' : 'failed',
+  runtimeDependencies: components.length,
+  advisories: [...reportedAdvisories.values()],
+  vexStatementsApplied: appliedStatements.map((statement) => ({
+    id: statement.id,
+    affects: statement.affects.map(({ ref }) => ref),
+    state: statement.analysis.state,
+    justification: statement.analysis.justification,
+    detail: statement.analysis.detail,
+    expires: expiresOf(statement),
+  })),
+  invalidVexStatements: statementProblems,
+});
+
 const formatAdvisory = ({ component, advisory }) =>
   `${component.name}@${component.version} — ${advisory.severity}: ${advisory.title} — ${advisory.url}`;
 const coveredLines = covered.map(
   (entry) => `  ✓ ${formatAdvisory(entry)} — covered by VEX ${entry.statement.id}: ${entry.statement.analysis.state}`,
 );
 
-if (findings.length === 0 && statementProblems.length === 0) {
+if (passed) {
   console.log(
     [
       `Audit passed: no advisory without a valid VEX statement in ${components.length} runtime dependencies.`,

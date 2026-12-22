@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ const POLICY = {
   exceptions: [],
 };
 
-const run = ({ components, policy = POLICY, args }) => {
+const run = ({ components, policy = POLICY, args, report }) => {
   const sbomPath = join(dir, 'sbom.json');
   const policyPath = join(dir, 'policy.json');
   writeFileSync(
@@ -44,10 +44,19 @@ const run = ({ components, policy = POLICY, args }) => {
     }),
   );
   writeFileSync(policyPath, typeof policy === 'string' ? policy : JSON.stringify(policy));
-  const result = spawnSync('node', [SCRIPT, ...(args ?? ['--sbom', sbomPath, '--policy', policyPath])], {
+  const reportArgs = report ? ['--report', report] : [];
+  const result = spawnSync('node', [SCRIPT, ...(args ?? ['--sbom', sbomPath, '--policy', policyPath]), ...reportArgs], {
     encoding: 'utf8',
   });
   return { status: result.status, output: result.stdout + result.stderr };
+};
+
+// Come `run`, ma con --report: aggiunge il testo del report e il suo contenuto, se è stato scritto.
+const runWithReport = (options) => {
+  const path = join(dir, 'report.json');
+  const result = run({ ...options, report: path });
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+  return { ...result, text, report: text && JSON.parse(text) };
 };
 
 const withException = (exception) => ({
@@ -327,5 +336,88 @@ describe('licence check CLI', () => {
     expect(status).toBe(3);
     expect(output).toContain('Invalid SBOM');
     expect(output).toContain('components');
+  });
+
+  describe('JSON report (#479)', () => {
+    it('lists every runtime dependency with version, licence, verdict and reason', () => {
+      const { status, report } = runWithReport({
+        components: [
+          component('left-pad', id('MIT'), '1.3.0'),
+          component('dual-pkg', expression('GPL-2.0-or-later OR MIT')),
+          component('odd-pkg', id('WTFPL')),
+          component('bad-pkg', expression('MIT AND Zlib')),
+          component('bare-pkg', undefined),
+        ],
+        policy: withException({ package: 'odd-pkg', licence: 'WTFPL' }),
+      });
+
+      expect(status).toBe(1);
+      expect(report).toEqual({
+        result: 'failed',
+        runtimeDependencies: 5,
+        packages: [
+          { package: 'left-pad', version: '1.3.0', licence: 'MIT', verdict: 'compliant', reason: 'MIT: in the allowlist' },
+          {
+            package: 'dual-pkg',
+            version: '1.0.0',
+            licence: 'GPL-2.0-or-later OR MIT',
+            verdict: 'compliant',
+            reason: 'MIT: in the allowlist',
+          },
+          {
+            package: 'odd-pkg',
+            version: '1.0.0',
+            licence: 'WTFPL',
+            verdict: 'compliant',
+            reason: `WTFPL: exception valid until ${FUTURE} (reviewed by the maintainer)`,
+          },
+          {
+            package: 'bad-pkg',
+            version: '1.0.0',
+            licence: 'MIT AND Zlib',
+            verdict: 'violation',
+            reason: 'Zlib: not in the allowlist',
+          },
+          { package: 'bare-pkg', version: '1.0.0', licence: null, verdict: 'violation', reason: 'no licence declared' },
+        ],
+      });
+    });
+
+    it('is written when the check passes', () => {
+      const { status, report } = runWithReport({ components: [component('left-pad', id('MIT'))] });
+
+      expect(status).toBe(0);
+      expect(report.result).toBe('passed');
+      expect(report.packages).toHaveLength(1);
+    });
+
+    it('leaves text output and exit code as without the option, and holds no path', () => {
+      const options = { components: [component('left-pad', id('MIT')), component('odd-pkg', id('WTFPL'))] };
+      const plain = run(options);
+      const { status, output, text } = runWithReport(options);
+
+      expect({ status, output }).toEqual(plain);
+      expect(text).not.toContain(dir);
+    });
+
+    it.each([
+      ['policy', { policy: '{ not json' }, 2],
+      ['SBOM', { components: undefined }, 3],
+    ])('is not written when the %s cannot be read', (_label, broken, code) => {
+      const { status, text } = runWithReport({ components: [component('left-pad', id('MIT'))], ...broken });
+
+      expect(status).toBe(code);
+      expect(text).toBeUndefined();
+    });
+
+    it('exits 4, not as a violation, when the report cannot be written', () => {
+      const { status, output } = run({
+        components: [component('left-pad', id('MIT'))],
+        report: join(dir, 'missing', 'report.json'),
+      });
+
+      expect(status).toBe(4);
+      expect(output).toContain('Cannot write the report');
+    });
   });
 });
