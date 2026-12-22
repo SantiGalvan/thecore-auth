@@ -22,6 +22,11 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
+# Con `shell: bash` esplicita GitHub usa `bash -eo pipefail`: senza, un errore dentro una pipe passerebbe.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest # Usa una macchina virtuale Ubuntu per il job
@@ -129,9 +134,9 @@ jobs:
           fi
 
           if RELEASE=$(gh release view "v$VERSION" --json isDraft,assets 2>"$ERRORS"); then
-            FOUND=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).isDraft ? "draft" : "public"')
+            RELEASE_STATE=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).isDraft ? "draft" : "public"')
           elif grep -q "release not found" "$ERRORS"; then
-            FOUND=none
+            RELEASE_STATE=none
           else
             cat "$ERRORS" >&2
             exit 1
@@ -139,7 +144,7 @@ jobs:
 
           TARGET="$GITHUB_SHA"
           RELEASE_PLAN=publish
-          case "$ON_NPM $FOUND" in
+          case "$ON_NPM $RELEASE_STATE" in
             "false none") ;;
             "false draft")
               gh release delete "v$VERSION" --yes
@@ -158,7 +163,7 @@ jobs:
                 console.log(problems.join(", "));
               ' "${EVIDENCE[@]}")
               if [ -n "$PROBLEMS" ]; then
-                echo "thecore-auth@$VERSION is on npm but the draft of Release v$VERSION is incomplete ($PROBLEMS): add the missing files to the draft, or delete the draft and re-run this workflow to release the evidence of the new run" >&2
+                echo "thecore-auth@$VERSION is on npm but the draft of Release v$VERSION is incomplete ($PROBLEMS): delete the draft (not the tag) and re-run this workflow to release the evidence of the new run" >&2
                 exit 1
               fi
               echo "RELEASE_PLAN=make-public" >> "$GITHUB_ENV"

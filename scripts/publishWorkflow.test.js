@@ -106,6 +106,10 @@ describe('publish workflow of thecore-auth', () => {
     expect(stepIndex('gh release edit')).toBeGreaterThan(stepIndex('npm publish'));
   });
 
+  it('runs every step with pipefail, like the shell of these tests (#480)', () => {
+    expect(workflow).toMatch(/^defaults:\n {2}run:\n {4}shell: bash$/m);
+  });
+
   it('never deletes a tag (#480)', () => {
     expect(steps.join('')).not.toMatch(/--cleanup-tag|git push|git tag|gh api/);
   });
@@ -185,7 +189,7 @@ describe('publish workflow steps run in a shell', () => {
     expect(read('github.env')).toBe(`SBOM=${SBOM_FILE}\nAUDIT=${AUDIT}\nLICENCES=${LICENCES}\n`);
   });
 
-  // Dalla prima bozza della Release alla sua pubblicazione (#480, ADR 0008, decisioni 3 e 4).
+  // Dal draft della Release alla Release pubblica (#480, ADR 0008, decisioni 3 e 4).
   describe('from the draft Release to the public one (#480)', () => {
     // I sette asset della Release evidence di vX.Y.Z, nell'ordine dell'ADR 0008.
     const evidence = [
@@ -294,6 +298,18 @@ describe('publish workflow steps run in a shell', () => {
       const { status, calls } = runRelease({ ...notOnNpm, ...noRelease, failing: 'gh release create' });
       expect(status).not.toBe(0);
       expect(calls).toEqual([...views, draftFrom('thiscommit')]);
+    });
+
+    it('stops before drafting and publishing when the old draft cannot be deleted', () => {
+      const { status, calls } = runRelease({ ...notOnNpm, ...release({ isDraft: true }), failing: 'gh release delete' });
+      expect(status).not.toBe(0);
+      expect(calls).toEqual([...views, `gh release delete v${VERSION} --yes`]);
+    });
+
+    it('ends red when the draft cannot be made public', () => {
+      const { status, calls } = runRelease({ ...notOnNpm, ...noRelease, failing: 'gh release edit' });
+      expect(status).not.toBe(0);
+      expect(calls).toEqual([...views, draftFrom('thiscommit'), publish, makePublic]);
     });
 
     it('leaves the Release a draft when npm publish fails', () => {
