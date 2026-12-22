@@ -100,6 +100,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
 8. **Action fissate tramite commit SHA** *(aggiunta il 2026-12-22)*. Ogni `uses:` nei workflow indica
    un commit SHA completo, con la versione in un commento, e un test lo impone: un tag può essere
    spostato su altro codice, e `publish.yml` detiene il token npm.
+   *(Modificata il 2026-12-22: l'ADR 0017 sostituisce il token con il trusted publishing. La regola
+   resta: codice spostato potrebbe usare l'identità del workflow su npm.)*
 
 ## Opzioni considerate
 
@@ -131,6 +133,7 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
   ha comunque una issue, una task principale Odoo e una voce di changelog.
 - Ogni versione pubblicata ha una GitHub Release con il proprio SBOM runtime, e il suo tarball
   porta la provenance. La provenance richiede runner ospitati da GitHub e un `NPM_TOKEN` valido.
+  *(Modificata il 2026-12-22: con l'ADR 0017 richiede il trusted publisher al posto del token.)*
 - Se lo step della Release fallisce dopo `npm publish`, rieseguire il job fallisce sulla versione
   già pubblicata: la Release si crea a mano con `gh release create` e `npm run sbom:runtime`.
   Superata dall'ADR 0008, dove la Release viene creata in draft prima di `npm publish` e una

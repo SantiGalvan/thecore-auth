@@ -164,6 +164,10 @@ _Avoid_: legacy branch, old version, LTS
 A commit that changes the `version` of `package.json`. Only a version bump produces a new published version and its GitHub Release; any other change to `package.json` reaching `main` (a dependency update, an epic merge) publishes nothing.
 _Avoid_: release commit, publish (a push is not a publish unless it bumps the version)
 
+**Staged version**:
+A version uploaded to npm that waits for the maintainer's approval: nobody can install it yet, so it does not count as published. Approving it publishes it; rejecting it discards it. Its GitHub Release stays a draft until the approval.
+_Avoid_: pending release, pre-release (that is a published version), draft (a draft is the GitHub Release, not the npm version)
+
 **Release evidence**:
 The files attached to the GitHub Release of a published version that prove what was checked: the runtime SBOM, its sha256, the audit report, the licence report, the test report, the coverage summary and the VEX file the audit read, all produced or read by the run that published that version. Permanent, unlike the nightly evidence, which expires. The files are gathered in a draft before the version is published, and the Release becomes public only after it: a public Release therefore holds complete release evidence, while a draft counts as not released. Versions up to 0.0.238 carry no audit or licence report.
 _Avoid_: release assets, artifacts (artifacts belong to one run and expire), incomplete release (say draft)

@@ -92,6 +92,8 @@ both lists, so the built-in flags cover only part of what host apps install (#28
 8. **Actions pinned by commit SHA** *(added 2026-12-22)*. Every `uses:` in the workflows names a full
    commit SHA, with the version in a comment, and a test enforces it: a tag can be moved to other
    code, and `publish.yml` holds the npm token.
+   *(Amended 2026-12-22: ADR 0017 replaces the token with trusted publishing. The rule stays: moved
+   code could use the workflow's identity on npm.)*
 
 ## Considered options
 
@@ -121,6 +123,7 @@ both lists, so the built-in flags cover only part of what host apps install (#28
   issue, an Odoo main task and a changelog entry.
 - Every published version has a GitHub Release with its runtime SBOM, and its tarball carries
   provenance. Provenance needs GitHub-hosted runners and a valid `NPM_TOKEN`.
+  *(Amended 2026-12-22: with ADR 0017 it needs the trusted publisher instead of the token.)*
 - If the Release step fails after `npm publish`, re-running the job fails on the already published
   version: the Release is created by hand with `gh release create` and `npm run sbom:runtime`.
   Superseded by ADR 0008, where the Release is drafted before `npm publish` and a re-run completes it.
