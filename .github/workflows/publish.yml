@@ -14,6 +14,14 @@ permissions:
   contents: write
   id-token: write
 
+# Una run di publish alla volta: due run sovrapposte potrebbero cancellarsi il draft a vicenda. Nessuna
+# annulla l'altra: con queue: max anche le run in attesa restano in coda, mentre di default GitHub
+# tiene solo l'ultima (#480).
+concurrency:
+  group: publish
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest # Usa una macchina virtuale Ubuntu per il job
@@ -82,37 +90,26 @@ jobs:
       - name: Build the package
         run: npm run build # Assicurati che esista lo script "build" nel package.json
 
-      # Pubblica il pacchetto su npm usando il token con bypass 2FA. --provenance lega il tarball a
-      # questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
-      # Se la versione è già su npm (una run precedente ha pubblicato e poi è fallita sulla Release)
-      # salta solo `npm publish`, dentro lo step e senza `if:`, così rilanciare il workflow crea la
-      # Release con la Release evidence di questa run (ADR 0008). ALREADY_ON_NPM dice allo step della
-      # Release che questa run non ha pubblicato: un push senza Version bump o un rilancio (#432).
-      - name: Publish to npm
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          if [ "$(npm view "thecore-auth@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
-            echo "thecore-auth@$VERSION is already on npm: skipping npm publish"
-            echo "ALREADY_ON_NPM=true" >> "$GITHUB_ENV"
-          else
-            npm publish --access public --provenance
-          fi
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Token npm salvato nei GitHub Secrets
-
-      # GitHub Release per il tag della versione appena pubblicata, con la Release evidence di questa
-      # run come asset (ADR 0008): SBOM, il suo .sha256, report JUnit, coverage summary, il file VEX
-      # letto dall'audit (ADR 0011) e i report JSON di audit e licence check (#479), sette file tutti
-      # nominati thecore-auth-X.Y.Z…. Se il tag non esiste ancora sul remoto, gh lo crea sul
-      # commit di questa run. Se questo step fallisce dopo il publish, rilanciare il workflow salta `npm publish` (versione già su npm) e arriva di nuovo qui.
-      # Un push su main che tocca package.json senza Version bump trova versione su npm e Release già
-      # esistenti: se la Release ha i cinque asset comuni a ogni Release (in stato
-      # `uploaded`, Release non in draft) lo step non fa nulla e la run resta verde. Se la Release
-      # esiste ma questa run ha appena pubblicato, lo step fallisce: quella Release non ha la sua Release
-      # evidence (#432). Una Release parziale (un upload fallito lascia un draft con meno asset) fa
-      # fallire lo step, che elenca cosa manca: si cancella la Release, non il tag, e si rilancia il
-      # workflow, che la ricrea con la Release evidence della run (#434).
-      - name: Create GitHub Release with the release evidence
+      # Nessuna versione arriva su npm senza la sua Release evidence già salvata (#480, ADR 0008): la
+      # Release vX.Y.Z nasce in draft con i sette asset, poi il publish, poi il draft diventa pubblico.
+      # Un upload fallito ferma qui la run, e npm resta intatto.
+      # Una riesecuzione, o un push che tocca package.json senza Version bump, agisce su ciò che trova:
+      #
+      #   su npm | Release           | esito
+      #   no     | nessuna           | crea il draft, pubblica, rende pubblica la Release
+      #   no     | draft             | cancella il draft e lo ricrea, poi come sopra
+      #   no     | pubblica          | errore: non può contenere la Release evidence di questa run
+      #   sì     | draft completo    | lo rende pubblico: ha la Release evidence della run che ha pubblicato
+      #   sì     | draft incompleto  | errore con l'elenco di cosa manca: decide il maintainer
+      #   sì     | pubblica          | niente, run verde (non si controllano gli asset: fino alla 0.0.238 sono cinque)
+      #   sì     | nessuna           | crea la Release con la Release evidence di questa run
+      #
+      # Si cancella solo un draft, mai una Release pubblica né un tag. npm o GitHub che non rispondono
+      # non valgono come "assente": fermano la run, altrimenti si perderebbe il draft di una versione
+      # già pubblicata. Il tag nasce quando il draft diventa pubblico, sul commit di --target: quello di
+      # questa run o, se la versione è già su npm, quello che l'ha pubblicata (gitHead).
+      # RELEASE_PLAN dice agli step seguenti cosa resta da fare, senza `if:`.
+      - name: Draft the GitHub Release with the release evidence
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -120,37 +117,100 @@ jobs:
           JUNIT="thecore-auth-$VERSION-junit.xml"
           COVERAGE="thecore-auth-$VERSION-coverage-summary.json"
           VEX="thecore-auth-$VERSION.vex.cdx.json"
-          if RELEASE=$(gh release view "v$VERSION" --json isDraft,assets 2>/dev/null); then
-            if [ "${ALREADY_ON_NPM:-}" != true ]; then
-              echo "Release v$VERSION already exists but this run has just published thecore-auth@$VERSION: its release evidence is not in that Release" >&2
-              exit 1
-            fi
-            # Ciò che manca alla Release evidence della Release esistente: draft, asset assenti o non
-            # ancora in stato uploaded. Vuoto = niente da segnalare. Si cercano solo i cinque asset
-            # comuni a ogni Release: quelle fino alla 0.0.238 non hanno i due report JSON, e un
-            # upload dei report fallito lascia comunque un draft.
-            PROBLEMS=$(RELEASE="$RELEASE" EVIDENCE="$SBOM $SBOM.sha256 $JUNIT $COVERAGE $VEX" node -e '
-              const { isDraft, assets } = JSON.parse(process.env.RELEASE);
-              const states = new Map(assets.map((asset) => [asset.name, asset.state]));
-              const problems = isDraft ? ["draft"] : [];
-              for (const name of process.env.EVIDENCE.split(" ")) {
-                const state = states.get(name);
-                if (state === undefined) problems.push(`missing ${name}`);
-                else if (state !== "uploaded") problems.push(`${name} not uploaded (state: ${state})`);
-              }
-              console.log(problems.join(", "));
-            ')
-            if [ -n "$PROBLEMS" ]; then
-              echo "Release v$VERSION has partial release evidence ($PROBLEMS): delete Release v$VERSION (not the tag) and re-run this workflow" >&2
-              exit 1
-            fi
-            echo "Release v$VERSION already exists with complete release evidence: nothing to release"
-            exit 0
+          EVIDENCE=("$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" "$VEX" "$AUDIT" "$LICENCES")
+          ERRORS=$(mktemp)
+
+          ON_NPM=false
+          if PUBLISHED=$(npm view "thecore-auth@$VERSION" version 2>"$ERRORS"); then
+            if [ "$PUBLISHED" = "$VERSION" ]; then ON_NPM=true; fi
+          elif ! grep -q E404 "$ERRORS"; then
+            cat "$ERRORS" >&2
+            exit 1
           fi
+
+          if RELEASE=$(gh release view "v$VERSION" --json isDraft,assets 2>"$ERRORS"); then
+            FOUND=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).isDraft ? "draft" : "public"')
+          elif grep -q "release not found" "$ERRORS"; then
+            FOUND=none
+          else
+            cat "$ERRORS" >&2
+            exit 1
+          fi
+
+          TARGET="$GITHUB_SHA"
+          RELEASE_PLAN=publish
+          case "$ON_NPM $FOUND" in
+            "false none") ;;
+            "false draft")
+              gh release delete "v$VERSION" --yes
+              ;;
+            "false public")
+              echo "Release v$VERSION is already public but thecore-auth@$VERSION is not on npm: that Release cannot hold the release evidence of this run" >&2
+              exit 1
+              ;;
+            "true draft")
+              PROBLEMS=$(RELEASE="$RELEASE" node -e '
+                const states = new Map(JSON.parse(process.env.RELEASE).assets.map(({ name, state }) => [name, state]));
+                const problems = process.argv.slice(1).flatMap((name) => {
+                  if (!states.has(name)) return `missing ${name}`;
+                  return states.get(name) === "uploaded" ? [] : `${name} not uploaded (state: ${states.get(name)})`;
+                });
+                console.log(problems.join(", "));
+              ' "${EVIDENCE[@]}")
+              if [ -n "$PROBLEMS" ]; then
+                echo "thecore-auth@$VERSION is on npm but the draft of Release v$VERSION is incomplete ($PROBLEMS): add the missing files to the draft, or delete the draft and re-run this workflow to release the evidence of the new run" >&2
+                exit 1
+              fi
+              echo "RELEASE_PLAN=make-public" >> "$GITHUB_ENV"
+              exit 0
+              ;;
+            "true public")
+              echo "Release v$VERSION is already public: nothing to release"
+              echo "RELEASE_PLAN=nothing" >> "$GITHUB_ENV"
+              exit 0
+              ;;
+            "true none")
+              TARGET=$(npm view "thecore-auth@$VERSION" gitHead)
+              if [ -z "$TARGET" ]; then
+                echo "thecore-auth@$VERSION has no gitHead on npm: the commit to tag is unknown" >&2
+                exit 1
+              fi
+              RELEASE_PLAN=make-public
+              ;;
+          esac
+
           cp reports/junit.xml "$JUNIT"
           cp coverage/coverage-summary.json "$COVERAGE"
           cp vex.cdx.json "$VEX"
-          gh release create "v$VERSION" "$SBOM" "$SBOM.sha256" "$JUNIT" "$COVERAGE" "$VEX" "$AUDIT" "$LICENCES" \
-            --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "${EVIDENCE[@]}" \
+            --draft \
+            --target "$TARGET" \
             --title "v$VERSION" \
             --generate-notes
+          echo "RELEASE_PLAN=$RELEASE_PLAN" >> "$GITHUB_ENV"
+
+      # Pubblica il pacchetto su npm usando il token con bypass 2FA. --provenance lega il tarball a
+      # questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
+      # Un piano assente o sconosciuto ferma la run: senza draft non si pubblica.
+      - name: Publish to npm
+        run: |
+          case "${RELEASE_PLAN:-}" in
+            publish) npm publish --access public --provenance ;;
+            make-public | nothing) echo "This version is already on npm: nothing to publish" ;;
+            *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
+          esac
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} # Token npm salvato nei GitHub Secrets
+
+      # Il draft diventa la Release pubblica della versione ora su npm. Senza --target: resta il commit
+      # salvato nel draft, anche quando a renderlo pubblico è una run successiva.
+      - name: Make the GitHub Release public
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          case "${RELEASE_PLAN:-}" in
+            publish | make-public) gh release edit "v$VERSION" --draft=false ;;
+            nothing) echo "Release v$VERSION is already public" ;;
+            *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
+          esac
