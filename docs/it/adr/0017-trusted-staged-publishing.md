@@ -104,6 +104,10 @@ build, che eseguono il codice delle devDependencies.
   salvataggio. Lo si crea il giorno di un rilascio, e quel rilascio si approva subito.
 - Una linea di manutenzione pubblicata dal proprio branch avrà bisogno di quel branch
   nell'environment `npm`.
-- npm non documenta se una staged version scada, se il maintainer riceva una notifica, né se un
-  numero di versione rifiutato possa essere messo di nuovo in stage. Lo mostrerà il primo rilascio in
-  quest'ordine (0.0.240), e le risposte vengono registrate qui.
+- npm manda un'email al maintainer quando una versione viene messa in stage, con la versione, lo
+  shasum e un link alla run (visto con la 0.0.240; npm non lo documenta). Un'email per una versione
+  che nessuno ha chiesto significa che qualcun altro ha avviato il workflow: quella versione non si
+  approva.
+- npm non documenta se una staged version scada, né se un numero di versione rifiutato possa essere
+  messo di nuovo in stage. L'email non parla di scadenza. Le risposte vengono registrate qui quando un
+  rilascio le mostra.
