@@ -24,7 +24,8 @@ updates:
       - dependency-name: "ua-parser-js"
         update-types: ["version-update:semver-major"]
 
-  # Le action usate dai workflow in .github/workflows, aggiornate con la stessa cadenza.
+  # Le action usate dai workflow in .github/workflows, aggiornate con la stessa cadenza: Dependabot
+  # riscrive il commit SHA e il commento di versione accanto (ADR 0007, decisione 8).
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -34,3 +35,7 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    # Tutte le action in una sola PR, major compresi: senza update-types il gruppo li raccoglie tutti.
+    groups:
+      github-actions:
+        patterns: ["*"]
