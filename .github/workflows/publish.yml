@@ -30,9 +30,10 @@ jobs:
           node-version: "26" # Versione di Node.js utilizzata
           registry-url: https://registry.npmjs.org/ # Registry npm ufficiale
 
-      # Installa le dipendenze (produzione + sviluppo)
+      # Installa le dipendenze (produzione + sviluppo) esattamente dal lockfile: ciò che si pubblica è
+      # ciò che è stato testato, e un lockfile non allineato a package.json ferma il workflow (ADR 0008).
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       # SBOM CycloneDX delle sole Runtime dependency, con il nome versionato della Release evidence e
       # il suo .sha256 in formato sha256sum (ADR 0008): lo stesso file passa a verifica, audit e licence

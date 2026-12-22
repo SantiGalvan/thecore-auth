@@ -8,6 +8,7 @@ import { readWorkflowSteps } from './workflowSteps.js';
 
 const { workflow, stepIndex, step } = readWorkflowSteps('publish.yml');
 
+const INSTALL = 'npm ci';
 const SBOM = 'npm run --silent sbom:runtime';
 const VERIFY = 'npm run --silent sbom:verify';
 const LINT = 'npm run lint';
@@ -19,11 +20,17 @@ describe('publish workflow of thecore-auth', () => {
     expect(workflow).toMatch(/^permissions:\n(?: {2}.+\n)*? {2}contents: write$/m);
   });
 
+  it('installs exactly the lockfile, never re-resolving the versions', () => {
+    // `npm install` può cambiare le versioni risolte: si pubblicherebbe altro da ciò che è testato (ADR 0008).
+    expect(step(INSTALL)).toMatch(/run: npm ci$/m);
+    expect(workflow).not.toMatch(/run:.*npm (?:install|i)\b/);
+  });
+
   it.each(['npm run --silent audit:runtime', 'npm run --silent licence-check'])(
     'runs "%s" after install and before lint, tests, build and publish',
     (gate) => {
       const index = stepIndex(gate);
-      expect(index).toBeGreaterThan(stepIndex('npm install'));
+      expect(index).toBeGreaterThan(stepIndex(INSTALL));
       expect(index).toBeLessThan(stepIndex(LINT));
       expect(index).toBeLessThan(stepIndex(TESTS));
       expect(index).toBeLessThan(stepIndex('npm run build'));
@@ -64,7 +71,7 @@ describe('publish workflow of thecore-auth', () => {
     expect(sbom).toMatch(/SBOM="thecore-auth-\$VERSION\.cdx\.json"/);
     expect(sbom).toMatch(/npm run --silent sbom:runtime -- --out "\$SBOM"/);
     expect(sbom).toMatch(/sha256sum "\$SBOM" > "\$SBOM\.sha256"/);
-    expect(stepIndex(SBOM)).toBeGreaterThan(stepIndex('npm install'));
+    expect(stepIndex(SBOM)).toBeGreaterThan(stepIndex(INSTALL));
   });
 
   it('verifies the SBOM before the audit, the licence check and the publish', () => {
