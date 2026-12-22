@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.239
+
+- [docs-cra-contact-procedure](docs/en/changelog/2026-12-22-0.0.239-docs-cra-contact-procedure.md) — Name the CRA contact in the vulnerability handling procedure
+
 ## 0.0.238
 
 - [feature-deprecate-spot-rfid-inputs](docs/en/changelog/2026-12-21-0.0.238-feature-deprecate-spot-rfid-inputs.md) — CardInputTag and InputGroup deprecated; SPOT RFID CSS variables deprecated in the docs

@@ -18,6 +18,10 @@ _Avoid_: account, operator, client
 A product the company sells to its customers that embeds thecore-auth, directly or through another package (SPOT-AUTH, then MyTask Planner, MyTask Manutentore, MyReservation, MyTrack). Because downstream products exist, the company is the manufacturer of thecore-auth under the Cyber Resilience Act.
 _Avoid_: client app, customer project
 
+**CRA contact**:
+The company's contact for the Cyber Resilience Act: receives the reports the maintainer forwards and files the notifications Art. 14 requires. Public documents name the role, never the person or the address.
+_Avoid_: CRA owner, CRA team, CRA responsible
+
 ### Configuration
 
 **Bundled config**:
