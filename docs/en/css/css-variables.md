@@ -195,14 +195,16 @@ Variables for the SPOT RFID component family (`SpotRfidHeader`, `InputGroup`, `C
 |----------|---------|-------------|
 | `--header-height` | `60px` | Height of the `SpotRfidHeader` component |
 | `--width-logo-size` | `48px` | Width of the logo inside `SpotRfidHeader` |
-| `--color-primary-accent` | `#f56907` | Accent color used in `CardInputRange` |
-| `--color-save-button` | `#16A34A` | Save button color in `CardInputRange` |
+| `--color-primary-accent` | `#f56907` | Accent color used in `RangeCard` (and `CardInputRange`) |
+| `--color-save-button` | `#16A34A` | Save button color in `RangeCard` (and `CardInputRange`) |
 | `--color-write-button` | `#0284C7` | Write button color in `CardInputTag` |
 | `--color-focus-ring` | `#f5690780` | Focus ring color for SPOT RFID inputs |
 | `--color-focus-error` | `rgba(255,0,0,0.5)` | Error focus ring color |
-| `--color-spot-rfid-input-border` | `#f56907` | Border color of SPOT RFID inputs |
-| `--shadow-spot-rfid-input` | `0 0 0 4px var(--color-focus-ring)` | Box shadow on SPOT RFID input focus |
-| `--shadow-spot-rfid-error` | `0 0 0 4px var(--color-focus-error)` | Box shadow on SPOT RFID input error |
+| `--color-spot-rfid-input-border` | `#f56907` | **Deprecated.** Border color of SPOT RFID inputs |
+| `--shadow-spot-rfid-input` | `0 0 0 4px var(--color-focus-ring)` | **Deprecated.** Box shadow on SPOT RFID input focus |
+| `--shadow-spot-rfid-error` | `0 0 0 4px var(--color-focus-error)` | **Deprecated.** Box shadow on SPOT RFID input error |
+
+The three `--*-spot-rfid-*` variables are deprecated and leave thecore-auth at 1.0.0 together with `InputGroup`, their only user ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)). No warning can detect an override in your CSS, so this page and the [Upgrading to 1.0.0](../../../README.md#upgrading-to-100) section are the only notice: if you override them, keep them with the same names next to your copy of `InputGroup`.
 
 ---
 

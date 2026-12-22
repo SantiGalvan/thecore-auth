@@ -1,7 +1,21 @@
+import { useEffect } from "react";
 import Input from "../../inputs/Input";
 import InputLabel from "../../inputs/InputLabel";
 
+// Deprecazione di InputGroup (ADR 0016): un solo warning per caricamento pagina, anche con più
+// render o più mount del componente.
+const DEPRECATION_MESSAGE = "[InputGroup]: il componente è deprecato e verrà rimosso nella 1.0.0; copialo nella tua app (per SPOT RFID, in @dev/spot-rfid).";
+let hasWarnedDeprecation = false;
+
 const InputGroup = ({ isTag = false, value, label, placeholder, id, onChange, error = null }) => {
+
+    useEffect(() => {
+        if (hasWarnedDeprecation) return;
+
+        hasWarnedDeprecation = true;
+        console.warn(DEPRECATION_MESSAGE);
+    }, []);
+
     return (
         <div className={`flex items-center justify-center relative ${isTag ? 'gap-4 mb-2' : 'gap-1 m-4'}`}>
             <InputLabel labelId={id} label={label} overrideStyle={`text-xl font-bold text-color-label ${isTag ? '' : 'basis-1/3'}`} />

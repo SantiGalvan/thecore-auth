@@ -4,7 +4,8 @@ Date: 2026-12-17
 
 ## Status
 
-Accepted
+Accepted. The option of a separate package for the SPOT RFID and MyTask components is settled by
+ADR 0016.
 
 ## Context
 

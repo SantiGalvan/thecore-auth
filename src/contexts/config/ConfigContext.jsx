@@ -11,6 +11,11 @@ const DEVICE_CONFIG_STORE = "deviceConfig";
 // L'unico record dello store: il device config attualmente in uso.
 const DEVICE_CONFIG_ID = "current";
 
+// showHeaderButton serve solo all'Header di MyTrack, un product component (ADR 0016): la chiave è deprecata e
+// lascia thecore-auth alla 1.0.0. Un solo warning per caricamento pagina, anche con più caricamenti del config (#457).
+const SHOW_HEADER_BUTTON_DEPRECATION_MESSAGE = "[Config]: la chiave showHeaderButton di config.json è deprecata: gestiscila nella host app. Verrà rimossa da thecore-auth nella 1.0.0.";
+let hasWarnedShowHeaderButtonDeprecation = false;
+
 const ConfigProvider = ({ children }) => {
 
     const activity = useUserActivity();
@@ -52,7 +57,6 @@ Esempio di config.json:
     "autoLoginCredentialFallback": "",
     "backendToken": "",
     "isDebug": "",
-    "showHeaderButton": "",
     "stopLoaderOnFinish": ""
 }`
 
@@ -397,6 +401,16 @@ Esempio di config.json:
     // Voluto: il config si carica una volta sola al mount, già protetto da fetchedRef (#416).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // Deprecazione di showHeaderButton (#457): il warning segue il config effettivo, quindi copre sia il
+    // bundled config sia un device config salvato dopo.
+    const hasShowHeaderButton = Object.hasOwn(config, "showHeaderButton");
+    useEffect(() => {
+        if (!hasShowHeaderButton || hasWarnedShowHeaderButtonDeprecation) return;
+
+        hasWarnedShowHeaderButtonDeprecation = true;
+        console.warn(SHOW_HEADER_BUTTON_DEPRECATION_MESSAGE);
+    }, [hasShowHeaderButton]);
 
     // activity viene unito al momento del render, non salvato in config: cambia dopo il caricamento di config.json (#90).
     const value = useMemo(() => ({ ...config, activity }), [config, activity]);

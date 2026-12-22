@@ -2,6 +2,8 @@
 
 > [English](../../../docs/en/components/InputGroup.md) | [Versión española](../../es/components/InputGroup.md)
 
+> **Deprecato.** `InputGroup` viene rimosso alla 1.0.0 ([ADR 0016](../adr/0016-product-components-leave-at-1-0-0.md)), senza sostituto in thecore-auth. Copialo nella tua app (per SPOT RFID, in `@dev/spot-rfid`). Al primo render di ogni caricamento di pagina emette un solo `console.warn` che cita la 1.0.0 e `@dev/spot-rfid`; non cambia nient'altro.
+
 ## Panoramica
 
 `InputGroup` è un componente SPOT RFID che abbina un'etichetta a un campo di testo. Opera in due modalità di layout controllate da `isTag`:
@@ -30,6 +32,8 @@ import { InputGroup } from 'thecore-auth';
 | `error` | `string \| null` | `null` | — | Messaggio di errore di validazione. Attiva il bordo rosso e mostra il messaggio sotto l'input. |
 
 ## Variabili CSS
+
+`--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` e `--shadow-spot-rfid-error` sono **deprecate** e lasciano thecore-auth alla 1.0.0 insieme a `InputGroup`. Nessun warning può rilevare un override nel tuo CSS: se le sovrascrivi, mantienile con gli stessi nomi accanto alla tua copia di `InputGroup`.
 
 | Variabile | Default | Descrizione |
 |---|---|---|

@@ -82,7 +82,6 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
   "isDevelopment": false,
   "hasSessionKey": false,
   "appKey": "mia-app",
-  "showHeaderButton": false,
   "useCustomLoginTimeout": false,
   "customLoginTimeout": 10000,
   "stopLoaderOnFinish": true,
@@ -143,7 +142,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `configRoutes` | `array` | Rotte aggiuntive iniettate dal pacchetto |
 | `tokenLog` | `boolean` | **Deprecata, rimossa nella 1.0.0.** Nessun effetto: il token di sessione e il backend token non vengono mai scritti nella console. Con `true`, un warning in console per caricamento di pagina chiede di rimuovere la chiave |
 | `environmentInfoLog` | `boolean` | Logga in console ogni lettura di `useEnvironmentInfo` (debug); assente o `false` disabilita il logging |
-| `showHeaderButton` | `boolean` | Mostra un pulsante di logout nell'header predefinito |
+| `showHeaderButton` | `boolean` | **Deprecata, rimossa nella 1.0.0.** Mostra il pulsante indietro del `Header` deprecato lontano da `home/:id`. Quando la chiave è nella configurazione effettiva, un warning in console per caricamento di pagina chiede di gestirla nella tua app host (con `AppHeader`, passa `showBack`) |
 | `useCustomLoginTimeout` | `boolean` | Abilita un timeout personalizzato per la richiesta di login |
 | `customLoginTimeout` | `number` | Timeout (ms) per il login quando `useCustomLoginTimeout` è `true` |
 | `stopLoaderOnFinish` | `boolean` | Ferma il loader globale al termine dell'animazione di SmartLogin |
@@ -670,6 +669,33 @@ Solo `Alert` e `Loading` sono esportati: la modal aperta con `useModal()` e i to
 
 ---
 
+### AppHeader / Header
+
+[→ AppHeader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/AppHeader.md) | [Header](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/SpotRfidHeader.md)
+
+Barra superiore con il tuo logo, il titolo della pagina e i pulsanti opzionali di logout e indietro, guidata dalle props.
+
+```jsx
+import { AppHeader } from 'thecore-auth';
+import CompanyLogo from './assets/company-logo.svg?react';
+
+<AppHeader
+  Logo={CompanyLogo}          // oppure logo="/assets/company-logo.png"; nessun logo di default
+  title="Magazzino"           // default: il title della route corrente in configRoutes, poi firstPrivateTitle
+  showLogout
+  showBack
+  logoutMessage="You signed out"
+  logoutLabel="Sign out"
+  backLabel="Back"
+/>
+```
+
+In una sessione con backend token (autologin, senza login da credenziali) il pulsante di logout non compare mai, qualunque cosa dica `showLogout`. L'header è nascosto mentre l'app sta caricando.
+
+**`Header` è deprecato**: usa `AppHeader`. `Header` mantiene il logo MyTrack e le sue regole, emette un solo warning in console per caricamento di pagina e viene rimosso nella 1.0.0.
+
+---
+
 ### Input / InputLabel
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/Input.md) | [InputLabel](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/InputLabel.md)
@@ -754,6 +780,30 @@ import { SwitchRadio } from 'thecore-auth';
 
 ---
 
+### RangeCard
+
+[→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/RangeCard.md)
+
+Una card con titolo, uno slider di tipo range che mostra il proprio valore sopra il cursore e un pulsante salva (controllata).
+
+```jsx
+import { RangeCard } from 'thecore-auth';
+
+<RangeCard
+  title="Luminosità"
+  min={0}
+  max={100}
+  step={5}
+  value={luminosita}
+  onChange={setLuminosita}
+  onSave={(value) => salvaLuminosita(value)}
+  saveLabel="Salva"
+  show
+/>
+```
+
+---
+
 ### SingleSelect / MultiSelect
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/SingleSelect.md) | [MultiSelect](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/MultiSelect.md)
@@ -799,6 +849,29 @@ import { Loader } from 'thecore-auth';
   containerSize="100vh"
 />
 ```
+
+---
+
+### ConfigFileReaderAllBrowser / ConfigFileReader
+
+[→ ConfigFileReaderAllBrowser](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/ConfigFileReaderAllBrowser.md) | [ConfigFileReader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/ConfigFileReader.md)
+
+Chiede all'utente un file `config.json`, ad esempio la [configurazione del dispositivo](#configprovider--useconfig). `title`, `iosHint` e `buttonLabel` sostituiscono i testi italiani predefiniti, quindi il componente funziona in qualsiasi lingua.
+
+```jsx
+import { ConfigFileReaderAllBrowser, useConfig } from 'thecore-auth';
+
+const { saveDeviceConfig } = useConfig();
+
+<ConfigFileReaderAllBrowser
+  handleFileChange={(event) => saveDeviceConfig(event.target.files[0])}
+  title={<>Select the device <strong>config.json</strong></>}
+  iosHint="On iPhone/iPad, save the file in the Files app first."
+  buttonLabel="Choose file"
+/>
+```
+
+**`ConfigFileReader` è deprecato**: usa `ConfigFileReaderAllBrowser`. Scrive un warning in console per ogni caricamento di pagina e viene rimosso nella 1.0.0.
 
 ---
 
@@ -1167,6 +1240,13 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 | **`tokenLog` viene rimossa** da `config.json`. Deprecata dalla 0.0.231, non ha già alcun effetto. | Elimina la chiave da `config.json`. Fattibile già oggi. |
 | **Un `trustedOrigins` assente significa `[]`**: la credenziale corrente (token di sessione o backend token) va solo all'origine di `baseUri` ([ADR 0012](docs/it/adr/0012-trusted-origins.md)). | Aggiungi `trustedOrigins` a `config.json`, elencando ogni altro backend che chiami con un'istanza creata da `createAxiosInstances` o `fetchAxiosConfig` (`[]` se nessuno). Fattibile già oggi, e restringe già il token. |
 | **`sileo` e `ua-parser-js` diventano peer dependency opzionali** ([ADR 0013](docs/it/adr/0013-toast-library-loaded-on-demand.md)): npm non le installa più insieme a thecore-auth. | Se usi i toast (`sileoToastEnabled: true`, oppure `useToast`), aggiungi `sileo` al tuo `package.json`. Se usi `useDevice`, oppure i toast senza `customDeviceType`, aggiungi `ua-parser-js`. Altrimenti non fare nulla: escono dalle tue dipendenze runtime e dal tuo SBOM. |
+| **`ConfigFileReader` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. | Renderizza al suo posto [`ConfigFileReaderAllBrowser`](docs/it/components/ConfigFileReaderAllBrowser.md): apre da sé il selettore di file del browser e passa l'evento `change` a `handleFileChange`, quindi leggi il file da `event.target.files[0]`. Fattibile già oggi. |
+| **`Header` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. | Renderizza [`AppHeader`](docs/it/components/AppHeader.md) con il tuo logo. Per mantenere le regole di `Header`, passa `showLogout` su `home/:id` e `showBack` altrove. Fattibile già oggi. |
+| **`showHeaderButton` esce da `config.json`** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecata dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina quando è presente nella configurazione effettiva. | Se la tua app ha ancora bisogno dell'impostazione, leggila con la tua gestione della configurazione e passala ad `AppHeader` come `showBack`; poi elimina la chiave. Fattibile già oggi. |
+| **`CardInputRange` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. | Usa [`RangeCard`](docs/it/components/RangeCard.md): `minReadingPower` → `min`, `maxReadingPower` → `max`, `stepRangePower` → `step`, `rangeValue` → `value`, `setRangeValue` → `onChange`, `handleClick` → `onSave`, e passa `title="Configurazione Potenza"`. Fattibile già oggi. |
+| **`CardInputTag` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`CardInputTag`](docs/it/components/CardInputTag.md) nella tua app insieme a `InputGroup`, che renderizza (per SPOT RFID, in `@dev/spot-rfid`), e importalo da lì. Fattibile già oggi. |
+| **`InputGroup` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`InputGroup`](docs/it/components/InputGroup.md) nella tua app (per SPOT RFID, in `@dev/spot-rfid`) e importalo da lì. Fattibile già oggi. |
+| **Le variabili CSS `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` e `--shadow-spot-rfid-error` vengono rimosse** insieme a `InputGroup`, il loro unico utilizzatore. Deprecate dalla 0.0.238 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Se le sovrascrivi, definiscile con gli stessi nomi accanto alla tua copia di `InputGroup`, così i tuoi override continuano a funzionare. Altrimenti non fare nulla. |
 | **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
 
 **Se non puoi aggiornare**: l'ultima versione 0.0.x avvia la linea di manutenzione 0.0.x, che riceve correzioni di sicurezza e di bug critici fino a cinque anni (vedi [`SECURITY.md`](docs/it/SECURITY.md) per il periodo esatto). Resta sull'ultima patch 0.0.x.
@@ -1360,7 +1440,6 @@ my-app/
   "isDevelopment": false,
   "hasSessionKey": false,
   "appKey": "mia-app",
-  "showHeaderButton": false,
   "useCustomLoginTimeout": false,
   "customLoginTimeout": 10000,
   "stopLoaderOnFinish": true,

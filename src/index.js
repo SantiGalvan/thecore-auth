@@ -43,15 +43,17 @@ import axios from "axios";
 import InputGroup from "./components/SPOT RFID/inputs/InputGroup";
 import CardInputTag from "./components/SPOT RFID/card/CardInputTag";
 import CardInputRange from "./components/SPOT RFID/card/CardInputRange";
-import ConfigFileReader from "./components/SPOT RFID/config/ConfigFileReader";
-import ConfigFileReaderAllBrowser from "./components/SPOT RFID/config/ConfigFileReaderAllBrowser";
+import RangeCard from "./components/card/RangeCard";
+import ConfigFileReader from "./components/config/ConfigFileReader";
+import ConfigFileReaderAllBrowser from "./components/config/ConfigFileReaderAllBrowser";
 import Header from "./components/SPOT RFID/header/SpotRfidHeader";
+import AppHeader from "./components/header/AppHeader";
 import FileDropzone from "./components/inputs/FileDropzone";
 import SwitchRadio from "./components/inputs/SwitchRadio";
 import InputDate from "./components/inputs/date/InputDate";
 import InputStartEndDate from "./components/inputs/date/InputStartEndDate";
-import Loader from "./components/MyTask/loader/Loader";
-import LogoLoader from "./components/MyTask/loader/LogoLoader";
+import Loader from "./components/loading/Loader";
+import LogoLoader from "./components/loading/LogoLoader";
 import SingleSelect from "./components/inputs/select/SingleSelect";
 import MultiSelect from "./components/inputs/select/MultiSelect";
 import { toDatetimeLocalValue, setTime, subtractDays, parseUtcToLocal, toDateValue } from "./utils/date/dateUtils";
@@ -96,9 +98,11 @@ export {
     InputGroup,
     CardInputTag,
     CardInputRange,
+    RangeCard,
     ConfigFileReader,
     ConfigFileReaderAllBrowser,
     Header,
+    AppHeader,
     ReactDOM,
     ModalProvider,
     useModal,

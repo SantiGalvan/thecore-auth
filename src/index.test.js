@@ -48,6 +48,7 @@ const PUBLIC_EXPORTS = [
 
     // Componenti
     "Alert",
+    "AppHeader",
     "CardInputRange",
     "CardInputTag",
     "ConfigFileReader",
@@ -65,6 +66,7 @@ const PUBLIC_EXPORTS = [
     "LoginForm",
     "LogoLoader",
     "MultiSelect",
+    "RangeCard",
     "SingleSelect",
     "SwitchRadio",
 
