@@ -35,6 +35,10 @@ describe('publish workflow of thecore-auth', () => {
     expect(permissions('release')).toEqual({ contents: 'write' });
   });
 
+  it('can be started by hand, for a version whose run is missing or too old to re-run', () => {
+    expect(workflow).toMatch(/^on:\n(?: {2,}.*\n)* {2}workflow_dispatch:/m);
+  });
+
   it('stages from the GitHub environment "npm", which only the stage job uses', () => {
     expect(jobs.stage).toMatch(/^ {4}environment: npm$/m);
     expect(jobs.build + jobs.release).not.toMatch(/environment:/);
@@ -227,7 +231,7 @@ describe('publish workflow steps run in a shell', () => {
       '"npm stage publish "*': answer('staged', staged),
     });
     fake('gh', {
-      '"gh release view "*" --json isDraft,body"': answer('notes', ghNotes),
+      '"gh release view "*" --json isDraft,body,targetCommitish"': answer('notes', ghNotes),
       '"gh release view "*': answer('gh', ghView),
     });
     fake('sleep', {});
@@ -243,7 +247,7 @@ describe('publish workflow steps run in a shell', () => {
       const block = step(command).match(/run: \|\n((?:(?: {10}.*)?\n)+)/);
       if (!block) throw new Error(`the step running "${command}" has no multiline run: block`);
       const jobEnv = jobs.release.includes(step(command))
-        ? releaseEnv({ ...outputs, ...parseVariables(read('github.output')) })
+        ? { GITHUB_SHA: 'thiscommit', ...releaseEnv({ ...outputs, ...parseVariables(read('github.output')) }) }
         : { GITHUB_SHA: 'thiscommit', ...env, ...parseVariables(read('github.env')) };
       // Stessa shell di GitHub Actions per `run`: bash -eo pipefail.
       const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', block[1].replace(/^ {10}/gm, '')], {
@@ -325,7 +329,9 @@ describe('publish workflow steps run in a shell', () => {
       ghView: { stdout: JSON.stringify({ isDraft, assets, body }) },
     });
     const noRelease = { ghView: { status: 1, stderr: 'release not found\n' } };
-    const notes = (body, isDraft = true) => ({ stdout: JSON.stringify({ isDraft, body }) });
+    const notes = (body, { isDraft = true, targetCommitish = 'thiscommit' } = {}) => ({
+      stdout: JSON.stringify({ isDraft, body, targetCommitish }),
+    });
     const staged = {
       stdout: JSON.stringify({ 'thecore-auth': { version: VERSION, integrity: INTEGRITY, shasum: 'theshasum', stageId: 'thestageid' } }),
     };
@@ -333,8 +339,8 @@ describe('publish workflow steps run in a shell', () => {
     const views = [`npm view thecore-auth@${VERSION} version`, `gh release view v${VERSION} --json isDraft,assets,body`];
     const draftFrom = (commit) =>
       `gh release create v${VERSION} ${evidence.map((name) => `handover/release-evidence/${name}`).join(' ')} --draft --target ${commit} --title v${VERSION} --generate-notes`;
-    const stage = 'npm stage publish --ignore-scripts --access public --provenance --json';
-    const viewNotes = `gh release view v${VERSION} --json isDraft,body`;
+    const stage = 'npm stage publish --ignore-scripts --access public --provenance --json --loglevel verbose';
+    const viewNotes = `gh release view v${VERSION} --json isDraft,body,targetCommitish`;
     const mark = `gh release edit v${VERSION} --notes Notes\n\n${markOf(INTEGRITY)}`;
     const askNpm = `npm view thecore-auth@${VERSION} dist.integrity`;
     const makePublic = `gh release edit v${VERSION} --draft=false`;
@@ -489,7 +495,7 @@ describe('publish workflow steps run in a shell', () => {
     });
 
     it('"Re-run failed jobs" on a Release already public leaves its notes alone', () => {
-      const { status, calls } = rerunRelease({ ghNotes: notes('Notes', false), integrity: [found(INTEGRITY)] });
+      const { status, calls } = rerunRelease({ ghNotes: notes('Notes', { isDraft: false }), integrity: [found(INTEGRITY)] });
       expect(status).toBe(0);
       expect(calls).not.toContain(mark);
     });
@@ -499,6 +505,14 @@ describe('publish workflow steps run in a shell', () => {
       expect(status).not.toBe(0);
       expect(calls).toEqual([viewNotes]);
       expect(stderr).toContain('another staged version');
+    });
+
+    it('stops on a draft that a later run created again from another commit', () => {
+      // Altrimenti la Release avrebbe il tag e la Release evidence di un commit diverso da quello in stage.
+      const { status, stderr, calls } = rerunRelease({ ghNotes: notes('Notes', { targetCommitish: 'latercommit' }) });
+      expect(status).not.toBe(0);
+      expect(calls).toEqual([viewNotes]);
+      expect(stderr).toContain('latercommit');
     });
 
     it('stops when the integrity on npm is not the staged one, and the Release stays a draft', () => {

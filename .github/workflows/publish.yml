@@ -6,6 +6,9 @@ on:
       - main # Si attiva su push alla branch principale
     paths:
       - 'package.json' # Il workflow parte solo se cambia il package.json
+  # Avvio a mano, da `main`: completa la Release di una versione la cui run manca (pubblicazione manuale
+  # in emergenza) o è troppo vecchia per "Re-run failed jobs".
+  workflow_dispatch:
 
 # Trusted e staged publishing (ADR 0017): nessun token npm, npm riconosce questo workflow dalla sua
 # identità OIDC. Tre job, perché chi gira in un job con id-token: write può chiedere quell'identità:
@@ -161,7 +164,7 @@ jobs:
       #   no     | draft non segnato     | cancella il draft e lo ricrea, poi come sopra
       #   no     | draft segnato staged  | nulla, run verde: la versione attende l'approvazione
       #   no     | pubblica              | fallisce: quella Release non può contenere l'evidence di questa run
-      #   sì     | draft completo        | rende pubblico quel draft, con i suoi asset
+      #   sì     | draft completo        | rende pubblico quel draft, con i suoi asset; fallisce se il segno ha un'altra integrity
       #   sì     | draft incompleto      | fallisce ed elenca cosa manca
       #   sì     | pubblica              | nulla, run verde
       #   sì     | nessuna               | crea la Release con l'evidence di questa run
@@ -269,7 +272,8 @@ jobs:
       # Carica la versione su npm, dove nessuno può installarla finché il maintainer non la approva con
       # 2FA. Si parte dalla cartella e non da un tarball, che perderebbe gitHead. --provenance lega il
       # tarball a questo repository e a questa run: la host app lo verifica con `npm audit signatures`.
-      # Un piano assente o sconosciuto ferma la run: senza draft non si carica nulla.
+      # Un piano assente o sconosciuto ferma la run: senza draft non si carica nulla. --loglevel verbose:
+      # solo lì npm dice perché ha rifiutato l'identità OIDC, altrimenti resta un generico ENEEDAUTH.
       - name: Stage the version on npm
         id: stage
         run: |
@@ -278,7 +282,7 @@ jobs:
           case "${RELEASE_PLAN:-}" in
             stage)
               cp -r handover/dist dist
-              STAGED=$(npm stage publish --ignore-scripts --access public --provenance --json)
+              STAGED=$(npm stage publish --ignore-scripts --access public --provenance --json --loglevel verbose)
               field() {
                 STAGED="$STAGED" node -p '(JSON.parse(process.env.STAGED)["thecore-auth"] ?? {})[process.argv[1]] ?? ""' "$1"
               }
@@ -337,11 +341,15 @@ jobs:
             *) echo "Unknown release plan: ${RELEASE_PLAN:-none}" >&2; exit 1 ;;
           esac
           MARK="<!-- staged-integrity: ${INTEGRITY:?no integrity from the stage job} -->"
-          RELEASE=$(gh release view "v$VERSION" --json isDraft,body)
+          RELEASE=$(gh release view "v$VERSION" --json isDraft,body,targetCommitish)
           IS_DRAFT=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).isDraft')
+          TARGET=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).targetCommitish')
           NOTES=$(RELEASE="$RELEASE" node -p 'JSON.parse(process.env.RELEASE).body')
           if [ "$IS_DRAFT" != true ]; then
             echo "Release v$VERSION is already public"
+          elif [ "$TARGET" != "$GITHUB_SHA" ]; then
+            echo "The draft of Release v$VERSION was created by another run, from commit $TARGET and not $GITHUB_SHA: its evidence is not the one of this staged version. Reject the staged version on npmjs.com, delete the draft and run this workflow again" >&2
+            exit 1
           elif [[ "$NOTES" == *"$MARK"* ]]; then
             echo "The draft is already marked"
           elif [[ "$NOTES" == *"<!-- staged-integrity:"* ]]; then
@@ -364,8 +372,8 @@ jobs:
           ERRORS=$(mktemp)
           WAITED=0
           while true; do
-            if ON_NPM=$(npm view "thecore-auth@$VERSION" dist.integrity 2>"$ERRORS"); then
-              if [ -n "$ON_NPM" ]; then break; fi
+            if NPM_INTEGRITY=$(npm view "thecore-auth@$VERSION" dist.integrity 2>"$ERRORS"); then
+              if [ -n "$NPM_INTEGRITY" ]; then break; fi
             elif ! grep -q E404 "$ERRORS"; then
               cat "$ERRORS" >&2
               echo "npm did not answer: once it does, choose \"Re-run failed jobs\"" >&2
@@ -378,8 +386,8 @@ jobs:
             sleep 30
             WAITED=$((WAITED + 30))
           done
-          if [ -n "$INTEGRITY" ] && [ "$ON_NPM" != "$INTEGRITY" ]; then
-            echo "thecore-auth@$VERSION on npm has integrity $ON_NPM, not the staged $INTEGRITY: the Release stays a draft. Find out who published that version before anything else" >&2
+          if [ -n "$INTEGRITY" ] && [ "$NPM_INTEGRITY" != "$INTEGRITY" ]; then
+            echo "thecore-auth@$VERSION on npm has integrity $NPM_INTEGRITY, not the staged $INTEGRITY: the Release stays a draft. Find out who published that version before anything else" >&2
             exit 1
           fi
 
