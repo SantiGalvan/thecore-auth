@@ -1,5 +1,52 @@
 # Release Notes
 
+## [0.0.238] — 2026-12-22
+
+Two new generic components, and the last deprecations announced before 1.0.0. No change to the
+runtime dependencies or to the peer dependencies: host apps update with a normal install and no code
+change. Everything deprecated here keeps working on the 0.0.x line and logs one console warning per
+page load when used; on the 0.0.x line additions ship as patches (ADR 0009 applies semver from 1.0.0).
+
+### Added
+- **`AppHeader`**: a header with a logo, a page title and logout and back buttons, all driven by
+  props. It draws no logo by default and never shows the logout button in a backend token session.
+- **`RangeCard`**: a card with a range slider and a save button.
+- **`ConfigFileReaderAllBrowser` texts as props** (`title`, `iosHint`, `buttonLabel`), so a host app
+  can show them in its own language. Without them the texts are the same as before.
+
+### Deprecated
+All of these leave the package at 1.0.0 (ADR 0014, ADR 0016):
+- **`Header`** and the **`showHeaderButton`** config key: use `AppHeader`. The key warns when it is
+  present, whatever its value.
+- **`CardInputRange`**: use `RangeCard`.
+- **`ConfigFileReader`**: use `ConfigFileReaderAllBrowser`.
+- **`CardInputTag`** and **`InputGroup`**: no replacement in thecore-auth, copy them into your app.
+- **The CSS variables** `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` and
+  `--shadow-spot-rfid-error`: they leave with `InputGroup`. No warning can detect an override in your
+  CSS.
+- **`fetchAxiosConfig` without the config**: pass `{ config: useConfig() }` as its fifth argument. At
+  1.0.0 it no longer reads `/config.json`, and a call without the config logs an error and returns
+  `undefined`. Host apps that use `createAxiosInstances` have nothing to do.
+
+### Planned for 1.0.0
+- The removals above join the changes already announced (`tokenLog`, `trustedOrigins`, `sileo` and
+  `ua-parser-js`). The README section [Upgrading to 1.0.0](../../../README.md#upgrading-to-100) lists
+  each one with what to do; every step can be taken today.
+
+### Development
+- `@testing-library/jest-dom` 8, `globals` 17, `vite` 8.4.4 and `react-router-dom` 7.18.8, all
+  development only.
+
+### Details
+- [AppHeader in the core; Header and showHeaderButton deprecated](../changelog/2026-12-21-0.0.238-feature-app-header.md)
+- [RangeCard in the core; CardInputRange deprecated](../changelog/2026-12-21-0.0.238-feature-range-card.md)
+- [ConfigFileReaderAllBrowser texts as props; ConfigFileReader deprecated](../changelog/2026-12-21-0.0.238-feature-config-file-reader-texts.md)
+- [CardInputTag, InputGroup and the SPOT RFID CSS variables deprecated](../changelog/2026-12-21-0.0.238-feature-deprecate-spot-rfid-inputs.md)
+- [Core components moved out of the product folders](../changelog/2026-12-21-0.0.238-refactor-move-core-components-out-of-product-folders.md)
+- [fetchAxiosConfig warns that 1.0.0 requires the config](../changelog/2026-12-22-0.0.237-feature-announce-axios-config-required.md)
+- [jest-dom 8 and globals 17](../changelog/2026-12-22-0.0.237-chore-bump-jest-dom-8-globals-17.md)
+- [Dev group bump](../changelog/2026-12-22-0.0.237-dependabot-npm_and_yarn-dev-96f8ead705.md)
+
 ## [0.0.237] — 2026-12-21
 
 Documentation only: no change to the code, the runtime dependencies or the peer dependencies. Host
