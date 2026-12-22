@@ -130,6 +130,16 @@ describe("CardInputTag - deprecation (ADR 0016)", () => {
         expect(deprecationWarnings()).toEqual([[DEPRECATION]]);
     });
 
+    // CardInputTag renderizza InputGroup: chi copia la card deve copiare anche l'input, quindi la pagina
+    // riceve entrambi i warning (scelta voluta, vedi changelog #459).
+    it("also logs the InputGroup warning, since copying the card means copying InputGroup too", async () => {
+        const FreshCard = await loadFreshCard();
+        render(<FreshCard title="TAG A" tag="a" showTag value={readTag} />);
+
+        const inputGroupWarnings = console.warn.mock.calls.filter(([first]) => /\[InputGroup\]/.test(first));
+        expect(inputGroupWarnings).toHaveLength(1);
+    });
+
     it("still renders the tag card while deprecated", async () => {
         const FreshCard = await loadFreshCard();
         render(<FreshCard title="TAG A" tag="a" showTag value={readTag} />);
