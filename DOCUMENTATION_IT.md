@@ -2,7 +2,7 @@
 
 > 🇬🇧 [Documentation in English](https://github.com/SantiGalvan/thecore-auth/blob/main/README.md) | 🇪🇸 [Documentación en Español](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_ES.md)
 
-> Versione: 0.0.240 | Licenza: MIT | Autore: Santiago Galvan
+> Versione: 0.0.241 | Licenza: MIT | Autore: Santiago Galvan
 
 ---
 
@@ -23,7 +23,7 @@ Include già pronti all'uso:
 
 <!-- Generata da `npm run readme-metrics` a ogni version bump: non modificare tra i marcatori. -->
 <!-- quality-metrics:start -->
-Misurate sulla versione 0.0.240.
+Misurate sulla versione 0.0.241.
 
 | Metrica | Risultato |
 |---|---|
@@ -31,7 +31,7 @@ Misurate sulla versione 0.0.240.
 | Coverage dei branch | 100% (1132/1132) |
 | Coverage delle funzioni | 100% (477/477) |
 | Coverage delle righe | 100% (1660/1660) |
-| Test | 1866 passati, 0 falliti, 0 saltati |
+| Test | 1886 passati, 0 falliti, 0 saltati |
 | JavaScript iniziale | 179,3 kB minificato, prima di gzip (più 138,9 kB caricati on demand) |
 | CSS | 73,0 kB minificato, prima di gzip |
 | Provenance | Pubblicato con la [provenance npm](https://docs.npmjs.com/viewing-package-provenance) |

@@ -1,5 +1,25 @@
 # Note di rilascio
 
+## [0.0.241] — 2026-12-22
+
+Solo documentazione: nessuna modifica al codice, all'API pubblica, alle dipendenze di runtime o alle
+peer dependencies. Le app host si aggiornano con una normale installazione e senza modifiche al
+codice.
+
+### Aggiunti
+- **Metriche di qualità nel README**: coverage dei test, numero di test, dimensione minificata e
+  provenance npm, in inglese, italiano e spagnolo. La tabella indica la versione su cui è stata
+  misurata e viene misurata di nuovo a ogni release.
+
+### Modificati
+- **Le cifre vengono controllate prima che una versione arrivi su npm**: i test e la coverage nel
+  README vengono confrontati con le evidenze nella GitHub Release prima che il maintainer approvi la
+  versione.
+
+### Dettagli
+- [Metriche di qualità nel README, aggiornate a ogni version bump](../changelog/2026-12-22-0.0.240-feature-readme-quality-metrics.md)
+- [Registrare che npm invia un'email al maintainer per una staged version](../changelog/2026-12-22-0.0.240-docs-adr-0017-staged-email.md)
+
 ## [0.0.240] — 2026-12-22
 
 Cambia solo il modo in cui il pacchetto arriva su npm: nessuna modifica al codice, all'API pubblica,

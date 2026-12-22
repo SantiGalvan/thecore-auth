@@ -1,5 +1,23 @@
 # Release Notes
 
+## [0.0.241] — 2026-12-22
+
+Documentation only: no change to the code, the public API, the runtime dependencies or the peer
+dependencies. Host apps update with a normal install and no code change.
+
+### Added
+- **Quality metrics in the README**: test coverage, number of tests, minified size and npm provenance,
+  in English, Italian and Spanish. The table names the version it was measured on, and is measured
+  again for every release.
+
+### Changed
+- **The figures are checked before a version reaches npm**: tests and coverage in the README are
+  compared with the evidence in the GitHub Release before the maintainer approves the version.
+
+### Details
+- [Quality metrics in the README, refreshed at every version bump](../changelog/2026-12-22-0.0.240-feature-readme-quality-metrics.md)
+- [Record that npm emails the maintainer about a staged version](../changelog/2026-12-22-0.0.240-docs-adr-0017-staged-email.md)
+
 ## [0.0.240] — 2026-12-22
 
 Only the way the package reaches npm changes: no change to the code, the public API, the runtime
