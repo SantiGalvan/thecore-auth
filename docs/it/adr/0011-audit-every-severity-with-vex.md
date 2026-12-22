@@ -51,3 +51,4 @@ advisory, a nessuna severità.
   propria gestione delle vulnerabilità.
 - L'audit blocca più spesso; la issue notturna `supply-chain` lo segnala la mattina dopo.
 - L'elenco degli asset della Release dell'ADR 0008 sale a cinque nomi, e restano un contratto.
+  *(2026-12-22: sette, con i report dell'audit e delle licenze; vedi ADR 0008.)*

@@ -1256,7 +1256,7 @@ La 1.0.0 es la primera versión que sigue semver ([ADR 0009](docs/en/adr/0009-pu
 ## Release evidence
 
 Cada versión publicada en npm tiene una GitHub Release `vX.Y.Z` que lleva su **release evidence**
-([ADR 0008](docs/en/adr/0008-release-evidence.md)), toda producida por la run que la publicó:
+([ADR 0008](docs/en/adr/0008-release-evidence.md)), siete archivos producidos todos por la run que la publicó:
 
 | Asset | Contenido |
 |---|---|
@@ -1265,6 +1265,8 @@ Cada versión publicada en npm tiene una GitHub Release `vX.Y.Z` que lleva su **
 | `thecore-auth-X.Y.Z-junit.xml` | Informe de tests (JUnit XML) |
 | `thecore-auth-X.Y.Z-coverage-summary.json` | Resumen de la coverage (istanbul `json-summary`) |
 | `thecore-auth-X.Y.Z.vex.cdx.json` | Statements VEX (CycloneDX) de los advisories que no afectan a thecore-auth |
+| `thecore-auth-X.Y.Z-audit.json` | Informe de auditoría (JSON): cada advisory sobre una dependencia runtime, si un statement VEX lo cubre, y los statements aplicados |
+| `thecore-auth-X.Y.Z-licences.json` | Informe de licencias (JSON): versión, licencia, veredicto y motivo de cada dependencia runtime |
 
 Antes de `npm publish`, la run de publish verifica el SBOM (presente, coincidente con su `.sha256`,
 CycloneDX, referido a este paquete y a esta versión), audita las dependencias runtime en busca de
@@ -1292,8 +1294,8 @@ construido por el workflow de publish de este repositorio.
 
 Si el paso Release falla después de `npm publish`, volver a ejecutar el workflow omite `npm publish`
 (la versión ya está en npm) y crea la Release con la evidence de la nueva run, sobre el mismo
-commit. Las Releases publicadas antes de la release evidence se dejan como estaban: de `v0.0.227` a
-`v0.0.229` llevan solo `sbom.cdx.json`.
+commit. Las Releases anteriores se dejan como estaban: de `v0.0.227` a `v0.0.229` llevan solo
+`sbom.cdx.json`, y las publicadas hasta `v0.0.238` no tienen informe de auditoría ni de licencias.
 
 ---
 
