@@ -98,6 +98,11 @@ describe('fresh resolution CLI', () => {
     expect(stderr).toContain('npm error ERESOLVE');
   });
 
+  it('keeps the npm error when it runs under npm run --silent, as the nightly check does', () => {
+    // `npm run --silent` passa loglevel=silent ai processi figli: npm fallirebbe senza dire perché.
+    expect(run().noted('args').split(' ')).toContain('--loglevel=error');
+  });
+
   it('fails when npm ends without writing a lockfile', () => {
     const { status, stderr } = run({ body: 'exit 0' });
 

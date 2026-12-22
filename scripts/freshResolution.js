@@ -35,9 +35,10 @@ writeFileSync(join(out, 'package.json'), `${JSON.stringify({ name, version, depe
 
 // --package-lock-only non scarica né installa pacchetti e --ignore-scripts esclude ogni script: un
 // pacchetto compromesso non esegue codice. --prefer-online: la cache di npm può avere versioni vecchie.
+// --loglevel=error: sotto `npm run --silent` npm erediterebbe loglevel=silent e fallirebbe senza motivo.
 const result = spawnSync(
   'npm',
-  ['install', '--package-lock-only', '--ignore-scripts', '--prefer-online', '--no-audit', '--no-fund'],
+  ['install', '--package-lock-only', '--ignore-scripts', '--prefer-online', '--no-audit', '--no-fund', '--loglevel=error'],
   { cwd: out, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
 );
 if (result.status !== 0) fail(`npm install in ${out}: ${result.stderr || result.error?.message}`);

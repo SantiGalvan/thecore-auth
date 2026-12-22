@@ -77,7 +77,8 @@ export const componentKey = (component) => `${component.name}@${component.versio
 export const buildRuntimeSbom = (cwd) => {
   let full;
   try {
-    full = execFileSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx'], {
+    // --loglevel=error: sotto `npm run --silent` npm erediterebbe loglevel=silent e fallirebbe senza motivo.
+    full = execFileSync('npm', ['sbom', '--package-lock-only', '--sbom-format', 'cyclonedx', '--loglevel=error'], {
       cwd,
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,

@@ -182,10 +182,13 @@ describe('runtime SBOM CLI', () => {
   it('fails with the npm error when there is no lockfile', () => {
     writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
 
-    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+    // Come sotto `npm run --silent`, che passa loglevel=silent ai processi figli.
+    const env = { ...process.env, npm_config_loglevel: 'silent' };
+    const result = spawnSync('node', [SCRIPT], { cwd: dir, encoding: 'utf8', env });
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('npm sbom');
+    expect(result.stderr).toContain('npm error');
   });
 });
 
