@@ -100,6 +100,8 @@ the devDependencies.
 - A new trusted publisher expires after 2 days without a successful publish, and npm does not check it
   when it is saved. It is created on the day of a release, and that release is approved at once.
 - A maintenance line published from its own branch will need that branch in the environment `npm`.
-- npm does not document whether a staged version expires, whether the maintainer is notified, or
-  whether a rejected version number can be staged again. The first release in this order (0.0.240)
-  will show it, and the answers are recorded here.
+- npm emails the maintainer when a version is staged, with the version, the shasum and a link to the
+  run (seen with 0.0.240; npm does not document it). An email for a version nobody asked for means
+  someone else started the workflow: that version is not approved.
+- npm does not document whether a staged version expires, or whether a rejected version number can be
+  staged again. The email mentions no expiry. The answers are recorded here once a release shows them.
