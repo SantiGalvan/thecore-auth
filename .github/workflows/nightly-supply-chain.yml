@@ -1,10 +1,12 @@
 name: Nightly supply-chain check
 
-# Run notturno su main di audit (advisory di ogni severità non coperti da vex.cdx.json, ADR 0011) e
-# licence check, entrambi sulle sole Runtime dependency: trova gli advisory pubblicati dopo un merge
-# senza aspettare la PR successiva.
+# Run notturno su main di SBOM runtime (generazione e verifica), audit (advisory di ogni severità non
+# coperti da vex.cdx.json, ADR 0011) e licence check, tutti sulle sole Runtime dependency: trova gli
+# advisory pubblicati dopo un merge senza aspettare la PR successiva.
 # Quando fallisce apre un'issue con l'etichetta supply-chain, o commenta quella già aperta; quando
-# torna verde la chiude. Mai più di un'issue aperta con quell'etichetta (#285).
+# torna verde la chiude. Mai più di un'issue aperta con quell'etichetta (#285). L'issue è assegnata al
+# maintainer; l'email di una run fallita è la notifica di GitHub, senza SMTP né secret (ADR 0007).
+# Ogni run conserva SBOM, sha256 e report JSON per 90 giorni (nightly evidence, #481).
 
 on:
   # schedule e workflow_dispatch partono solo dal branch di default (main).
@@ -43,22 +45,62 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # continue-on-error: entrambi i controlli girano anche se il primo fallisce, e lo step
-      # dell'issue legge gli esiti; l'ultimo step fa poi fallire la run. --vex: anche uno statement VEX
-      # scaduto o incompleto fa fallire l'audit (ADR 0011). shell bash attiva pipefail, quindi tee non
-      # nasconde l'exit code. audit:runtime e non `npm audit --omit=dev`: npm scarta
-      # i pacchetti che stanno anche nelle devDependencies (scripts/runtimeAudit.js).
+      # Nomi dei file della nightly evidence, gli stessi della Release evidence. In uno step a parte, così
+      # audit e licence check hanno il loro anche quando l'SBOM fallisce.
+      - name: Name the nightly evidence files
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "SBOM=thecore-auth-$VERSION.cdx.json" >> "$GITHUB_ENV"
+          echo "AUDIT=thecore-auth-$VERSION-audit.json" >> "$GITHUB_ENV"
+          echo "LICENCES=thecore-auth-$VERSION-licences.json" >> "$GITHUB_ENV"
+
+      # continue-on-error, qui e nei due controlli seguenti: ognuno gira anche se un altro fallisce, e lo
+      # step dell'issue legge gli esiti; l'ultimo step fa poi fallire la run. shell bash attiva pipefail,
+      # quindi tee non nasconde l'exit code. Generazione e verifica sono un controllo solo: un SBOM rotto
+      # deve emergere di notte e non al rilascio, dove fermerebbe il publish (ADR 0007, ADR 0008).
+      - name: Generate and verify runtime SBOM
+        id: sbom
+        continue-on-error: true
+        shell: bash
+        run: |
+          {
+            npm run --silent sbom:runtime -- --out "$SBOM"
+            sha256sum "$SBOM" > "$SBOM.sha256"
+            npm run --silent sbom:verify -- "$SBOM"
+          } 2>&1 | tee sbom.txt
+
+      # Audit e licence check non leggono "$SBOM": lo ricalcolano dallo stesso lockfile, così un SBOM non
+      # scritto o non verificato non li ferma. --vex: anche uno statement VEX scaduto o incompleto fa
+      # fallire l'audit (ADR 0011). audit:runtime e non `npm audit --omit=dev`: npm scarta i pacchetti che
+      # stanno anche nelle devDependencies (scripts/runtimeAudit.js).
       - name: Audit runtime dependencies
         id: audit
         continue-on-error: true
         shell: bash
-        run: npm run --silent audit:runtime -- --vex vex.cdx.json 2>&1 | tee audit.txt
+        run: npm run --silent audit:runtime -- --vex vex.cdx.json --report "$AUDIT" 2>&1 | tee audit.txt
 
       - name: Check runtime licences
         id: licences
         continue-on-error: true
         shell: bash
-        run: npm run --silent licence-check 2>&1 | tee licences.txt
+        run: npm run --silent licence-check -- --report "$LICENCES" 2>&1 | tee licences.txt
+
+      # Nightly evidence (CONTEXT.md): prova datata di ciò che la run ha controllato, anche quando un
+      # controllo fallisce. Scade dopo 90 giorni, a differenza della Release evidence. Un file che il suo
+      # controllo non ha scritto manca e basta: la run è già rossa.
+      - name: Keep the nightly evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-evidence
+          path: |
+            ${{ env.SBOM }}
+            ${{ env.SBOM }}.sha256
+            ${{ env.AUDIT }}
+            ${{ env.LICENCES }}
+          if-no-files-found: warn
+          retention-days: 90
 
       # Apre, aggiorna o chiude l'issue supply-chain. Gira anche quando uno step precedente è
       # fallito: un controllo saltato (install fallita) conta come fallito, perché non prova nulla.
@@ -70,8 +112,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # gh punta al repository anche senza checkout riuscito.
           GH_REPO: ${{ github.repository }}
+          SBOM_OUTCOME: ${{ steps.sbom.outcome }}
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
           LICENCES_OUTCOME: ${{ steps.licences.outcome }}
+          # Il repository è personale: il proprietario è il maintainer.
+          MAINTAINER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           LABEL=supply-chain
@@ -86,7 +131,9 @@ jobs:
           }
 
           # Sezione con l'output di un controllo, troncato perché il corpo dell'issue resti sotto il
-          # limite di GitHub (65536 caratteri); il troncamento si dichiara e rimanda al log della run.
+          # limite di GitHub (65536 caratteri) anche con tutte e tre le sezioni; il troncamento si
+          # dichiara e rimanda al log della run.
+          OUTPUT_LIMIT=20000
           output_section() {
             local title="$1" file="$2"
             [ -s "$file" ] || return 0
@@ -94,25 +141,33 @@ jobs:
             echo "<details><summary>$title output</summary>"
             echo
             echo '```'
-            head -c 25000 "$file"
+            head -c "$OUTPUT_LIMIT" "$file"
             echo
             echo '```'
-            if [ "$(wc -c < "$file")" -gt 25000 ]; then
+            if [ "$(wc -c < "$file")" -gt "$OUTPUT_LIMIT" ]; then
               echo
               echo "Output truncated: the full output is in the run log."
             fi
             echo "</details>"
           }
 
-          # L'issue aperta più vecchia con l'etichetta: se per errore ce n'è più d'una, si aggiorna
-          # sempre la stessa invece di aprirne un'altra.
-          OPEN_ISSUE=$(gh issue list --label "$LABEL" --state open --limit 100 \
-            --json number --jq 'map(.number) | min // empty')
+          # Assegna l'issue al maintainer. Comando a parte, dopo apertura o commento, e un fallimento è solo
+          # un avviso: il segnale non deve perdersi perché l'assegnazione è rifiutata.
+          assign_maintainer() {
+            gh issue edit "$1" --add-assignee "$MAINTAINER" ||
+              echo "::warning::Could not assign $1 to $MAINTAINER."
+          }
 
-          if [ "$AUDIT_OUTCOME" = success ] && [ "$LICENCES_OUTCOME" = success ]; then
+          # L'issue aperta più vecchia con l'etichetta: se per errore ce n'è più d'una, si aggiorna
+          # sempre la stessa invece di aprirne un'altra. Accanto al numero, quanti assegnatari ha.
+          OLDEST=$(gh issue list --label "$LABEL" --state open --limit 100 \
+            --json number,assignees --jq 'min_by(.number) // empty | "\(.number) \(.assignees | length)"')
+          read -r OPEN_ISSUE ASSIGNEES <<< "$OLDEST"
+
+          if [ "$SBOM_OUTCOME" = success ] && [ "$AUDIT_OUTCOME" = success ] && [ "$LICENCES_OUTCOME" = success ]; then
             if [ -n "$OPEN_ISSUE" ]; then
               gh issue close "$OPEN_ISSUE" \
-                --comment "✅ The nightly supply-chain check is green again: audit and licence check pass on the runtime dependencies. Run: $RUN_URL"
+                --comment "✅ The nightly supply-chain check is green again: SBOM, audit and licence check pass on the runtime dependencies. Run: $RUN_URL"
               echo "Closed issue #$OPEN_ISSUE."
             else
               echo "All checks passed, no open $LABEL issue."
@@ -125,8 +180,10 @@ jobs:
             echo
             echo "| Check | Result |"
             echo "|-------|--------|"
+            echo "| SBOM (generation and verification, \`npm run sbom:runtime\`, \`npm run sbom:verify\`) | $(check_result "$SBOM_OUTCOME") |"
             echo "| Audit (advisories of every severity, \`npm run audit:runtime\`, \`vex.cdx.json\`) | $(check_result "$AUDIT_OUTCOME") |"
             echo "| Licence check (\`npm run licence-check\`, \`licence-policy.json\`) | $(check_result "$LICENCES_OUTCOME") |"
+            output_section "SBOM" sbom.txt
             output_section "Audit" audit.txt
             output_section "Licence check" licences.txt
           } > report.md
@@ -134,25 +191,32 @@ jobs:
           if [ -n "$OPEN_ISSUE" ]; then
             gh issue comment "$OPEN_ISSUE" --body-file report.md
             echo "Commented on issue #$OPEN_ISSUE."
+            # Un'issue già assegnata, anche ad altri, resta com'è.
+            if [ "$ASSIGNEES" = 0 ]; then
+              assign_maintainer "$OPEN_ISSUE"
+            fi
           else
             # --force crea l'etichetta se manca e, se esiste già, ne riallinea colore e descrizione.
             gh label create "$LABEL" --force --color B60205 \
-              --description "Failing nightly supply-chain check (audit or licences)"
+              --description "Failing nightly supply-chain check (SBOM, audit or licences)"
             {
               echo "Opened and kept up to date by \`.github/workflows/nightly-supply-chain.yml\`: each failing night adds a comment, the first green night closes this issue."
               echo
               cat report.md
             } > body.md
-            gh issue create --title "Nightly supply-chain check failing" --label "$LABEL" --body-file body.md
+            ISSUE_URL=$(gh issue create --title "Nightly supply-chain check failing" --label "$LABEL" --body-file body.md)
+            echo "Opened $ISSUE_URL."
+            assign_maintainer "$ISSUE_URL"
           fi
 
       # La run è rossa quando un controllo fallisce, così il fallimento si vede anche in Actions.
       - name: Fail when a check failed
-        if: steps.audit.outcome != 'success' || steps.licences.outcome != 'success'
+        if: steps.sbom.outcome != 'success' || steps.audit.outcome != 'success' || steps.licences.outcome != 'success'
         shell: bash
         env:
+          SBOM_OUTCOME: ${{ steps.sbom.outcome }}
           AUDIT_OUTCOME: ${{ steps.audit.outcome }}
           LICENCES_OUTCOME: ${{ steps.licences.outcome }}
         run: |
-          echo "::error::Supply-chain check failed (audit: $AUDIT_OUTCOME, licences: $LICENCES_OUTCOME)."
+          echo "::error::Supply-chain check failed (SBOM: $SBOM_OUTCOME, audit: $AUDIT_OUTCOME, licences: $LICENCES_OUTCOME)."
           exit 1
