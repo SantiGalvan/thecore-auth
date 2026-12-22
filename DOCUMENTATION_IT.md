@@ -19,6 +19,35 @@ Include già pronti all'uso:
 
 ---
 
+## Metriche di qualità
+
+<!-- Generata da `npm run readme-metrics` a ogni version bump: non modificare tra i marcatori. -->
+<!-- quality-metrics:start -->
+Misurate sulla versione 0.0.240.
+
+| Metrica | Risultato |
+|---|---|
+| Coverage degli statement | 100% (1892/1892) |
+| Coverage dei branch | 100% (1132/1132) |
+| Coverage delle funzioni | 100% (477/477) |
+| Coverage delle righe | 100% (1660/1660) |
+| Test | 1866 passati, 0 falliti, 0 saltati |
+| JavaScript iniziale | 179,3 kB minificato, prima di gzip (più 138,9 kB caricati on demand) |
+| CSS | 73,0 kB minificato, prima di gzip |
+| Provenance | Pubblicato con la [provenance npm](https://docs.npmjs.com/viewing-package-provenance) |
+<!-- quality-metrics:end -->
+
+- La **coverage** è misurata su `src/`, esclusi solo pochi errori di IndexedDB che richiedono un browser
+  reale. Ogni pull request e ogni release devono restare al 100%, altrimenti il controllo fallisce.
+- I **test** comprendono quelli degli script del repository. Il report dei test e il riepilogo della coverage
+  di ogni versione sono allegati alla sua GitHub Release: vedi [Release evidence](#release-evidence).
+- Il **JavaScript iniziale** è il setup consigliato con le sue dipendenze, senza React, React DOM e React
+  Router. Per misurarlo, lancia `npm run size-check` in questo repository.
+- La **provenance** collega il pacchetto al commit e al workflow che lo hanno costruito. Per verificarla nella
+  tua app, lancia `npm audit signatures`.
+
+---
+
 ## Installazione
 
 ### 1. Crea un nuovo progetto React con Vite

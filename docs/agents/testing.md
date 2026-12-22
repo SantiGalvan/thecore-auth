@@ -90,7 +90,8 @@ So every such file (through `renderAppTree` or `src/main.jsx`):
   still gets fresh module state.
 
 **Script tests** (`scripts/scriptTestTimeouts.js`, #365). A script test that generates the runtime
-SBOM (`runtimeSbom.js` runs `npm sbom` through `spawnSync`), spawns `npm` itself, or imports ESLint
+SBOM (`runtimeSbom.js` runs `npm sbom` through `spawnSync`), spawns `npm` itself or through
+`readmeMetrics.js`, or imports ESLint
 (statically or with `import()`) can also exceed 5 s under coverage load. Such a file calls
 `vi.setConfig(SCRIPT_TIMEOUTS)` (20 s test and hook timeouts) after its imports;
 `scripts/scriptTestTimeouts.test.js` fails when such a file leaves it out, or when any other script
@@ -207,7 +208,8 @@ stays untested until the suite is done.
 `npm run test:coverage` runs the suite with coverage, prints the summary, and writes the HTML
 report and `coverage-summary.json` to `coverage/` (git-ignored), also when a test fails. CI adds
 the JUnit reporter on the command line (`reports/junit.xml`, git-ignored) and uploads both as the
-`test-reports` artifact (ADR 0008); keep the JUnit reporter out of `vite.config.js`.
+`test-reports` artifact (ADR 0008); `npm run readme-metrics` adds it the same way at the version bump.
+Keep the JUnit reporter out of `vite.config.js`.
 
 Thresholds in `vite.config.js` are pinned at 100% for lines, functions, branches and statements:
 every change ships with the tests that cover it. A run below 100% fails, locally and in CI.
@@ -225,7 +227,8 @@ compares two sizes with `size-budget.json`, in bytes:
 - `css`: `dist/thecore-auth.css`.
 
 It runs as the `Check bundle size` step of the `test` job, after the tests. Exit code 1 prints, for
-each size, the measured value, the budget and the difference.
+each size, the measured value, the budget and the difference. `--report <path>` also writes the measured
+sizes as JSON, over budget too: `npm run readme-metrics` reads them from there.
 
 **Updating the budget.** When a PR goes over budget, first check what grew: a dependency or a
 static import that pulls an on-demand library back into the initial chunk is a regression to fix,

@@ -35,7 +35,8 @@
     "sbom:runtime": "node ./scripts/runtimeSbom.js",
     "fresh-resolution": "node ./scripts/freshResolution.js",
     "sbom:verify": "node ./scripts/sbomVerify.js",
-    "test-report:summary": "node ./scripts/testReportSummary.js"
+    "test-report:summary": "node ./scripts/testReportSummary.js",
+    "readme-metrics": "node ./scripts/readmeMetrics.js"
   },
   "peerDependencies": {
     "react": "^19.0.0",

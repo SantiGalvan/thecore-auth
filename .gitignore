@@ -12,7 +12,7 @@ node_modules
 dist
 dist-ssr
 coverage
-# Report JUnit scritti solo in CI (ADR 0008)
+# Report scritti in CI e da readme-metrics (ADR 0008)
 reports
 *.local
 
