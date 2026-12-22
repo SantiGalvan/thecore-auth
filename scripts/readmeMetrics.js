@@ -181,6 +181,8 @@ const main = () => {
   });
   const [version] = positionals;
   if (positionals.length !== 1 || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`expected one version\n${USAGE}`);
+  // Senza `--` npm consuma --check: meglio fermarsi che riscrivere i file al posto di confrontarli.
+  if (!values.check && process.env.npm_config_check) throw new Error(`put "--" before --check\n${USAGE}`);
   if (values.check) check(version, values);
   else update(version);
 };

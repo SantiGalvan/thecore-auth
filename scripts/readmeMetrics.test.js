@@ -206,6 +206,19 @@ describe('readme metrics --check', () => {
     expect(output).toContain('README.md: expected "Measured on version 1.2.4."');
   });
 
+  // Senza `--` npm tiene per sé --check e lo passa solo come variabile d'ambiente: il comando riscriverebbe i file.
+  it('stops, changing no file, when npm swallowed --check', () => {
+    write('fakeSuite.js', FAKE_SUITE);
+    write('fakeSize.js', FAKE_SIZE);
+    const before = readDocs();
+    const env = { ...process.env, npm_config_check: 'true' };
+    const { status, stderr } = spawnSync(process.execPath, [SCRIPT, '1.2.4'], { cwd: dir, encoding: 'utf8', env });
+
+    expect(status).toBe(1);
+    expect(stderr).toContain('put "--" before --check');
+    expect(readDocs()).toEqual(before);
+  });
+
   it('asks for the two release files', () => {
     const { status, output } = run('--check', '1.2.3');
 

@@ -49,12 +49,12 @@ describe('size check CLI', () => {
   }, RUN_TIMEOUT);
 
   // readme-metrics legge le misure da qui invece che dal testo stampato (#494).
-  it('writes the measured sizes in bytes to --report', () => {
+  it('writes the measured sizes in bytes to --report, over budget too', () => {
     const report = join(dir, 'size.json');
-    const { status, output } = run({ budget: { initialChunk: HUGE, css: HUGE }, args: ['--report', report] });
+    const { status, output } = run({ budget: { initialChunk: TINY, css: HUGE }, args: ['--report', report] });
     const printed = (label) => Number(output.match(new RegExp(`${label}: ([\\d,]+) B`))[1].replaceAll(',', ''));
 
-    expect(status).toBe(0);
+    expect(status).toBe(1);
     expect(JSON.parse(readFileSync(report, 'utf8'))).toEqual({
       initialChunk: printed('Initial chunk'),
       css: printed('CSS'),
