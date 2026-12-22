@@ -1,5 +1,42 @@
 # Note di rilascio
 
+## [0.0.239] — 2026-12-22
+
+Solo controlli supply-chain e release evidence: nessuna modifica al codice, all'API pubblica, alle
+dipendenze di runtime o alle peer dependencies. Le app host si aggiornano con una normale
+installazione e senza modifiche al codice.
+
+### Aggiunti
+- **Due file in più su ogni GitHub Release**: il report di audit, con gli advisory trovati e gli
+  statement VEX applicati, e il report delle licenze, con la licenza e il verdetto di ogni dipendenza
+  runtime. Entrambi sono in JSON, e ora una Release porta con sé sette file. Le Release precedenti
+  restano come sono.
+- **Un controllo notturno su ciò che le app host installano oggi**: oltre al nostro lockfile, il
+  controllo ora giudica le versioni che npm risolve dai nostri range, così un advisory o un cambio di
+  licenza al loro interno viene notato anche quando il nostro lockfile non è interessato. I file di
+  ogni notte sono conservati per 90 giorni.
+
+### Modificati
+- **Le evidenze arrivano prima del pacchetto**: la GitHub Release viene preparata come draft con
+  tutti i suoi file, poi la versione viene pubblicata su npm, poi la Release diventa pubblica.
+
+### Sicurezza
+- **Ogni GitHub Action è fissata allo SHA completo di un commit**, così un tag spostato non può
+  eseguire altro codice nel workflow che pubblica il pacchetto, che ora installa esattamente il
+  lockfile (`npm ci`).
+- **La procedura di gestione delle vulnerabilità indica il contatto CRA**, per ruolo: per una
+  vulnerabilità sfruttata attivamente o un incidente grave, il maintainer gli inoltra la segnalazione
+  entro 24 ore dal momento in cui ne viene a conoscenza. Vedi
+  [Gestione delle vulnerabilità](../security/vulnerability-handling.md).
+
+### Dettagli
+- [Report di audit e licenze allegati a ogni Release](../changelog/2026-12-22-0.0.239-feature-supply-chain-json-reports.md)
+- [Release in draft prima di npm publish, con riesecuzioni sicure](../changelog/2026-12-22-0.0.239-feature-draft-first-publish.md)
+- [Nightly evidence conservata 90 giorni e issue supply-chain assegnata](../changelog/2026-12-22-0.0.239-feature-nightly-evidence.md)
+- [Controllo notturno sulla fresh resolution](../changelog/2026-12-22-0.0.239-feature-nightly-fresh-resolution.md)
+- [Action fissate tramite SHA del commit e publish con npm ci](../changelog/2026-12-22-0.0.239-chore-pin-actions-npm-ci.md)
+- [Indicare il contatto CRA nella procedura di gestione delle vulnerabilità](../changelog/2026-12-22-0.0.239-docs-cra-contact-procedure.md)
+
 ## [0.0.238] — 2026-12-22
 
 Due nuovi componenti generici e le ultime deprecazioni annunciate prima della 1.0.0. Nessuna modifica

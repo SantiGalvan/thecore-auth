@@ -1,5 +1,38 @@
 # Release Notes
 
+## [0.0.239] — 2026-12-22
+
+Supply-chain checks and release evidence only: no change to the code, the public API, the runtime
+dependencies or the peer dependencies. Host apps update with a normal install and no code change.
+
+### Added
+- **Two more files on every GitHub Release**: the audit report, with the advisories found and the VEX
+  statements applied, and the licence report, with the licence and verdict of every runtime
+  dependency. Both are JSON, and a Release now carries seven files. Earlier Releases stay as they are.
+- **A nightly check on what host apps install today**: besides our lockfile, the check now judges the
+  versions npm resolves from our ranges, so an advisory or a licence change inside them is noticed
+  even when our lockfile is not affected. The files of each night are kept for 90 days.
+
+### Changed
+- **The evidence comes before the package**: the GitHub Release is prepared as a draft with all its
+  files, then the version is published to npm, then the Release becomes public.
+
+### Security
+- **Every GitHub Action is pinned to a full commit SHA**, so a moved tag cannot run other code in the
+  workflow that publishes the package, which now installs exactly the lockfile (`npm ci`).
+- **The vulnerability handling procedure names the CRA contact**, by role: for an actively exploited
+  vulnerability or a severe incident, the maintainer forwards the report to them within 24 hours of
+  becoming aware. See
+  [Vulnerability handling](../security/vulnerability-handling.md).
+
+### Details
+- [Audit and licence reports attached to every Release](../changelog/2026-12-22-0.0.239-feature-supply-chain-json-reports.md)
+- [Draft the Release before npm publish, with safe re-runs](../changelog/2026-12-22-0.0.239-feature-draft-first-publish.md)
+- [Nightly evidence kept 90 days and supply-chain issue assigned](../changelog/2026-12-22-0.0.239-feature-nightly-evidence.md)
+- [Nightly check on the fresh resolution](../changelog/2026-12-22-0.0.239-feature-nightly-fresh-resolution.md)
+- [Actions pinned by commit SHA and publish from npm ci](../changelog/2026-12-22-0.0.239-chore-pin-actions-npm-ci.md)
+- [CRA contact in the vulnerability handling procedure](../changelog/2026-12-22-0.0.239-docs-cra-contact-procedure.md)
+
 ## [0.0.238] — 2026-12-22
 
 Two new generic components, and the last deprecations announced before 1.0.0. No change to the
