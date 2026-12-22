@@ -82,7 +82,7 @@ const axios = await fetchAxiosConfig(alert, onUnauthorized, undefined, undefined
     if (error.response?.data?.code) return t(`errors.${error.response.data.code}`);
     return undefined; // keep the config.json text
   },
-  config, // from useConfig()
+  config, // de useConfig()
 });
 ```
 
@@ -92,7 +92,7 @@ const axios = await fetchAxiosConfig(
   () => navigate('/login'),
   (err) => console.warn('Not found', err),
   (err) => console.error('Server error', err),
-  { config },   // from useConfig()
+  { config },   // de useConfig()
 );
 
 const { data } = await axios.get('/users/me');
