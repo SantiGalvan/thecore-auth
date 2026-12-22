@@ -36,12 +36,12 @@ export const readWorkflowSteps = (name) => {
 
 // Le righe `uses:` di un workflow che non fissano l'action a un commit SHA completo seguito dalla
 // versione completa in un commento (`owner/repo@<40 hex> # vX.Y.Z`): un tag o un branch si possono
-// spostare su altro codice (ADR 0007, decisione 8). La chiave si cerca in ogni forma YAML (tra
-// virgolette, flow), poi si accetta solo la forma canonica, così una forma insolita non sfugge.
+// spostare su altro codice (ADR 0007, decisione 8). Ogni riga non di commento
+// con `uses:` deve avere la forma canonica: anche chiavi tra virgolette e forme flow sono rifiutate.
 export const unpinnedUses = (workflow) =>
   workflow
     .split('\n')
-    .filter((line) => !/^\s*#/.test(line) && /(?:^\s*(?:-\s+)?|[{,]\s*)["']?uses["']?\s*:/.test(line))
+    .filter((line) => !/^\s*#/.test(line) && /\buses["']?\s*:/.test(line))
     .filter((line) => !/^\s*(?:- )?uses: [\w.-]+(?:\/[\w.-]+)+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(line))
     .map((line) => line.trim());
 

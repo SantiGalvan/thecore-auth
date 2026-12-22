@@ -92,6 +92,8 @@ describe('the commit SHA rule', () => {
     ['no ref at all', 'uses: actions/checkout'],
     ['a tag in a list item', '- uses: actions/checkout@v7'],
     ['a tag in a flow mapping', '- { name: Checkout, uses: actions/checkout@v7 }'],
+    ['a tag in a flow sequence', 'steps: [uses: actions/checkout@v7]'],
+    ['a tag behind a YAML anchor', '- &checkout uses: actions/checkout@v7'],
     ['a tag behind a quoted key', '"uses": actions/checkout@v7'],
   ])('refuses %s', (_, line) => {
     expect(unpinnedUses(`steps:\n      ${line}\n`)).toEqual([line]);
