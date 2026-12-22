@@ -6,7 +6,8 @@
 // anche da un solo edge dev, e sull'albero reale perde axios, react, tslib e altri. Qui si parte
 // dall'SBOM completo e si tengono i pacchetti raggiungibili dalla root seguendo package-lock.json.
 //
-// Uso: node scripts/runtimeSbom.js [--out <path>]   (senza --out scrive su stdout)
+// Uso: node scripts/runtimeSbom.js [--dir <dir>] [--out <path>]
+// Legge il progetto in --dir, o nella directory corrente; senza --out scrive su stdout.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -110,10 +111,10 @@ export const buildRuntimeSbom = (cwd) => {
 
 // Eseguito come CLI (non importato dal licence check).
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { values } = parseArgs({ options: { out: { type: 'string' } } });
+  const { values } = parseArgs({ options: { dir: { type: 'string' }, out: { type: 'string' } } });
   let sbom;
   try {
-    sbom = buildRuntimeSbom(process.cwd());
+    sbom = buildRuntimeSbom(values.dir ?? process.cwd());
   } catch (error) {
     console.error(error.message);
     process.exit(1);

@@ -138,6 +138,17 @@ describe('runtime SBOM CLI', () => {
     expect(refs(JSON.parse(readFileSync(out, 'utf8')))).toContain('prod-a@1.0.0');
   });
 
+  it('reads the package in the directory given with --dir instead of the current one', () => {
+    run();
+
+    const result = spawnSync('node', [SCRIPT, '--dir', dir], { cwd: tmpdir(), encoding: 'utf8' });
+
+    expect(result.status).toBe(0);
+    const sbom = JSON.parse(result.stdout);
+    expect(sbom.metadata.component.name).toBe('app');
+    expect(refs(sbom)).toContain('prod-a@1.0.0');
+  });
+
   it('keeps a runtime dependency installed under an alias, as npm names it in its SBOM', () => {
     const manifest = { ...MANIFEST, dependencies: { ...MANIFEST.dependencies, 'alias-x': 'npm:real-x@^1.0.0' } };
     const lock = {
