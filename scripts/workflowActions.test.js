@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readWorkflowSteps } from './workflowSteps.js';
+import { actionMajors, readWorkflowSteps, unpinnedUses } from './workflowSteps.js';
 
 // Config contract test su tutti i workflow GitHub Actions: checkout e setup-node restano almeno alla
-// major 7 (#340) e il runtime è Node 26, come nel devcontainer (#399, #447). Si leggono tutti i file della
-// cartella, così anche un workflow nuovo è coperto.
+// major 7 (#340), ogni action è fissata a un commit SHA (#478) e il runtime è Node 26, come nel
+// devcontainer (#399, #447). Si leggono tutti i file della cartella, così anche un workflow nuovo è coperto.
 // Major di Node del toolchain (ADR 0015): alla revisione di ottobre si cambia solo qui.
 const NODE_MAJOR = '26';
 
@@ -21,12 +21,15 @@ it('finds the workflow files', () => {
 describe.each(workflows)('workflow %s', (name) => {
   const { workflow } = readWorkflowSteps(name);
 
+  it('pins every action to a full commit SHA with its version in a comment', () => {
+    expect(unpinnedUses(workflow)).toEqual([]);
+  });
+
   it.each(['actions/checkout', 'actions/setup-node'])('uses %s at major 7 or later', (action) => {
-    const versions = [...workflow.matchAll(new RegExp(`uses: ${action}@v(\\d+)`, 'g'))];
-    // Ogni workflow fa checkout e setup di Node: un `uses:` mancante o senza tag vN fa fallire il test.
-    expect(versions).not.toHaveLength(0);
-    expect(workflow.match(new RegExp(`uses: ${action}@`, 'g'))).toHaveLength(versions.length);
-    for (const [, major] of versions) expect(Number(major)).toBeGreaterThanOrEqual(7);
+    const majors = actionMajors(workflow, action);
+    // Ogni workflow fa checkout e setup di Node: un `uses:` mancante fa fallire il test.
+    expect(majors).not.toHaveLength(0);
+    for (const major of majors) expect(major).toBeGreaterThanOrEqual(7);
   });
 
   // Sviluppo, CI e publish girano sulla stessa Node 26, l'Active LTS (#447, ADR 0015): un workflow
@@ -59,18 +62,38 @@ describe('devcontainer', () => {
 });
 
 describe('actions/upload-artifact', () => {
-  const uses = workflows.flatMap((name) => [...readWorkflowSteps(name).workflow.matchAll(/uses: actions\/upload-artifact@(\S+)/g)]);
+  const majors = workflows.flatMap((name) => actionMajors(readWorkflowSteps(name).workflow, 'actions/upload-artifact'));
 
-  it('is used by the workflows that keep run artifacts', () => {
-    // Senza nessun uso il test sotto passerebbe a vuoto.
-    expect(uses).not.toHaveLength(0);
+  it('is used by the workflows that keep run artifacts, at major 7 or later', () => {
+    // Senza nessun uso il ciclo sotto passerebbe a vuoto.
+    expect(majors).not.toHaveLength(0);
+    for (const major of majors) expect(major).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('the commit SHA rule', () => {
+  const SHA = '3d3c42e5aac5ba805825da76410c181273ba90b1';
+
+  it.each([
+    `        uses: actions/checkout@${SHA} # v7.0.1`,
+    `      - uses: github/codeql-action/init@${SHA} # v7.0.1`,
+    '        # uses: actions/checkout@v7',
+  ])('accepts "%s"', (line) => {
+    expect(unpinnedUses(`steps:\n${line}\n`)).toEqual([]);
   });
 
-  it('is pinned to a vN tag at major 7 or later', () => {
-    // Stessa convenzione di checkout e setup-node (#340): tag di major, aggiornato da Dependabot.
-    for (const [, ref] of uses) {
-      expect(ref).toMatch(/^v\d+$/);
-      expect(Number(ref.slice(1))).toBeGreaterThanOrEqual(7);
-    }
+  it.each([
+    ['a tag', 'uses: actions/checkout@v7'],
+    ['a tag with a version comment', 'uses: actions/checkout@v7.0.1 # v7.0.1'],
+    ['a branch', 'uses: actions/checkout@main # v7.0.1'],
+    ['a short SHA', `uses: actions/checkout@${SHA.slice(0, 7)} # v7.0.1`],
+    ['a missing version comment', `uses: actions/checkout@${SHA}`],
+    ['a comment with the major only', `uses: actions/checkout@${SHA} # v7`],
+    ['no ref at all', 'uses: actions/checkout'],
+    ['a tag in a list item', '- uses: actions/checkout@v7'],
+    ['a tag in a flow mapping', '- { name: Checkout, uses: actions/checkout@v7 }'],
+    ['a tag behind a quoted key', '"uses": actions/checkout@v7'],
+  ])('refuses %s', (_, line) => {
+    expect(unpinnedUses(`steps:\n      ${line}\n`)).toEqual([line]);
   });
 });

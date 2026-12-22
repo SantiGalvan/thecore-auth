@@ -43,7 +43,7 @@ describe('test workflow of thecore-auth', () => {
   it('uploads the test-reports artifact for 30 days after the tests', () => {
     const upload = named(UPLOAD);
     expect(namedIndex(UPLOAD)).toBeGreaterThan(stepIndex(TESTS));
-    expect(upload).toMatch(/uses: actions\/upload-artifact@v\d+/);
+    expect(upload).toMatch(/uses: actions\/upload-artifact@/);
     expect(upload).toMatch(/name: test-reports$/m);
     expect(upload).toMatch(/^\s+reports\/junit\.xml$/m);
     expect(upload).toMatch(/^\s+coverage\/$/m);
