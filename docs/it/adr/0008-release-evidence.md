@@ -85,6 +85,11 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
    | sì | pubblica | Nulla, e la run termina verde |
    | sì | nessuna | Come prima: crea la Release con l'evidence di questa run |
 
+   *Il tag punta sempre al commit la cui run ha pubblicato la versione: rendere pubblico un draft
+   mantiene il commit memorizzato al suo interno, e l'ultima riga prende il commit da npm
+   (`gitHead`). Un errore di npm o di GitHub ferma la run e non conta mai come "nessuna". Le run di
+   publish sono messe in coda e non si annullano mai a vicenda. (#480)*
+
 5. **Evidence su ogni pull request.** `test.yml` carica un artifact `test-reports` (JUnit XML, HTML
    della coverage e `coverage-summary.json`) e scrive i conteggi dei test e la coverage nel job
    summary con uno step proprio. `supply-chain-report.yml` genera l'SBOM runtime e il suo
@@ -127,7 +132,7 @@ generato in ogni momento, un publish che parte solo quando ogni controllo è ver
 - Un calo di coverage o un errore di lint su `main` ora blocca il publish, come già bloccava la
   pull request.
 - Un SBOM rotto emerge sulla pull request, prima di poter bloccare un rilascio.
-- Se lo step della Release fallisce dopo `npm publish`, rieseguire il workflow la crea: il
+- Se una run si ferma dopo `npm publish`, rieseguire il workflow rende pubblico il draft: il
   `gh release create` manuale dell'ADR 0007 non serve più.
 - I nomi degli asset sono un contratto per chi li scarica: cambiarli richiede una nuova decisione.
 - Gli artifact delle pull request scadono dopo 30 giorni; la release evidence è permanente.

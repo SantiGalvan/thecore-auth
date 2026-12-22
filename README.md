@@ -1278,6 +1278,10 @@ about this package and version), audits the runtime dependencies for advisories 
 ([ADR 0011](docs/en/adr/0011-audit-every-severity-with-vex.md)), checks their licences, and runs lint and the tests with the 100% coverage thresholds. A red check
 stops the run: nothing reaches npm. The SBOM in the Release is the same file those checks judged.
 
+The run then stores the seven files in a **draft** Release, publishes to npm, and only then makes the
+Release public. A failed upload stops the run before `npm publish`, so no version is on npm without
+its evidence stored.
+
 An advisory passes the audit only when `vex.cdx.json`, at the repository root, holds a statement
 for it: the advisory id (`GHSA-…`), the package as an npm purl in `affects`, `analysis.state`
 (`not_affected` or `false_positive` clear it), `analysis.justification`, `analysis.detail`, and the
@@ -1295,9 +1299,22 @@ sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256
 The npm tarball also carries provenance: `npm audit signatures` in the host app checks that it was
 built by this repository's publish workflow.
 
-If the Release step fails after `npm publish`, re-running the workflow skips `npm publish` (the
-version is already on npm) and creates the Release with the evidence of the re-run, on the same
-commit. Earlier Releases are left as they were: `v0.0.227` to `v0.0.229` carry only `sbom.cdx.json`,
+Re-running the workflow is safe: it acts on what it finds.
+
+| Version on npm | Release `vX.Y.Z` | What the run does |
+|---|---|---|
+| no | none | Creates the draft, publishes, makes the Release public |
+| no | draft | Deletes the draft and creates it again, then as above |
+| no | public | Fails: that Release cannot hold the evidence of this run |
+| yes | complete draft (seven assets uploaded) | Makes that draft public, without touching its assets |
+| yes | incomplete draft | Fails and lists what is missing |
+| yes | public | Nothing, and the run ends green |
+| yes | none | Creates the Release with the evidence of this run, on the commit that published the version |
+
+The workflow deletes only drafts, never a public Release or a tag. Runs wait for each other, and a
+run stops if npm or GitHub does not answer.
+
+Earlier Releases are left as they were: `v0.0.227` to `v0.0.229` carry only `sbom.cdx.json`,
 and those up to `v0.0.238` have no audit or licence report.
 
 ---

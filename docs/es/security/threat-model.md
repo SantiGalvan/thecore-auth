@@ -156,7 +156,7 @@ partir de este repositorio.
   [ADR 0008](../../en/adr/0008-release-evidence.md)): la GitHub Release de cada versión publicada
   lleva el SBOM CycloneDX de las dependencias runtime, su `.sha256`, el informe de tests, el
   resumen de la coverage, el archivo VEX, el informe de auditoría y el informe de licencias; el SBOM
-  se verifica antes de `npm publish`.
+  se verifica, y todos los archivos se guardan en una Release en draft, antes de `npm publish`.
 - **Auditoría de cualquier severidad, con VEX**
   ([ADR 0011](../../en/adr/0011-audit-every-severity-with-vex.md)): la publicación y la run nocturna
   se bloquean ante cualquier advisory de una dependencia runtime que un statement válido de

@@ -86,6 +86,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
    host lo verifica con `npm audit signatures`. Poi crea la GitHub Release `vX.Y.Z` con, come
    asset, l'SBOM runtime verificato dai gate (`contents: write`). L'ADR 0008 estende gli asset
    della Release alla release evidence e verifica l'SBOM prima di `npm publish`.
+   *(Modificata il 2026-12-22: la Release si crea per prima, in draft, e diventa pubblica dopo
+   `npm publish`; vedi ADR 0008.)*
    *(Modificata il 2026-12-22: gli aggiornamenti delle GitHub Actions arrivano in un'unica PR
    raggruppata.)*
 7. **Impostazioni manuali del repository.** Fuori dal codice, il maintainer abilita a mano nelle
@@ -131,7 +133,8 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
   porta la provenance. La provenance richiede runner ospitati da GitHub e un `NPM_TOKEN` valido.
 - Se lo step della Release fallisce dopo `npm publish`, rieseguire il job fallisce sulla versione
   già pubblicata: la Release si crea a mano con `gh release create` e `npm run sbom:runtime`.
-  Superata dall'ADR 0008, dove una riesecuzione salta `npm publish` e crea la Release.
+  Superata dall'ADR 0008, dove la Release viene creata in draft prima di `npm publish` e una
+  riesecuzione la completa.
 - Dependabot security updates e CodeQL dipendono dalle impostazioni del repository, non dal
   codice: sono efficaci solo dopo che il maintainer le abilita.
 - `ua-parser-js` resta sulla linea 1.x (MIT) finché non viene rimosso o sostituito; questa scelta è

@@ -1275,6 +1275,10 @@ advisories de cualquier severidad
 lint y los tests con los umbrales de coverage del 100%. Una comprobación en rojo detiene la run: nada
 llega a npm. El SBOM de la Release es el mismo archivo que esas comprobaciones juzgaron.
 
+Después, la run guarda los siete archivos en una Release en **draft**, publica en npm y solo entonces
+hace pública la Release. Una subida fallida detiene la run antes de `npm publish`, de modo que ninguna
+versión está en npm sin su evidence guardada.
+
 Un advisory supera la auditoría solo cuando `vex.cdx.json`, en la raíz del repositorio, contiene un
 statement que lo cubre: el id del advisory (`GHSA-…`), el paquete como purl npm en `affects`,
 `analysis.state` (`not_affected` y `false_positive` lo resuelven), `analysis.justification`,
@@ -1292,9 +1296,22 @@ sha256sum -c thecore-auth-X.Y.Z.cdx.json.sha256
 El tarball de npm también lleva provenance: `npm audit signatures` en la app host comprueba que fue
 construido por el workflow de publish de este repositorio.
 
-Si el paso Release falla después de `npm publish`, volver a ejecutar el workflow omite `npm publish`
-(la versión ya está en npm) y crea la Release con la evidence de la nueva run, sobre el mismo
-commit. Las Releases anteriores se dejan como estaban: de `v0.0.227` a `v0.0.229` llevan solo
+Volver a ejecutar el workflow es seguro: actúa según lo que encuentra.
+
+| Versión en npm | Release `vX.Y.Z` | Qué hace la run |
+|---|---|---|
+| no | ninguna | Crea el draft, publica, hace pública la Release |
+| no | draft | Elimina el draft y lo crea de nuevo, y luego como arriba |
+| no | pública | Falla: esa Release no puede contener la evidence de esta run |
+| sí | draft completo (siete assets subidos) | Hace público ese draft, sin tocar sus assets |
+| sí | draft incompleto | Falla y enumera lo que falta |
+| sí | pública | Nada, y la run termina en verde |
+| sí | ninguna | Crea la Release con la evidence de esta run, sobre el commit que publicó la versión |
+
+El workflow solo elimina drafts, nunca una Release pública ni un tag. Las runs se esperan unas a
+otras, y una run se detiene si npm o GitHub no responden.
+
+Las Releases anteriores se dejan como estaban: de `v0.0.227` a `v0.0.229` llevan solo
 `sbom.cdx.json`, y las publicadas hasta `v0.0.238` no tienen informe de auditoría ni de licencias.
 
 ---
