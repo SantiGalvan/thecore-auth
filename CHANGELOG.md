@@ -12,6 +12,10 @@ of every entry lives under `docs/it/changelog/`.
 - [feature-config-file-reader-texts](docs/en/changelog/2026-12-21-0.0.238-feature-config-file-reader-texts.md) — ConfigFileReaderAllBrowser texts as props; ConfigFileReader deprecated
 - [refactor-move-core-components-out-of-product-folders](docs/en/changelog/2026-12-21-0.0.238-refactor-move-core-components-out-of-product-folders.md) — Core components moved out of the product folders
 
+## 0.0.237
+
+- [dependabot-npm_and_yarn-dev-96f8ead705](docs/en/changelog/2026-12-22-0.0.237-dependabot-npm_and_yarn-dev-96f8ead705.md) — Bump the dev group: vite 8.4.4, react-router-dom 7.18.8
+
 ## 0.0.236
 
 - [docs-announce-1-0-0-changes](docs/en/changelog/2026-12-21-0.0.236-docs-announce-1-0-0-changes.md) — Announce the host-app changes planned for 1.0.0
