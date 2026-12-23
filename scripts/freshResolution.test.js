@@ -135,4 +135,38 @@ describe('fresh resolution CLI', () => {
     expect(status).toBe(1);
     expect(stderr).toContain('--out');
   });
+
+  describe('--floors (#498)', () => {
+    const floors = (peerDependencies) => {
+      writeFileSync(join(checkout, 'package.json'), JSON.stringify({ ...MANIFEST, peerDependencies }));
+      return run({ args: ['--floors', '--out', out] });
+    };
+
+    it('resolves the shared dependencies alone, each at the lowest version its range allows', () => {
+      const { status, stdout } = floors({ 'peer-p': '^19.0.0', 'peer-q': '^7.18.5' });
+
+      expect(status).toBe(0);
+      // Versioni esatte: con un range npm sceglierebbe la più recente. Senza dipendenze interne, il cui
+      // minimo non ha una regola (ADR 0004).
+      expect(JSON.parse(readFileSync(join(out, 'package.json'), 'utf8'))).toEqual({
+        name: 'app',
+        version: '1.2.3',
+        peerDependencies: { 'peer-p': '19.0.0', 'peer-q': '7.18.5' },
+      });
+      expect(stdout).toContain('peer-p@19.0.0, peer-q@7.18.5');
+    });
+
+    it('fails, naming the dependency, when its range has no lowest version', () => {
+      const { status, stderr, noted } = floors({ 'peer-p': 'latest' });
+
+      expect(status).toBe(1);
+      expect(stderr).toContain('Floor resolution failed');
+      expect(stderr).toContain('peer-p');
+      expect(noted('args')).toBeUndefined();
+    });
+
+    it('fails when there is no shared dependency to judge', () => {
+      expect(floors(undefined).status).toBe(1);
+    });
+  });
 });
