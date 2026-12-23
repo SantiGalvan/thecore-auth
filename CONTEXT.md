@@ -70,6 +70,10 @@ _Avoid_: allowed domain, whitelisted host
 An experimental login page variant, exported but not mounted in the default routes.
 _Avoid_: new login, login v2
 
+**Accessible login**:
+An installation option (config key `accessibleLogin`, off by default): the login page with stronger contrast, larger controls and a show-password control. It changes how the page looks and is operated, never how the user authenticates.
+_Avoid_: new login, high-contrast theme, touch mode
+
 ### Session
 
 **Expiring session**:

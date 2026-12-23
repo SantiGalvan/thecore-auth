@@ -8,6 +8,7 @@
     ]
   },
   "enabledPlugins": {
-    "skills-for-real-engineers@anthropic-plugin-directory": true
+    "skills-for-real-engineers@anthropic-plugin-directory": true,
+    "impeccable@impeccable": true
   }
 }

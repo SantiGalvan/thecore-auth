@@ -1,0 +1,61 @@
+# 18. The accessible login is opt-in, through config.json
+
+Date: 2026-12-22
+
+## Status
+
+Accepted
+
+## Context
+
+A design review of `Login` found that its default look falls short of WCAG AA and of its use on
+handheld terminals: white text on the primary orange (`#f56907`) has a contrast of 3.04:1 where
+4.5:1 is needed, the input border 1.47:1 where 3:1 is needed, inputs and button are 35-40px high,
+and there is no way to check a typed password.
+
+These values are defaults of the package's CSS variables, which are public API (ADR 0009). A search
+of the default branch of the company's front-end and installation repositories on 2026-12-22 found
+none that overrides the primary color or restyles the login page: a new default would change every
+downstream product at its next update, without anyone choosing it. The RFID front ends and the
+inventory app do set `--padding-input` (6-8px), which the login inputs also use.
+
+The review also found defects that are not a matter of look, such as content cut off on small
+screens and no message when the server is unreachable.
+
+## Decision
+
+1. **Defects are fixed for every host app**; the new look is opt-in.
+2. **New optional `config.json` key `accessibleLogin`**, `false` by default. When `true`, `Login`
+   uses stronger contrast and larger controls, and shows a control to reveal the password. Like any
+   other key, a device config can set it for a single device (ADR 0006).
+3. **The brand color stays.** The button keeps `#f56907` and its text turns near-black (`#111827`,
+   5.83:1).
+4. **The host app's CSS variables win.** A value the host app sets for a variable of the login page
+   applies with `accessibleLogin` on too.
+5. **The password starts hidden** and is hidden again at every submit. The control exists only with
+   the option on, because on shared terminals it makes a password easier to read over the shoulder.
+6. **`SmartLogin` does not read the key.** It stays experimental, and receives only the fixes made
+   in the components it shares with `Login`.
+
+Turning the option on by default is not decided here; it would be a separate decision.
+
+## Considered options
+
+- **Change the defaults for everyone**: rejected. It fixes every installation at once, but changes
+  the look of every downstream product at an ordinary update.
+- **A prop on `LoginFormProvider`**: rejected. Each host app would need a code change and a release,
+  and a single device could not turn it on.
+- **Documentation only**, with each host app setting the CSS variables: rejected. No host app
+  sets the colors today, and variables cannot add the show-password control.
+- **White text on a darker orange (`#c85000`)**: rejected. At 4.56:1 it barely passes, and it
+  replaces the brand color.
+- **Make `SmartLogin` the default page**: rejected. It has layout defects of its own and does not
+  support autologin.
+
+## Consequences
+
+- Installations that do not set the key keep today's contrast and control sizes.
+- `accessibleLogin` becomes public API: from 1.0.0 only a major can remove it.
+- A host app that sets `--padding-input` keeps its own input padding with the option on, so its
+  inputs reach the larger size only if it drops that override.
+- `Login` has two looks to test and document.
