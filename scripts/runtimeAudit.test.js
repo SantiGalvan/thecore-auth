@@ -473,6 +473,91 @@ describe('runtime audit CLI', () => {
     });
   });
 
+  describe('declared dependency behind an advisory (#498)', () => {
+    // Un lockfile in cui la root dichiara `peers` e ogni pacchetto le dipendenze date.
+    const lockWith = (peers, packages) =>
+      JSON.stringify({
+        packages: {
+          '': { peerDependencies: Object.fromEntries(peers.map((name) => [name, '*'])) },
+          ...Object.fromEntries(packages.map(({ path, ...entry }) => [path, entry])),
+        },
+      });
+    const router = component('react-router', '7.1.3');
+    const routerDom = component('react-router-dom', '7.1.3');
+    const react = component('react', '19.0.0');
+    const reactDom = component('react-dom', '19.0.0');
+    const scheduler = component('scheduler', '0.25.0');
+    const components = [router, routerDom, react, reactDom, scheduler];
+    const lock = lockWith(
+      ['react', 'react-dom', 'react-router-dom'],
+      [
+        react,
+        scheduler,
+        { ...reactDom, dependencies: { scheduler: '*' }, peerDependencies: { react: '*' } },
+        { ...router, peerDependencies: { react: '*', 'react-dom': '*' } },
+        { ...routerDom, dependencies: { 'react-router': '*' }, peerDependencies: { react: '*', 'react-dom': '*' } },
+      ],
+    );
+
+    it('names the declared dependency that brings in a vulnerable transitive one', () => {
+      const { status, output } = run({
+        components,
+        lock,
+        vulnerabilities: { 'react-router': vulnerability('react-router', 'high') },
+      });
+
+      expect(status).toBe(1);
+      expect(output).toContain('react-router@7.1.3 (via react-router-dom) — high');
+    });
+
+    it('adds nothing to a dependency that package.json declares itself', () => {
+      const { output } = run({ components, lock, vulnerabilities: { react: vulnerability('react', 'low') } });
+
+      expect(output).toContain('react@19.0.0 — low');
+    });
+
+    it('stops at the nearest declared dependency, the one whose range has to rise', () => {
+      // react-router-dom arriva a scheduler solo attraverso react-dom, che è dichiarata a sua volta.
+      const { output } = run({ components, lock, vulnerabilities: { scheduler: vulnerability('scheduler', 'low') } });
+
+      expect(output).toContain('scheduler@0.25.0 (via react-dom) — low');
+    });
+
+    it('names it on every installed copy, also the one that only a dev package uses', () => {
+      const nested = 'node_modules/dev-d/node_modules/scheduler';
+      const document = JSON.parse(lock);
+      document.packages['node_modules/dev-d'] = { version: '1.0.0', dependencies: { scheduler: '*' } };
+      document.packages[nested] = { version: '0.25.0' };
+      const { output } = run({
+        components,
+        lock: JSON.stringify(document),
+        vulnerabilities: { scheduler: { ...vulnerability('scheduler', 'low'), nodes: [scheduler.path, nested] } },
+      });
+
+      expect(output.match(/scheduler@0\.25\.0 \(via react-dom\)/g)).toHaveLength(2);
+    });
+
+    it('names every declared dependency that brings it in, also when VEX covers it', () => {
+      const shared = component('shared-lib', '1.0.0');
+      const { status, output } = run({
+        components: [react, reactDom, shared],
+        lock: lockWith(
+          ['react', 'react-dom'],
+          [
+            { ...react, dependencies: { 'shared-lib': '*' } },
+            { ...reactDom, dependencies: { 'shared-lib': '*' } },
+            shared,
+          ],
+        ),
+        vulnerabilities: { 'shared-lib': vulnerability('shared-lib', 'low') },
+        statements: [statement('shared-lib')],
+      });
+
+      expect(status).toBe(0);
+      expect(output).toContain('shared-lib@1.0.0 (via react, react-dom) — low');
+    });
+  });
+
   describe('JSON report (#479)', () => {
     it('lists every runtime advisory, covered by VEX or not, and the statements applied', () => {
       const { status, report } = runWithReport({

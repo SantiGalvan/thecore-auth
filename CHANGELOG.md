@@ -7,6 +7,7 @@ of every entry lives under `docs/it/changelog/`.
 ## 0.0.241
 
 - [chore-router-peer-floor](docs/en/changelog/2026-12-23-0.0.241-chore-router-peer-floor.md) — Raise the react-router-dom peer floor to ^7.18.5
+- [feature-nightly-floor-audit](docs/en/changelog/2026-12-23-0.0.241-feature-nightly-floor-audit.md) — Nightly audit of the floors of the shared dependencies
 
 ## 0.0.240
 

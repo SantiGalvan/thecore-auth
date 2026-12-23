@@ -34,6 +34,12 @@ own router and icon packages as a problem, and the build size was being investig
    none. This replaces the choice made in 0.0.226 to keep `^7.1.3` so that no host app had to
    upgrade: npm moves the router by itself, unless the host app pins an older version. ADR 0009 says
    which version may raise a floor.)*
+   *(Amended 2026-12-23, #498: the nightly run audits the floors (ADR 0007). When the supported major
+   has a version that fixes the advisory, the floor rises; a VEX statement (ADR 0011) is for an
+   advisory with no such version that does not affect thecore-auth. The whole router API is
+   re-exported, so a host app may use the vulnerable part even when thecore-auth does not. No script
+   can tell the two cases apart: the rule is for whoever writes the statement. The floors of `react`
+   and `react-dom` rise together: each `react-dom` asks for its own version of `react`.)*
 3. **The whole router API is re-exported** from the package entry
    (`export * from 'react-router-dom'`). Host apps import the router from the package and do not
    declare `react-router-dom` themselves.

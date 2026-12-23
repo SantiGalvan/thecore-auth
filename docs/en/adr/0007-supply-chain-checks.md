@@ -53,6 +53,12 @@ both lists, so the built-in flags cover only part of what host apps install (#28
      maintainer; the failure email is GitHub's own notification, with no SMTP secret. The fresh
      resolution does not gate the publish: an upstream problem must not hold back an urgent security
      release.)*
+     *(Amended 2026-12-23, #498: the nightly run also audits a third set of versions, the **floors**
+     (`CONTEXT.md`) of the shared dependencies, with their transitive dependencies at the newest
+     versions allowed. An advisory can affect a floor and neither of the other two sets, and nothing
+     said that the floor had to rise (ADR 0004). Audit only: the licences are already judged on the
+     other sets. Like the fresh resolution, the floors do not gate the publish. For every set, the
+     audit names the dependency of `package.json` that brings in a vulnerable transitive package.)*
 4. **JSON licence policy, modelled on the ATOM CI rules.** The rules are copied, the Ruby scripts
    are not: `scripts/licenceCheck.js` (`npm run licence-check`) is a Node script tested with vitest
    as a CLI. It reads the runtime SBOM and `licence-policy.json`:

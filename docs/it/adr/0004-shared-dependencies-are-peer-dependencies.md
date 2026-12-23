@@ -38,6 +38,13 @@ dimensione del build.
    non ne ha. Questo sostituisce la scelta fatta nella 0.0.226 di mantenere `^7.1.3` perché nessuna
    app host dovesse aggiornare: npm aggiorna il router da solo, a meno che l'app host non fissi una
    versione più vecchia. L'ADR 0009 dice quale versione può alzare un floor.)*
+   *(Modificata il 2026-12-23, #498: la run notturna esegue l'audit dei floor (ADR 0007). Quando la
+   major supportata ha una versione che corregge l'advisory, il floor sale; uno statement VEX
+   (ADR 0011) serve per un advisory senza una versione del genere e che non tocca thecore-auth.
+   L'intera API del router è riesportata, quindi un'app host può usare la parte vulnerabile anche
+   quando thecore-auth non la usa. Nessuno script distingue i due casi: la regola è per chi scrive lo
+   statement. I floor di `react` e `react-dom` salgono insieme: ogni `react-dom` chiede la propria
+   versione di `react`.)*
 3. **L'intera API del router viene riesportata** dall'entry point del package
    (`export * from 'react-router-dom'`). Le app host importano il router dal package e non
    dichiarano `react-router-dom` da sole.
