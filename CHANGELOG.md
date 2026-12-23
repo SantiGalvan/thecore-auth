@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.241
+
+- [chore-router-peer-floor](docs/en/changelog/2026-12-23-0.0.241-chore-router-peer-floor.md) — Raise the react-router-dom peer floor to ^7.18.5
+
 ## 0.0.240
 
 - [docs-adr-0017-staged-email](docs/en/changelog/2026-12-22-0.0.240-docs-adr-0017-staged-email.md) — Record that npm emails the maintainer about a staged version

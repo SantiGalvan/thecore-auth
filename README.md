@@ -1223,7 +1223,7 @@ thecore-auth splits its dependencies in two kinds ([ADR 0004](docs/en/adr/0004-s
 | Dependency | Kind | Re-exported by thecore-auth | What the host app does |
 |---|---|---|---|
 | `react`, `react-dom` | Shared (peer, `^19`) | `ReactDOM` (default export of `react-dom`) | Declares them, as every React app does |
-| `react-router-dom` | Shared (peer, `^7.1.3`) | **The whole API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Imports the router from `thecore-auth`; does **not** add `react-router-dom` to its `package.json` |
+| `react-router-dom` | Shared (peer, `^7.18.5`) | **The whole API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Imports the router from `thecore-auth`; does **not** add `react-router-dom` to its `package.json` |
 | `axios` | Internal | `axios` | Uses the re-export, or `fetchAxiosConfig` for the configured instance |
 | `react-icons` | Internal | No | If it uses icons, declares `react-icons` `^5` itself; npm installs one copy |
 | `jwt-decode` | Internal | No | Nothing |
@@ -1245,7 +1245,7 @@ import {
 
 Every export of `react-router-dom` is available from `thecore-auth`. A second `react-router-dom` in the host app means two Router contexts: a `useNavigate` from one copy does not see the `<BrowserRouter>` of the other, and the app fails with "useNavigate() may be used only in the context of a <Router>".
 
-**Migrating an app that declares `react-router-dom`:** remove it from the app's `package.json`, replace `from 'react-router-dom'` with `from 'thecore-auth'`, and run `npm install`. An app on another router major gets an ERESOLVE error at install time until it moves to v7.
+**Migrating an app that declares `react-router-dom`:** remove it from the app's `package.json`, replace `from 'react-router-dom'` with `from 'thecore-auth'`, and run `npm install`. An app on another router major gets an ERESOLVE error at install time until it moves to v7. So does an app that pins a v7 version older than `7.18.5`, the lowest one without known security advisories: removing `react-router-dom` from its `package.json` fixes that too.
 
 ### For AI agents in host apps
 

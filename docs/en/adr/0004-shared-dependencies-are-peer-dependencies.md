@@ -28,6 +28,12 @@ own router and icon packages as a problem, and the build size was being investig
 2. **Shared dependencies are peer dependencies**: `react`, `react-dom` and now `react-router-dom`
    (`^7.1.3`, the lowest version a host app may use). They stay in `devDependencies` for the tests
    and the demo app, at a version inside the peer range that may be higher than its floor (#310).
+   *(Amended 2026-12-23, #497: the floor of a shared dependency is the lowest version of the supported
+   major with no known advisory of any severity, and rises when a new advisory comes out. The floor
+   of `react-router-dom` becomes `^7.18.5`; `react` and `react-dom` stay at `^19.0.0`, which has
+   none. This replaces the choice made in 0.0.226 to keep `^7.1.3` so that no host app had to
+   upgrade: npm moves the router by itself, unless the host app pins an older version. ADR 0009 says
+   which version may raise a floor.)*
 3. **The whole router API is re-exported** from the package entry
    (`export * from 'react-router-dom'`). Host apps import the router from the package and do not
    declare `react-router-dom` themselves.

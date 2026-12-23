@@ -1218,7 +1218,7 @@ thecore-auth divide le proprie dipendenze in due tipi ([ADR 0004](docs/it/adr/00
 | Dipendenza | Tipo | Riesportata da thecore-auth | Cosa fa l'app host |
 |---|---|---|---|
 | `react`, `react-dom` | Condivisa (peer, `^19`) | `ReactDOM` (export di default di `react-dom`) | Le dichiara, come ogni app React |
-| `react-router-dom` | Condivisa (peer, `^7.1.3`) | **L'intera API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa il router da `thecore-auth`; **non** aggiunge `react-router-dom` al proprio `package.json` |
+| `react-router-dom` | Condivisa (peer, `^7.18.5`) | **L'intera API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa il router da `thecore-auth`; **non** aggiunge `react-router-dom` al proprio `package.json` |
 | `axios` | Interna | `axios` | Usa il re-export, oppure `fetchAxiosConfig` per l'istanza configurata |
 | `react-icons` | Interna | No | Se usa icone, dichiara da sé `react-icons` `^5`; npm installa una sola copia |
 | `jwt-decode` | Interna | No | Nulla |
@@ -1240,7 +1240,7 @@ import {
 
 Ogni export di `react-router-dom` è disponibile da `thecore-auth`. Un secondo `react-router-dom` nell'app host significa due contesti Router: un `useNavigate` di una copia non vede il `<BrowserRouter>` dell'altra, e l'app fallisce con "useNavigate() may be used only in the context of a <Router>".
 
-**Migrare un'app che dichiara `react-router-dom`:** rimuovilo dal `package.json` dell'app, sostituisci `from 'react-router-dom'` con `from 'thecore-auth'` ed esegui `npm install`. Un'app su un'altra major del router riceve un errore ERESOLVE all'installazione finché non passa alla v7.
+**Migrare un'app che dichiara `react-router-dom`:** rimuovilo dal `package.json` dell'app, sostituisci `from 'react-router-dom'` con `from 'thecore-auth'` ed esegui `npm install`. Un'app su un'altra major del router riceve un errore ERESOLVE all'installazione finché non passa alla v7. Lo stesso vale per un'app che fissa una versione della v7 precedente alla `7.18.5`, la più bassa senza advisory di sicurezza noti: anche in questo caso basta rimuovere `react-router-dom` dal suo `package.json`.
 
 ### Per gli agenti AI nelle app host
 

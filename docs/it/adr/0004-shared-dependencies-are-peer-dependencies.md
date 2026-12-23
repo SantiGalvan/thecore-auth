@@ -32,6 +32,12 @@ dimensione del build.
    `react-router-dom` (`^7.1.3`, la versione minima che un'app host può usare). Restano in
    `devDependencies` per i test e per l'app demo, a una versione dentro il range della peer che può
    essere più alta del suo floor (#310).
+   *(Modificata il 2026-12-23, #497: il floor di una dipendenza condivisa è la versione più bassa
+   della major supportata senza advisory noti, di qualunque gravità, e sale quando ne esce uno nuovo.
+   Il floor di `react-router-dom` diventa `^7.18.5`; `react` e `react-dom` restano a `^19.0.0`, che
+   non ne ha. Questo sostituisce la scelta fatta nella 0.0.226 di mantenere `^7.1.3` perché nessuna
+   app host dovesse aggiornare: npm aggiorna il router da solo, a meno che l'app host non fissi una
+   versione più vecchia. L'ADR 0009 dice quale versione può alzare un floor.)*
 3. **L'intera API del router viene riesportata** dall'entry point del package
    (`export * from 'react-router-dom'`). Le app host importano il router dal package e non
    dichiarano `react-router-dom` da sole.
