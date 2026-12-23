@@ -1218,7 +1218,7 @@ thecore-auth divide sus dependencias en dos tipos ([ADR 0004](docs/en/adr/0004-s
 | Dependencia | Tipo | Re-exportada por thecore-auth | Qué hace la app host |
 |---|---|---|---|
 | `react`, `react-dom` | Compartida (peer, `^19`) | `ReactDOM` (export por defecto de `react-dom`) | Las declara, como toda app React |
-| `react-router-dom` | Compartida (peer, `^7.1.3`) | **Toda la API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa el router desde `thecore-auth`; **no** añade `react-router-dom` a su `package.json` |
+| `react-router-dom` | Compartida (peer, `^7.18.5`) | **Toda la API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa el router desde `thecore-auth`; **no** añade `react-router-dom` a su `package.json` |
 | `axios` | Interna | `axios` | Usa el re-export, o `fetchAxiosConfig` para la instancia configurada |
 | `react-icons` | Interna | No | Si usa iconos, declara ella misma `react-icons` `^5`; npm instala una sola copia |
 | `jwt-decode` | Interna | No | Nada |
@@ -1240,7 +1240,7 @@ import {
 
 Todos los exports de `react-router-dom` están disponibles desde `thecore-auth`. Un segundo `react-router-dom` en la app host significa dos contextos de Router: un `useNavigate` de una copia no ve el `<BrowserRouter>` de la otra, y la app falla con "useNavigate() may be used only in the context of a <Router>".
 
-**Migrar una app que declara `react-router-dom`:** quítalo del `package.json` de la app, sustituye `from 'react-router-dom'` por `from 'thecore-auth'` y ejecuta `npm install`. Una app con otra major del router obtiene un error ERESOLVE en la instalación hasta que pase a la v7.
+**Migrar una app que declara `react-router-dom`:** quítalo del `package.json` de la app, sustituye `from 'react-router-dom'` por `from 'thecore-auth'` y ejecuta `npm install`. Una app con otra major del router obtiene un error ERESOLVE en la instalación hasta que pase a la v7. Lo mismo le ocurre a una app que fija una versión de la v7 anterior a la `7.18.5`, la más baja sin avisos de seguridad conocidos: en este caso también basta con quitar `react-router-dom` de su `package.json`.
 
 ### Para agentes de IA en apps host
 
