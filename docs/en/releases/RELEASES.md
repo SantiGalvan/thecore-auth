@@ -1,5 +1,26 @@
 # Release Notes
 
+## [0.0.242] — 2026-12-23
+
+The lowest `react-router-dom` a host app may use rises to 7.18.5: no change to the code or the runtime
+dependencies we ship. Most host apps update with a normal install and no code change.
+
+**To check in a host app:** if its `package.json` pins a `react-router-dom` older than 7.18.5, the
+install fails with an ERESOLVE error. Remove `react-router-dom` from that `package.json` and import the
+router from `thecore-auth`. In every other case npm updates the router by itself.
+
+### Security
+- **`react-router-dom` peer range from `^7.1.3` to `^7.18.5`**: the lowest 7.x with no known security
+  advisory. The old range let a host app run versions with known ones, among them an open redirect in
+  `<Link>` and `useNavigate` and a slow-regex denial of service in route matching.
+- **The lowest versions are checked every night**: the nightly check now also audits `react`, `react-dom`
+  and `react-router-dom` at the lowest version a host app may use, so a new advisory on them is noticed
+  even when the newest versions are not affected.
+
+### Details
+- [Raise the react-router-dom peer floor to ^7.18.5](../changelog/2026-12-23-0.0.241-chore-router-peer-floor.md)
+- [Nightly audit of the floors of the shared dependencies](../changelog/2026-12-23-0.0.241-feature-nightly-floor-audit.md)
+
 ## [0.0.241] — 2026-12-22
 
 Documentation only: no change to the code, the public API, the runtime dependencies or the peer

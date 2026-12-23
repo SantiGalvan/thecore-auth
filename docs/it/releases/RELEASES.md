@@ -1,5 +1,30 @@
 # Note di rilascio
 
+## [0.0.242] — 2026-12-23
+
+La versione minima di `react-router-dom` che un'app host può usare sale alla 7.18.5: nessuna modifica
+al codice né alle dipendenze di runtime che distribuiamo. La maggior parte delle app host si aggiorna
+con una normale installazione e senza modifiche al codice.
+
+**Da controllare in un'app host:** se il suo `package.json` fissa un `react-router-dom` precedente
+alla 7.18.5, l'installazione fallisce con un errore ERESOLVE. Rimuovere `react-router-dom` da quel
+`package.json` e importare il router da `thecore-auth`. In tutti gli altri casi npm aggiorna il
+router da solo.
+
+### Sicurezza
+- **Range della peer `react-router-dom` da `^7.1.3` a `^7.18.5`**: è la 7.x più bassa senza advisory
+  di sicurezza noti. Il vecchio range permetteva a un'app host di eseguire versioni con advisory noti,
+  tra cui un open redirect in `<Link>` e `useNavigate` e un denial of service da regex lenta nel
+  route matching.
+- **Le versioni minime vengono controllate ogni notte**: il controllo notturno ora esegue l'audit
+  anche di `react`, `react-dom` e `react-router-dom` alla versione più bassa che un'app host può
+  usare, così un nuovo advisory su di esse viene notato anche quando le versioni più recenti non sono
+  interessate.
+
+### Dettagli
+- [Alzare il floor della peer react-router-dom a ^7.18.5](../changelog/2026-12-23-0.0.241-chore-router-peer-floor.md)
+- [Audit notturno dei floor delle dipendenze condivise](../changelog/2026-12-23-0.0.241-feature-nightly-floor-audit.md)
+
 ## [0.0.241] — 2026-12-22
 
 Solo documentazione: nessuna modifica al codice, all'API pubblica, alle dipendenze di runtime o alle
