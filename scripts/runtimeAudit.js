@@ -16,6 +16,9 @@
 // I `nodes` di npm audit sono percorsi in node_modules: il lockfile li traduce in `name@version`, la
 // chiave con cui si cercano i componenti dell'SBOM runtime (npm 11 non vi scrive più i percorsi, #405).
 //
+// Accanto a un pacchetto transitivo l'output nomina le dipendenze di package.json che lo portano
+// (`react-router@7.1.3 (via react-router-dom)`): sono quelle il cui range si può alzare (#498).
+//
 // Uso: node scripts/runtimeAudit.js [--dir <dir>] [--audit <path>] [--sbom <path>] [--vex <path>]
 //      [--lock <path>] [--report <path>]
 // Senza --audit esegue `npm audit --json` nel repo; senza --sbom genera l'SBOM runtime del repo;
@@ -36,7 +39,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildRuntimeSbom, componentKey, lockEntryKey } from './runtimeSbom.js';
+import { buildRuntimeSbom, componentKey, declaredOrigins, lockEntryKey } from './runtimeSbom.js';
 import { writeReport } from './writeReport.js';
 
 const EXIT_FINDINGS = 1;
@@ -296,8 +299,13 @@ writeReport(values.report, {
   invalidVexStatements: statementProblems,
 });
 
+const origins = declaredOrigins(lockPackages);
+const viaOrigins = (component) => {
+  const names = origins.get(componentKey(component));
+  return names ? ` (via ${[...names].join(', ')})` : '';
+};
 const formatAdvisory = ({ component, advisory }) =>
-  `${component.name}@${component.version} — ${advisory.severity}: ${advisory.title} — ${advisory.url}`;
+  `${component.name}@${component.version}${viaOrigins(component)} — ${advisory.severity}: ${advisory.title} — ${advisory.url}`;
 const coveredLines = covered.map(
   (entry) => `  ✓ ${formatAdvisory(entry)} — covered by VEX ${entry.statement.id}: ${entry.statement.analysis.state}`,
 );
