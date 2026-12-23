@@ -140,6 +140,10 @@ _Avoid_: production dependency, prod deps, dependencies (unqualified)
 The versions of the runtime dependencies a host app would get by installing thecore-auth today, resolved from its version ranges alone. The lockfile instead records the versions thecore-auth is developed and tested with; the two drift apart as new versions come out.
 _Avoid_: fresh tree, latest versions (a range may exclude the latest), clean install
 
+**Floor**:
+The lowest version of a shared dependency that a host app may use. It rises when a security advisory affects it; an internal dependency has no floor.
+_Avoid_: minimum version (unqualified), peer range (the range also says which majors are supported)
+
 **Public API**:
 Everything a host app can rely on without changing its code across minor and patch versions: every export of the package entry (re-exports included), the `config.json` keys, the CSS variables and the `setup-deploy` command. Breaking any part of it needs a new major version.
 _Avoid_: exported API, surface, documented API
@@ -173,7 +177,7 @@ The files attached to the GitHub Release of a published version that prove what 
 _Avoid_: release assets, artifacts (artifacts belong to one run and expire), incomplete release (say draft)
 
 **Nightly evidence**:
-The files each nightly check keeps to show what it checked that night, on the lockfile and on the fresh resolution: the runtime SBOMs, their sha256 and the audit and licence reports, also when a check fails. It expires after 90 days; an SBOM itself does not expire, only this copy of it does.
+The files each nightly check keeps to show what it checked that night, on the lockfile and on the fresh resolution: the runtime SBOMs, their sha256 and the audit and licence reports, plus the audit report of the floors, also when a check fails. It expires after 90 days; an SBOM itself does not expire, only this copy of it does.
 _Avoid_: nightly SBOM (it is one of the files), release evidence (that belongs to a published version and is permanent)
 
 **VEX statement**:
