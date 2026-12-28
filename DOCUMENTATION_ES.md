@@ -1780,6 +1780,33 @@ declarado en `.claude/settings.json`, así que Claude Code ofrece instalarlo la 
 el repo y lo marcas como confiable. Para empezar desde un estado limpio de Claude Code, elimina ese
 volumen de Docker y reconstruye el contenedor.
 
+### Herramientas de diseño
+
+El plugin de diseño [impeccable](https://impeccable.style) está declarado en `.claude/settings.json`,
+así que Claude Code ofrece instalarlo cuando abres el repo y lo marcas como confiable. Para
+instalarlo a mano, ejecuta `/plugin install impeccable@thecore-auth`.
+
+- **Versión fija**: el proyecto declara su propio marketplace, `thecore-auth`, que fija el plugin en
+  un tag de release (`ref`) y un commit (`sha`) revisados. El plugin ejecuta código en cada sesión y
+  en cada edición, por lo que una versión nueva solo llega mediante un pull request que cambie ambos
+  valores. Si ya habías instalado `impeccable@impeccable` por tu cuenta, desinstálalo: sigue la
+  última versión.
+- **Telemetría**: desactivada para todo el proyecto en `.impeccable/config.json`. Los ajustes
+  personales van en `.impeccable/config.local.json`, que git ignora junto con los archivos de runtime
+  del plugin.
+
+El dev container también instala Chromium, para comprobar en pantalla los cambios de layout. Es solo una
+herramienta de desarrollo: no está en `package.json`, ni en el paquete publicado, ni en la CI. Con
+`npm run dev` en ejecución, inícialo con:
+
+```bash
+chromium --headless --no-sandbox --remote-debugging-port=9222 http://localhost:5173/
+```
+
+Luego contrólalo con el protocolo DevTools en el puerto 9222 y espera al formulario de login antes de
+hacer una captura: la opción `--screenshot` captura la página antes de que React la renderice. El
+contenedor no permite el sandbox de Chromium, de ahí `--no-sandbox`: abre con él solo la app local.
+
 ### Hook pre-commit de escaneo de secretos
 
 `.githooks/pre-commit` escanea las líneas añadidas de cada commit en busca de formatos de token

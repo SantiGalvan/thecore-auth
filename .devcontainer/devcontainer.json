@@ -41,7 +41,9 @@
 	// Use 'postCreateCommand' to run commands after the container is created.
 	// Il chown su ~/.claude serve perché Docker crea un named volume nuovo con owner root.
 	// core.hooksPath attiva gli hook versionati in .githooks/ (pre-commit che cerca i secret).
-	"postCreateCommand": "sudo chown -R node:node /workspaces/ /home/node/.claude && git config core.hooksPath .githooks && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7"
+	// Chromium serve solo a controllare il layout a schermo (#501): non entra in package.json, nel pacchetto o
+	// nella CI. È l'ultimo passo, così un errore di apt non salta gli altri.
+	"postCreateCommand": "sudo chown -R node:node /workspaces/ /home/node/.claude && git config core.hooksPath .githooks && curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv tool install odooly==2.6.7 && sudo apt-get update && sudo apt-get install -y --no-install-recommends chromium"
 	// Configure tool-specific properties.
 	// "customizations": {},
 	// Uncomment to connect as root instead. More info: https://aka.ms/dev-containers-non-root.
