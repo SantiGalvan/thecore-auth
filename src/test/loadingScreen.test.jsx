@@ -29,7 +29,7 @@ vi.mock("../contexts/config/useConfig.js", () => ({
 
 const FADE_OUT = 300;
 const FIRST_GRADIENT = "default-loader-gradient-1";
-const BRAND_ORANGE = "#f56907";
+const RING_COLOR = "#ffe8c7";
 
 const HostLogo = (props) => <svg role="img" aria-label="Warehouse logo" {...props} />;
 
@@ -109,13 +109,13 @@ describe("loading screen on the package routes (#533)", () => {
             expect(screen.getByText("Caricamento...")).toHaveClass("sr-only");
         });
 
-        it("has the colors of the package's icon by default (gradient in loader.css, orange ring)", () => {
+        it("has the colors of the package's icon by default (gradient in loader.css, light ring)", () => {
             vi.spyOn(Math, "random").mockReturnValue(0);
             renderHostApp();
             startLoading();
 
             expect(loader()).toHaveClass(FIRST_GRADIENT);
-            expect(loader().querySelector("circle")).toHaveAttribute("stroke", BRAND_ORANGE);
+            expect(loader().querySelector("circle")).toHaveAttribute("stroke", RING_COLOR);
         });
 
         it("shows it for the time asked with showLoadingFor", () => {
@@ -164,7 +164,7 @@ describe("loading screen on the package routes (#533)", () => {
             startLoading();
 
             expect(loader()).toHaveClass(FIRST_GRADIENT);
-            expect(loader().querySelector("circle")).toHaveAttribute("stroke", BRAND_ORANGE);
+            expect(loader().querySelector("circle")).toHaveAttribute("stroke", RING_COLOR);
         });
 
         it("ignores the loading props, made for the spinner", () => {

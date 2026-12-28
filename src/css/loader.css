@@ -30,39 +30,39 @@
     height: min(420px, 90vw, 65dvh);
 }
 
-/* Sfondi predefiniti del loader con il logo della pagina di login (#533): i colori dell'icona MyWarehouse.svg, dal
-   rosso #ff0000 al giallo #ffca00, in trasparenza sul bianco così l'icona a piena intensità resta in evidenza.
+/* Sfondi predefiniti del loader con il logo della pagina di login (#533): gli arancioni dell'icona
+   MyWarehouse.svg, senza i suoi estremi rosso e giallo, in trasparenza sul bianco così l'icona a piena intensità resta in evidenza.
    Qui e non come classi Tailwind: con valori arbitrari pesavano 11 KB nel CSS del package. */
 .default-loader-gradient-1 {
-    background: linear-gradient(to bottom right, #ff000066, #ff65004c, #ffca0033), #fff;
+    background: linear-gradient(to bottom right, #ff7a008c, #ff9b0173, #ffb52e4c), #fff;
 }
 
 .default-loader-gradient-2 {
-    background: linear-gradient(to bottom right, #ffca0033, #ff650059, #ff9b014c), #fff;
+    background: linear-gradient(to bottom right, #ffb52e4c, #ff7a0080, #ff9b0166), #fff;
 }
 
 .default-loader-gradient-3 {
-    background: linear-gradient(to bottom right, #ff650059, #ffca004c, #ff9b0133), #fff;
+    background: linear-gradient(to bottom right, #ff7a0073, #ffb52e66, #ff9b014c), #fff;
 }
 
 .default-loader-gradient-4 {
-    background: linear-gradient(to bottom right, #ff9b0126, #ffca0040, #ff000026), #fff;
+    background: linear-gradient(to bottom right, #ff9b014c, #ffb52e66, #ff7a0059), #fff;
 }
 
 .default-loader-gradient-5 {
-    background: linear-gradient(to bottom right, #ff9b0159, #ff650066, #ff000059), #fff;
+    background: linear-gradient(to bottom right, #ff9b0180, #ff7a008c, #ff5a008c), #fff;
 }
 
 .default-loader-gradient-6 {
-    background: linear-gradient(to bottom right, #ff9b014c, #ffca0059, #ff00004c), #fff;
+    background: linear-gradient(to bottom right, #ff9b0166, #ffb52e73, #ff5a0073), #fff;
 }
 
 .default-loader-gradient-7 {
-    background: linear-gradient(to bottom right, #ffca0040, #ff9b014c, #ff650066), #fff;
+    background: linear-gradient(to bottom right, #ffb52e59, #ff9b0173, #ff7a008c), #fff;
 }
 
 .default-loader-gradient-8 {
-    background: linear-gradient(to bottom right, #ff000040, #ff65004c, #ffca0059), #fff;
+    background: linear-gradient(to bottom right, #ff5a0073, #ff7a0073, #ffb52e73), #fff;
 }
 
 /* Con il movimento ridotto l'anello sta fermo e il logo pulsa piano in opacità (ADR 0018, punto 8).
