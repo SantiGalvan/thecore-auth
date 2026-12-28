@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CONFIG_NOT_FOUND, fakeAdapter, httpError, respond, stubFetch } from "./network.js";
 import { sessionToken } from "./session.js";
@@ -141,6 +141,18 @@ describe("authenticated requests follow the device config", () => {
         await user.click(screen.getByRole("button", { name: "Use the device config" }));
 
         expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+    });
+
+    it("excludes the password reveal when the device config asks for it", async () => {
+        stubFetch({ config: { ...BUNDLED_CONFIG, accessibleLogin: true } });
+        const user = userEvent.setup();
+        renderAppTree({ ui: await hostAppWithDevicePicker({ passwordReveal: "never" }) });
+        expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+
+        await user.click(screen.getByRole("button", { name: "Use the device config" }));
+
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument());
+        expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
     });
 
     it("logs the user in on the backend of the device config", async () => {

@@ -56,8 +56,9 @@ describe("SmartLogin", () => {
         vi.restoreAllMocks();
     });
 
-    it("does not read accessibleLogin (ADR 0018)", () => {
+    it("does not read accessibleLogin nor passwordReveal (ADR 0018)", () => {
         fakes.config.accessibleLogin = true;
+        fakes.config.passwordReveal = "toggle";
         renderSmartLogin({ props: { showPasswordToggle: false } });
 
         expect(document.documentElement).not.toHaveAttribute("data-accessible-login");
