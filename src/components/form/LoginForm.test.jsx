@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LoginForm from "./LoginForm";
+import { LoginFormProvider } from "../../contexts/login/LoginFormContext.jsx";
 import { CREDENTIALS, renderInLoginForm, typeCredentials } from "../../test/loginPage.jsx";
 
 // Collaboratori del vero LoginFormProvider, mockati tramite i loro hook (seam S3).
@@ -286,6 +287,181 @@ describe("LoginForm", () => {
             expect(password).toHaveAttribute("spellcheck", "false");
             expect(password).toHaveAttribute("autocorrect", "off");
             expect(password).toHaveAttribute("autocapitalize", "none");
+        });
+
+        describe("password reveal", () => {
+            const password = () => screen.getByLabelText("Password");
+            const pass = (ms) => act(() => vi.advanceTimersByTime(ms));
+
+            const press = (button) => fireEvent.click(button);
+
+            // Orologio finto fermo: con shouldAdvanceTime la deriva in tempo reale potrebbe superare il margine prima
+            // dei 10 secondi. user-event non funziona con l'orologio fermo: qui si usa fireEvent.
+            beforeEach(() => {
+                vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            });
+
+            afterEach(() => {
+                vi.useRealTimers();
+                vi.restoreAllMocks();
+            });
+
+            const renderWithMode = (passwordReveal) => {
+                fakes.config = { ...fakes.config, passwordReveal };
+                return renderLoginForm();
+            };
+
+            it.each([["absent", undefined], ["timed", "timed"]])("ends by itself after 10 seconds when the key is %s", (_case, mode) => {
+                renderWithMode(mode);
+                press(showButton());
+
+                pass(9_000);
+                expect(password()).toHaveAttribute("type", "text");
+
+                pass(1_000);
+                expect(password()).toHaveAttribute("type", "password");
+                expect(showButton()).toBeVisible();
+            });
+
+            it("is not prolonged by typing", () => {
+                renderWithMode("timed");
+                press(showButton());
+                pass(6_000);
+
+                fireEvent.change(password(), { target: { value: "abc" } });
+                expect(password()).toHaveAttribute("type", "text");
+                pass(4_000);
+
+                expect(password()).toHaveAttribute("type", "password");
+                expect(password()).toHaveValue("abc");
+            });
+
+            it("lasts a full 10 seconds again when the user hides and shows the password", () => {
+                renderWithMode("timed");
+                press(showButton());
+                pass(6_000);
+                press(screen.getByRole("button", { name: "Nascondi password" }));
+                expect(password()).toHaveAttribute("type", "password");
+                press(showButton());
+
+                pass(9_000);
+                expect(password()).toHaveAttribute("type", "text");
+
+                pass(1_000);
+                expect(password()).toHaveAttribute("type", "password");
+            });
+
+            it("lasts until the user hides the password when the key is toggle", () => {
+                renderWithMode("toggle");
+                press(showButton());
+
+                pass(3_600_000);
+                expect(password()).toHaveAttribute("type", "text");
+
+                press(screen.getByRole("button", { name: "Nascondi password" }));
+                expect(password()).toHaveAttribute("type", "password");
+            });
+
+            it.each(["timed", "toggle"])("ends when the page goes to the background (%s)", (mode) => {
+                const visibility = vi.spyOn(document, "visibilityState", "get");
+                const changeVisibility = (state) => {
+                    visibility.mockReturnValue(state);
+                    fireEvent(document, new Event("visibilitychange"));
+                };
+                renderWithMode(mode);
+                press(showButton());
+
+                changeVisibility("visible");
+                expect(password()).toHaveAttribute("type", "text");
+
+                changeVisibility("hidden");
+                expect(password()).toHaveAttribute("type", "password");
+                changeVisibility("visible");
+                expect(password()).toHaveAttribute("type", "password");
+            });
+
+            it("leaves no timer nor listener when the form leaves the page", () => {
+                const added = vi.spyOn(document, "addEventListener");
+                const removed = vi.spyOn(document, "removeEventListener");
+                const visibilityListeners = (spy) => spy.mock.calls.filter(([type]) => type === "visibilitychange").map(([, listener]) => listener);
+                const { unmount } = renderWithMode("timed");
+                press(showButton());
+                expect(vi.getTimerCount()).toBe(1);
+                expect(visibilityListeners(added)).toHaveLength(1);
+
+                unmount();
+
+                expect(vi.getTimerCount()).toBe(0);
+                expect(visibilityListeners(removed)).toEqual(visibilityListeners(added));
+            });
+
+            it("is excluded when the key is never", () => {
+                const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+                renderWithMode("never");
+
+                expect(showButton()).not.toBeInTheDocument();
+                expect(password()).toHaveAttribute("type", "password");
+                // jsdom non carica CSS: le classi sono l'unica traccia dello spazio e del bottone nativo di Edge.
+                expect(password()).not.toHaveClass("pr-12");
+                expect(password()).toHaveClass("[&::-ms-reveal]:hidden");
+                expect(consoleWarn).not.toHaveBeenCalled();
+            });
+
+            it("ends, and does not come back, when a new config excludes it", () => {
+                const { rerender } = renderWithMode("toggle");
+                const applyMode = (passwordReveal) => {
+                    fakes.config = { ...fakes.config, passwordReveal };
+                    rerender(<LoginFormProvider><LoginForm /></LoginFormProvider>);
+                };
+                press(showButton());
+
+                applyMode("never");
+                expect(password()).toHaveAttribute("type", "password");
+
+                applyMode("toggle");
+                expect(password()).toHaveAttribute("type", "password");
+            });
+
+            describe("with an unknown value", () => {
+                let consoleWarn;
+                let FreshLoginForm;
+                let FreshProvider;
+
+                // Il warning esce una volta per caricamento della pagina: moduli nuovi a ogni test.
+                beforeEach(async () => {
+                    consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+                    vi.resetModules();
+                    FreshLoginForm = (await import("./LoginForm")).default;
+                    FreshProvider = (await import("../../contexts/login/LoginFormContext.jsx")).LoginFormProvider;
+                });
+
+                const renderFresh = (config) => {
+                    fakes.config = { ...fakes.config, ...config };
+                    return render(<FreshProvider><FreshLoginForm /></FreshProvider>);
+                };
+
+                it.each(["", null, true, "Timed", 10])("is excluded, with a warning (%j)", (value) => {
+                    renderFresh({ passwordReveal: value });
+
+                    expect(showButton()).not.toBeInTheDocument();
+                    expect(consoleWarn).toHaveBeenCalledOnce();
+                    expect(consoleWarn).toHaveBeenCalledWith(expect.stringContaining("passwordReveal"));
+                    expect(consoleWarn).toHaveBeenCalledWith(expect.stringContaining(JSON.stringify(value)));
+                });
+
+                it("warns once per page load", () => {
+                    renderFresh({ passwordReveal: "Timed" }).unmount();
+                    renderFresh({ passwordReveal: "Timed" });
+
+                    expect(consoleWarn).toHaveBeenCalledOnce();
+                });
+
+                it("does not warn with the accessible login off, which does not read the key", () => {
+                    renderFresh({ accessibleLogin: false, passwordReveal: "Timed" });
+
+                    expect(consoleWarn).not.toHaveBeenCalled();
+                });
+            });
         });
 
         it("still replaces its classes with the host app's style overrides", () => {

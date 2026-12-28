@@ -120,7 +120,8 @@ Six pieces of state outlive a single test; reset them or tests leak into each ot
   `const { fetchAxiosConfig } = await import("../api/axiosInstance.js")`. Never add a test-only
   export to reset it.
 - **Once-per-page-load warnings.** `AuthProvider` warns about a deprecated `tokenLog` once per
-  module load (#377), and `fetchAxiosConfig` about a call without `options.config` (#474). A test of
+  module load (#377), `fetchAxiosConfig` about a call without `options.config` (#474), and
+  `usePasswordReveal` about an unknown `passwordReveal` (#517). A test of
   the `tokenLog` warning calls `vi.resetModules()` and re-imports
   `AuthContext` dynamically, as for the cached axios instance.
 - **sileo's toast store.** sileo keeps its toasts in module-level state, so a toast raised in one
