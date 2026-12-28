@@ -2,7 +2,7 @@
 
 > 🇬🇧 [Documentation in English](https://github.com/SantiGalvan/thecore-auth/blob/main/README.md) | 🇮🇹 [Documentazione in Italiano](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_IT.md)
 
-> Versión: 0.0.242 | Licencia: MIT | Autor: Santiago Galvan
+> Versión: 0.1.0 | Licencia: MIT | Autor: Santiago Galvan
 
 ---
 
@@ -23,17 +23,17 @@ Incluye listo para usar:
 
 <!-- Generada por `npm run readme-metrics` en cada version bump: no modificar entre los marcadores. -->
 <!-- quality-metrics:start -->
-Medidas en la versión 0.0.242.
+Medidas en la versión 0.1.0.
 
 | Métrica | Resultado |
 |---|---|
-| Coverage de statements | 100% (1892/1892) |
-| Coverage de branches | 100% (1132/1132) |
-| Coverage de funciones | 100% (477/477) |
-| Coverage de líneas | 100% (1660/1660) |
-| Tests | 1904 superados, 0 fallidos, 0 omitidos |
-| JavaScript inicial | 179,3 kB minificado, antes de gzip (más 138,9 kB cargados bajo demanda) |
-| CSS | 73,0 kB minificado, antes de gzip |
+| Coverage de statements | 100% (1996/1996) |
+| Coverage de branches | 100% (1173/1173) |
+| Coverage de funciones | 100% (497/497) |
+| Coverage de líneas | 100% (1747/1747) |
+| Tests | 2023 superados, 0 fallidos, 0 omitidos |
+| JavaScript inicial | 181,2 kB minificado, antes de gzip (más 138,9 kB cargados bajo demanda) |
+| CSS | 75,9 kB minificado, antes de gzip |
 | Provenance | Publicado con [provenance de npm](https://docs.npmjs.com/viewing-package-provenance) |
 <!-- quality-metrics:end -->
 

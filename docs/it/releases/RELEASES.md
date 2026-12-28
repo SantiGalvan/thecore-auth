@@ -1,5 +1,97 @@
 # Note di rilascio
 
+## [0.1.0] — 2026-12-28
+
+Un nuovo aspetto per la pagina di login, su richiesta, e diverse correzioni alla pagina per tutti. Da
+questa versione thecore-auth segue il semver: le nuove funzionalità escono come minor e le patch
+correggono soltanto. Nessuna modifica alle dipendenze di runtime o alle peer dependencies.
+
+**Da controllare in un'app host:**
+- **Alzare la versione a mano, una sola volta**: impostare `"thecore-auth": "^0.1.0"` in
+  `package.json`. Un range come `^0.0.242` non arriva mai alla 0.1.0. Da lì in poi il range accetta
+  ogni correzione 0.1.x, mentre una nuova minor resta una tua scelta.
+- **La schermata di caricamento ha un aspetto diverso**: con `PackageRoutes` ora mostra il logo della
+  tua pagina di login al posto dello spinner, e lì le prop di caricamento che davano stile allo spinner
+  vengono ignorate. Per mantenere un tuo loader, passalo come `defaultComponent` di `LoadingProvider`.
+- **Se usi `SmartLogin`**, leggi
+  [cosa è cambiato](../pages/SmartLogin.md#cosa-è-cambiato-nella-010): ora si comporta come `Login`.
+- **Se dai stile alla card di login con classi tue**, guardala una volta su un telefono: la card ora
+  cresce insieme al contenuto invece di tagliarlo.
+
+### Aggiunti
+- **Login accessibile** (`accessibleLogin: true` in `config.json`, disattivato di default): bordi dei
+  campi più marcati, un placeholder più leggibile e controlli più grandi. Il pulsante mantiene i colori
+  del brand.
+- **Controllo per mostrare la password** (`passwordReveal`), solo con il login accessibile. Il default è
+  `"never"`, nessun controllo; `"timed"` nasconde di nuovo la password dopo 10 secondi, `"toggle"`
+  lascia la scelta all'utente. Lascialo disattivato sui terminali condivisi.
+- **Opzioni grafiche di `Login`**: immagine o colore di sfondo, card piena o in vetro, posizione di card
+  e logo, divisore e animazione di ingresso. Sulle rotte predefinite passale tramite `loginProps` di
+  `PackageRoutes`.
+- **`loaderProps` di `PackageRoutes`**: colori e testo della nuova schermata di caricamento.
+- **`Input`** accetta le prop di autofill, maiuscole automatiche e ref.
+
+### Modificati
+- **La schermata di caricamento mostra di default il logo del login** sulle rotte del pacchetto.
+- **I testi di caricamento sono in italiano** ("Caricamento...") a meno che tu non ne imposti di tuoi, e
+  gli screen reader li annunciano.
+
+### Corretti
+- **Il form di login funziona accanto al pulsante per riprovare l'autologin**: dopo un autologin
+  fallito, un tocco su un campo o sul pulsante di invio poteva avviare di nuovo l'autologin.
+- **La card di login non taglia più il pulsante di invio** sugli schermi piccoli o con la tastiera
+  aperta.
+- **Compare un avviso quando il server non risponde a un login**, o risponde senza una sessione. Prima
+  il form tornava senza alcun messaggio. Il testo si può cambiare con la nuova chiave opzionale
+  `axiosErrors.networkError`.
+- **Un login alla volta**: un secondo invio viene ignorato mentre un login è in corso. Dopo un login
+  fallito il focus torna al form, e i gestori di password riconoscono i campi.
+- **La pagina di login non riappare più per un istante** prima della landing page.
+- **`Loader` resta visibile durante l'autologin**, si adatta ai telefoni e rispetta il movimento
+  ridotto.
+
+### Deprecati
+Entrambi continuano a funzionare sulla linea 0.x ed escono alla 1.0.0:
+- **`SmartLogin`**: usa `Login`, o `loginProps` di `PackageRoutes`. Scrive un solo avviso in console per
+  ogni caricamento di pagina.
+- **Le variabili CSS** `--height-card-form-landscape`, `--login-logo-landscape-width` e
+  `--login-logo-landscape-max-width`: non hanno già più alcun effetto. Nessun avviso può rilevare un
+  override nel tuo CSS.
+
+### Previsto per la 1.0.0
+- **Il login accessibile diventa l'unica pagina di login**, sempre attiva, e `accessibleLogin` esce da
+  `config.json`. `passwordReveal` resta, con lo stesso default. Imposta `accessibleLogin: true` ora per
+  provarlo.
+- Le rimozioni qui sopra si aggiungono alle modifiche già annunciate. La sezione del README
+  [Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100) elenca ognuna con
+  cosa fare.
+
+### Supporto
+- **Solo l'ultima versione 0.x riceve correzioni.** Quando esce la 1.0.0, l'ultima versione 0.x avvia
+  la maintenance line, ora chiamata 0.x invece di 0.0.x (vedi [`SECURITY.md`](../SECURITY.md)).
+
+### Dettagli
+- [Prossima versione 0.1.0, con semver sulla linea 0.x](../changelog/2026-12-28-0.0.242-docs-semver-from-0-1-0.md)
+- [Impeccable per il team e un browser nel dev container](../changelog/2026-12-28-0.1.0-chore-impeccable-and-browser.md)
+- [Deprecate le variabili CSS di login senza effetto](../changelog/2026-12-28-0.1.0-docs-deprecate-login-css-variables.md)
+- [Decisioni sulla schermata di caricamento (glossario, ADR 0018)](../changelog/2026-12-28-0.1.0-docs-loading-screen-decisions.md)
+- [Decisione di unire Smart login a Login (ADR 0018)](../changelog/2026-12-28-0.1.0-docs-unify-smart-login-decision.md)
+- [Login accessibile opzionale (accessibleLogin)](../changelog/2026-12-28-0.1.0-feature-accessible-login.md)
+- [La schermata di caricamento mostra di default il logo del login](../changelog/2026-12-28-0.1.0-feature-default-logo-loader.md)
+- [Loader in italiano, annunciato e leggibile nel login accessibile](../changelog/2026-12-28-0.1.0-feature-loader-italian-accessible.md)
+- [Opzioni grafiche di Login, anche dalle rotte predefinite (loginProps)](../changelog/2026-12-28-0.1.0-feature-login-visual-options.md)
+- [Password nascosta per default, e una sola pagina di login dalla 1.0.0](../changelog/2026-12-28-0.1.0-feature-password-reveal-never-default.md)
+- [Visualizzazione configurabile della password nel login accessibile (passwordReveal)](../changelog/2026-12-28-0.1.0-feature-password-reveal.md)
+- [Colori del brand mantenuti nel login accessibile](../changelog/2026-12-28-0.1.0-fix-accessible-login-brand-button.md)
+- [Testo bianco sul pulsante nel login accessibile](../changelog/2026-12-28-0.1.0-fix-accessible-login-colors.md)
+- [Loader visibile durante l'autologin, annunciato, fermo con il movimento ridotto, adatto ai telefoni](../changelog/2026-12-28-0.1.0-fix-loader-autologin-visible.md)
+- [La card di login non taglia più il form](../changelog/2026-12-28-0.1.0-fix-login-card-cut-off.md)
+- [La pagina di login non riappare più per un istante prima della landing page](../changelog/2026-12-28-0.1.0-fix-login-flash-before-landing.md)
+- [Form di login di nuovo utilizzabile accanto al pulsante per riprovare l'autologin](../changelog/2026-12-28-0.1.0-fix-login-form-covered-by-retry.md)
+- [Un login alla volta, focus dopo un fallimento e indicazioni per l'autofill](../changelog/2026-12-28-0.1.0-fix-login-single-submit-focus.md)
+- [Avviso quando un login non riceve risposta o non apre una sessione](../changelog/2026-12-28-0.1.0-fix-login-unanswered-alert.md)
+- [SmartLogin diventa un adapter deprecato su Login](../changelog/2026-12-28-0.1.0-refactor-smart-login-adapter.md)
+
 ## [0.0.242] — 2026-12-23
 
 La versione minima di `react-router-dom` che un'app host può usare sale alla 7.18.5: nessuna modifica

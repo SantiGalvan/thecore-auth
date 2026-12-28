@@ -1,5 +1,91 @@
 # Release Notes
 
+## [0.1.0] — 2026-12-28
+
+A new look for the login page, on request, and several fixes to it for everyone. From this version
+thecore-auth follows semver: new features ship as minors, and patches only fix. No change to the runtime
+dependencies or to the peer dependencies.
+
+**To check in a host app:**
+- **Raise the version by hand, once**: set `"thecore-auth": "^0.1.0"` in `package.json`. A range such as
+  `^0.0.242` never reaches 0.1.0. From then on the range accepts every 0.1.x fix, while a new minor stays
+  your choice.
+- **The loading screen looks different**: with `PackageRoutes` it now shows the logo of your login page
+  instead of the spinner, and the loading props that styled the spinner are ignored there. To keep a loader
+  of your own, pass it as `defaultComponent` of `LoadingProvider`.
+- **If you use `SmartLogin`**, read
+  [what changed](../pages/SmartLogin.md#what-changed-in-010): it now behaves as `Login`.
+- **If you style the login card with your own classes**, look at it once on a phone: the card now grows with
+  its content instead of cutting it off.
+
+### Added
+- **Accessible login** (`accessibleLogin: true` in `config.json`, off by default): stronger input borders,
+  a more readable placeholder and larger controls. The button keeps the brand colors.
+- **Show-password control** (`passwordReveal`), only with the accessible login. The default is `"never"`, no
+  control; `"timed"` hides the password again after 10 seconds, `"toggle"` leaves it to the user. Keep it off
+  on shared terminals.
+- **Visual options of `Login`**: background image or color, solid or glass card, position of card and logo,
+  divider and entrance animation. On the default routes pass them through `loginProps` of `PackageRoutes`.
+- **`loaderProps` of `PackageRoutes`**: colors and text of the new loading screen.
+- **`Input`** accepts autofill, capitalization and ref props.
+
+### Changed
+- **The loading screen shows the login logo by default** on the package routes.
+- **Loading texts are in Italian** ("Caricamento...") unless you set your own, and screen readers announce
+  them.
+
+### Fixed
+- **The login form works next to the autologin retry button**: after a failed autologin, a tap on a field or
+  on the submit button could start autologin again.
+- **The login card no longer cuts off the submit button** on small screens or with the keyboard open.
+- **An alert appears when the server does not answer a login**, or answers without a session. Before, the
+  form came back with no message. The text can be changed with the new optional key
+  `axiosErrors.networkError`.
+- **One login at a time**: a second submit is ignored while a login is running. After a failed login the
+  focus returns to the form, and password managers recognize the fields.
+- **The login page no longer flashes** before the landing page.
+- **`Loader` stays visible during autologin**, fits phones and respects reduced motion.
+
+### Deprecated
+Both keep working on the 0.x line and leave at 1.0.0:
+- **`SmartLogin`**: use `Login`, or `loginProps` of `PackageRoutes`. It logs one console warning per page
+  load.
+- **The CSS variables** `--height-card-form-landscape`, `--login-logo-landscape-width` and
+  `--login-logo-landscape-max-width`: they already have no effect. No warning can detect an override in your
+  CSS.
+
+### Planned for 1.0.0
+- **The accessible login becomes the only login page**, always on, and `accessibleLogin` leaves
+  `config.json`. `passwordReveal` stays, with the same default. Set `accessibleLogin: true` now to try it.
+- The removals above join the changes already announced. The README section
+  [Upgrading to 1.0.0](../../../README.md#upgrading-to-100) lists each one with what to do.
+
+### Support
+- **Only the latest 0.x version receives fixes.** When 1.0.0 is released, the last 0.x version starts the
+  maintenance line, now called 0.x instead of 0.0.x (see [`SECURITY.md`](../../../SECURITY.md)).
+
+### Details
+- [Next version 0.1.0, with semver on the 0.x line](../changelog/2026-12-28-0.0.242-docs-semver-from-0-1-0.md)
+- [Impeccable for the team and a browser in the dev container](../changelog/2026-12-28-0.1.0-chore-impeccable-and-browser.md)
+- [Login CSS variables without effect deprecated](../changelog/2026-12-28-0.1.0-docs-deprecate-login-css-variables.md)
+- [Loading screen decisions (glossary, ADR 0018)](../changelog/2026-12-28-0.1.0-docs-loading-screen-decisions.md)
+- [Decision to merge Smart login into Login (ADR 0018)](../changelog/2026-12-28-0.1.0-docs-unify-smart-login-decision.md)
+- [Opt-in accessible login (accessibleLogin)](../changelog/2026-12-28-0.1.0-feature-accessible-login.md)
+- [The loading screen shows the login logo by default](../changelog/2026-12-28-0.1.0-feature-default-logo-loader.md)
+- [Loader in Italian, announced and readable on the accessible login](../changelog/2026-12-28-0.1.0-feature-loader-italian-accessible.md)
+- [Visual options of Login, also from the default routes (loginProps)](../changelog/2026-12-28-0.1.0-feature-login-visual-options.md)
+- [Password hidden by default, and one login page from 1.0.0](../changelog/2026-12-28-0.1.0-feature-password-reveal-never-default.md)
+- [Configurable password reveal on the accessible login (passwordReveal)](../changelog/2026-12-28-0.1.0-feature-password-reveal.md)
+- [Brand colors kept in the accessible login](../changelog/2026-12-28-0.1.0-fix-accessible-login-brand-button.md)
+- [White button text in the accessible login](../changelog/2026-12-28-0.1.0-fix-accessible-login-colors.md)
+- [Loader visible during autologin, announced, still with reduced motion, fits phones](../changelog/2026-12-28-0.1.0-fix-loader-autologin-visible.md)
+- [Login card never cuts off the form](../changelog/2026-12-28-0.1.0-fix-login-card-cut-off.md)
+- [Login page no longer flashes before the landing page](../changelog/2026-12-28-0.1.0-fix-login-flash-before-landing.md)
+- [Login form usable again next to the autologin retry button](../changelog/2026-12-28-0.1.0-fix-login-form-covered-by-retry.md)
+- [One login at a time, focus after a failure and autofill hints](../changelog/2026-12-28-0.1.0-fix-login-single-submit-focus.md)
+- [Alert when a login gets no response or no session](../changelog/2026-12-28-0.1.0-fix-login-unanswered-alert.md)
+- [SmartLogin becomes a deprecated adapter over Login](../changelog/2026-12-28-0.1.0-refactor-smart-login-adapter.md)
+
 ## [0.0.242] — 2026-12-23
 
 The lowest `react-router-dom` a host app may use rises to 7.18.5: no change to the code or the runtime
