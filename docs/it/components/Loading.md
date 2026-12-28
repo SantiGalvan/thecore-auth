@@ -20,7 +20,7 @@ Questo componente **non accetta props**. Tutta la configurazione avviene tramite
 |---|---|---|---|
 | `loadingProps.spinner` | `boolean` | `true` | Se renderizzare l'icona spinner |
 | `loadingProps.spinnerStyle` | `string` | `undefined` | Classi Tailwind aggiuntive aggiunte allo spinner |
-| `loadingProps.text` | `string` | `'Loading...'` | Testo mostrato al centro dell'overlay |
+| `loadingProps.text` | `string` | `'Caricamento...'` | Testo mostrato al centro dell'overlay |
 | `loadingProps.textStyle` | `string` | `undefined` | Classi Tailwind aggiuntive aggiunte all'elemento testo |
 | `loadingProps.children` | `ReactNode` | `undefined` | Nodo custom renderizzato al posto del testo |
 | `loadingProps.containerStyle` | `string` | `undefined` | Classi Tailwind aggiuntive aggiunte al container overlay |
@@ -31,7 +31,7 @@ Questo componente **non accetta props**. Tutta la configurazione avviene tramite
 
 | Variabile | Default | Descrizione |
 |---|---|---|
-| `--color-loading-bg` | `#4B556366` | Colore di sfondo dell'overlay a schermo intero |
+| `--color-loading-bg` | `#4B556366` | Colore di sfondo dell'overlay a schermo intero; `#4B5563CC` con [`accessibleLogin`](../pages/Login.md#login-accessibile), mentre la pagina di login è aperta |
 | `--color-spinner` | `#fff` | Colore dell'icona spinner |
 
 ## Utilizzo
@@ -66,6 +66,7 @@ function DataFetcher() {
 
 ## Note
 
+- L'overlay ha `role="status"`, anche con `overrideStyle`, quindi gli screen reader ne annunciano il testo. L'icona spinner è nascosta agli screen reader. Un `loadingComponent` viene renderizzato così com'è: aggiungi tu il ruolo.
 - Le chiavi slot di `overrideStyle` sono: `container`, `spinner`, `text`. Quando una chiave è impostata, l'intera stringa di classi predefinita viene sostituita.
 - Le classi extra passate tramite `spinnerStyle`, `textStyle` e `containerStyle` vengono **aggiunte** ai default, mentre `overrideStyle` li **sostituisce**.
 - `loadingComponent` ha precedenza su tutta la configurazione: quando è un ReactNode non null, spinner e testo non vengono mai renderizzati.

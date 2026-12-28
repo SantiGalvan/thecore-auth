@@ -20,7 +20,7 @@ This component accepts **no props**. All configuration is provided through `Load
 |---|---|---|---|
 | `loadingProps.spinner` | `boolean` | `true` | Whether to render the spinner icon |
 | `loadingProps.spinnerStyle` | `string` | `undefined` | Extra Tailwind classes appended to the spinner |
-| `loadingProps.text` | `string` | `'Loading...'` | Text shown in the center of the overlay |
+| `loadingProps.text` | `string` | `'Caricamento...'` | Text shown in the center of the overlay |
 | `loadingProps.textStyle` | `string` | `undefined` | Extra Tailwind classes appended to the text element |
 | `loadingProps.children` | `ReactNode` | `undefined` | Custom node rendered instead of the text |
 | `loadingProps.containerStyle` | `string` | `undefined` | Extra Tailwind classes appended to the overlay container |
@@ -31,7 +31,7 @@ This component accepts **no props**. All configuration is provided through `Load
 
 | Variable | Default | Description |
 |---|---|---|
-| `--color-loading-bg` | `#4B556366` | Background color of the fullscreen overlay |
+| `--color-loading-bg` | `#4B556366` | Background color of the fullscreen overlay; `#4B5563CC` with [`accessibleLogin`](../pages/Login.md#accessible-login), while the login page is open |
 | `--color-spinner` | `#fff` | Color of the spinner icon |
 
 ## Usage
@@ -66,6 +66,7 @@ function DataFetcher() {
 
 ## Notes
 
+- The overlay has `role="status"`, also with `overrideStyle`, so screen readers announce its text. The spinner icon is hidden from them. A `loadingComponent` is rendered as it is: add the role yourself.
 - `overrideStyle` slot keys: `container`, `spinner`, `text`. When a key is set, the entire default class string for that slot is replaced.
 - Extra classes passed via `spinnerStyle`, `textStyle`, and `containerStyle` are **appended** to the defaults, whereas `overrideStyle` **replaces** them.
 - `loadingComponent` takes precedence over all other configuration: when it is a non-null ReactNode, the spinner and text are never rendered.

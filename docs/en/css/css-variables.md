@@ -124,6 +124,8 @@ With [`accessibleLogin: true`](../pages/Login.md#accessible-login) in the config
 
 The values you set in `:root` or in a Tailwind `@theme`, after importing the package CSS, win over the accessible ones. The new defaults apply to the whole page, so a component of yours shown together with the login form and using these variables gets them too.
 
+`--color-loading-bg` changes too, from `#4B556366` to `#4B5563CC`, for as long as the `Login` page is open, also while auto-login runs.
+
 ---
 
 ### Form Layout
@@ -208,7 +210,7 @@ Controls the appearance of the full-screen loading overlay.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `--color-loading-bg` | `#4B556366` | Background color of the loading overlay (supports alpha) |
+| `--color-loading-bg` | `#4B556366` | Background color of the loading overlay (supports alpha); darker with [`accessibleLogin`](#accessible-login) while the login page is open |
 | `--color-spinner` | `#fff` | Spinner icon color |
 
 ---

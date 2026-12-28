@@ -111,6 +111,7 @@ With `accessibleLogin: true` in `config.json`, or in the device config of a sing
 
 - **Contrast**: a darker input border and placeholder. The submit button, the version and the **Riprova accesso automatico** button keep the colors they have without the option.
 - **Size**: fields and submit button 48px high, field text at 16px.
+- **Loader**: a darker overlay behind the loader, during auto-login too, so its white text reaches 4.5:1 also over a white page. When the login page closes, the overlay is the default one again.
 - **Show password**: a **Mostra password** / **Nascondi password** button inside the password field, unless [`passwordReveal`](#password-reveal) excludes it.
 
 Colors and sizes are new defaults of the CSS variables listed in [CSS variables](../css/css-variables.md#accessible-login), so the values your app sets still win:
