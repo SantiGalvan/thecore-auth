@@ -112,8 +112,6 @@
    specificità dei default qui sopra: i valori della host app, che vengono dopo, vincono comunque. */
 @layer theme {
   [data-accessible-login] {
-    --color-primary: #c2410c;
-    --color-primary-hover: #9a3412;
     --color-input-border: #6b7280;
     /* Con testo da 16px e riga da 24px: campi e bottone alti 48px */
     --text-input-placeholder: 16px;

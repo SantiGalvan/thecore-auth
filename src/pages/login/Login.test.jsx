@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Login from "./Login";
@@ -169,35 +169,14 @@ describe("Login", () => {
     });
 
     describe("accessible login", () => {
-        // jsdom non carica CSS: la classe e la variabile sono l'unica traccia del colore della versione.
-        const VERSION_COLOR = "--login-version-color";
-        let style;
-
-        beforeEach(() => {
-            style = document.head.appendChild(document.createElement("style"));
-        });
-
-        afterEach(() => style.remove());
-
-        it("keeps the version in the primary color it has without the key", () => {
-            // Come index.css: il login accessibile scurisce il default del primario.
-            style.textContent = ":root { --color-primary: #f56907; } [data-accessible-login] { --color-primary: #c2410c; }";
-            fakes.config = { ...fakes.config, version: "1.2.3", accessibleLogin: true };
-            const { unmount } = renderLogin();
-
-            expect(document.documentElement.style.getPropertyValue(VERSION_COLOR)).toBe("#f56907");
-            expect(screen.getByText("1.2.3")).toHaveClass("text-(color:--login-version-color)");
-
-            unmount();
-            expect(document.documentElement.style.getPropertyValue(VERSION_COLOR)).toBe("");
-        });
-
-        it("leaves the version and its color alone without the key", () => {
-            fakes.config.version = "1.2.3";
+        // jsdom non carica CSS: la classe è l'unica traccia del colore.
+        it.each([true, false])("keeps the version and the autologin retry in the primary color (accessibleLogin: %s)", (accessibleLogin) => {
+            fakes.config = { ...fakes.config, version: "1.2.3", autoLogin: true, autoLoginCredentialFallback: true, accessibleLogin };
+            fakes.auth.autoLoginError = { request: {} };
             renderLogin();
 
             expect(screen.getByText("1.2.3")).toHaveClass("text-primary");
-            expect(document.documentElement.style.getPropertyValue(VERSION_COLOR)).toBe("");
+            expect(screen.getByRole("button", { name: "Riprova accesso automatico" })).toHaveClass("text-primary");
         });
 
         it("still replaces the page classes with the host app's style overrides", () => {
