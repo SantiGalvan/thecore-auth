@@ -864,7 +864,7 @@ import { SingleSelect, MultiSelect } from 'thecore-auth';
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/Loading.md) | [LoadingComponent](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/LoadingComponent.md) | [Loader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/Loader.md) | [LogoLoader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/LogoLoader.md)
 
-Componenti per gli stati di caricamento. `Loading` e `LoadingComponent` mostrano "Caricamento..." a meno che tu non imposti un altro testo, e gli screen reader li annunciano.
+Componenti per gli stati di caricamento. `Loading` e `LoadingComponent` mostrano "Caricamento..." a meno che tu non imposti un altro testo, e gli screen reader li annunciano. `Loader` mostra un logo dentro un anello che gira: anche lui viene annunciato, resta visibile durante l'autologin, si adatta agli schermi stretti e bassi se non imposti `containerSize`, e con il movimento ridotto attivo l'anello sta fermo e il logo pulsa lentamente.
 
 ```jsx
 import { Loader } from 'thecore-auth';
@@ -872,7 +872,7 @@ import { Loader } from 'thecore-auth';
 <Loader
   Logo={MioLogo}
   spinnerColor="#3b82f6"
-  containerSize="100vh"
+  containerSize="h-80 w-80"
 />
 ```
 

@@ -89,7 +89,15 @@ describe("sessions and autologin with the real provider tree", () => {
     // Reimportato per ogni test: fetchAxiosConfig mette in cache la sua istanza, con l'alert dell'albero che
     // l'ha creata, nello stato del modulo (vedi "Isolation traps" in docs/agents/testing.md).
     let renderAppTree;
+    let Loader;
     let user;
+
+    const LoaderLogo = (props) => <svg data-testid="loader-logo" {...props} />;
+    const HostLoader = () => <Loader Logo={LoaderLogo} />;
+    const expectLogoLoader = () => {
+        expect(screen.getByRole("status")).toHaveTextContent("Caricamento...");
+        expect(screen.getByTestId("loader-logo")).toBeVisible();
+    };
 
     const renderWith = (config, options) => {
         stubFetch({ config: { ...CONFIG, ...config } });
@@ -105,6 +113,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
         vi.resetModules();
         ({ renderAppTree } = await import("./renderAppTree.jsx"));
+        ({ default: Loader } = await import("../components/loading/Loader.jsx"));
         localStorage.clear();
         sessionStorage.clear();
         fakeAdapter.mockReset();
@@ -358,6 +367,34 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(screen.queryByText("Impossibile raggiungere il server.")).not.toBeInTheDocument();
             expect(screen.getByRole("button", { name: "Riprova" })).toBeVisible();
             expect(heartbeatCalls()).toHaveLength(2);
+        });
+
+        // L'autologin non accende isLoading: Loader restava vuoto per tutta la sua durata (#532).
+        // Il wrapper è quello di una host app che passa il suo loader a LoadingProvider. Funzioni e non elementi:
+        // Loader viene reimportato in beforeEach, dopo la lettura di questa tabella.
+        it.each([
+            ["given directly", () => <Loader Logo={LoaderLogo} />],
+            ["wrapped in a host-app component", () => <HostLoader />],
+        ])("shows Loader %s during autologin and during its retry (#532)", async (_case, createLoader) => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const answers = [];
+            backendWithLoginAndHeartbeat({
+                heartbeat: () => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }),
+            });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN }, { loadingComponent: createLoader() });
+
+            await waitFor(() => expect(answers).toHaveLength(1));
+            expectLogoLoader();
+            answers[0].reject(networkError(heartbeatCalls()[0][0]));
+
+            await user.click(await screen.findByRole("button", { name: "Riprova" }));
+
+            await waitFor(() => expect(answers).toHaveLength(2));
+            expectLogoLoader();
+            answers[1].resolve(respond(heartbeatCalls()[1][0], USER));
+
+            await expectLandingPage();
+            expect(screen.queryByTestId("loader-logo")).not.toBeInTheDocument();
         });
     });
 

@@ -869,7 +869,7 @@ import { SingleSelect, MultiSelect } from 'thecore-auth';
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/Loading.md) | [LoadingComponent](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/LoadingComponent.md) | [Loader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/Loader.md) | [LogoLoader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/components/LogoLoader.md)
 
-Loading state components. `Loading` and `LoadingComponent` show "Caricamento..." unless you set another text, and screen readers announce them.
+Loading state components. `Loading` and `LoadingComponent` show "Caricamento..." unless you set another text, and screen readers announce them. `Loader` shows a logo in a spinning ring: it is announced too, stays visible while autologin runs, fits narrow and low screens unless you set `containerSize`, and with reduced motion on the ring stands still and the logo pulses slowly.
 
 ```jsx
 import { Loader } from 'thecore-auth';
@@ -877,7 +877,7 @@ import { Loader } from 'thecore-auth';
 <Loader
   Logo={MyLogo}
   spinnerColor="#3b82f6"
-  containerSize="100vh"
+  containerSize="h-80 w-80"
 />
 ```
 

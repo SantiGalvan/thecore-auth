@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import Loader from "./Loader";
+import { AutologinRunningContext } from "../../contexts/loading/useAutologinRunning.js";
 
-// ConfigContext e LoadingContext mockati tramite i loro hook (seam S3).
+// ConfigContext e LoadingContext mockati tramite i loro hook (seam S3). AutologinRunningContext è quello vero.
 const fakes = vi.hoisted(() => ({ isLoading: true }));
 
 vi.mock("../../contexts/config/useConfig.js", () => ({
@@ -19,8 +20,10 @@ const FIRST_GRADIENT = "from-blue-500";
 const EIGHTH_GRADIENT = "from-indigo-300";
 
 const overlay = (container) => container.firstChild;
+const logoLoader = (container) => container.querySelector("circle").closest("div");
 const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
-const logo = () => screen.queryByRole("img", { name: "Company logo" });
+// Il logo è nascosto agli screen reader (#532): hidden lo trova comunque.
+const logo = () => screen.queryByRole("img", { name: "Company logo", hidden: true });
 
 // Compare in fade-in, poi il loading finisce e il fade-out di 300 ms arriva alla fine.
 const loadThenFinish = (rerender) => {
@@ -45,7 +48,7 @@ describe("Loader", () => {
     it("shows the logo and fades in shortly after loading starts", () => {
         const { container } = render(<Loader Logo={Logo} />);
 
-        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+        expect(logo()).toBeInTheDocument();
         expect(overlay(container)).toHaveClass("fixed", "opacity-0");
 
         advance(10);
@@ -59,10 +62,10 @@ describe("Loader", () => {
         fakes.isLoading = false;
         rerender(<Loader Logo={Logo} />);
         expect(overlay(container)).toHaveClass("opacity-0");
-        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+        expect(logo()).toBeInTheDocument();
 
         advance(299);
-        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+        expect(logo()).toBeInTheDocument();
 
         advance(1);
         expect(logo()).not.toBeInTheDocument();
@@ -85,7 +88,7 @@ describe("Loader", () => {
 
         fakes.isLoading = true;
         rerender(<Loader Logo={Logo} />);
-        expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
+        expect(logo()).toBeInTheDocument();
         expect(overlay(container)).toHaveClass("opacity-0");
 
         advance(10);
@@ -95,14 +98,65 @@ describe("Loader", () => {
     it("passes the size and ring color to the logo loader", () => {
         const { container } = render(<Loader Logo={Logo} containerSize="h-[300px] w-[300px]" spinnerColor="#6366f1" />);
 
-        expect(overlay(container).firstChild).toHaveClass("h-[300px]", "w-[300px]");
+        expect(logoLoader(container)).toHaveClass("h-[300px]", "w-[300px]");
         expect(container.querySelector("circle")).toHaveAttribute("stroke", "#6366f1");
     });
 
-    it("uses a 420px logo loader by default", () => {
-        const { container } = render(<Loader Logo={Logo} />);
+    // La misura (420px al massimo, meno sugli schermi stretti o bassi) sta in loader.css, che jsdom non carica.
+    it("uses the size that fits the screen unless the host app gives one (#532)", () => {
+        const { container, rerender } = render(<Loader Logo={Logo} />);
+        expect(logoLoader(container)).toHaveClass("loader-default-size");
 
-        expect(overlay(container).firstChild).toHaveClass("h-[420px]", "w-[420px]");
+        rerender(<Loader Logo={Logo} containerSize="h-[300px] w-[300px]" />);
+        expect(logoLoader(container)).not.toHaveClass("loader-default-size");
+    });
+
+    describe("announcement (#532)", () => {
+        it("is a status with a text only for screen readers, without the logo and the ring", () => {
+            const { container } = render(<Loader Logo={Logo} />);
+
+            const status = screen.getByRole("status");
+            expect(status).toHaveTextContent("Caricamento...");
+            expect(screen.getByText("Caricamento...")).toHaveClass("sr-only");
+            expect(screen.queryByRole("img", { name: "Company logo" })).not.toBeInTheDocument();
+            expect(container.querySelector("circle").closest("[aria-hidden='true']")).toBeInTheDocument();
+        });
+
+        it("keeps the role but adds no text to the host app's logo loader", () => {
+            render(<Loader NewLogoLoader={() => <p>Host logo loader</p>} />);
+
+            expect(screen.getByRole("status")).toHaveTextContent(/^Host logo loader$/);
+            expect(screen.getByText("Host logo loader").closest("[aria-hidden='true']")).toBeNull();
+        });
+    });
+
+    describe("during autologin (#532)", () => {
+        const loaderInLogin = (isRunning) => (
+            <AutologinRunningContext.Provider value={isRunning}>
+                <Loader Logo={Logo} />
+            </AutologinRunningContext.Provider>
+        );
+
+        it("is visible while autologin runs, though nothing turned loading on", () => {
+            fakes.isLoading = false;
+            const { container } = render(loaderInLogin(true));
+            expect(logo()).toBeInTheDocument();
+
+            advance(1000);
+            expect(overlay(container)).toHaveClass("opacity-100");
+        });
+
+        it("fades out when autologin ends and nothing is loading", () => {
+            fakes.isLoading = false;
+            const { container, rerender } = render(loaderInLogin(true));
+            advance(10);
+
+            rerender(loaderInLogin(false));
+            expect(overlay(container)).toHaveClass("opacity-0");
+
+            advance(300);
+            expect(container).toBeEmptyDOMElement();
+        });
     });
 
     it("shows only the spinning ring without a logo (#123)", () => {
@@ -116,7 +170,7 @@ describe("Loader", () => {
         render(<Loader Logo={Logo} NewLogoLoader={() => <p>Host logo loader</p>} />);
 
         expect(screen.getByText("Host logo loader")).toBeInTheDocument();
-        expect(screen.queryByRole("img", { name: "Company logo" })).not.toBeInTheDocument();
+        expect(logo()).not.toBeInTheDocument();
     });
 
     it("replaces the overlay positioning classes with the overlay style", () => {

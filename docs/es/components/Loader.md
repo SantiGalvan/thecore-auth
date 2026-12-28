@@ -4,7 +4,7 @@
 
 ## Descripción general
 
-`Loader` es un overlay animado a pantalla completa mostrado durante la carga inicial de la app. Lee `isLoading` de `LoadingContext` y `customLoginTimeout` de `ConfigContext`. El overlay aparece con fade-in al inicio de la carga y desaparece con fade-out (300 ms) al finalizar; una vez terminado el fade-out, el overlay se elimina de la página, por lo que ya no la cubre. Mientras no hay nada cargando, `Loader` no renderiza nada. En cada montaje se elige un gradiente aleatorio de una paleta predefinida; la paleta puede reemplazarse o extenderse a través de props.
+`Loader` es un overlay animado a pantalla completa mostrado durante la carga inicial de la app. Lee `isLoading` de `LoadingContext` y `customLoginTimeout` de `ConfigContext`. El overlay aparece con fade-in al inicio de la carga y desaparece con fade-out (300 ms) al finalizar; una vez terminado el fade-out, el overlay se elimina de la página, por lo que ya no la cubre. Mientras no hay nada cargando, `Loader` no renderiza nada. Mientras se ejecuta el autologin, es visible en la página de login aunque `isLoading` sea false, cuando es el componente de carga de `LoadingProvider` (`defaultComponent` o `setLoadingComponent`), también dentro de un componente tuyo. Los lectores de pantalla lo anuncian. En cada montaje se elige un gradiente aleatorio de una paleta predefinida; la paleta puede reemplazarse o extenderse a través de props.
 
 ## Importación
 
@@ -18,9 +18,9 @@ import { Loader } from 'thecore-auth';
 |---|---|---|---|---|
 | `gradients` | `string[]` | `undefined` | No | Reemplaza toda la lista de gradientes predefinida. Si se omite, se usa la paleta por defecto (más `moreGradients`) |
 | `moreGradients` | `string[]` | `undefined` | No | Clases de gradiente Tailwind adicionales añadidas a la lista predefinida |
-| `containerSize` | `string` | `'h-[420px] w-[420px]'` | No | Clases de tamaño Tailwind pasadas al contenedor interno de `LogoLoader` |
+| `containerSize` | `string` | `undefined` | No | Clases de tamaño Tailwind pasadas al contenedor interno de `LogoLoader`. Si se omite, el loader del logo mide 420px, o menos en pantallas estrechas y bajas (como máximo el 90% del ancho y del alto) |
 | `overlayStyle` | `string` | `undefined` | No | Reemplaza las clases de posicionamiento predeterminadas del overlay (`fixed top-0 … flex items-center justify-center z-999 transition-opacity duration-300`) |
-| `NewLogoLoader` | `ComponentType` | `undefined` | No | Componente personalizado renderizado en lugar de `LogoLoader` |
+| `NewLogoLoader` | `ComponentType` | `undefined` | No | Componente personalizado renderizado en lugar de `LogoLoader`. Aporta su propio texto para los lectores de pantalla, si lo tiene |
 | `Logo` | `ComponentType` | `undefined` | No | Componente SVG/imagen pasado a `LogoLoader` como logo central |
 | `spinnerColor` | `string` | `'#60A5FA'` | No | Color del trazo del anillo SVG en `LogoLoader` |
 
@@ -31,6 +31,13 @@ import { Loader } from 'thecore-auth';
 | Clase | Animación |
 |---|---|
 | `animate-spin-slow` | Rotación 360°, 2.2 s, lineal, infinita |
+
+Cuando el usuario pide movimiento reducido (`prefers-reduced-motion: reduce`), el anillo permanece quieto y el logo pulsa lentamente en opacidad.
+
+## Accesibilidad
+
+- El overlay tiene `role="status"` y un texto "Caricamento..." solo para lectores de pantalla; el logo y el anillo están ocultos para ellos.
+- Con `NewLogoLoader` el role se mantiene, pero no se añade ningún texto: pon uno en tu componente si no muestra ninguno.
 
 ## Uso
 
@@ -82,6 +89,6 @@ function CustomSpinner() {
 
 - El gradiente se elige aleatoriamente al montar usando `Math.random()` — cada recarga de página puede mostrar un gradiente diferente.
 - La duración del fade-out (300 ms) está hardcoded: el overlay se elimina de la página 300 ms después de que termina la carga, sea cual sea la transición que defina `overlayStyle`. Una transición más larga en `overlayStyle` se corta a los 300 ms; una más corta termina antes de que se elimine el overlay.
-- Como `Loader` no renderiza nada mientras no hay nada cargando, puede permanecer montado en la raíz de la app, sin el guard `isLoading && <Loader />`; un guard lo elimina de inmediato, sin el fade-out.
+- Como `Loader` no renderiza nada mientras no hay nada cargando, puede permanecer montado en la raíz de la app, sin el guard `isLoading && <Loader />`; un guard lo elimina de inmediato, sin el fade-out, y además lo oculta durante el autologin, que no activa `isLoading`.
 - `Loader` está diseñado para el flujo de carga inicial de autenticación/login. Para spinners en-página usa `Loading` o `LoadingComponent`.
 - `customLoginTimeout` de `ConfigContext` está listado como dependencia del effect para permitir que la app host resetee el ciclo del loader; no controla directamente el timeout.

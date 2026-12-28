@@ -12,3 +12,30 @@
 .animate-spin-slow {
     animation: spin-slow 2.2s linear infinite;
 }
+
+/* Misura predefinita di Loader: 420px, meno sugli schermi stretti o bassi (#532).
+   La riga con vh serve alle WebView senza dvh; dvh toglie dal conto le barre del browser. */
+.loader-default-size {
+    width: min(420px, 90vw, 90vh);
+    width: min(420px, 90vw, 90dvh);
+    height: min(420px, 90vw, 90vh);
+    height: min(420px, 90vw, 90dvh);
+}
+
+/* Con il movimento ridotto l'anello sta fermo e il logo pulsa piano in opacità (ADR 0018, punto 8).
+   Le classi sono del solo LogoLoader: animate-spin-slow usata dalla host app altrove non cambia. */
+@keyframes logo-loader-pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-loader-ring {
+        animation: none;
+    }
+
+    .logo-loader-logo {
+        animation: logo-loader-pulse 3s ease-in-out infinite;
+    }
+}
