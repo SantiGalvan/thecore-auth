@@ -214,6 +214,13 @@ describe("LoginFormProvider / useLoginForm", () => {
         expect(result.current.formData).toEqual({ email: CREDENTIALS.email, password: "" });
     });
 
+    it.each([true, false])("tells the caller of handleLogin the login outcome (%s)", async (isLoggedIn) => {
+        fakes.login.mockResolvedValue(isLoggedIn);
+        const { result } = renderUseLoginForm();
+
+        await act(async () => expect(await result.current.handleLogin(submitEvent())).toBe(isLoggedIn));
+    });
+
     it("throws outside a LoginFormProvider", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
 

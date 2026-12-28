@@ -56,10 +56,12 @@ const LoginFormProvider = ({
 
     // Svuota il form appena è noto l'esito del login (#109): un login riuscito svuota sempre la
     // password, uno fallito svuota entrambi i campi quando clearLoginFormOnError è attivo.
+    // Restituisce l'esito, che serve a LoginForm per riportare il focus dopo un login fallito (#505).
     const handleLogin = async e => {
         const isLoggedIn = await login(e, formData);
         if (isLoggedIn) setFormData(curr => ({ ...curr, password: '' }));
         else if (clearLoginFormOnError) setFormData(initialData);
+        return isLoggedIn;
     }
 
     const value = {

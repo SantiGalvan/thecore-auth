@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LoginForm from "./LoginForm";
 import { CREDENTIALS, renderInLoginForm, typeCredentials } from "../../test/loginPage.jsx";
@@ -16,6 +16,10 @@ vi.mock("../../contexts/auth/useAuth.js", () => ({
 
 vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
+}));
+
+vi.mock("../../contexts/loading/useLoading.js", () => ({
+    useLoading: () => ({ isLoading: false }),
 }));
 
 const renderLoginForm = (options) => renderInLoginForm(<LoginForm />, options);
@@ -171,5 +175,81 @@ describe("LoginForm", () => {
         expect(screen.getByRole("heading", { name: "Accedi" })).toHaveClass("my-title", { exact: true });
         expect(screen.getByLabelText("Email").parentElement).toHaveClass("my-email", { exact: true });
         expect(screen.getByLabelText("Password").parentElement).toHaveClass("my-password", { exact: true });
+    });
+
+    it("tells password managers and the on-screen keyboard what the fields are", () => {
+        renderLoginForm();
+
+        const email = screen.getByLabelText("Email");
+        expect(email).toHaveAttribute("autocomplete", "username");
+        expect(email).toHaveAttribute("name", "email");
+        expect(email).toHaveAttribute("autocapitalize", "none");
+        const password = screen.getByLabelText("Password");
+        expect(password).toHaveAttribute("autocomplete", "current-password");
+        expect(password).toHaveAttribute("name", "password");
+    });
+
+    it("ignores a submit while a login is running and accepts a new one after a failure", async () => {
+        let endLogin;
+        fakes.login.mockImplementation((event) => {
+            event.preventDefault();
+            return new Promise((resolve) => { endLogin = resolve; });
+        });
+        const user = userEvent.setup();
+        renderLoginForm();
+        await typeCredentials(user);
+        const button = screen.getByRole("button", { name: "Accedi" });
+
+        await user.click(button);
+
+        expect(button).toBeDisabled();
+        // Un submit che non passa dal bottone: ignorato, ma senza lasciare che il browser invii il form.
+        const isNotPrevented = fireEvent.submit(button.closest("form"));
+        expect(isNotPrevented).toBe(false);
+        expect(fakes.login).toHaveBeenCalledOnce();
+
+        await act(async () => endLogin(false));
+
+        expect(button).toBeEnabled();
+        await user.click(button);
+        expect(fakes.login).toHaveBeenCalledTimes(2);
+    });
+
+    describe("heading", () => {
+        // Il CSS del pacchetto, che jsdom non carica: --title-display vale none finché la host app non lo cambia.
+        const setTitleDisplay = (value) => {
+            style.textContent = `.show-title { display: ${value}; }`;
+        };
+        let style;
+
+        beforeEach(() => {
+            style = document.head.appendChild(document.createElement("style"));
+        });
+
+        afterEach(() => style.remove());
+
+        it("stays available to screen readers when --title-display hides the title", () => {
+            setTitleDisplay("none");
+            renderLoginForm({ providerProps: { title: "Benvenuto" } });
+
+            expect(screen.getByRole("heading", { level: 1, name: "Benvenuto" })).toHaveClass("sr-only", { exact: true });
+        });
+
+        it("is only the title when the host app displays it", () => {
+            setTitleDisplay("block");
+            renderLoginForm({ providerProps: { title: "Benvenuto" } });
+
+            expect(screen.getByText("Benvenuto")).toHaveClass("show-title");
+        });
+
+        it("follows a title that the host app displays only on some screen sizes", () => {
+            setTitleDisplay("none");
+            renderLoginForm({ providerProps: { title: "Benvenuto" } });
+
+            setTitleDisplay("block");
+            fireEvent(window, new Event("resize"));
+
+            expect(screen.getByText("Benvenuto")).toHaveClass("show-title");
+        });
     });
 });
