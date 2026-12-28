@@ -11,7 +11,7 @@ let hasWarnedUnknownMode = false;
  * @param {boolean} isEnabled - Login accessibile attivo, con il bottone ammesso dalla pagina: solo allora la chiave viene letta.
  * @param {unknown} configuredMode - Valore di `passwordReveal` nel config.
  */
-export const usePasswordReveal = (isEnabled, configuredMode = "timed") => {
+export const usePasswordReveal = (isEnabled, configuredMode = "never") => {
     const [isShown, setIsShown] = useState(false);
     const hide = useCallback(() => setIsShown(false), []);
 
