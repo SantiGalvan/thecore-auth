@@ -75,14 +75,29 @@ Con `accessibleLogin: true` en `config.json`, o en la configuración del disposi
 
 - **Contraste**: borde del input y marcador de posición más oscuros. El botón de envío, la versión y el botón **Riprova accesso automatico** conservan los colores que tienen sin la opción.
 - **Tamaño**: campos y botón de envío de 48px de alto, texto de los campos a 16px.
-- **Mostrar contraseña**: un botón **Mostra password** / **Nascondi password** dentro del campo de contraseña. La contraseña empieza oculta y vuelve a ocultarse en cada envío.
+- **Mostrar contraseña**: un botón **Mostra password** / **Nascondi password** dentro del campo de contraseña, salvo que [`passwordReveal`](#mostrar-la-contraseña) lo excluya.
 
 Los colores y los tamaños son nuevos valores por defecto de las variables CSS enumeradas en [Variables CSS](../css/css-variables.md#login-accesible), así que los valores que defina tu app siguen prevaleciendo:
 
 - Si defines `--padding-input` o `--padding-primary-button`, los campos o el botón conservan tu padding y pueden quedarse por debajo de 48px. Elimina la sobreescritura para obtener el tamaño mayor.
 - El texto blanco sobre el color primario por defecto tiene un contraste de 3.04:1, por debajo del 4.5:1 de WCAG AA. Si tu instalación lo necesita, define `--color-primary` y `--color-primary-hover` con colores más oscuros.
 
-`overrideStyle` funciona como sin la opción. `SmartLogin` no lee la clave. Los motivos están en el [ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md).
+`overrideStyle` funciona como sin la opción. `SmartLogin` no lee ni `accessibleLogin` ni `passwordReveal`. Los motivos están en el [ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md).
+
+### Mostrar la contraseña
+
+`passwordReveal` elige cómo puede el usuario mostrar la contraseña escrita. Solo se lee con `accessibleLogin: true`, y una configuración del dispositivo puede establecerla para un solo dispositivo.
+
+| Valor | Comportamiento |
+|-------|----------------|
+| `"timed"` (por defecto, clave ausente) | La contraseña vuelve a ocultarse 10 segundos después de la pulsación que la mostró. La duración es fija, y seguir escribiendo no la reinicia |
+| `"toggle"` | La contraseña permanece visible hasta que el usuario la oculta |
+| `"never"` | No hay botón para mostrar la contraseña |
+| Cualquier otro valor, incluidos `""` y `null` | Como `"never"`, con un warning en la consola por carga de página |
+
+Con `"timed"` y `"toggle"` la contraseña empieza oculta, y también se oculta con una segunda pulsación, en cada envío y cuando la página pasa a segundo plano (otra pestaña, un dispositivo en reposo).
+
+En terminales compartidos y en pantallas a la vista del público define `"never"`: véase [el threat model](../security/threat-model.md#6-contraseña-mostrada-en-pantalla).
 
 ## Uso
 

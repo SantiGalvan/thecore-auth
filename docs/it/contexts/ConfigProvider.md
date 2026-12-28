@@ -49,6 +49,7 @@ function App() {
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
+  "passwordReveal": "timed",
   "backendToken": "",
   "isDebug": false,
   "stopLoaderOnFinish": true
@@ -59,9 +60,15 @@ function App() {
 risposta dal server. Senza di essa l'alert dice `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
 
 `accessibleLogin` è opzionale, `false` per impostazione predefinita: con `true`, `Login` ha un contrasto
-più marcato, controlli più grandi e un controllo per mostrare la password
-([Login accessibile](../pages/Login.md#login-accessibile)). Una configurazione del dispositivo può
-impostarla per un singolo dispositivo.
+più marcato, controlli più grandi e, a meno che `passwordReveal` non lo escluda, un controllo per mostrare
+la password ([Login accessibile](../pages/Login.md#login-accessibile)). Una configurazione del dispositivo
+può impostarla per un singolo dispositivo.
+
+`passwordReveal` è opzionale e viene letta solo con `accessibleLogin: true`: `"timed"` (default quando la
+chiave è assente) nasconde di nuovo la password mostrata dopo 10 secondi, `"toggle"` la lascia visibile
+finché l'utente non la nasconde, `"never"` rimuove il controllo per mostrare la password. Qualsiasi altro
+valore conta come `"never"` e registra un warning
+([Visualizzazione della password](../pages/Login.md#visualizzazione-della-password)).
 
 ---
 

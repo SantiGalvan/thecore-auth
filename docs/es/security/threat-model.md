@@ -40,6 +40,7 @@ integridad del paquete publicado. No puede imponer nada en el servidor.
 | 3 | [Tokens escritos en la consola](#3-tokens-escritos-en-la-consola) | **Mitigado** (#377, #386) | — |
 | 4 | [Credencial enviada a otros orígenes, o renovada desde ellos](#4-credencial-enviada-a-otros-orígenes-o-renovada-desde-ellos) | **Mitigado, opt-in** hasta la 1.0.0 (#376) | Por defecto desde la 1.0.0 |
 | 5 | [Cadena de suministro](#5-cadena-de-suministro) | **Mitigado** (ADR 0007, 0008, 0011) | — |
+| 6 | [Contraseña mostrada en pantalla](#6-contraseña-mostrada-en-pantalla) | **Mitigado** por defecto, **aceptado** con `passwordReveal: "toggle"` (#517) | — |
 
 ## 1. Token de sesión en `localStorage`
 
@@ -185,6 +186,34 @@ después de una release lo detecta la siguiente run nocturna, no de forma retroa
 verificar el SBOM con `sha256sum -c`, y usar el SBOM y el archivo VEX de la Release en su propia
 gestión de vulnerabilidades (véase "Release evidence" en
 [`DOCUMENTATION_ES.md`](../../../DOCUMENTATION_ES.md#release-evidence)).
+
+## 6. Contraseña mostrada en pantalla
+
+**Amenaza.** El login accesible puede mostrar la contraseña escrita en claro. Quien vea la pantalla la
+lee: una persona detrás del usuario, una cámara, una pantalla compartida o una grabación. En un
+terminal compartido, una contraseña que se deja visible puede leerla además la siguiente persona que
+coja el dispositivo.
+
+**Estado: mitigado por defecto, aceptado con `passwordReveal: "toggle"` (#517,
+[ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md)).**
+
+- Sin `accessibleLogin: true`, `Login` no tiene ningún control para mostrar la contraseña.
+- Con él, la contraseña empieza oculta y solo el usuario puede mostrarla. Vuelve a ocultarse con una
+  segunda pulsación, en cada envío y cuando la página pasa a segundo plano, reposo incluido.
+- **`"timed"`**, el valor por defecto: también se oculta 10 segundos después de la pulsación que la
+  mostró, y seguir escribiendo no prolonga ese plazo.
+- **`"toggle"`**: sin límite de tiempo. La instalación que lo elige acepta que una contraseña que se
+  deja visible siga siendo legible mientras la página está en primer plano.
+- **`"never"`**: el control no existe. Un valor desconocido cuenta como `"never"`, así que un error en
+  la configuración no expone la contraseña.
+
+**Riesgo residual.** Con `"timed"` la contraseña es legible hasta 10 segundos en cada pulsación.
+`SmartLogin`, experimental, no lee la clave: su propio control no tiene límite de tiempo, y
+`showPasswordToggle={false}` lo elimina.
+
+**Qué debe hacer la app host.** Definir `passwordReveal: "never"` en terminales compartidos y en
+pantallas a la vista del público; una configuración del dispositivo puede hacerlo para un solo
+dispositivo. Elegir `"toggle"` solo donde la pantalla la vea únicamente su usuario.
 
 ## Fuera de alcance
 

@@ -107,6 +107,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
+  "passwordReveal": "timed",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -161,7 +162,8 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `clearLoginFormOnError` | `boolean` | Svuota entrambi i campi del form di login (email e password) dopo un login fallito. Un login riuscito svuota sempre la password |
 | `autoLogin` | `boolean` | Abilita il login automatico machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` attivo, un auto-login fallito mostra il form di login più un pulsante per ritentare l'auto-login al posto del fallback dell'auto-login (default `false`, ignorato quando `autoLogin` è disattivato) |
-| `accessibleLogin` | `boolean` | Attiva il login accessibile: `Login` con contrasto più marcato, controlli più grandi e un controllo per mostrare la password (default `false`). Una configurazione del dispositivo può impostarla per un singolo dispositivo. Le variabili CSS che imposti tu prevalgono comunque ([dettagli](docs/it/pages/Login.md#login-accessibile)) |
+| `accessibleLogin` | `boolean` | Attiva il login accessibile: `Login` con contrasto più marcato, controlli più grandi e, a meno che `passwordReveal` non lo escluda, un controllo per mostrare la password (default `false`). Una configurazione del dispositivo può impostarla per un singolo dispositivo. Le variabili CSS che imposti tu prevalgono comunque ([dettagli](docs/it/pages/Login.md#login-accessibile)) |
+| `passwordReveal` | `string` | Come il login accessibile mostra la password digitata; letta solo con `accessibleLogin: true`. `"timed"` (default quando la chiave è assente): la password torna nascosta dopo 10 secondi. `"toggle"`: resta visibile finché l'utente non la nasconde. `"never"`: nessun controllo per mostrare la password, consigliato sui terminali condivisi. Qualsiasi altro valore conta come `"never"` e registra un warning ([dettagli](docs/it/pages/Login.md#visualizzazione-della-password)) |
 | `backendToken` | `string` | Token usato per l'auto-login. **⚠️ Pubblico e senza scadenza:** chiunque riesca a caricare l'app può leggerlo da `config.json`. Lascialo vuoto a meno che tu non usi `autoLogin`, limita sul backend ciò che autorizza e ruotalo ([threat model](docs/it/security/threat-model.md#2-backend-token-pubblico-e-senza-scadenza)) |
 | `isDebug` | `boolean` | Abilita il logging di debug in console |
 | `sileoToastEnabled` | `boolean` | Abilita le notifiche toast Sileo per mobile |
@@ -1494,6 +1496,7 @@ my-app/
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
+  "passwordReveal": "timed",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,

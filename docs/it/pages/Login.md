@@ -75,14 +75,29 @@ Con `accessibleLogin: true` in `config.json`, o nella configurazione del disposi
 
 - **Contrasto**: bordo e segnaposto degli input più scuri. Il pulsante di invio, la versione e il pulsante **Riprova accesso automatico** mantengono i colori che hanno senza l'opzione.
 - **Dimensioni**: campi e pulsante di invio alti 48px, testo dei campi a 16px.
-- **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password. La password all'inizio è nascosta e torna nascosta a ogni invio.
+- **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password, a meno che [`passwordReveal`](#visualizzazione-della-password) non lo escluda.
 
 Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate in [Variabili CSS](../css/css-variables.md#login-accessibile), quindi i valori impostati dalla tua app prevalgono comunque:
 
 - Se imposti `--padding-input` o `--padding-primary-button`, i campi o il pulsante mantengono il tuo padding e possono restare sotto i 48px. Rimuovi l'override per ottenere la dimensione maggiore.
 - Il testo bianco sul colore primario predefinito ha un contrasto di 3.04:1, sotto i 4.5:1 di WCAG AA. Se la tua installazione lo richiede, imposta `--color-primary` e `--color-primary-hover` su colori più scuri.
 
-`overrideStyle` funziona come senza l'opzione. `SmartLogin` non legge la chiave. Le motivazioni sono nell'[ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
+`overrideStyle` funziona come senza l'opzione. `SmartLogin` non legge né `accessibleLogin` né `passwordReveal`. Le motivazioni sono nell'[ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
+
+### Visualizzazione della password
+
+`passwordReveal` sceglie come l'utente può mostrare la password digitata. Viene letta solo con `accessibleLogin: true`, e una configurazione del dispositivo può impostarla per un singolo dispositivo.
+
+| Valore | Comportamento |
+|--------|---------------|
+| `"timed"` (default, chiave assente) | La password torna nascosta 10 secondi dopo la pressione che l'ha mostrata. La durata è fissa, e la digitazione non la fa ripartire |
+| `"toggle"` | La password resta visibile finché l'utente non la nasconde |
+| `"never"` | Non c'è il pulsante per mostrare la password |
+| Qualsiasi altro valore, `""` e `null` inclusi | Come `"never"`, con un warning in console per caricamento di pagina |
+
+Con `"timed"` e `"toggle"` la password all'inizio è nascosta, e torna nascosta anche con una seconda pressione, a ogni invio e quando la pagina va in background (un'altra scheda, un dispositivo in standby).
+
+Sui terminali condivisi e sugli schermi esposti al pubblico imposta `"never"`: vedi [il threat model](../security/threat-model.md#6-password-mostrata-a-schermo).
 
 ## Utilizzo
 
