@@ -21,7 +21,9 @@ Three files, all in the same commit:
    placeholder like `unreleased`. `<branch-name>` replaces the `/` with `-`
    (`docs/foo-bar` → `docs-foo-bar`).
    A ticket of an epic (`epic-flow.md`) uses instead the version that will ship the epic: the
-   `package.json` patch + 1, the same as the open Release container (`release-tracking.md`).
+   number of the open Release container, or the one it would have when none is open
+   (`release-tracking.md` §"Release tracking"). When a ticket turns that number into a minor, rename
+   the epic's earlier entries too.
    `npm run changelog` writes the current version, so change it to the next one in both
    filenames, in **Branch & Version**, and in the `CHANGELOG.md` heading.
 2. `docs/it/changelog/` — the Italian translation, same filename. No Spanish: changelogs are

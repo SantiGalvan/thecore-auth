@@ -322,10 +322,12 @@ doubts to the user.
 
 ## 5. VERSIONING
 
-The version lives in `package.json` and is bumped **only when the user asks**. On that request,
+The version lives in `package.json` and is bumped **only when the user asks**. The agent then
+proposes patch or minor with its reasons and settles it with the user; a major is the user's decision
+alone, on the agent's advice (ADR 0009). On that request,
 **read `docs/agents/release-tracking.md` §"Version bump" and follow it in order** (version, release
 notes, Odoo container reconciliation, AGENTS.md translation sync, doc version numbers, docs pushed
-to `main`, then `npm run increment-version` as the last commit, and the maintainer's approval of the
+to `main`, then the `npm run increment-version*` script as the last commit, and the maintainer's approval of the
 staged version on npm).
 
 ---

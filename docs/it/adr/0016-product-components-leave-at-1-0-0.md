@@ -28,6 +28,9 @@ modifiche.
 
 ## Decisione
 
+*(Modificata il 2026-12-28, #539: dalla 0.1.0 la linea precedente alla 1.0.0 è la 0.x (ADR 0009,
+decisione 6). In tutto questo ADR, leggi "0.0.x" come "0.x".)*
+
 1. **Product component** (`CONTEXT.md`): un componente esportato scritto per un singolo prodotto
    downstream. I Product component restano sulla linea 0.0.x e escono dal pacchetto alla 1.0.0; dalla
    1.x vivono nel codice del prodotto stesso, non in un nuovo pacchetto. Per SPOT RFID si tratta del

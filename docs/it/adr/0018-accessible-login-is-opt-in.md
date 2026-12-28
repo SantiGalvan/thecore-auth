@@ -113,7 +113,7 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
       bordo e le vecchie dimensioni le imposta; il segnaposto più scuro non ha una variabile propria.
     - `passwordReveal` resta, con gli stessi valori e lo stesso default: senza la chiave non c'è il
       controllo per mostrare la password, prima e dopo la 1.0.0.
-    - Sulla linea 0.0.x non cambia nulla, e il cambiamento viene annunciato solo nella documentazione.
+    - Sulla linea 0.x non cambia nulla, e il cambiamento viene annunciato solo nella documentazione.
       È un'eccezione all'ADR 0009, punto 3: un warning per `false` non raggiungerebbe le installazioni
       senza la chiave, che vedono lo stesso cambiamento, e un warning per `true` disturberebbe quelle
       che sono già pronte e non possono ancora rimuovere la chiave.

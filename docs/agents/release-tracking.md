@@ -131,8 +131,9 @@ environment and no per-client release branch. Mapping from the original (planner
 | Client containers (e.g. IMAS) | **not used for now** — no consuming app has asked for one. If one is needed later, model it the same way as the Release container below, under a container named `THECORE-AUTH: <client> – prossimo rilascio` |
 
 - **Container** (top-level task, recognized only by exact name): `THECORE-AUTH: Release X.Y.Z` where
-  `X.Y.Z` is the current `package.json` patch version + 1 (the next version `increment-version`
-  will produce). At most one open Release container at a time. A task containing only the word
+  `X.Y.Z` is the **next version**: the current `package.json` patch + 1, or the next minor as soon as
+  one change that makes a minor (step 0 of [Version bump](#version-bump)) reaches `main` or its epic.
+  At that moment rename the open container. At most one open Release container at a time. A task containing only the word
   "Release" is not a container — match the full `THECORE-AUTH: Release <semver>` pattern. The name
   deliberately avoids "Labs": nothing in this repo is deployed to a Labs environment, it ships as an
   npm version. Containers named `THECORE-AUTH: Labs X.Y.Z` are a legacy name — rename any open one to
@@ -182,14 +183,17 @@ Only when the user asks for it (AGENTS.md §5). Follow these steps in order: eve
 reaches `main` before the bump, the bump is the last commit of the release, and the version is
 released only when the maintainer approves it on npm.
 
-0. **Decide the version X.Y.Z** (ADR 0009); release notes, version numbers and the container name
-   all use it:
-   - **patch**: fixes only, the public API (`CONTEXT.md`) unchanged. The default.
-   - **minor**: something added to the public API, or a deprecation (ADR 0009 §3).
-   - **major**: something in the public API removed or changed. Only for a planned major the
-     maintainer asked for.
+0. **Propose the version X.Y.Z** (ADR 0009); release notes, version numbers and the container name
+   all use it. Classify every change since the last tag (`git log vA.B.C..origin/main`); the highest
+   type wins:
+   - **patch**: fixes, security included, and documentation or internal tooling.
+   - **minor**: something added to the public API (`CONTEXT.md`), a deprecation (ADR 0009 §3), a
+     visible change of a default look or behavior, or a raised floor.
+   - **major**: something in the public API removed or changed. Advise it when it is due; the
+     maintainer alone decides it.
 
-   Ask the maintainer which type when the changes since the last release don't settle it.
+   Open the bump by giving the maintainer the proposed number and the changes that drive it. Done when
+   the maintainer has agreed on the number.
 1. **Release notes**: add a `## [X.Y.Z] — YYYY-MM-DD` heading at the top of
    `docs/en/releases/RELEASES.md`, summarize what changed in plain language, and link the relevant
    `docs/en/changelog/` entries. Translate it into `docs/it/releases/RELEASES.md` (no Spanish).
@@ -253,8 +257,7 @@ released only when the maintainer approves it on npm.
 
    Done when `npm view thecore-auth@X.Y.Z version` prints X.Y.Z and
    `gh release view vX.Y.Z --json isDraft` says `false`.
-8. **Close the container**, only after step 7: rename it to X.Y.Z if it carries another version (a
-   minor or a major differs from the container's patch + 1), comment the final list of what shipped,
+8. **Close the container**, only after step 7: rename it to X.Y.Z if it carries another version, comment the final list of what shipped,
    and close it.
 
 ## Known Odooly pitfalls

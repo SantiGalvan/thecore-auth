@@ -38,6 +38,8 @@ version while a new MyTrack is built on the secure login methods planned for 1.0
    `maintenance/0.0.x` branch, published under its own npm dist-tag, receiving security fixes and
    critical bug fixes for five years from that version, or less if MyTrack migrates first. Branch
    and publishing are set up together with 1.0.0.
+   *(Amended 2026-12-28, #539: from 0.1.0 the pre-1.0.0 line is 0.x (ADR 0009, decision 6). The last 0.x
+   version starts the line, on a `maintenance/0.x` branch. Read "0.0.x" as "0.x" throughout this ADR.)*
 5. **Vulnerability handling** in `docs/en/security/` (IT and ES translations): triage and CVSS
    scoring, timelines, GitHub Security Advisory and CVE, the notice to downstream products, a
    threat model, and the Art. 14 path: for an actively exploited vulnerability or a severe
