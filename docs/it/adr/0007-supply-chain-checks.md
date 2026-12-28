@@ -56,6 +56,13 @@ integrati coprono solo una parte di ciò che le app host installano (#281, #283)
      nella stessa issue, assegnata al maintainer; l'email di fallimento è la notifica di GitHub
      stesso, senza alcun secret SMTP. La fresh resolution non fa da gate al publish: un problema a
      monte non deve trattenere una release di sicurezza urgente.)*
+     *(Modificata il 2026-12-23, #498: la run notturna esegue l'audit anche su un terzo insieme di
+     versioni, i **floor** (`CONTEXT.md`) delle dipendenze condivise, con le loro dipendenze
+     transitive alle versioni più recenti ammesse. Un advisory può colpire un floor e nessuno degli
+     altri due insiemi, e nulla diceva che il floor doveva salire (ADR 0004). Solo audit: le licenze
+     sono già giudicate sugli altri insiemi. Come la fresh resolution, i floor non fanno da gate al
+     publish. Per ogni insieme, l'audit nomina la dipendenza di `package.json` che porta un pacchetto
+     transitivo vulnerabile.)*
 4. **Policy di licenze in JSON, modellata sulle regole della CI ATOM.** Le regole sono copiate, gli
    script Ruby no: `scripts/licenceCheck.js` (`npm run licence-check`) è uno script Node testato
    con vitest come CLI. Legge l'SBOM runtime e `licence-policy.json`:

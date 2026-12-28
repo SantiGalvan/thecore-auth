@@ -11,7 +11,7 @@ describe('shared dependencies in package.json', () => {
   it.each([
     ['react', '^19.0.0'],
     ['react-dom', '^19.0.0'],
-    ['react-router-dom', '^7.1.3'],
+    ['react-router-dom', '^7.18.5'],
   ])('declares %s as a peer dependency at %s', (name, range) => {
     expect(pkg.peerDependencies[name]).toBe(range);
     expect(pkg.dependencies[name], `${name} must not also be a regular dependency`).toBeUndefined();

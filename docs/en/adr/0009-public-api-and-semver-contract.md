@@ -29,6 +29,10 @@ upgrade.
    excluded or removed before 1.0.0.
 2. **Semver from 1.0.0.** A patch fixes without changing the public API; a minor adds to it; only a
    major removes or changes something in it.
+   *(Amended 2026-12-23, #497: raising the floor of a shared dependency within the same major (ADR 0004)
+   is a minor, announced in the release notes. The host app's code does not change, but an app that
+   pins an older version gets an ERESOLVE at install. Waiting for a planned major would hold back
+   security fixes. Moving to another major of a shared dependency stays a major.)*
 3. **Deprecation before removal.** A part of the public API is deprecated in a minor: documented in
    README, `DOCUMENTATION_IT.md`, `DOCUMENTATION_ES.md` and the release notes, and, when used, it
    logs one `console.warn` naming its replacement and the major that removes it.

@@ -30,6 +30,11 @@ aggiornare.
    esportato oggi viene escluso o rimosso prima della 1.0.0.
 2. **Semver dalla 1.0.0.** Una patch corregge senza cambiare la Public API; una minor le aggiunge
    qualcosa; solo una major rimuove o cambia qualcosa al suo interno.
+   *(Modificata il 2026-12-23, #497: alzare il floor di una dipendenza condivisa restando nella
+   stessa major (ADR 0004) è una minor, annunciata nelle release notes. Il codice dell'app host non
+   cambia, ma un'app che fissa una versione più vecchia riceve un ERESOLVE all'installazione.
+   Aspettare una major pianificata tratterrebbe le correzioni di sicurezza. Passare a un'altra major
+   di una dipendenza condivisa resta una major.)*
 3. **Deprecazione prima della rimozione.** Una parte della Public API viene deprecata in una minor:
    documentata in README, `DOCUMENTATION_IT.md`, `DOCUMENTATION_ES.md` e nelle release notes e,
    quando viene usata, emette un solo `console.warn` che indica la sostituzione e la major che la

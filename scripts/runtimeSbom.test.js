@@ -210,3 +210,12 @@ describe('buildRuntimeSbom', () => {
     expect(thrown.cause.status).not.toBe(0);
   });
 });
+
+it('refuses a lockfile without its root entry, instead of an SBOM with no components (#498)', () => {
+  // Senza la voce "" non si sa che cosa dichiara il pacchetto: audit e licence check passerebbero sul nulla.
+  const packages = Object.fromEntries(Object.entries(LOCK.packages).filter(([path]) => path !== ''));
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(MANIFEST));
+  writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ ...LOCK, packages }));
+
+  expect(() => buildRuntimeSbom(dir)).toThrow('package-lock.json has no root entry');
+});

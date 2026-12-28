@@ -27,33 +27,38 @@ const resolvePath = (packages, from, name) => {
   }
 };
 
-// Percorsi in node_modules dei pacchetti runtime: visita in ampiezza da dependencies +
-// peerDependencies della root, seguendo dependencies, optionalDependencies e peerDependencies.
-// Una dipendenza assente dal lockfile (opzionale non installata) viene saltata.
-const runtimePaths = (lock) => {
-  const { packages } = lock;
-  const root = packages[''];
-  const seen = new Set();
-  const queue = [];
-  const visit = (from, deps = {}) => {
-    for (const name of Object.keys(deps)) {
+// Percorsi delle dipendenze che la root dichiara, per nome: dependencies e peerDependencies.
+// Una dipendenza assente dal lockfile (opzionale non installata) viene saltata, qui e nella visita.
+const declaredPaths = (packages) => {
+  const root = packages[''] ?? {};
+  const names = Object.keys({ ...root.dependencies, ...root.peerDependencies });
+  return new Map(names.map((name) => [name, resolvePath(packages, '', name)]).filter(([, path]) => path));
+};
+
+// Percorsi raggiunti da `start` in ampiezza, seguendo dependencies, optionalDependencies e
+// peerDependencies, senza entrare nei percorsi di `skip`.
+const reachablePaths = (packages, start, skip = new Set()) => {
+  const seen = new Set(start);
+  const queue = [...seen];
+  while (queue.length > 0) {
+    const from = queue.shift();
+    const { dependencies, optionalDependencies, peerDependencies } = packages[from];
+    for (const name of Object.keys({ ...dependencies, ...optionalDependencies, ...peerDependencies })) {
       const path = resolvePath(packages, from, name);
-      if (path && !seen.has(path)) {
+      if (path && !seen.has(path) && !skip.has(path)) {
         seen.add(path);
         queue.push(path);
       }
     }
-  };
-  visit('', root.dependencies);
-  visit('', root.peerDependencies);
-  while (queue.length > 0) {
-    const path = queue.shift();
-    const node = packages[path];
-    visit(path, node.dependencies);
-    visit(path, node.optionalDependencies);
-    visit(path, node.peerDependencies);
   }
   return seen;
+};
+
+// Percorsi in node_modules dei pacchetti runtime: tutto ciò che si raggiunge dalle dipendenze dichiarate.
+// Senza la voce della root l'insieme sarebbe vuoto, e audit e licence check passerebbero sul nulla.
+const runtimePaths = ({ packages }) => {
+  if (!packages['']) throw new Error('package-lock.json has no root entry');
+  return reachablePaths(packages, declaredPaths(packages).values());
 };
 
 // Chiave `name@version` della voce del lockfile al percorso `path`, con il nome preso dal percorso in
@@ -67,6 +72,24 @@ export const lockEntryKey = (packages, path) => {
   if (!entry) return undefined;
   const name = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
   return `${name}@${entry.version}`;
+};
+
+// Per ogni pacchetto transitivo (`name@version`), i nomi delle dipendenze dichiarate che lo portano: sono
+// le righe di package.json da cambiare per un advisory su quel pacchetto (#498). La visita non attraversa
+// un'altra dipendenza dichiarata, che ha il suo range. Una dipendenza dichiarata non ha voce: si
+// nomina da sé.
+export const declaredOrigins = (packages) => {
+  const declared = declaredPaths(packages);
+  const declaredSet = new Set(declared.values());
+  const origins = new Map();
+  for (const [name, start] of declared) {
+    for (const path of reachablePaths(packages, [start], declaredSet)) {
+      const key = lockEntryKey(packages, path);
+      origins.set(key, (origins.get(key) ?? new Set()).add(name));
+    }
+  }
+  for (const path of declaredSet) origins.delete(lockEntryKey(packages, path));
+  return origins;
 };
 
 // Chiave `name@version` di un componente dell'SBOM, dai suoi campi e non dal `bom-ref`, il cui formato

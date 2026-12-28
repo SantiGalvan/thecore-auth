@@ -12,7 +12,8 @@ const ISSUE = 'gh issue list';
 const SBOM = 'npm run --silent sbom:runtime';
 
 // I controlli della run: nome e id dello step, riga della tabella nell'issue, variabile dell'esito e file
-// di output. Lo stesso controllo gira sul lockfile e sulla fresh resolution (#482).
+// di output. Lo stesso controllo gira sul lockfile e sulla fresh resolution (#482); sui floor delle
+// dipendenze condivise gira solo l'audit (#498).
 const CHECKS = [
   { name: 'Generate and verify runtime SBOM', id: 'sbom', row: ['SBOM', 'Lockfile'], outcome: 'SBOM_OUTCOME', output: 'sbom.txt' },
   { name: 'Audit runtime dependencies', id: 'audit', row: ['Audit', 'Lockfile'], outcome: 'AUDIT_OUTCOME', output: 'audit.txt' },
@@ -21,6 +22,8 @@ const CHECKS = [
   { name: 'Generate and verify runtime SBOM of the fresh resolution', id: 'fresh-sbom', row: ['SBOM', 'Fresh resolution'], outcome: 'FRESH_SBOM_OUTCOME', output: 'fresh-sbom.txt' },
   { name: 'Audit the fresh resolution', id: 'fresh-audit', row: ['Audit', 'Fresh resolution'], outcome: 'FRESH_AUDIT_OUTCOME', output: 'fresh-audit.txt' },
   { name: 'Check licences of the fresh resolution', id: 'fresh-licences', row: ['Licence check', 'Fresh resolution'], outcome: 'FRESH_LICENCES_OUTCOME', output: 'fresh-licences.txt' },
+  { name: 'Compute the floors', id: 'floors', row: ['Resolution', 'Floors'], outcome: 'FLOORS_OUTCOME', output: 'floors.txt' },
+  { name: 'Audit the floors', id: 'floors-audit', row: ['Audit', 'Floors'], outcome: 'FLOORS_AUDIT_OUTCOME', output: 'floors-audit.txt' },
 ];
 const check = (id) => CHECKS.find((c) => c.id === id);
 
@@ -73,7 +76,15 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
     }
   });
 
-  it('is the only workflow that uses the fresh resolution: it never gates a publish', () => {
+  it('audits the floors of the shared dependencies after computing them (#498)', () => {
+    expect(named('Compute the floors')).toContain('npm run --silent fresh-resolution -- --floors --out "$FLOORS_DIR"');
+    expect(named('Audit the floors')).toContain(
+      'npm run --silent audit:runtime -- --dir "$FLOORS_DIR" --vex vex.cdx.json --report "$FLOORS_AUDIT"',
+    );
+    expect(namedIndex('Audit the floors')).toBeGreaterThan(namedIndex('Compute the floors'));
+  });
+
+  it('is the only workflow that uses the fresh resolution and the floors: it never gates a publish', () => {
     const using = readdirSync('.github/workflows').filter((file) =>
       /fresh-resolution|--dir\b/.test(readFileSync(join('.github/workflows', file), 'utf8')),
     );
@@ -118,6 +129,7 @@ describe('nightly supply-chain workflow of thecore-auth', () => {
       '${{ env.FRESH_SBOM }}.sha256',
       '${{ env.FRESH_AUDIT }}',
       '${{ env.FRESH_LICENCES }}',
+      '${{ env.FLOORS_AUDIT }}',
     ]);
     // Dopo i controlli che scrivono i file.
     for (const { name } of CHECKS) {
@@ -195,8 +207,10 @@ describe('nightly supply-chain workflow steps run in a shell', () => {
         'FRESH_SBOM=thecore-auth-1.2.3-fresh.cdx.json',
         'FRESH_AUDIT=thecore-auth-1.2.3-fresh-audit.json',
         'FRESH_LICENCES=thecore-auth-1.2.3-fresh-licences.json',
+        'FLOORS_AUDIT=thecore-auth-1.2.3-floors-audit.json',
         // Fuori dal checkout.
         'FRESH_DIR=/runner/temp/fresh-resolution',
+        'FLOORS_DIR=/runner/temp/floors',
         '',
       ].join('\n'),
     );

@@ -2,7 +2,7 @@
 
 > 🇬🇧 [Documentation in English](https://github.com/SantiGalvan/thecore-auth/blob/main/README.md) | 🇪🇸 [Documentación en Español](https://github.com/SantiGalvan/thecore-auth/blob/main/DOCUMENTATION_ES.md)
 
-> Versione: 0.0.241 | Licenza: MIT | Autore: Santiago Galvan
+> Versione: 0.0.242 | Licenza: MIT | Autore: Santiago Galvan
 
 ---
 
@@ -23,7 +23,7 @@ Include già pronti all'uso:
 
 <!-- Generata da `npm run readme-metrics` a ogni version bump: non modificare tra i marcatori. -->
 <!-- quality-metrics:start -->
-Misurate sulla versione 0.0.241.
+Misurate sulla versione 0.0.242.
 
 | Metrica | Risultato |
 |---|---|
@@ -31,7 +31,7 @@ Misurate sulla versione 0.0.241.
 | Coverage dei branch | 100% (1132/1132) |
 | Coverage delle funzioni | 100% (477/477) |
 | Coverage delle righe | 100% (1660/1660) |
-| Test | 1886 passati, 0 falliti, 0 saltati |
+| Test | 1904 passati, 0 falliti, 0 saltati |
 | JavaScript iniziale | 179,3 kB minificato, prima di gzip (più 138,9 kB caricati on demand) |
 | CSS | 73,0 kB minificato, prima di gzip |
 | Provenance | Pubblicato con la [provenance npm](https://docs.npmjs.com/viewing-package-provenance) |
@@ -1218,7 +1218,7 @@ thecore-auth divide le proprie dipendenze in due tipi ([ADR 0004](docs/it/adr/00
 | Dipendenza | Tipo | Riesportata da thecore-auth | Cosa fa l'app host |
 |---|---|---|---|
 | `react`, `react-dom` | Condivisa (peer, `^19`) | `ReactDOM` (export di default di `react-dom`) | Le dichiara, come ogni app React |
-| `react-router-dom` | Condivisa (peer, `^7.1.3`) | **L'intera API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa il router da `thecore-auth`; **non** aggiunge `react-router-dom` al proprio `package.json` |
+| `react-router-dom` | Condivisa (peer, `^7.18.5`) | **L'intera API** (`BrowserRouter`, `Navigate`, `useSearchParams`, …) | Importa il router da `thecore-auth`; **non** aggiunge `react-router-dom` al proprio `package.json` |
 | `axios` | Interna | `axios` | Usa il re-export, oppure `fetchAxiosConfig` per l'istanza configurata |
 | `react-icons` | Interna | No | Se usa icone, dichiara da sé `react-icons` `^5`; npm installa una sola copia |
 | `jwt-decode` | Interna | No | Nulla |
@@ -1240,7 +1240,7 @@ import {
 
 Ogni export di `react-router-dom` è disponibile da `thecore-auth`. Un secondo `react-router-dom` nell'app host significa due contesti Router: un `useNavigate` di una copia non vede il `<BrowserRouter>` dell'altra, e l'app fallisce con "useNavigate() may be used only in the context of a <Router>".
 
-**Migrare un'app che dichiara `react-router-dom`:** rimuovilo dal `package.json` dell'app, sostituisci `from 'react-router-dom'` con `from 'thecore-auth'` ed esegui `npm install`. Un'app su un'altra major del router riceve un errore ERESOLVE all'installazione finché non passa alla v7.
+**Migrare un'app che dichiara `react-router-dom`:** rimuovilo dal `package.json` dell'app, sostituisci `from 'react-router-dom'` con `from 'thecore-auth'` ed esegui `npm install`. Un'app su un'altra major del router riceve un errore ERESOLVE all'installazione finché non passa alla v7. Lo stesso vale per un'app che fissa una versione della v7 precedente alla `7.18.5`, la più bassa senza advisory di sicurezza noti: anche in questo caso basta rimuovere `react-router-dom` dal suo `package.json`.
 
 ### Per gli agenti AI nelle app host
 
