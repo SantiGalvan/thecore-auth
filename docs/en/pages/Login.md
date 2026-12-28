@@ -75,14 +75,29 @@ With `accessibleLogin: true` in `config.json`, or in the device config of a sing
 
 - **Contrast**: a darker input border and placeholder. The submit button, the version and the **Riprova accesso automatico** button keep the colors they have without the option.
 - **Size**: fields and submit button 48px high, field text at 16px.
-- **Show password**: a **Mostra password** / **Nascondi password** button inside the password field. The password starts hidden and is hidden again at every submit.
+- **Show password**: a **Mostra password** / **Nascondi password** button inside the password field, unless [`passwordReveal`](#password-reveal) excludes it.
 
 Colors and sizes are new defaults of the CSS variables listed in [CSS variables](../css/css-variables.md#accessible-login), so the values your app sets still win:
 
 - If you set `--padding-input` or `--padding-primary-button`, fields or button keep your padding and can stay below 48px. Remove the override to get the larger size.
 - White text on the default primary color has a contrast of 3.04:1, below the 4.5:1 of WCAG AA. If your installation needs it, set `--color-primary` and `--color-primary-hover` to darker colors.
 
-`overrideStyle` works as without the option. `SmartLogin` does not read the key. The reasons are in [ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
+`overrideStyle` works as without the option. `SmartLogin` reads neither `accessibleLogin` nor `passwordReveal`. The reasons are in [ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
+
+### Password reveal
+
+`passwordReveal` chooses how the user can show the typed password. It is read only with `accessibleLogin: true`, and a device config can set it for a single device.
+
+| Value | Behavior |
+|-------|----------|
+| `"timed"` (default, key absent) | The password is hidden again 10 seconds after the press that showed it. The duration is fixed, and typing does not restart it |
+| `"toggle"` | The password stays shown until the user hides it |
+| `"never"` | There is no show-password button |
+| Any other value, `""` and `null` included | As `"never"`, with one warning in the console per page load |
+
+With `"timed"` and `"toggle"` the password starts hidden, and is also hidden by a second press, at every submit and when the page goes to the background (another tab, a device in standby).
+
+On shared terminals and on screens in public view set `"never"`: see [the threat model](../security/threat-model.md#6-password-shown-on-screen).
 
 ## Usage
 
