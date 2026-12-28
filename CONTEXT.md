@@ -120,6 +120,10 @@ _Avoid_: first private path, home, dashboard
 The routes a host app declares itself instead of mounting the package routes. With them, the package's alerts, loading screen, modal and toasts appear only inside the package's default layout.
 _Avoid_: custom routing, own router, manual routes
 
+**Loading screen**:
+The screen that covers the host app while something loads, login and autologin included. It shows a spinner, the logo of the login page, or a component of the host app.
+_Avoid_: splash screen, entry loader, overlay (unqualified)
+
 ### Notifications
 
 **Alert**:
