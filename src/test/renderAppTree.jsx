@@ -13,13 +13,14 @@ import { ensureHostPageChrome } from "./hostPage.js";
 // Renderizza l'albero dei provider di src/main.jsx attorno a `ui` (default: la <App /> della demo).
 // MemoryRouter sostituisce BrowserRouter così un test sceglie l'URL di partenza con `route`.
 // `authProps` arriva ad AuthProvider, come le prop che una host app gli passa.
+// `loadingComponent` è il defaultComponent di LoadingProvider, il loader scelto dalla host app.
 // La rete va stubbata prima: stubFetch() da ./network.js, più il mock di axios.
-export const renderAppTree = ({ route = "/", ui = <App />, authProps } = {}) => {
+export const renderAppTree = ({ route = "/", ui = <App />, authProps, loadingComponent } = {}) => {
     ensureHostPageChrome();
     return render(
         <StrictMode>
             <MemoryRouter initialEntries={[route]}>
-                <LoadingProvider>
+                <LoadingProvider defaultComponent={loadingComponent}>
                     <ConfigProvider>
                         <AlertProvider>
                             <AuthProvider {...authProps}>
