@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AuthContext } from "./useAuth.js";
 import { useNavigate } from "react-router-dom";
 import { useConfig } from "../config/useConfig.js";
@@ -215,8 +215,9 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
         } finally {
 
             setIsLoggingIn(false);
-            // Chiudo il Loading
-            if (!useCustomLoginTimeout && stopLoaderOnFinish) setIsLoading(false);
+            // Chiudo il Loading nella stessa priorità di navigate(), che React Router applica in una transition:
+            // come aggiornamento urgente si chiuderebbe prima, e la pagina di login riapparirebbe (#529).
+            if (!useCustomLoginTimeout && stopLoaderOnFinish) startTransition(() => setIsLoading(false));
 
         }
 

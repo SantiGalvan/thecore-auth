@@ -129,6 +129,34 @@ describe("login, logout and route access with the real provider tree", () => {
         expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
     });
 
+    it("goes from the loader straight to the landing page, without showing the login page again (#529)", async () => {
+        const user = userEvent.setup();
+        backendAuthenticates();
+        renderAppTree();
+        await screen.findByRole("button", { name: "Accedi" });
+
+        // Ciò che l'utente vede a ogni aggiornamento del DOM, senza ripetizioni consecutive: lo stato
+        // intermedio dura un solo commit, quindi una query dopo il login non lo troverebbe.
+        const screens = [];
+        const recordScreen = () => {
+            let current = "login page";
+            if (screen.queryByText("Caricamento...")) current = "loader";
+            else if (screen.queryByRole("heading", { name: LANDING_PAGE_HEADING })) current = "landing page";
+            if (screens.at(-1) !== current) screens.push(current);
+        };
+        const observer = new MutationObserver(recordScreen);
+        observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+
+        try {
+            await logInToLandingPage(user);
+            await waitFor(() => expect(screens.at(-1)).toBe("landing page"));
+        } finally {
+            observer.disconnect();
+        }
+
+        expect(screens).toEqual(["login page", "loader", "landing page"]);
+    });
+
     it("shows an alert and keeps the login form when the credentials are wrong", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const user = userEvent.setup();
