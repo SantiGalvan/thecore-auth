@@ -187,8 +187,8 @@ up the device.
 [ADR 0018](../adr/0018-accessible-login-is-opt-in.md)).**
 
 - Without `accessibleLogin: true`, `Login` adds no control to show the password.
-- **`"never"`**, the default: the control does not exist with it either. An unknown value counts as
-  `"never"`, so a mistake in the config does not expose the password.
+- **`"never"`**, the default: the control does not exist, even with `accessibleLogin: true`. An unknown
+  value counts as `"never"`, so a mistake in the config does not expose the password.
 - With `"timed"` or `"toggle"`, the password starts hidden and only the user can show it. It is hidden
   again by a second press, at every submit and when the page goes to the background, standby included.
 - **`"timed"`**: it is also hidden 10 seconds after the press that showed it, and typing
@@ -202,10 +202,9 @@ Microsoft Edge adds its own control to password fields: `Login` hides it only wi
 
 **What the host app must do.** Do not set `passwordReveal` to `"timed"` or `"toggle"` on shared
 terminals and on screens in public view; where the other devices use one of them, a device config can
-set `"never"` for a single device.
-Without the accessible login, hide Edge's control with the CSS rule
-`input::-ms-reveal { display: none; }`. Choose `"toggle"` only where the screen is
-seen by its user alone.
+set `"never"` for a single device. Without the accessible login, hide Edge's control with the CSS rule
+`input::-ms-reveal { display: none; }`. Choose `"toggle"` only where the screen is seen by its user
+alone.
 
 ## Out of scope
 

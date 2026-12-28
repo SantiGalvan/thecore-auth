@@ -46,7 +46,8 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
      maintainer lo stesso giorno, prima che la chiave fosse mai pubblicata: il default era `"timed"`,
      ma con il punto 10 il controllo sarebbe comparso alla 1.0.0 su ogni installazione, terminali
      condivisi compresi.
-   - `"timed"`: la password viene nascosta di nuovo 10 secondi dopo la pressione che l'ha mostrata. La durata è fissa e la digitazione non la fa ripartire.
+   - `"timed"`: la password viene nascosta di nuovo 10 secondi dopo la pressione che l'ha mostrata.
+     La durata è fissa e la digitazione non la fa ripartire.
    - `"toggle"`: la password resta visibile finché l'utente non la nasconde.
    - Qualsiasi altro valore, `""` e `null` compresi, vale come `"never"` e registra un warning nel log,
      così un errore nella config porta al caso più sicuro.
@@ -108,8 +109,8 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
     dal maintainer il 2026-12-28.
     - `accessibleLogin` esce da `config.json`. Una chiave lasciata lì viene ignorata in silenzio, come
       qualsiasi chiave sconosciuta: `false` non ripristina il vecchio aspetto. Le variabili CSS
-      dell'app host prevalgono comunque (punto 4), quindi un'app che vuole i vecchi colori e le
-      vecchie dimensioni le imposta.
+      dell'app host prevalgono comunque (punto 4), quindi un'app che vuole il vecchio colore del
+      bordo e le vecchie dimensioni le imposta; il segnaposto più scuro non ha una variabile propria.
     - `passwordReveal` resta, con gli stessi valori e lo stesso default: senza la chiave non c'è il
       controllo per mostrare la password, prima e dopo la 1.0.0.
     - Sulla linea 0.0.x non cambia nulla, e il cambiamento viene annunciato solo nella documentazione.

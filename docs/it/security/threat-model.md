@@ -200,8 +200,8 @@ lasciata visibile può essere letta anche dalla persona successiva che prende il
 [ADR 0018](../adr/0018-accessible-login-is-opt-in.md)).**
 
 - Senza `accessibleLogin: true`, `Login` non aggiunge alcun controllo per mostrare la password.
-- **`"never"`**, il default: il controllo non esiste neanche con essa. Un valore sconosciuto conta come
-  `"never"`, quindi un errore nella config non espone la password.
+- **`"never"`**, il default: il controllo non esiste, nemmeno con `accessibleLogin: true`. Un valore
+  sconosciuto conta come `"never"`, quindi un errore nella config non espone la password.
 - Con `"timed"` o `"toggle"`, la password all'inizio è nascosta e solo l'utente può mostrarla. Torna
   nascosta con una seconda pressione, a ogni invio e quando la pagina va in background, standby
   incluso.
@@ -216,10 +216,10 @@ Microsoft Edge aggiunge un proprio controllo ai campi password: `Login` lo nasco
 
 **Cosa deve fare l'app host.** Non impostare `passwordReveal` a `"timed"` o `"toggle"` sui terminali
 condivisi e sugli schermi esposti al pubblico; dove gli altri dispositivi usano uno di questi valori,
-una configurazione del dispositivo può impostare `"never"` per un singolo dispositivo.
-Senza il login accessibile, nascondere il controllo di Edge con la
-regola CSS `input::-ms-reveal { display: none; }`. Scegliere `"toggle"` solo dove lo schermo è visto
-unicamente dal suo utente.
+una configurazione del dispositivo può impostare `"never"` per un singolo dispositivo. Senza il login
+accessibile, nascondere il controllo di Edge con la regola CSS
+`input::-ms-reveal { display: none; }`. Scegliere `"toggle"` solo dove lo schermo è visto unicamente
+dal suo utente.
 
 ## Fuori ambito
 

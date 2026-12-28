@@ -41,7 +41,8 @@ screens and no message when the server is unreachable.
    - `"never"`, the default when the key is absent: the control does not exist. Changed by the
      maintainer the same day, before the key was ever published: the default was `"timed"`, but with
      point 10 the control would have appeared at 1.0.0 on every installation, shared terminals included.
-   - `"timed"`: the password is hidden again 10 seconds after the press that showed it. The duration is fixed, and typing does not restart it.
+   - `"timed"`: the password is hidden again 10 seconds after the press that showed it. The
+     duration is fixed, and typing does not restart it.
    - `"toggle"`: the password stays shown until the user hides it.
    - Any other value, `""` and `null` included, counts as `"never"` and logs a warning, so a mistake
      in the config leads to the safest case.
@@ -97,7 +98,8 @@ screens and no message when the server is unreachable.
     maintainer on 2026-12-28.
     - `accessibleLogin` leaves `config.json`. A key left there is ignored silently, like any unknown
       key: `false` does not bring the old look back. The host app's CSS variables still win (point 4),
-      so an app that wants the old colors and sizes sets them.
+      so an app that wants the old border color and sizes sets them; the darker placeholder has no
+      variable of its own.
     - `passwordReveal` stays, with the same values and the same default: without the key there is no
       show-password control, before and after 1.0.0.
     - On the 0.0.x line nothing changes, and the change is announced in the documentation only. This is
