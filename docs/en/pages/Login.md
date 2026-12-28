@@ -73,14 +73,14 @@ While a login is running the submit button is disabled and a second submit is ig
 
 With `accessibleLogin: true` in `config.json`, or in the device config of a single device, `Login` is easier to read and to operate. Absent or `false`, the page looks as it always has.
 
-- **Contrast**: a darker primary color, so the white text of the submit button is readable, and a darker input border and placeholder. The **Riprova accesso automatico** button uses the darker primary color too. The version keeps the color it has without the option.
+- **Contrast**: a darker input border and placeholder. The submit button, the version and the **Riprova accesso automatico** button keep the colors they have without the option.
 - **Size**: fields and submit button 48px high, field text at 16px.
 - **Show password**: a **Mostra password** / **Nascondi password** button inside the password field. The password starts hidden and is hidden again at every submit.
 
 Colors and sizes are new defaults of the CSS variables listed in [CSS variables](../css/css-variables.md#accessible-login), so the values your app sets still win:
 
 - If you set `--padding-input` or `--padding-primary-button`, fields or button keep your padding and can stay below 48px. Remove the override to get the larger size.
-- If you set `--color-primary`, your color stays: check that `--color-primary-text` is readable on it, and set `--color-primary-hover` too.
+- White text on the default primary color has a contrast of 3.04:1, below the 4.5:1 of WCAG AA. If your installation needs it, set `--color-primary` and `--color-primary-hover` to darker colors.
 
 `overrideStyle` works as without the option. `SmartLogin` does not read the key. The reasons are in [ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
 

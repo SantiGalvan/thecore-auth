@@ -159,7 +159,9 @@ describe('library build', () => {
     // Stesso layer e stessa specificità di :root: un selettore più specifico vincerebbe sulla host app.
     const themeLayer = css.slice(css.indexOf('@layer theme{'), css.indexOf('@layer base{'));
     const [defaults, ...others] = css.match(/[^{}]*\[data-accessible-login\][^{]*\{[^}]*\}/g);
-    expect(defaults).toMatch(/^\[data-accessible-login\]\{--color-primary:\s*#c2410c/);
+    expect(defaults).toMatch(/^\[data-accessible-login\]\{--color-input-border:\s*#6b7280/);
+    // Il bottone resta nei colori di default, per scelta (ADR 0018).
+    expect(defaults).not.toContain('--color-primary');
     expect(themeLayer).toContain(defaults);
     // Gli altri usi annullano soltanto il --padding-input delle media query, che stanno fuori dal layer.
     expect(others).toEqual(Array(2).fill('[data-accessible-login]{--padding-input:revert-layer}'));
