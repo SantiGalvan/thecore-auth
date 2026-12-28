@@ -66,5 +66,5 @@ Turning the option on by default is not decided here; it would be a separate dec
 - A host app that sets `--padding-input` keeps its own input padding with the option on, so its
   inputs reach the larger size only if it drops that override.
 - With the option on, `Login` does not fully reach WCAG AA. A host app that needs it sets a darker
-  `--color-primary`.
+  `--color-primary` and `--color-primary-hover`.
 - `Login` has two looks to test and document.

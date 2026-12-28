@@ -73,14 +73,14 @@ Mentre un login è in corso il pulsante di invio è disabilitato e un secondo in
 
 Con `accessibleLogin: true` in `config.json`, o nella configurazione del dispositivo di un singolo dispositivo, `Login` è più facile da leggere e da usare. Se la chiave è assente o `false`, la pagina ha l'aspetto di sempre.
 
-- **Contrasto**: un colore primario più scuro, così il testo bianco del pulsante di invio è leggibile, e bordo e segnaposto degli input più scuri. Anche il pulsante **Riprova accesso automatico** usa il colore primario più scuro. La versione mantiene il colore che ha senza l'opzione.
+- **Contrasto**: bordo e segnaposto degli input più scuri. Il pulsante di invio, la versione e il pulsante **Riprova accesso automatico** mantengono i colori che hanno senza l'opzione.
 - **Dimensioni**: campi e pulsante di invio alti 48px, testo dei campi a 16px.
 - **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password. La password all'inizio è nascosta e torna nascosta a ogni invio.
 
 Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate in [Variabili CSS](../css/css-variables.md#login-accessibile), quindi i valori impostati dalla tua app prevalgono comunque:
 
 - Se imposti `--padding-input` o `--padding-primary-button`, i campi o il pulsante mantengono il tuo padding e possono restare sotto i 48px. Rimuovi l'override per ottenere la dimensione maggiore.
-- Se imposti `--color-primary`, il tuo colore resta: verifica che `--color-primary-text` sia leggibile su di esso, e imposta anche `--color-primary-hover`.
+- Il testo bianco sul colore primario predefinito ha un contrasto di 3.04:1, sotto i 4.5:1 di WCAG AA. Se la tua installazione lo richiede, imposta `--color-primary` e `--color-primary-hover` su colori più scuri.
 
 `overrideStyle` funziona come senza l'opzione. `SmartLogin` non legge la chiave. Le motivazioni sono nell'[ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
 
