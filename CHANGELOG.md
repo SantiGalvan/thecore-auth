@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.243
 
+- [docs-deprecate-login-css-variables](docs/en/changelog/2026-12-28-0.0.243-docs-deprecate-login-css-variables.md) — Login CSS variables without effect deprecated
 - [docs-unify-smart-login-decision](docs/en/changelog/2026-12-28-0.0.243-docs-unify-smart-login-decision.md) — Decision to merge Smart login into Login (ADR 0018)
 - [feature-password-reveal](docs/en/changelog/2026-12-28-0.0.243-feature-password-reveal.md) — Configurable password reveal on the accessible login (passwordReveal)
 - [fix-accessible-login-brand-button](docs/en/changelog/2026-12-28-0.0.243-fix-accessible-login-brand-button.md) — Brand colors kept in the accessible login

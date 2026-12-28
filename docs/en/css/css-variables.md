@@ -64,12 +64,21 @@ Controls the size and shape of the login card that contains the logo and form.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `--height-card-form` | `70vh` | Card height on desktop |
-| `--height-card-form-landscape` | `80vh` | Card height in landscape orientation |
+| `--height-card-form` | `70vh`, `55vh` from 640px wide | Card height; ignored on small screens, see below |
+| `--height-card-form-landscape` | `80vh` | **Deprecated, removed in 1.0.0.** No effect |
 | `--width-card-form` | `85vw` | Card width |
 | `--max-width-card-form` | `1136px` | Maximum card width |
 | `--border-form-size` | `2px` | Card border width |
 | `--form-radius` | `2em` | Card border radius |
+
+`--height-card-form` does not apply on small screens. There the card grows with the form, starting from a minimum height you cannot set with a variable:
+
+- in portrait, below 640px wide: at least 60% of the visible height;
+- in landscape, up to 600px tall, at any width: at least 85% of the visible height.
+
+Override it in `:root`, not in a Tailwind `@theme`: from 640px wide, the `55vh` default wins over a value set in `@theme`.
+
+`--height-card-form-landscape` is deprecated: no rule of the package reads it, so setting it changes nothing. It is removed in 1.0.0 (see [Upgrading to 1.0.0](../../../README.md#upgrading-to-100)).
 
 ---
 
@@ -160,8 +169,10 @@ Controls the size of the logo displayed inside the login card.
 |----------|---------|-------------|
 | `--login-logo-width` | `40vw` | Logo width in portrait/desktop |
 | `--login-logo-max-width` | `300px` | Maximum logo width in portrait/desktop |
-| `--login-logo-landscape-width` | `20vw` | Logo width in landscape orientation |
-| `--login-logo-landscape-max-width` | `250px` | Maximum logo width in landscape orientation |
+| `--login-logo-landscape-width` | `20vw` | **Deprecated, removed in 1.0.0.** No effect |
+| `--login-logo-landscape-max-width` | `250px` | **Deprecated, removed in 1.0.0.** No effect |
+
+The two `--login-logo-landscape-*` variables are deprecated: no rule of the package reads them, so setting them changes nothing. They are removed in 1.0.0 (see [Upgrading to 1.0.0](../../../README.md#upgrading-to-100)).
 
 ---
 

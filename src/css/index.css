@@ -17,6 +17,7 @@
 
   /*? Dimensioni card form */
   --height-card-form: 70vh;
+  /* Deprecata: nessuna regola la usa, rimossa nella 1.0.0 (#524) */
   --height-card-form-landscape: 80vh;
   --width-card-form: 85vw;
   --max-width-card-form: 1136px;
@@ -79,6 +80,7 @@
   /*? Logo del Login */
   --login-logo-width: 40vw;
   --login-logo-max-width: 300px;
+  /* Deprecate: nessuna regola le usa, rimosse nella 1.0.0 (#524) */
   --login-logo-landscape-width: 20vw;
   --login-logo-landscape-max-width: 250px;
 
