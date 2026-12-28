@@ -27,6 +27,42 @@ import { Login } from 'thecore-auth';
 |------|------|---------|----------|-------------|
 | `Logo` | `React.ComponentType` | `undefined` | No | SVG/image component rendered in the logo area of the card |
 | `AutoLoginFallback` | `React.ComponentType<{ error: unknown, retry: () => void }>` | `DefaultAutoLoginFallback` | No | Component shown when auto-login fails; receives the error as the `error` prop and the auto-login retry (`retryAutoLogin` from `useAuth()`) as the `retry` prop |
+| `backgroundSrc` | `string` | the `--bg-image` CSS variable | No | URL of the background image |
+| `backgroundOpacity` | `number` | `0.5` | No | Opacity of the whole background layer, image and color together, from 0 to 1 |
+| `backgroundColor` | `string` | `#f1f1f1` | No | CSS color behind the image |
+| `cardVariant` | `'solid' \| 'glass'` | `'solid'` | No | Look of the card; `'glass'` lets the blurred background show through |
+| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | No | Horizontal position of the card |
+| `logoPosition` | `'left' \| 'top'` | `'left'` | No | Position of the logo, only on screens at least 640px wide |
+| `showDivider` | `boolean` | `false` | No | Line between logo and form when they are side by side |
+| `animateEntrance` | `boolean` | `false` | No | The card fades in and slides up when the page opens |
+
+The props from `backgroundSrc` down are described in [Visual options](#visual-options).
+
+## Visual options
+
+Without these props the page looks as it always has. An app on the default routes passes them through [`loginProps` of `PackageRoutes`](../routing/PackageRoutes.md#login-page-options).
+
+```jsx
+<Login
+  Logo={Logo}
+  backgroundSrc="/images/warehouse.jpg"
+  backgroundOpacity={0.8}
+  cardVariant="glass"
+  cardPosition="right"
+  logoPosition="top"
+  animateEntrance
+/>
+```
+
+- **Background**: a value you do not pass keeps its default, so you can change the opacity alone. `backgroundSrc` accepts any URL, also with spaces, quotes or parentheses.
+- **Glass card**: tinted with `--color-form`, so your card color still applies. Labels and placeholder keep a contrast of at least 4.5:1 also over a dark image, with the default colors. A browser without `backdrop-filter` shows the card opaque.
+- **Version and autologin retry**: they are outside the card, directly on the background. Check that `--color-primary` is readable on your image.
+- **Card position**: the card takes 85% of the page width, up to 1136px. Lower `--max-width-card-form` to make the shift more visible.
+- **Logo position**: below 640px the logo is always above the form, whatever the value. With `'top'` the card height (`--height-card-form`) becomes a minimum.
+- **Divider**: drawn only with a `Logo` beside the form, so never below 640px or with `logoPosition="top"`.
+- **Entrance animation**: runs once, and never when the user asks for reduced motion (`prefers-reduced-motion`).
+- An unknown value of `cardVariant`, `cardPosition` or `logoPosition` counts as the default.
+- `styleCardForm` adds its classes to the ones of these options. `overrideStyle.cardForm` also replaces the classes of `cardVariant`, `logoPosition` and `animateEntrance`, and `overrideStyle.container` the ones of `cardPosition`.
 
 ## Default auto-login fallback
 
@@ -129,13 +165,13 @@ function App() {
   return (
     <PackageRoutes
       logoImg={Logo}
-      firstPrivateElement={<HomeDashboard />}
+      loginProps={{ AutoLoginFallback: AutoLoginError }}
     />
   );
 }
 ```
 
-To supply a custom fallback, use `Login` directly in a custom routing tree:
+In a custom routing tree, pass it to `Login`:
 
 ```jsx
 import { Login } from 'thecore-auth';

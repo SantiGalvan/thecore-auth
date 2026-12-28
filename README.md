@@ -579,6 +579,7 @@ The main routing component. Renders public routes, the login page, and wraps pri
 | Prop | Type | Description |
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Component for the first private route |
+| `loginProps` | `object` | Props for the login page: its [visual options](#login) and `AutoLoginFallback` |
 | `globalLayout` | `ReactNode` | Custom layout wrapper component |
 | `headerComponent` | `ReactNode` | Header component |
 | `footerComponent` | `ReactNode` | Footer component |
@@ -597,6 +598,26 @@ The main routing component. Renders public routes, the login page, and wraps pri
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/pages/Login.md)
 
 Pre-built login page. Automatically used by `PackageRoutes` at the `/` path.
+
+Optional props change its look; without them the page stays as it is. Pass them to `Login`, or to `PackageRoutes` through `loginProps`:
+
+```jsx
+<PackageRoutes
+  logoImg={MyLogo}
+  loginProps={{ backgroundSrc: '/images/warehouse.jpg', cardVariant: 'glass', cardPosition: 'right' }}
+/>
+```
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `backgroundSrc` | `string` | the `--bg-image` CSS variable | URL of the background image |
+| `backgroundOpacity` | `number` | `0.5` | Opacity of the whole background layer (0 to 1) |
+| `backgroundColor` | `string` | `#f1f1f1` | CSS color behind the image |
+| `cardVariant` | `'solid' \| 'glass'` | `'solid'` | Look of the card |
+| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | Horizontal position of the card |
+| `logoPosition` | `'left' \| 'top'` | `'left'` | Position of the logo, only on screens at least 640px wide |
+| `showDivider` | `boolean` | `false` | Line between logo and form when they are side by side |
+| `animateEntrance` | `boolean` | `false` | Animates the card when the page opens; never with reduced motion |
 
 ---
 
