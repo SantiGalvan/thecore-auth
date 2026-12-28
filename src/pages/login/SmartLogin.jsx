@@ -17,7 +17,7 @@ let hasWarnedDeprecation = false;
  * @param {'solid'|'glass'|'minimal'} cardVariant  - 'minimal' ha l'aspetto di 'solid', come ogni valore sconosciuto a Login
  * @param {'center'|'left'|'right'} cardPosition   - Posizione orizzontale della card
  * @param {'left'|'top'} logoPosition              - Posizione del logo, solo sugli schermi larghi
- * @param {boolean} showPasswordToggle             - false toglie il bottone mostra password; altrimenti decide il config
+ * @param {boolean} showPasswordToggle             - false, o un valore falsy, toglie il bottone mostra password; altrimenti decide il config
  * @param {boolean} animateEntrance                - Animazione di ingresso della card
  */
 const SmartLogin = ({
