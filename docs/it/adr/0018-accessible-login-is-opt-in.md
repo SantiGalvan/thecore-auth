@@ -80,10 +80,11 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
    default, ed entrambi ricevono `role="status"`. L'overlay più scuro di `Loading`, che dà al testo un
    contrasto sufficiente, riguarda l'aspetto: arriva solo con `accessibleLogin` attivo, mentre la
    pagina di login è aperta.
-   Lo stesso vale per `Loader`, la schermata di caricamento con un logo: riceve `role="status"` e un
-   testo "Caricamento..." solo per gli screen reader, omesso quando la host app ne sostituisce il
-   contenuto con `NewLogoLoader`. Con la preferenza di riduzione delle animazioni attiva, l'anello di
-   `Loader` e `LogoLoader` resta fermo e il logo pulsa lentamente.
+   Anche `Loader`, la schermata di caricamento con un logo, viene annunciato per tutti: riceve
+   `role="status"` e un testo "Caricamento..." solo per gli screen reader; il testo, non il ruolo, viene
+   omesso quando l'app host ne sostituisce il contenuto con `NewLogoLoader`. Sempre per tutti, con la
+   preferenza di riduzione delle animazioni attiva, l'anello di `Loader` e `LogoLoader` resta fermo e il
+   logo pulsa lentamente.
 
 L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decisione a parte.
 

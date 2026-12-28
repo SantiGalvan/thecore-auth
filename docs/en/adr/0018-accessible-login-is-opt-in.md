@@ -73,10 +73,10 @@ screens and no message when the server is unreachable.
    `Loading` and `LoadingComponent` becomes "Caricamento...", like the other default texts, and both get
    `role="status"`. The darker overlay of `Loading`, which gives the text enough contrast, is a matter
    of look: it comes only with `accessibleLogin` on, while the login page is open.
-   The same holds for `Loader`, the loading screen with a logo: it gets `role="status"` and a
-   "Caricamento..." text only for screen readers, left out when the host app replaces its content with
-   `NewLogoLoader`. With the reduced motion preference on, the ring of `Loader` and `LogoLoader` stands
-   still and the logo pulses slowly.
+   `Loader`, the loading screen with a logo, is announced for everyone too: it gets `role="status"` and
+   a "Caricamento..." text only for screen readers; the text, not the role, is left out when the host
+   app replaces its content with `NewLogoLoader`. Also for everyone, with the reduced motion preference
+   on, the ring of `Loader` and `LogoLoader` stands still and the logo pulses slowly.
 
 Turning the option on by default is not decided here; it would be a separate decision.
 
