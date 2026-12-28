@@ -41,6 +41,7 @@ const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 
 const isLogin = (config) => config.method === "post" && config.url === CONFIG.authenticatedEndpoint;
 const isHeartbeat = (config) => config.method === "get" && config.url === CONFIG.heartbeatEndpoint;
+const loginCalls = () => fakeAdapter.mock.calls.filter(([config]) => isLogin(config));
 const heartbeatCalls = () => fakeAdapter.mock.calls.filter(([config]) => isHeartbeat(config));
 
 // Il backend: il login con CREDENTIALS restituisce un session token nuovo nell'header `token`; l'heartbeat
@@ -374,6 +375,33 @@ describe("sessions and autologin with the real provider tree", () => {
             await waitFor(() => expect(autologinCalls()).toHaveLength(2));
             await expectLoginPageWithRetry();
             expect(alertMessages()).toEqual([]);
+        });
+
+        // Il form coperto dall'area del retry (#502) era un difetto di layout: jsdom non carica CSS, quindi qui si
+        // verifica solo che ogni pulsante avvii la propria richiesta. Il layout si controlla in Chromium.
+        it("sends the login, and no autologin, from the submit button (#502)", async () => {
+            backendRejectingBackendToken();
+            renderWith(FALLBACK_CONFIG);
+            await expectLoginPageWithRetry();
+
+            await logInToLandingPage(user);
+
+            expect(loginCalls()).toHaveLength(1);
+            expect(autologinCalls()).toHaveLength(1);
+        });
+
+        it("starts autologin, and sends no login, from the retry button with the form filled in (#502)", async () => {
+            backendRejectingBackendToken();
+            renderWith(FALLBACK_CONFIG);
+            await expectLoginPageWithRetry();
+            await user.type(screen.getByLabelText("Email"), CREDENTIALS.email);
+            await user.type(screen.getByLabelText("Password"), CREDENTIALS.password);
+
+            await user.click(screen.getByRole("button", { name: RETRY_BUTTON }));
+
+            await waitFor(() => expect(autologinCalls()).toHaveLength(2));
+            await expectLoginPageWithRetry();
+            expect(loginCalls()).toHaveLength(0);
         });
 
         it("ends a credential session at expiry on the login form, without an automatic autologin", async () => {
