@@ -28,7 +28,7 @@ vi.mock("../contexts/config/useConfig.js", () => ({
 }));
 
 const FADE_OUT = 300;
-const FIRST_GRADIENT = "from-[#ff0000]/40";
+const FIRST_GRADIENT = "login-loader-gradient-1";
 const BRAND_ORANGE = "#f56907";
 
 const HostLogo = (props) => <svg role="img" aria-label="Warehouse logo" {...props} />;
@@ -114,12 +114,12 @@ describe("loading screen on the package routes (#533)", () => {
             expect(screen.getByText("Caricamento...")).toHaveClass("sr-only");
         });
 
-        it("has the colors of the package's icon by default: a warm soft gradient on white and an orange ring", () => {
+        it("has the colors of the package's icon by default (gradient in loader.css, orange ring)", () => {
             vi.spyOn(Math, "random").mockReturnValue(0);
             renderHostApp();
             startLoading();
 
-            expect(loader()).toHaveClass("bg-white", FIRST_GRADIENT);
+            expect(loader()).toHaveClass(FIRST_GRADIENT);
             expect(loader().querySelector("circle")).toHaveAttribute("stroke", BRAND_ORANGE);
         });
 

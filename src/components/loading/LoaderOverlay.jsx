@@ -68,7 +68,7 @@ const LoaderOverlay = ({ isActive, content, keepsLogoRatio = false, gradients, m
                     </div>
                 </>
             )}
-            {/* Fondo scuro proprio: i gradient vanno dal celeste al blu, nessun colore di testo si legge su tutti. */}
+            {/* Fondo scuro proprio: i gradient possono essere chiari o scuri, nessun colore di testo si legge su tutti. */}
             {shownContent && <div className="max-w-[90vw] rounded-lg bg-gray-900/80 px-6 py-3 text-center text-2xl text-white select-none">{shownContent}</div>}
         </div>
     );
