@@ -19,6 +19,7 @@ const PackageRoutes = (props) => {
 
     const {
         logoImg = Logo,
+        loginProps,
         pathImg = defaultFavicon,
         firstPrivateElement = <Dashboard />,
         globalLayout,
@@ -98,8 +99,7 @@ const PackageRoutes = (props) => {
                 {/* Rotte pubbliche */}
                 <Route path="/">
 
-                    <Route index element={<Login Logo={logoImg} />} />
-                    {/* <Route index element={<SmartLogin Logo={logoImg} />} /> */}
+                    <Route index element={<Login {...loginProps} Logo={logoImg} />} />
 
                     {/* Nuove rotte da inserire con il Context */}
                     {publicRoutes.map((route, i) => (

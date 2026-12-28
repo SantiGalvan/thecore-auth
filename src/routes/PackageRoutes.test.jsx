@@ -108,6 +108,48 @@ describe("PackageRoutes", () => {
             expect(logo.querySelector("rect")).toHaveStyle({ fill: "url(#linearGradient28)" });
         });
 
+        it("show the login page with the visual options in loginProps (#521)", () => {
+            const { container } = renderHostApp({
+                props: {
+                    loginProps: {
+                        backgroundSrc: "/office.jpg", backgroundOpacity: 1, backgroundColor: "rgb(26, 26, 46)",
+                        cardVariant: "glass", cardPosition: "right", showDivider: true, animateEntrance: true,
+                    },
+                },
+            });
+
+            expectLoginPage();
+            const { style } = container.querySelector(".login-background");
+            expect(style.backgroundImage).toBe('url("/office.jpg")');
+            expect(style.backgroundColor).toBe("rgb(26, 26, 46)");
+            expect(style.opacity).toBe("1");
+            expect(container.querySelector(".login-card-glass.login-card-entrance")).not.toBeNull();
+            expect(container.querySelector(".login-container")).toHaveClass("justify-end");
+            expect(container.querySelector(".login-divider")).not.toBeNull();
+        });
+
+        it("show the login page with the logo above the form when loginProps asks for it (#521)", () => {
+            const { container } = renderHostApp({ props: { loginProps: { logoPosition: "top" } } });
+
+            expect(container.querySelector(".login-card-logo-top svg.login-logo")).not.toBeNull();
+        });
+
+        it("show the logo of logoImg, not the one in loginProps (#521)", () => {
+            const logo = (name) => (props) => <svg role="img" aria-label={name} {...props} />;
+            renderHostApp({ props: { logoImg: logo("Warehouse logo"), loginProps: { Logo: logo("Other logo") } } });
+
+            expect(screen.getByRole("img", { name: "Warehouse logo" })).toBeInTheDocument();
+            expect(screen.queryByRole("img", { name: "Other logo" })).not.toBeInTheDocument();
+        });
+
+        it("show the host app's autologin fallback given in loginProps (#521)", () => {
+            fakes.config.autoLogin = true;
+            fakes.auth.autoLoginError = { request: {} };
+            renderHostApp({ props: { loginProps: { AutoLoginFallback: () => <p>Custom fallback</p> } } });
+
+            expect(screen.getByText("Custom fallback")).toBeVisible();
+        });
+
         it("show the host app's public routes to a user who is not authenticated", async () => {
             const user = userEvent.setup();
             renderHostApp();
