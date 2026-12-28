@@ -30,43 +30,38 @@
     height: min(420px, 90vw, 65dvh);
 }
 
-/* Il logo della pagina di login può essere un'immagine larga: riempie l'anello senza deformarsi (#533). */
-.loader-logo-ratio .logo-loader-logo img {
-    object-fit: contain;
-}
-
 /* Sfondi predefiniti del loader con il logo della pagina di login (#533): i colori dell'icona MyWarehouse.svg, dal
    rosso #ff0000 al giallo #ffca00, in trasparenza sul bianco così l'icona a piena intensità resta in evidenza.
    Qui e non come classi Tailwind: con valori arbitrari pesavano 11 KB nel CSS del package. */
-.login-loader-gradient-1 {
+.default-loader-gradient-1 {
     background: linear-gradient(to bottom right, #ff000066, #ff65004c, #ffca0033), #fff;
 }
 
-.login-loader-gradient-2 {
+.default-loader-gradient-2 {
     background: linear-gradient(to bottom right, #ffca0033, #ff650059, #ff9b014c), #fff;
 }
 
-.login-loader-gradient-3 {
+.default-loader-gradient-3 {
     background: linear-gradient(to bottom right, #ff650059, #ffca004c, #ff9b0133), #fff;
 }
 
-.login-loader-gradient-4 {
+.default-loader-gradient-4 {
     background: linear-gradient(to bottom right, #ff9b0126, #ffca0040, #ff000026), #fff;
 }
 
-.login-loader-gradient-5 {
+.default-loader-gradient-5 {
     background: linear-gradient(to bottom right, #ff9b0159, #ff650066, #ff000059), #fff;
 }
 
-.login-loader-gradient-6 {
+.default-loader-gradient-6 {
     background: linear-gradient(to bottom right, #ff9b014c, #ffca0059, #ff00004c), #fff;
 }
 
-.login-loader-gradient-7 {
+.default-loader-gradient-7 {
     background: linear-gradient(to bottom right, #ffca0040, #ff9b014c, #ff650066), #fff;
 }
 
-.login-loader-gradient-8 {
+.default-loader-gradient-8 {
     background: linear-gradient(to bottom right, #ff000040, #ff65004c, #ffca0059), #fff;
 }
 

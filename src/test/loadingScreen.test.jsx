@@ -28,17 +28,12 @@ vi.mock("../contexts/config/useConfig.js", () => ({
 }));
 
 const FADE_OUT = 300;
-const FIRST_GRADIENT = "login-loader-gradient-1";
+const FIRST_GRADIENT = "default-loader-gradient-1";
 const BRAND_ORANGE = "#f56907";
 
 const HostLogo = (props) => <svg role="img" aria-label="Warehouse logo" {...props} />;
-const OtherLogo = (props) => <svg role="img" aria-label="Loader logo" {...props} />;
 
-const LandingPage = ({ startsLoading }) => {
-    const { setIsLoading } = useLoading();
-    useEffect(() => { if (startsLoading) setIsLoading(true); }, [startsLoading, setIsLoading]);
-    return <h1>Landing page</h1>;
-};
+const LandingPage = () => <h1>Landing page</h1>;
 
 // Dà ai test lo stesso useLoading() che legge una pagina della host app.
 const LoadingControls = () => {
@@ -47,7 +42,7 @@ const LoadingControls = () => {
     return null;
 };
 
-const renderHostApp = ({ props = {}, defaultComponent, startsLoading = false, routes, route = "/dashboard/7" } = {}) => render(
+const renderHostApp = ({ props = {}, defaultComponent, routes, route = "/dashboard/7" } = {}) => render(
     <MemoryRouter initialEntries={[route]}>
         <LoadingProvider defaultComponent={defaultComponent}>
             <AlertProvider>
@@ -56,7 +51,7 @@ const renderHostApp = ({ props = {}, defaultComponent, startsLoading = false, ro
                         <LoadingControls />
                         <Link to="/dashboard/7">Go to the landing page</Link>
                         <RouteProvider>
-                            {routes ?? <PackageRoutes logoImg={HostLogo} firstPrivateElement={<LandingPage startsLoading={startsLoading} />} {...props} />}
+                            {routes ?? <PackageRoutes logoImg={HostLogo} firstPrivateElement={<LandingPage />} {...props} />}
                         </RouteProvider>
                     </ModalProvider>
                 </LoginFormProvider>
@@ -123,14 +118,6 @@ describe("loading screen on the package routes (#533)", () => {
             expect(loader().querySelector("circle")).toHaveAttribute("stroke", BRAND_ORANGE);
         });
 
-        it("can pick one of the extra gradients in loaderProps", () => {
-            vi.spyOn(Math, "random").mockReturnValue(0.99);
-            renderHostApp({ props: { loaderProps: { moreGradients: ["bg-extra"] } } });
-            startLoading();
-
-            expect(loader()).toHaveClass("bg-extra");
-        });
-
         it("shows it for the time asked with showLoadingFor", () => {
             renderHostApp();
 
@@ -161,29 +148,32 @@ describe("loading screen on the package routes (#533)", () => {
             expect(loader()).not.toBeInTheDocument();
         });
 
-        it("takes the look from loaderProps", () => {
-            renderHostApp({ props: { loaderProps: { Logo: OtherLogo, spinnerColor: "#6366f1", gradients: ["bg-host"], containerSize: "h-40 w-40" } } });
-            startLoading();
-
-            expectLogoLoader("Loader logo");
-            expect(loaderLogo()).toBeUndefined();
-            expect(loader()).toHaveClass("bg-host");
-            expect(loader().querySelector("circle")).toHaveAttribute("stroke", "#6366f1");
-            expect(loader().querySelector(".h-40.w-40")).toBeInTheDocument();
-        });
-
-        it("keeps logoImg when loaderProps gives no logo", () => {
-            renderHostApp({ props: { loaderProps: { Logo: undefined, spinnerColor: "#f56907" } } });
+        it("takes the gradients, the ring color and a text from loaderProps", () => {
+            renderHostApp({ props: { loaderProps: { gradients: ["bg-host"], spinnerColor: "#6366f1", text: "Un momento" } } });
             startLoading();
 
             expectLogoLoader();
+            expect(loader()).toHaveClass("bg-host");
+            expect(loader().querySelector("circle")).toHaveAttribute("stroke", "#6366f1");
+            expect(loader()).toHaveTextContent(/^Un momento$/);
         });
 
-        it("shows the host app's logo loader given in loaderProps, with the text of the loading props", () => {
-            renderHostApp({ props: { loaderProps: { NewLogoLoader: () => <p>Host logo loader</p> } } });
-            startLoading({ text: "Syncing data" });
+        it("keeps the default for a value of loaderProps that is undefined", () => {
+            vi.spyOn(Math, "random").mockReturnValue(0);
+            renderHostApp({ props: { loaderProps: { gradients: undefined, spinnerColor: undefined } } });
+            startLoading();
 
-            expect(loader()).toHaveTextContent("Host logo loaderSyncing data");
+            expect(loader()).toHaveClass(FIRST_GRADIENT);
+            expect(loader().querySelector("circle")).toHaveAttribute("stroke", BRAND_ORANGE);
+        });
+
+        it("ignores the loading props, made for the spinner", () => {
+            renderHostApp();
+            startLoading({ text: "Syncing data", children: <strong>Almost there</strong>, containerStyle: "bg-red-500" });
+
+            expectLogoLoader();
+            expect(loader()).toHaveTextContent(/^Caricamento...$/);
+            expect(loader()).not.toHaveClass("bg-red-500");
         });
 
         it("keeps the spinner on host-app routes, where the package knows no logo", () => {
@@ -205,62 +195,22 @@ describe("loading screen on the package routes (#533)", () => {
         it("keeps the spinner with the default component of the docs", () => {
             const SpinnerLoading = () => {
                 const { loadingProps } = useLoading();
-                const { containerStyle = "", spinnerStyle = "", textStyle = "", overrideStyle } = loadingProps;
-
                 return (
                     <LoadingComponent
                         {...loadingProps}
                         overrideStyle={{
-                            container: `fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999] ${containerStyle}`,
-                            spinner: `text-[20rem] relative animate-spin text-spinner ${spinnerStyle}`,
-                            text: `text-white text-2xl select-none absolute ${textStyle}`,
-                            ...overrideStyle,
+                            container: "fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999]",
+                            spinner: "text-[20rem] relative animate-spin text-spinner",
+                            text: "text-white text-2xl select-none absolute",
                         }}
                     />
                 );
             };
             renderHostApp({ defaultComponent: <SpinnerLoading /> });
-            startLoading({ text: "Syncing data", textStyle: "italic" });
-
-            expectSpinner("Syncing data");
-            expect(screen.getByText("Syncing data")).toHaveClass("text-white", "italic");
-        });
-    });
-
-    describe("content", () => {
-        it("shows the text of the loading props in place of the hidden one", () => {
-            renderHostApp();
             startLoading({ text: "Syncing data" });
 
-            expectLogoLoader();
-            expect(loader()).toHaveTextContent(/^Syncing data$/);
-            expect(screen.getByText("Syncing data")).not.toHaveClass("sr-only");
-            expect(screen.getByText("Syncing data").closest("[aria-hidden='true']")).toBeNull();
-        });
-
-        it("shows the children of the loading props in place of the text", () => {
-            renderHostApp();
-            startLoading({ text: "Ignored", children: <strong>Almost there</strong> });
-
-            expectLogoLoader();
-            expect(loader()).toHaveTextContent(/^Almost there$/);
-        });
-
-        it.each([
-            ["spinner", { spinner: false }],
-            ["spinnerStyle", { spinnerStyle: "text-red-500" }],
-            ["textStyle", { textStyle: "italic" }],
-            ["containerStyle", { containerStyle: "bg-red-500" }],
-            ["overrideStyle", { overrideStyle: { text: "my-text" } }],
-        ])("ignores %s, a style option of the spinner", (_option, style) => {
-            renderHostApp();
-            startLoading({ text: "Syncing data", ...style });
-
-            expectLogoLoader();
-            expect(loader()).toHaveTextContent(/^Syncing data$/);
-            expect(loader()).not.toHaveClass("bg-red-500");
-            expect(screen.getByText("Syncing data")).not.toHaveClass("italic");
-            expect(screen.getByText("Syncing data")).not.toHaveClass("my-text");
+            expectSpinner("Syncing data");
+            expect(screen.getByText("Syncing data")).toHaveClass("text-white");
         });
     });
 
@@ -281,22 +231,6 @@ describe("loading screen on the package routes (#533)", () => {
             advance(FADE_OUT);
             expect(loader()).not.toBeInTheDocument();
         });
-
-        it.each([
-            ["empties", {}],
-            ["resets to null", null],
-        ])("keeps the text while it fades out when the host app %s the loading props", (_case, nextProps) => {
-            renderHostApp();
-            startLoading({ text: "Syncing data" });
-            advance(10);
-
-            stopLoading();
-            act(() => fakes.loading.setLoadingProps(nextProps));
-            expect(loader()).toHaveTextContent(/^Syncing data$/);
-
-            advance(FADE_OUT);
-            expect(loader()).not.toBeInTheDocument();
-        });
     });
 
     describe("autologin", () => {
@@ -307,42 +241,14 @@ describe("loading screen on the package routes (#533)", () => {
             vi.useFakeTimers({ shouldAdvanceTime: true });
         });
 
-        it("shows one logo loader, which fades out over the landing page", async () => {
-            renderHostApp({ route: "/" });
-            advance(1000);
+        it.each([undefined, "none"])("shows one logo loader until the landing page (globalLayout: %s)", async (globalLayout) => {
+            renderHostApp({ route: "/", props: { globalLayout } });
+            advance(10);
             expectLogoLoader();
             expect(loader()).toHaveClass("opacity-100");
 
             await goToLandingPage();
             expect(screen.getByRole("heading", { name: "Landing page" })).toBeVisible();
-            expectLogoLoader();
-            expect(loader()).toHaveClass("opacity-0");
-
-            advance(FADE_OUT);
-            expect(loader()).not.toBeInTheDocument();
-        });
-
-        it("keeps the same loader and gradient when the landing page starts loading right after", async () => {
-            vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValue(0.99);
-            renderHostApp({ route: "/", startsLoading: true });
-            advance(10);
-            const autologinLoader = loader();
-            expect(autologinLoader).toHaveClass(FIRST_GRADIENT);
-
-            await goToLandingPage();
-            advance(10);
-
-            expect(loader()).toBe(autologinLoader);
-            expect(loader()).toHaveClass(FIRST_GRADIENT, "opacity-100");
-        });
-
-        it("shows the logo loader without a layout too", async () => {
-            renderHostApp({ route: "/", props: { globalLayout: "none" } });
-            advance(10);
-            expectLogoLoader();
-            expect(loader()).toHaveClass("opacity-100");
-
-            await goToLandingPage();
             expect(loader()).not.toBeInTheDocument();
         });
 

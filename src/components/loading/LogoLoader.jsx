@@ -20,7 +20,8 @@ const LogoLoader = ({ sizeContainer, Logo, spinnerColor }) => {
             {/* LOGO: opzionale, senza viene mostrato solo l'anello */}
             {Logo && (
                 <figure className="logo-loader-logo h-full w-full rounded-full overflow-hidden relative">
-                    <Logo className="h-full w-full" />
+                    {/* object-contain: un logo PNG o JPG largo non si deforma. */}
+                    <Logo className="h-full w-full object-contain" />
                 </figure>
             )}
         </div>

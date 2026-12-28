@@ -7,7 +7,9 @@ import Logo from './DefaultLogo';
 import { defaultFavicon } from './defaultFavicon.js';
 import React, { useEffect, useMemo } from "react";
 import { useRoutesInjection } from "../contexts/route/useRoutesInjection.js";
-import { LogoLoaderContext } from "../contexts/loading/useLogoLoader.js";
+import { DefaultLoaderContext } from "../contexts/loading/useDefaultLoader.js";
+import Loader from "../components/loading/Loader";
+import { DEFAULT_LOADER_GRADIENTS, DEFAULT_LOADER_RING_COLOR } from "./defaultLoaderLook.js";
 import { useConfig } from "../contexts/config/useConfig.js";
 import { UsePageTitle } from "../hooks/title/UsePageTitle";
 import ErrorPage from "../pages/error/ErrorPage";
@@ -93,11 +95,11 @@ const PackageRoutes = (props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    // Lo stesso logo della pagina di login, a meno che loaderProps ne dia un altro (#533).
-    const logoLoader = { ...loaderProps, Logo: loaderProps?.Logo ?? logoImg };
+    // Lo stesso logo della pagina di login: la host app cambia solo colori e testo.
+    const { gradients = DEFAULT_LOADER_GRADIENTS, spinnerColor = DEFAULT_LOADER_RING_COLOR, text } = loaderProps ?? {};
 
     return (
-        <LogoLoaderContext.Provider value={logoLoader}>
+        <DefaultLoaderContext.Provider value={<Loader Logo={logoImg} gradients={gradients} spinnerColor={spinnerColor} text={text} />}>
             <Routes>
 
                 <Route element={layout}>
@@ -132,7 +134,7 @@ const PackageRoutes = (props) => {
                 </Route>
 
             </Routes>
-        </LogoLoaderContext.Provider>
+        </DefaultLoaderContext.Provider>
     )
 }
 

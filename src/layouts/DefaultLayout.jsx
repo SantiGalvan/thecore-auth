@@ -1,22 +1,19 @@
 import { matchPath, Outlet, useLocation } from "react-router-dom";
 import Loading from "../components/loading/Loading";
-import LoginLogoLoader from "../components/loading/LoginLogoLoader";
 import { useLoading } from "../contexts/loading/useLoading.js";
-import { useLogoLoader } from "../contexts/loading/useLogoLoader.js";
-import { SetAutologinRunningContext } from "../contexts/loading/useAutologinRunning.js";
+import { useDefaultLoader } from "../contexts/loading/useDefaultLoader.js";
 import { useAlert } from "../contexts/alert/useAlert.js";
 import Alert from "../components/alert/Alert";
 import Modal from "../components/modal/Modal";
 import { useModal } from "../contexts/modal/useModal.js";
 import { useConfig } from "../contexts/config/useConfig.js";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary } from "../hooks/toast/toastLoader.js";
 
 const DefaultLayout = (props) => {
 
     const { isLoading } = useLoading();
-    const logoLoader = useLogoLoader();
-    const [isAutologinRunning, setIsAutologinRunning] = useState(false);
+    const defaultLoader = useDefaultLoader();
     const { showAlert } = useAlert();
     const { sileoToastConfig, sileoToastEnabled, pwa } = useConfig();
     const { isOpen, closeModal, onCancel, content, title, onConfirm, item, type, formId, style, headerContent, footerContent } = useModal();
@@ -81,8 +78,8 @@ const DefaultLayout = (props) => {
         <>
             {(pwa && pwa.customPrompt) && promptComponent}
 
-            {/* Il loader con il logo resta montato: gestisce da sé il fade-out, e lo stesso serve login, autologin e landing page. */}
-            {logoLoader ? <LoginLogoLoader logoLoader={logoLoader} isActive={isLoading || isAutologinRunning} /> : isLoading && <Loading />}
+            {/* Loader legge isLoading da sé: resta montato, così alla fine fa il suo fade-out. */}
+            {defaultLoader ?? (isLoading && <Loading />)}
 
             {showAlert && <Alert />}
 
@@ -113,15 +110,13 @@ const DefaultLayout = (props) => {
 
             {showHeader && headerComponent}
 
-            <SetAutologinRunningContext.Provider value={setIsAutologinRunning}>
-                {isMain ?
-                    <main className={isLoading ? 'hidden' : ''}>
-                        <Outlet />
-                    </main>
-                    :
+            {isMain ?
+                <main className={isLoading ? 'hidden' : ''}>
                     <Outlet />
-                }
-            </SetAutologinRunningContext.Provider>
+                </main>
+                :
+                <Outlet />
+            }
 
             {showFooter && footerComponent}
         </>

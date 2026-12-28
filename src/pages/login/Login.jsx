@@ -7,8 +7,9 @@ import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 import { useViewportHeight } from "../../hooks/viewport/useViewportHeight";
 import { useRootAttribute } from "../../hooks/ui/useRootAttribute.js";
 import { useAuth } from "../../contexts/auth/useAuth.js";
+import { AutologinRunningContext } from "../../contexts/loading/useAutologinRunning.js";
 import DefaultAutoLoginFallback from "./DefaultAutoLoginFallback";
-import AutologinLoader from "./AutologinLoader";
+import Loading from "../../components/loading/Loading";
 
 // index.css dà a ogni div figlio diretto di #login-page l'altezza minima del viewport, pensata per il
 // container: badge della versione e retry dell'autologin la annullano, o coprono il form (#502).
@@ -83,7 +84,13 @@ const Login = ({
   const showsCredentialFallback = Boolean(autoLogin && autoLoginCredentialFallback && (autoLoginError || isCredentialLogin));
 
   if (autoLogin && !showsCredentialFallback) {
-    if (!autoLoginError) return <AutologinLoader />;
+    if (!autoLoginError) {
+      return (
+        <AutologinRunningContext.Provider value={true}>
+          <Loading />
+        </AutologinRunningContext.Provider>
+      );
+    }
 
     const Fallback = AutoLoginFallback || DefaultAutoLoginFallback;
     return <Fallback error={autoLoginError} retry={retryAutoLogin} />;
