@@ -108,6 +108,19 @@
   --shadow-spot-rfid-error: 0 0 0 4px var(--color-focus-error);
 }
 
+/* Login accessibile (accessibleLogin, ADR 0018): LoginForm mette l'attributo sul root. Stesso layer e stessa
+   specificità dei default qui sopra: i valori della host app, che vengono dopo, vincono comunque. */
+@layer theme {
+  [data-accessible-login] {
+    --color-primary-text: #111827;
+    --color-input-border: #6b7280;
+    /* Con testo da 16px e riga da 24px: campi e bottone alti 48px */
+    --text-input-placeholder: 16px;
+    --padding-input: 11px;
+    --padding-primary-button: 12px 24px;
+  }
+}
+
 /* Posizione del bottone */
 .button-position {
   justify-content: var(--justify-primary);
@@ -247,6 +260,11 @@
     --padding-input: 7px;
   }
 
+  /* Con il login accessibile vale il padding del layer: il suo, o quello del @theme della host app */
+  [data-accessible-login] {
+    --padding-input: revert-layer;
+  }
+
   /* Card: il 60% del viewport reale è un minimo, cresce con il form invece di tagliarlo (#503).
      Il minimo sta nel layer, così un min-h-* della host app in styleCardForm vince ancora. */
   @layer components {
@@ -297,6 +315,11 @@
 @media (orientation: landscape) and (max-height: 600px) {
   :root {
     --padding-input: 6px;
+  }
+
+  /* Con il login accessibile vale il padding del layer: il suo, o quello del @theme della host app */
+  [data-accessible-login] {
+    --padding-input: revert-layer;
   }
 
   /* Card: l'85% del viewport reale è un minimo, cresce con il contenuto (#503). Nel layer come sopra. */

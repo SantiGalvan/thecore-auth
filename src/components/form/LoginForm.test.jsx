@@ -216,6 +216,89 @@ describe("LoginForm", () => {
         expect(fakes.login).toHaveBeenCalledTimes(2);
     });
 
+    describe("accessible login", () => {
+        const showButton = () => screen.queryByRole("button", { name: "Mostra password" });
+
+        beforeEach(() => {
+            fakes.config = { clearLoginFormOnError: false, accessibleLogin: true };
+        });
+
+        it.each([["absent", {}], ["false", { accessibleLogin: false }]])("is off when the key is %s", (_case, config) => {
+            fakes.config = config;
+            renderLoginForm();
+
+            expect(showButton()).not.toBeInTheDocument();
+            expect(document.documentElement).not.toHaveAttribute("data-accessible-login");
+            expect(screen.getByLabelText("Password")).not.toHaveAttribute("spellcheck");
+        });
+
+        // jsdom non carica CSS: l'attributo sul root è l'unica traccia dei colori e delle dimensioni.
+        it("applies its look only while the form is on the page", () => {
+            const { unmount } = renderLoginForm();
+            expect(document.documentElement).toHaveAttribute("data-accessible-login");
+
+            unmount();
+            expect(document.documentElement).not.toHaveAttribute("data-accessible-login");
+        });
+
+        it("shows and hides the typed password, which starts hidden", async () => {
+            const user = userEvent.setup();
+            renderLoginForm();
+            await typeCredentials(user);
+            const password = screen.getByLabelText("Password");
+            expect(password).toHaveAttribute("type", "password");
+
+            await user.click(showButton());
+
+            expect(password).toHaveAttribute("type", "text");
+            expect(password).toHaveValue(CREDENTIALS.password);
+            expect(showButton()).not.toBeInTheDocument();
+
+            await user.click(screen.getByRole("button", { name: "Nascondi password" }));
+
+            expect(password).toHaveAttribute("type", "password");
+            expect(showButton()).toBeVisible();
+            expect(fakes.login).not.toHaveBeenCalled();
+        });
+
+        it("hides the password again at every submit", async () => {
+            loginEndingWith(false);
+            const user = userEvent.setup();
+            renderLoginForm();
+            await typeCredentials(user);
+
+            for (const attempt of [1, 2]) {
+                await user.click(showButton());
+                expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
+
+                await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+                expect(fakes.login).toHaveBeenCalledTimes(attempt);
+                expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+                expect(showButton()).toBeVisible();
+            }
+        });
+
+        it("keeps the browser from correcting or checking the shown password", () => {
+            renderLoginForm();
+
+            const password = screen.getByLabelText("Password");
+            expect(password).toHaveAttribute("spellcheck", "false");
+            expect(password).toHaveAttribute("autocorrect", "off");
+            expect(password).toHaveAttribute("autocapitalize", "none");
+        });
+
+        it("still replaces its classes with the host app's style overrides", () => {
+            renderLoginForm({
+                providerProps: { overrideStyle: { containerPassword: "my-password", button: "my-button" } }, // Nomi di classe. secret-check: allow
+            });
+
+            expect(screen.getByRole("button", { name: "Accedi" })).toHaveClass("my-button", { exact: true });
+            expect(screen.getByText("Password").parentElement).toHaveClass("my-password", { exact: true });
+            expect(screen.getByLabelText("Password").closest(".my-password")).toContainElement(showButton());
+        });
+    });
+
     describe("heading", () => {
         // Il CSS del pacchetto, che jsdom non carica: --title-display vale none finché la host app non lo cambia.
         const setTitleDisplay = (value) => {

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FiEye, FiEyeOff } from "react-icons/fi";
+import { useConfig } from "../../contexts/config/useConfig.js";
 import { useLoading } from "../../contexts/loading/useLoading.js";
 import { useLoginForm } from "../../contexts/login/useLoginForm.js";
 import Input from "../inputs/Input";
@@ -16,12 +18,35 @@ const useIsHidden = (ref) => {
     return useSyncExternalStore(subscribeToResize, isHidden);
 };
 
+// Colori e dimensioni del login accessibile (ADR 0018) sono default delle variabili CSS in index.css. Stanno
+// sul root, come i valori della host app: più vicini al form, vincerebbero sempre loro. Il layout effect
+// evita che il form appaia per un istante con l'aspetto di default.
+const useAccessibleLook = (isAccessible) => {
+    useLayoutEffect(() => {
+        if (!isAccessible) return;
+
+        document.documentElement.toggleAttribute("data-accessible-login", true);
+        return () => document.documentElement.removeAttribute("data-accessible-login");
+    }, [isAccessible]);
+};
+
+// Il placeholder segue il colore del testo del campo, che la host app può cambiare.
+const ACCESSIBLE_INPUT_STYLE = "placeholder:text-current placeholder:opacity-70";
+// Spazio per il bottone mostra password; Edge ne aggiungerebbe uno suo.
+const ACCESSIBLE_PASSWORD_STYLE = `${ACCESSIBLE_INPUT_STYLE} pr-12 [&::-ms-reveal]:hidden`;
+// Una password mostrata è un campo di testo: il browser non deve correggerla né inviarla al correttore ortografico.
+const SHOWN_PASSWORD_HINTS = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false };
+
 const LoginForm = () => {
 
     const { title, label, type, placeholder, buttonText, formData, changeData, handleLogin, overrideStyle } = useLoginForm();
     const { isLoading } = useLoading();
+    const { accessibleLogin } = useConfig();
+    const isAccessible = accessibleLogin === true;
+    useAccessibleLook(isAccessible);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isPasswordShown, setIsPasswordShown] = useState(false);
     const isSubmittingRef = useRef(false);
     const mustRestoreFocusRef = useRef(false);
     const titleRef = useRef(null);
@@ -34,6 +59,7 @@ const LoginForm = () => {
     // disabilita il bottone.
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setIsPasswordShown(false);
         if (isSubmittingRef.current) return;
 
         isSubmittingRef.current = true;
@@ -57,6 +83,21 @@ const LoginForm = () => {
         (formData.email ? passwordRef : identifierRef).current.focus();
     }, [isSubmitting, isLoading, formData.email]);
 
+    const passwordInput = (
+        <Input
+            inputType={isAccessible && isPasswordShown ? 'text' : 'password'}
+            inputId={'password'}
+            inputPlaceholder={"Password"}
+            inputValue={formData.password}
+            inputChange={e => { changeData('password', e.target.value) }}
+            inputName={'password'}
+            inputRef={passwordRef}
+            inputStyle={isAccessible ? ACCESSIBLE_PASSWORD_STYLE : undefined}
+            autoComplete={'current-password'}
+            {...(isAccessible && SHOWN_PASSWORD_HINTS)}
+        />
+    );
+
     return (
         <form onSubmit={handleSubmit} className={overrideStyle.form || `form-size`}>
             {isTitleHidden && <h1 className="sr-only">{title}</h1>}
@@ -73,6 +114,7 @@ const LoginForm = () => {
                     inputChange={e => { changeData('email', e.target.value) }}
                     inputName={'email'}
                     inputRef={identifierRef}
+                    inputStyle={isAccessible ? ACCESSIBLE_INPUT_STYLE : undefined}
                     autoComplete={'username'}
                     autoCapitalize={'none'}
                     autoFocus={true}
@@ -82,16 +124,19 @@ const LoginForm = () => {
             {/* Password */}
             <div className={overrideStyle.containerPassword || `flex justify-center flex-col gap-1 my-4 input-size mx-auto`}>
                 <InputLabel labelId={'password'} label={'Password'} />
-                <Input
-                    inputType={'password'}
-                    inputId={'password'}
-                    inputPlaceholder={"Password"}
-                    inputValue={formData.password}
-                    inputChange={e => { changeData('password', e.target.value) }}
-                    inputName={'password'}
-                    inputRef={passwordRef}
-                    autoComplete={'current-password'}
-                />
+                {isAccessible
+                    ? <div className="relative">
+                        {passwordInput}
+                        <button
+                            type="button"
+                            aria-label={isPasswordShown ? 'Nascondi password' : 'Mostra password'}
+                            onClick={() => setIsPasswordShown(curr => !curr)}
+                            className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center w-12 h-12 cursor-pointer text-input-text"
+                        >
+                            {isPasswordShown ? <FiEyeOff size={20} aria-hidden="true" /> : <FiEye size={20} aria-hidden="true" />}
+                        </button>
+                    </div>
+                    : passwordInput}
             </div>
 
             <div className={overrideStyle.containerButton || `flex button-position items-center m-primary-button`}>

@@ -155,6 +155,16 @@ describe('library build', () => {
     expect(css).toMatch(/--bg-image:\s*url\(["']?data:image\/svg\+xml,/);
   });
 
+  it('gives the accessible login defaults no precedence over the host app (ADR 0018)', () => {
+    // Stesso layer e stessa specificità di :root: un selettore più specifico vincerebbe sulla host app.
+    const themeLayer = css.slice(css.indexOf('@layer theme{'), css.indexOf('@layer base{'));
+    const [defaults, ...others] = css.match(/[^{}]*\[data-accessible-login\][^{]*\{[^}]*\}/g);
+    expect(defaults).toMatch(/^\[data-accessible-login\]\{--color-primary-text:\s*#111827/);
+    expect(themeLayer).toContain(defaults);
+    // Gli altri usi annullano soltanto il --padding-input delle media query, che stanno fuori dal layer.
+    expect(others).toEqual(Array(2).fill('[data-accessible-login]{--padding-input:revert-layer}'));
+  });
+
   it('re-exports the whole react-router-dom API from the external package, without bundling it (#241)', () => {
     expect(esm).toMatch(/export \* from "react-router-dom"/);
     expect(cjs).toContain('require("react-router-dom")');
