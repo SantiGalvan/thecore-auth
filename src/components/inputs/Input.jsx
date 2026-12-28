@@ -11,7 +11,10 @@ const Input = (props) => {
         autoFocus,
         inputStyle = '',
         overrideStyle,
-        disabled
+        disabled,
+        autoComplete,
+        autoCapitalize,
+        inputRef
     } = props;
 
     const validTypes = ['text', 'email', 'password', 'search', 'tel', 'url'];
@@ -29,6 +32,9 @@ const Input = (props) => {
             onChange={inputChange}
             disabled={disabled}
             name={inputName}
+            autoComplete={autoComplete}
+            autoCapitalize={autoCapitalize}
+            ref={inputRef}
         />
     )
 }

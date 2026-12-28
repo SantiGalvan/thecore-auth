@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -79,6 +79,24 @@ describe("Input", () => {
         render(<Input autoFocus inputValue="" inputChange={() => {}} />);
 
         expect(screen.getByRole("textbox")).toHaveFocus();
+    });
+
+    it("gives the field its autofill and capitalization hints and its ref", () => {
+        const ref = createRef();
+        render(<Input autoComplete="username" autoCapitalize="none" inputRef={ref} inputValue="" inputChange={() => {}} />);
+
+        const input = screen.getByRole("textbox");
+        expect(input).toHaveAttribute("autocomplete", "username");
+        expect(input).toHaveAttribute("autocapitalize", "none");
+        expect(ref.current).toBe(input);
+    });
+
+    it("renders no autofill nor capitalization hint without those props", () => {
+        render(<Input inputValue="" inputChange={() => {}} />);
+
+        const input = screen.getByRole("textbox");
+        expect(input).not.toHaveAttribute("autocomplete");
+        expect(input).not.toHaveAttribute("autocapitalize");
     });
 
     it("appends inputStyle to its default classes, and overrideStyle replaces them", () => {
