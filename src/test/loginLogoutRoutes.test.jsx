@@ -137,24 +137,25 @@ describe("login, logout and route access with the real provider tree", () => {
 
         // Ciò che l'utente vede a ogni aggiornamento del DOM, senza ripetizioni consecutive: lo stato
         // intermedio dura un solo commit, quindi una query dopo il login non lo troverebbe.
-        const screens = [];
+        const shownScreens = [];
         const recordScreen = () => {
-            let current = "login page";
+            let current = "other";
             if (screen.queryByText("Caricamento...")) current = "loader";
+            else if (screen.queryByRole("button", { name: "Accedi" })) current = "login page";
             else if (screen.queryByRole("heading", { name: LANDING_PAGE_HEADING })) current = "landing page";
-            if (screens.at(-1) !== current) screens.push(current);
+            if (shownScreens.at(-1) !== current) shownScreens.push(current);
         };
         const observer = new MutationObserver(recordScreen);
         observer.observe(document.body, { subtree: true, childList: true, attributes: true });
 
         try {
             await logInToLandingPage(user);
-            await waitFor(() => expect(screens.at(-1)).toBe("landing page"));
+            await waitFor(() => expect(shownScreens.at(-1)).toBe("landing page"));
         } finally {
             observer.disconnect();
         }
 
-        expect(screens).toEqual(["login page", "loader", "landing page"]);
+        expect(shownScreens).toEqual(["login page", "loader", "landing page"]);
     });
 
     it("shows an alert and keeps the login form when the credentials are wrong", async () => {
