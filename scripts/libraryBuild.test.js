@@ -165,6 +165,22 @@ describe('library build', () => {
     expect(css).toMatch(/--bg-image:\s*url\(["']?data:image\/svg\+xml,/);
   });
 
+  it('ships the visual options of Login in a form old WebViews understand (#521)', () => {
+    // Senza il prefisso Safari 14 perde la sfocatura; con inset o color-mix i target più vecchi perdono lo sfondo.
+    expect(css).toMatch(/-webkit-backdrop-filter:\s*blur\(14px\)/);
+    expect(css).toMatch(/[;{]backdrop-filter:\s*blur\(14px\)/);
+    const rules = css.match(/[^{}]*\.login-(?:card-glass|background|divider)[^{}]*\{[^}]*\}/g).join('');
+    expect(rules).not.toMatch(/color-mix|[;{]inset:/);
+    // La velatura parte opaca e diventa trasparente solo dove la sfocatura è supportata.
+    expect(css).toMatch(/@supports[^{]*backdrop-filter[^{]*\{(?:[^{}]*\{[^}]*\})?\.login-card-glass:{1,2}before\{opacity:\s*\.82\}/);
+  });
+
+  it('runs the entrance animation of Login only without a reduced motion preference (#521)', () => {
+    const uses = css.match(/\.login-card-entrance/g);
+    expect(uses).toHaveLength(1);
+    expect(css).toMatch(/@media \(prefers-reduced-motion:\s*no-preference\)\s*\{\.login-card-entrance\{animation:/);
+  });
+
   it('gives the accessible login defaults no precedence over the host app (ADR 0018)', () => {
     // Stesso layer e stessa specificità di :root: un selettore più specifico vincerebbe sulla host app.
     const themeLayer = css.slice(css.indexOf('@layer theme{'), css.indexOf('@layer base{'));

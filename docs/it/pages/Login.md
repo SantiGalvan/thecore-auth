@@ -27,6 +27,42 @@ import { Login } from 'thecore-auth';
 |------|------|---------|-----------|-------------|
 | `Logo` | `React.ComponentType` | `undefined` | No | Componente SVG/immagine renderizzato nell'area logo della card |
 | `AutoLoginFallback` | `React.ComponentType<{ error: unknown, retry: () => void }>` | `DefaultAutoLoginFallback` | No | Componente mostrato quando l'auto-login fallisce; riceve l'errore come prop `error` e la funzione per ritentare l'auto-login (`retryAutoLogin` di `useAuth()`) come prop `retry` |
+| `backgroundSrc` | `string` | la variabile CSS `--bg-image` | No | URL dell'immagine di sfondo |
+| `backgroundOpacity` | `number` | `0.5` | No | Opacità dell'intero livello di sfondo, immagine e colore insieme, da 0 a 1 |
+| `backgroundColor` | `string` | `#f1f1f1` | No | Colore CSS dietro l'immagine |
+| `cardVariant` | `'solid' \| 'glass'` | `'solid'` | No | Aspetto della card; `'glass'` lascia intravedere lo sfondo sfocato |
+| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | No | Posizione orizzontale della card |
+| `logoPosition` | `'left' \| 'top'` | `'left'` | No | Posizione del logo, solo su schermi larghi almeno 640px |
+| `showDivider` | `boolean` | `false` | No | Linea tra logo e form quando sono affiancati |
+| `animateEntrance` | `boolean` | `false` | No | La card compare in dissolvenza e scorre verso l'alto all'apertura della pagina |
+
+Le props da `backgroundSrc` in giù sono descritte in [Opzioni grafiche](#opzioni-grafiche).
+
+## Opzioni grafiche
+
+Senza queste props la pagina ha l'aspetto di sempre. Un'app sulle rotte predefinite le passa tramite [`loginProps` di `PackageRoutes`](../routing/PackageRoutes.md#opzioni-della-pagina-di-login).
+
+```jsx
+<Login
+  Logo={Logo}
+  backgroundSrc="/images/warehouse.jpg"
+  backgroundOpacity={0.8}
+  cardVariant="glass"
+  cardPosition="right"
+  logoPosition="top"
+  animateEntrance
+/>
+```
+
+- **Sfondo**: un valore che non passi mantiene il suo default, quindi puoi cambiare la sola opacità. `backgroundSrc` accetta qualsiasi URL, anche con spazi, virgolette o parentesi.
+- **Card glass**: colorata con `--color-form`, quindi il colore della tua card vale ancora: per cambiare la tinta imposta quella variabile, perché una classe di sfondo in `styleCardForm` resta sotto la tinta. Etichette e segnaposto mantengono un contrasto di almeno 4.5:1 anche sopra un'immagine scura, con i colori predefiniti. Un browser senza `backdrop-filter` mostra la card opaca.
+- **Versione e pulsante per ritentare l'auto-login**: stanno fuori dalla card, direttamente sullo sfondo. Controlla che `--color-primary` sia leggibile sulla tua immagine.
+- **Posizione della card**: la card occupa l'85% della larghezza della pagina, fino a 1136px. Abbassa `--max-width-card-form` per rendere più visibile lo spostamento.
+- **Posizione del logo**: sotto i 640px il logo è sempre sopra il form, qualunque sia il valore. Con `'top'` l'altezza della card (`--height-card-form`) diventa un minimo.
+- **Linea divisoria**: disegnata solo con un `Logo` accanto al form, quindi mai sotto i 640px né con `logoPosition="top"`.
+- **Animazione di ingresso**: viene eseguita una volta, e mai quando l'utente chiede il movimento ridotto (`prefers-reduced-motion`).
+- Un valore sconosciuto di `cardVariant`, `cardPosition` o `logoPosition` vale come il default.
+- `styleCardForm` aggiunge le sue classi a quelle di queste opzioni. `overrideStyle.cardForm` sostituisce anche le classi di `cardVariant`, `logoPosition` e `animateEntrance`, e `overrideStyle.container` quelle di `cardPosition`.
 
 ## Fallback auto-login predefinito
 
@@ -119,7 +155,23 @@ function App() {
 
 ### Fallback auto-login personalizzato
 
-Per fornire un fallback custom, usa `Login` direttamente in un albero di routing personalizzato:
+```jsx
+import { PackageRoutes } from 'thecore-auth';
+import Logo from './assets/logo.svg?react';
+import AutoLoginError from './components/AutoLoginError';
+
+// AutoLoginError riceve { error, retry } come props
+function App() {
+  return (
+    <PackageRoutes
+      logoImg={Logo}
+      loginProps={{ AutoLoginFallback: AutoLoginError }}
+    />
+  );
+}
+```
+
+In un albero di routing personalizzato, passalo a `Login`:
 
 ```jsx
 import { Login } from 'thecore-auth';

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Login from "./Login";
 import { LANDING_PAGE_HEADING, USER, renderLoginPage, storeSession } from "../../test/loginPage.jsx";
@@ -186,6 +186,185 @@ describe("Login", () => {
             const logo = screen.getByRole("img", { name: "Company logo" });
             expect(logo).toHaveClass("my-logo", { exact: true });
             expect(logo.parentElement.parentElement).toHaveClass("my-card", { exact: true });
+        });
+    });
+
+    // jsdom non carica CSS: classi e stili inline sono l'unica traccia dell'aspetto. Layout e contrasto si
+    // verificano nel browser (#521).
+    describe("visual options (#521)", () => {
+        const getLogo = () => screen.getByRole("img", { name: "Company logo" });
+        const getCard = () => getLogo().parentElement.parentElement;
+        const getContainer = () => getCard().parentElement;
+        const queryBackground = (container) => container.querySelector(".login-background");
+        const queryDivider = (container) => container.querySelector(".login-divider");
+
+        it("renders the same page as before without them", () => {
+            const { container } = renderLogin({ props: { Logo } });
+
+            expect(container.querySelector("#login-page")).not.toHaveAttribute("data-login-background");
+            expect(queryBackground(container)).toBeNull();
+            expect(queryDivider(container)).toBeNull();
+            expect(getContainer()).toHaveClass("login-container container mx-auto flex items-center justify-center min-h-screen", { exact: true });
+            expect(getCard()).toHaveClass("bg-form card-style card-size flex flex-col sm:flex-row sm:items-center justify-center", { exact: true });
+        });
+
+        describe("background", () => {
+            it("draws the host app's image, color and opacity in place of the default background", () => {
+                const { container } = renderLogin({ props: { backgroundSrc: "/images/office.jpg", backgroundColor: "rgb(26, 26, 46)", backgroundOpacity: 0.8 } });
+
+                expect(container.querySelector("#login-page")).toHaveAttribute("data-login-background");
+                expect(queryBackground(container)).toHaveAttribute("aria-hidden", "true");
+                const { style } = queryBackground(container);
+                expect(style.backgroundImage).toBe('url("/images/office.jpg")');
+                expect(style.backgroundColor).toBe("rgb(26, 26, 46)");
+                expect(style.opacity).toBe("0.8");
+            });
+
+            it.each([
+                ["image", { backgroundSrc: "/office.jpg" }, "background-image"],
+                ["color", { backgroundColor: "rgb(26, 26, 46)" }, "background-color"],
+                ["opacity", { backgroundOpacity: 0 }, "opacity"],
+            ])("keeps the default of the other values when only the %s is given", (_case, props, property) => {
+                const { container } = renderLogin({ props });
+
+                const { style } = queryBackground(container);
+                const VISUAL_PROPERTIES = ["background-image", "background-color", "opacity"];
+                expect(VISUAL_PROPERTIES.filter((name) => style.getPropertyValue(name) !== "")).toEqual([property]);
+            });
+
+            it("keeps the default background when the values are empty", () => {
+                const { container } = renderLogin({ props: { backgroundSrc: "", backgroundColor: "", backgroundOpacity: null } });
+
+                expect(queryBackground(container)).toBeNull();
+            });
+
+            it.each([
+                ["spaces", "/my office (1).jpg"],
+                ["quotes", `/the "new" boss's office.jpg`],
+                ["a backslash", "/office\\"],
+                ["a line break", "/office\n.jpg"],
+                ["an attempt to add declarations", `x"); position: fixed; color: red; background-image: url("y`],
+            ])("takes an image URL with %s as one URL, and nothing else", (_case, backgroundSrc) => {
+                const { container } = renderLogin({ props: { backgroundSrc } });
+
+                const { style } = queryBackground(container);
+                expect(style.backgroundImage).toMatch(/^url\("(?:[^"\\]|\\.)*"\)$/);
+                expect(style.position).toBe("");
+                expect(style.color).toBe("");
+            });
+        });
+
+        describe("card", () => {
+            it("shows the glass card in place of the solid one", () => {
+                renderLogin({ props: { Logo, cardVariant: "glass" } });
+
+                expect(getCard()).toHaveClass("login-card-glass", "card-style", "card-size");
+                expect(getCard()).not.toHaveClass("bg-form");
+            });
+
+            it("keeps the version above the glass card, which reaches it on low screens", () => {
+                fakes.config.version = "1.2.3";
+                renderLogin({ props: { cardVariant: "glass" } });
+
+                expect(screen.getByText("1.2.3").style.zIndex).toBe("1");
+            });
+
+            it.each([
+                ["left", "justify-start"],
+                ["right", "justify-end"],
+            ])("moves the card to the %s", (cardPosition, className) => {
+                renderLogin({ props: { Logo, cardPosition } });
+
+                expect(getContainer()).toHaveClass("login-container", className);
+                expect(getContainer()).not.toHaveClass("justify-center");
+            });
+
+            it("puts the logo above the form", () => {
+                renderLogin({ props: { Logo, logoPosition: "top" } });
+
+                expect(getCard()).toHaveClass("login-card-logo-top", "flex-col");
+                expect(getCard()).not.toHaveClass("sm:flex-row");
+            });
+
+            it.each([
+                ["solid", "center", "left"],
+                ["minimal", "bottom", "right"],
+                ["constructor", "constructor", "constructor"],
+                [null, null, null],
+            ])("looks as by default with cardVariant %s, cardPosition %s and logoPosition %s", (cardVariant, cardPosition, logoPosition) => {
+                const { unmount } = renderLogin({ props: { Logo } });
+                const defaults = [getCard().className, getContainer().className];
+                unmount();
+
+                renderLogin({ props: { Logo, cardVariant, cardPosition, logoPosition } });
+
+                expect([getCard().className, getContainer().className]).toEqual(defaults);
+            });
+        });
+
+        describe("divider", () => {
+            it("separates the logo from the form", () => {
+                const { container } = renderLogin({ props: { Logo, showDivider: true } });
+
+                const divider = queryDivider(container);
+                expect(divider).toHaveAttribute("aria-hidden", "true");
+                expect(divider.previousElementSibling).toContainElement(getLogo());
+                expect(divider.nextElementSibling).toContainElement(screen.getByLabelText("Email"));
+            });
+
+            it.each([
+                ["there is no logo", {}],
+                ["the logo is above the form", { Logo, logoPosition: "top" }],
+            ])("is not drawn when %s", (_case, props) => {
+                const { container } = renderLogin({ props: { showDivider: true, ...props } });
+
+                expect(queryDivider(container)).toBeNull();
+            });
+        });
+
+        describe("entrance animation", () => {
+            // jsdom non ha AnimationEvent: React ascolta allora il nome con il prefisso.
+            const endAnimation = (element) => fireEvent(element, new Event("webkitAnimationEnd", { bubbles: true }));
+
+            it("runs once: the loader that hides the page during a login does not start it again", () => {
+                renderLogin({ props: { Logo, animateEntrance: true } });
+                expect(getCard()).toHaveClass("login-card-entrance");
+
+                // L'animazione di un figlio, per esempio del logo della host app, non conta.
+                endAnimation(getLogo());
+                expect(getCard()).toHaveClass("login-card-entrance");
+
+                endAnimation(getCard());
+                expect(getCard()).not.toHaveClass("login-card-entrance");
+            });
+        });
+
+        it("keep the host app's added classes", () => {
+            renderLogin({
+                props: { Logo, cardVariant: "glass", logoPosition: "top", animateEntrance: true },
+                providerProps: { styleCardForm: "my-card" },
+            });
+
+            expect(getCard()).toHaveClass("login-card-glass", "login-card-logo-top", "login-card-entrance", "my-card");
+        });
+
+        it("give way to the host app's style overrides", () => {
+            renderLogin({
+                props: { Logo, cardVariant: "glass", cardPosition: "left", logoPosition: "top", animateEntrance: true },
+                providerProps: { overrideStyle: { container: "my-container", cardForm: "my-card" } },
+            });
+
+            expect(getCard()).toHaveClass("my-card", { exact: true });
+            expect(getContainer()).toHaveClass("my-container", { exact: true });
+        });
+
+        it("keep the space for the autologin retry below the form", () => {
+            fakes.config = { ...fakes.config, autoLogin: true, autoLoginCredentialFallback: true };
+            fakes.auth.autoLoginError = { request: {} };
+            renderLogin({ props: { Logo, cardVariant: "glass", cardPosition: "right", logoPosition: "top", backgroundSrc: "/office.jpg" } });
+
+            expect(getContainer()).toHaveClass("login-retry-space");
+            expect(screen.getByRole("button", { name: "Riprova accesso automatico" })).toBeVisible();
         });
     });
 

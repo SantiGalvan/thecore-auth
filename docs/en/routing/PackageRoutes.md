@@ -25,6 +25,7 @@ import { PackageRoutes } from 'thecore-auth';
 | Name | Type | Default | Required | Description |
 |------|------|---------|----------|-------------|
 | `logoImg` | `React.ComponentType` | built-in SVG | No | SVG logo rendered on the login page |
+| `loginProps` | `object` | `undefined` | No | Props passed to [`Login`](../pages/Login.md#props) on the `/` route: visual options and `AutoLoginFallback`. A `Logo` in it is ignored: the logo comes from `logoImg` |
 | `pathImg` | `string` | Package's MyWarehouse icon (bundled as a data URI) | No | URL written to `<link rel="icon">` on mount; skipped when the host page has no such link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Component rendered at the first private route |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override the layout shell. Pass `'none'` to remove it entirely |
@@ -66,6 +67,21 @@ function App() {
 export default App;
 ```
 
+### Login page options
+
+`loginProps` changes background, card and layout of the login page without declaring your own route. The values are in [Visual options](../pages/Login.md#visual-options).
+
+```jsx
+<PackageRoutes
+  logoImg={Logo}
+  loginProps={{
+    backgroundSrc: '/images/warehouse.jpg',
+    cardVariant: 'glass',
+    AutoLoginFallback: MyAutoLoginError,
+  }}
+/>
+```
+
 ### With custom providers
 
 ```jsx
@@ -93,5 +109,5 @@ The nesting order for private routes is:
 - The public route tree is rooted at `"/"`. The private route tree is rooted at `firstPrivatePath` (from `ConfigContext`) with a trailing `:id` segment.
 - A URL that matches no route shows `ErrorPage` with the message "Pagina non trovata", inside the layout, to any user, authenticated or not. A host app's own `"*"` route, public or private, takes precedence over it.
 - The favicon is updated only if the host page's `index.html` declares a `<link rel="icon">`; without one, the routes render normally and no link is added. An empty `pathImg` keeps the host page's favicon. Without `pathImg`, the favicon is the package's MyWarehouse icon, embedded in the bundle as a data URI: the host app needs no copy of the file.
-- To use `SmartLogin` instead of `Login` on the index route, swap the commented line inside the component source — or provide a custom public route via `RouteContext`.
+- The index route always shows `Login`; change its look with `loginProps`.
 - `globalLayout="none"` disables `Loading`, `Alert`, `Modal`, and `Toaster` unless you wire them up yourself.

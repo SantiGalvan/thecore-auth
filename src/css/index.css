@@ -189,9 +189,18 @@
   overflow: hidden;
 }
 
-/* Sfondo della sezione di Login */
+/* Sfondo della sezione di Login: lo pseudo-elemento, o il div .login-background quando la host app cambia lo
+   sfondo con le prop, che scrive nel suo style solo i valori passati (#521) */
 #login-page:before {
   content: "";
+}
+
+#login-page[data-login-background]:before {
+  content: none;
+}
+
+#login-page:before,
+.login-background {
   position: absolute;
   /* parte sotto la status bar */
   top: env(safe-area-inset-top);
@@ -207,6 +216,81 @@
   background-position: center center;
   opacity: 0.5;
   z-index: -1;
+}
+
+/* Card di vetro (cardVariant="glass"): la velatura usa il colore della card e sta in uno pseudo-elemento, così
+   si può schiarire senza color-mix(), che le WebView datate non hanno. Opaca dove manca la sfocatura (#521). */
+@layer components {
+  /* Nel layer, così le utility della host app in styleCardForm vincono */
+  .login-card-glass {
+    position: relative;
+    /* Tiene la velatura tra lo sfondo della pagina e il contenuto della card */
+    z-index: 0;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* Sugli schermi piccoli .card-size taglia ciò che esce dal bordo interno, e con esso la velatura sotto il bordo */
+.login-card-glass.card-size {
+  overflow: visible;
+}
+
+.login-card-glass:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  /* Fin sotto il bordo, o negli angoli resterebbe scoperto un filo di sfondo. Come margine e non come top o
+     left: con --border-form-size: 0, senza unità, calc() non è valido e il margine torna a 0. */
+  margin: calc(-1 * var(--border-form-size));
+  border-radius: inherit;
+  background-color: var(--color-form);
+}
+
+@supports ((-webkit-backdrop-filter: blur(14px)) or (backdrop-filter: blur(14px))) {
+  .login-card-glass {
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .login-card-glass:before {
+    opacity: 0.82;
+  }
+}
+
+/* Il placeholder di default, al 50% del colore del testo, resta sotto 4.5:1 */
+@layer components {
+  .login-card-glass input::placeholder {
+    color: currentColor;
+    opacity: 0.7;
+  }
+}
+
+/* Linea tra logo e form: solo quando sono affiancati */
+.login-divider {
+  display: none;
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 1.5rem 0;
+  background-color: var(--color-form-border);
+}
+
+/* Animazione di ingresso della card: mai per chi chiede meno movimento */
+@media (prefers-reduced-motion: no-preference) {
+  .login-card-entrance {
+    animation: login-card-entrance 0.35s ease-out;
+  }
+}
+
+@keyframes login-card-entrance {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
 }
 
 /*! SPOT RFID */
@@ -372,5 +456,53 @@
     --login-form-share: calc((var(--login-card-min-height) - 4px) * 0.7);
     --login-logo-basis: auto;
     --login-logo-grow: 1;
+  }
+
+  /* In colonna il logo usa tutta la larghezza: con il 30% del landscape salterebbe a sinistra all'apertura
+     della tastiera (#521) */
+  #login-page .login-logo-container {
+    max-width: none;
+  }
+}
+
+/* logoPosition="top" e linea tra logo e form: solo sugli schermi larghi, sotto i 640px il logo è sempre
+   in alto e segue le regole qui sopra (#521). In fondo al file: valgono anche sopra le regole del landscape. */
+@media (min-width: 640px) {
+  .login-divider {
+    display: block;
+  }
+
+  /* L'altezza della card diventa un minimo: logo e form uno sopra l'altro possono chiedere di più */
+  @layer components {
+    .login-card-logo-top {
+      min-height: var(--login-card-min-height, var(--height-card-form));
+      padding: 1rem 0;
+    }
+  }
+
+  .login-card-logo-top {
+    height: auto;
+  }
+
+  .login-card-logo-top .login-logo-container {
+    flex: none !important;
+    /* Larghezza definita: senza, un SVG con il solo viewBox si ridurrebbe a zero */
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+  }
+
+  .login-card-logo-top .login-logo {
+    width: auto;
+    max-width: min(var(--login-logo-max-width), 100%);
+    max-height: calc(var(--vh, 1vh) * 20);
+  }
+
+  /* Il form non si allarga quanto la card: i campi restano della misura che hanno con il logo di lato */
+  .login-card-logo-top .form-size {
+    flex: none !important;
+    width: 50%;
+    min-width: 24rem;
+    max-width: 100%;
   }
 }
