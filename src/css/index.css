@@ -120,6 +120,12 @@
     --padding-input: 11px;
     --padding-primary-button: 12px 24px;
   }
+
+  /* Overlay del loader finché la pagina Login è aperta, autologin compreso: il testo bianco arriva a 4.5:1
+     anche su una pagina bianca (#523) */
+  [data-accessible-login-page] {
+    --color-loading-bg: #4B5563CC;
+  }
 }
 
 /* Posizione del bottone */

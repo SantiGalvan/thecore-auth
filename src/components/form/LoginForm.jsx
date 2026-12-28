@@ -1,8 +1,9 @@
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { useConfig } from "../../contexts/config/useConfig.js";
 import { useLoading } from "../../contexts/loading/useLoading.js";
 import { useLoginForm } from "../../contexts/login/useLoginForm.js";
+import { useRootAttribute } from "../../hooks/ui/useRootAttribute.js";
 import Input from "../inputs/Input";
 import InputLabel from "../inputs/InputLabel";
 import { PasswordControlContext } from "./passwordControlContext.js";
@@ -20,18 +21,6 @@ const useIsHidden = (ref) => {
     return useSyncExternalStore(subscribeToResize, isHidden);
 };
 
-// Colori e dimensioni del login accessibile (ADR 0018) sono default delle variabili CSS in index.css. Stanno
-// sul root, come i valori della host app: più vicini al form, vincerebbero sempre loro. Il layout effect
-// evita che il form appaia per un istante con l'aspetto di default.
-const useAccessibleLook = (isAccessible) => {
-    useLayoutEffect(() => {
-        if (!isAccessible) return;
-
-        document.documentElement.toggleAttribute("data-accessible-login", true);
-        return () => document.documentElement.removeAttribute("data-accessible-login");
-    }, [isAccessible]);
-};
-
 // Il placeholder segue il colore del testo del campo, che la host app può cambiare.
 const ACCESSIBLE_INPUT_STYLE = "placeholder:text-current placeholder:opacity-70";
 // Edge aggiungerebbe un suo bottone mostra password, che ignorerebbe passwordReveal.
@@ -47,7 +36,8 @@ const LoginForm = () => {
     const { isLoading } = useLoading();
     const { accessibleLogin, passwordReveal } = useConfig();
     const isAccessible = accessibleLogin === true;
-    useAccessibleLook(isAccessible);
+    // Colori e dimensioni del login accessibile (ADR 0018) sono default delle variabili CSS in index.css.
+    useRootAttribute("data-accessible-login", isAccessible);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isPasswordControlAllowed = useContext(PasswordControlContext);

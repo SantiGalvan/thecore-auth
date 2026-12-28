@@ -187,6 +187,33 @@ describe("Login", () => {
             expect(logo).toHaveClass("my-logo", { exact: true });
             expect(logo.parentElement.parentElement).toHaveClass("my-card", { exact: true });
         });
+
+        // jsdom non carica CSS: l'attributo sul root è l'unica traccia dell'overlay più scuro del loader (#523).
+        describe("loader overlay", () => {
+            const DARK_OVERLAY = "data-accessible-login-page";
+
+            it.each([
+                ["with the form", {}, null],
+                ["while autologin runs", { autoLogin: true }, null],
+                ["with the autologin fallback", { autoLogin: true }, { request: {} }],
+            ])("is darker while the login page is open %s, and as before once it closes", (_case, config, autoLoginError) => {
+                fakes.config = { ...fakes.config, ...config, accessibleLogin: true };
+                fakes.auth.autoLoginError = autoLoginError;
+                const { unmount } = renderLogin();
+
+                expect(document.documentElement).toHaveAttribute(DARK_OVERLAY);
+
+                unmount();
+                expect(document.documentElement).not.toHaveAttribute(DARK_OVERLAY);
+            });
+
+            it.each([["absent", {}], ["false", { accessibleLogin: false }]])("does not change when accessibleLogin is %s", (_case, config) => {
+                fakes.config = { ...fakes.config, ...config, autoLogin: true };
+                renderLogin();
+
+                expect(document.documentElement).not.toHaveAttribute(DARK_OVERLAY);
+            });
+        });
     });
 
     // jsdom non carica CSS: classi e stili inline sono l'unica traccia dell'aspetto. Layout e contrasto si
