@@ -100,7 +100,7 @@ describe("SmartLogin", () => {
             expect(queryShowPassword()).not.toBeInTheDocument();
         });
 
-        it.each(["toggle", "timed", undefined])("does not exist with showPasswordToggle off, with passwordReveal %s", (passwordReveal) => {
+        it.each(["toggle", "timed"])("does not exist with showPasswordToggle off, with passwordReveal %s", (passwordReveal) => {
             fakes.config.passwordReveal = passwordReveal;
             renderSmartLogin({ props: { showPasswordToggle: false } });
 

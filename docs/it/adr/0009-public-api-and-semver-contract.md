@@ -39,6 +39,8 @@ aggiornare.
    documentata in README, `DOCUMENTATION_IT.md`, `DOCUMENTATION_ES.md` e nelle release notes e,
    quando viene usata, emette un solo `console.warn` che indica la sostituzione e la major che la
    rimuove.
+   *(Eccezione, 2026-12-28, #537: `accessibleLogin` è annunciata solo nella documentazione; il motivo è
+   nell'ADR 0018, punto 10.)*
 4. **Rimozioni raggruppate in major pianificate**: al massimo una major all'anno, annunciata nelle
    release notes della minor che depreca ciò che verrà rimosso.
 5. **Tre script di bump**: `npm run increment-version` (patch, invariato),

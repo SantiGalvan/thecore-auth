@@ -1,4 +1,4 @@
-# 18. The accessible login is opt-in, through config.json
+# 18. The accessible login is opt-in until 1.0.0, through config.json
 
 Date: 2026-12-22
 
@@ -38,10 +38,12 @@ screens and no message when the server is unreachable.
    the option on, because on shared terminals it makes a password easier to read over the shoulder.
 6. **New optional `config.json` key `passwordReveal`**, read only with `accessibleLogin` on. Decided by
    the maintainer on 2026-12-28.
-   - `"timed"`, the default when the key is absent: the password is hidden again 10 seconds after the
-     press that showed it. The duration is fixed, and typing does not restart it.
+   - `"never"`, the default when the key is absent: the control does not exist. Changed by the
+     maintainer the same day, before the key was ever published: the default was `"timed"`, but with
+     point 10 the control would have appeared at 1.0.0 on every installation, shared terminals included.
+   - `"timed"`: the password is hidden again 10 seconds after the press that showed it. The
+     duration is fixed, and typing does not restart it.
    - `"toggle"`: the password stays shown until the user hides it.
-   - `"never"`: the control does not exist.
    - Any other value, `""` and `null` included, counts as `"never"` and logs a warning, so a mistake
      in the config leads to the safest case.
    - With `"timed"` and `"toggle"`, a second press hides the password at once, and so does the page
@@ -92,7 +94,18 @@ screens and no message when the server is unreachable.
      the old spinner included, passes its own loading component, which always wins.
    - Host-app routes keep the spinner, because there the package does not know the logo.
 
-Turning the option on by default is not decided here; it would be a separate decision.
+10. **From 1.0.0 the accessible login is the only look of the login page, always on.** Decided by the
+    maintainer on 2026-12-28.
+    - `accessibleLogin` leaves `config.json`. A key left there is ignored silently, like any unknown
+      key: `false` does not bring the old look back. The host app's CSS variables still win (point 4),
+      so an app that wants the old border color and sizes sets them; the darker placeholder has no
+      variable of its own.
+    - `passwordReveal` stays, with the same values and the same default: without the key there is no
+      show-password control, before and after 1.0.0.
+    - On the 0.0.x line nothing changes, and the change is announced in the documentation only. This is
+      an exception to ADR 0009, point 3: a warning for `false` would miss the installations without the
+      key, which see the same change, and a warning for `true` would disturb the ones that are already
+      ready and cannot remove the key yet.
 
 ## Considered options
 
@@ -111,6 +124,11 @@ Turning the option on by default is not decided here; it would be a separate dec
   for large text.
 - **`passwordReveal` with `"toggle"` as the default**: rejected. A password left shown stays readable
   until someone hides it.
+- **`passwordReveal` with `"timed"` as the default**: decided first, and replaced the same day by
+  `"never"` (point 6).
+- **`"never"` as the default only from 1.0.0**: rejected. It would publish a default already known to
+  change, and add one more breaking change to announce.
+- **Keep the old look at 1.0.0 behind the key**: rejected by the maintainer, who wants one login page.
 - **A configurable duration**: rejected. It is one more key to validate and support, and a long value
   is `"toggle"` under another name.
 - **Restarting the 10 seconds at every keystroke**: rejected. The password would stay readable for as
@@ -138,15 +156,17 @@ Turning the option on by default is not decided here; it would be a separate dec
 
 ## Consequences
 
-- Installations that do not set the key keep today's contrast and control sizes.
-- `accessibleLogin` and `passwordReveal` become public API: from 1.0.0 only a major can remove them.
+- Installations that do not set the key keep today's contrast and control sizes until 1.0.0, when the
+  look of their login page changes without a warning in the console: the README section "Upgrading to
+  1.0.0" and the release notes are the only announcement.
+- `passwordReveal` becomes public API: from 1.0.0 only a major can remove it.
 - A host app that sets `--padding-input` keeps its own input padding with the option on, so its
   inputs reach the larger size only if it drops that override.
 - With the option on, `Login` does not fully reach WCAG AA. A host app that needs it sets a darker
   `--color-primary` and `--color-primary-hover`.
 - With `"timed"`, a slow typist can see the password hidden while still typing, and presses the control
   again.
-- `Login` has two looks to test and document, plus its visual options.
+- Until 1.0.0 `Login` has two looks to test and document, plus its visual options.
 - SPOT-AUTH does not use `SmartLogin`, but one of its tests checks that the bundled CSS contains
   `#smart-login-page`: it must look for `#login-page` when SPOT-AUTH updates to the version that ships
   the merge.

@@ -71,11 +71,11 @@ A deprecated adapter over the login page, kept for the host apps that import it.
 _Avoid_: new login, login v2
 
 **Accessible login**:
-An installation option (config key `accessibleLogin`, off by default): the login page with stronger contrast, larger controls and, unless the installation excludes it, the password reveal. It changes how the page looks and is operated, never how the user authenticates.
+The login page with stronger contrast, larger controls and, where the installation asks for it, the password reveal. Until 1.0.0 it is an installation option (config key `accessibleLogin`, off by default); from 1.0.0 it is the only look of the login page. It changes how the page looks and is operated, never how the user authenticates.
 _Avoid_: new login, high-contrast theme, touch mode
 
 **Password reveal**:
-Showing the typed password in clear on the accessible login, at the user's request. The installation chooses (config key `passwordReveal`) whether it is excluded, ends by itself after a fixed time, or lasts until the user hides the password. It always ends at a submit and when the page goes to the background.
+Showing the typed password in clear on the accessible login, at the user's request. The installation chooses (config key `passwordReveal`) whether it is excluded (the default), ends by itself after a fixed time, or lasts until the user hides the password. It always ends at a submit and when the page goes to the background.
 _Avoid_: show password (as a concept), password toggle (that is one of its modes), unmasking
 
 ### Session

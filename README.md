@@ -107,7 +107,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
-  "passwordReveal": "timed",
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -162,8 +162,8 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
-| `accessibleLogin` | `boolean` | Turns on the accessible login: `Login` with stronger contrast, larger controls, a darker overlay behind the spinner and, unless `passwordReveal` excludes it, a show-password control (default `false`). A device config can set it for a single device. The CSS variables you set still win ([details](docs/en/pages/Login.md#accessible-login)) |
-| `passwordReveal` | `string` | How the accessible login shows the typed password; read only with `accessibleLogin: true`. `"timed"` (default when the key is absent): hidden again after 10 seconds. `"toggle"`: shown until the user hides it. `"never"`: no show-password control, recommended on shared terminals. Any other value counts as `"never"` and logs a warning ([details](docs/en/pages/Login.md#password-reveal)) |
+| `accessibleLogin` | `boolean` | Turns on the accessible login: `Login` with stronger contrast, larger controls, a darker overlay behind the spinner and, if `passwordReveal` asks for it, a show-password control (default `false`). From 1.0.0 it is always on and the key is removed ([Upgrading to 1.0.0](#upgrading-to-100)). A device config can set it for a single device. The CSS variables you set still win ([details](docs/en/pages/Login.md#accessible-login)) |
+| `passwordReveal` | `string` | How the accessible login shows the typed password; read only with `accessibleLogin: true`. `"never"` (default when the key is absent): no show-password control, recommended on shared terminals. `"timed"`: hidden again after 10 seconds. `"toggle"`: shown until the user hides it. Any other value counts as `"never"` and logs a warning ([details](docs/en/pages/Login.md#password-reveal)) |
 | `backendToken` | `string` | Token used for auto-login. **⚠️ Public and never expiring:** anyone who can load the app can read it from `config.json`. Leave it empty unless you use `autoLogin`, limit on the backend what it authorizes, and rotate it ([threat model](docs/en/security/threat-model.md#2-backend-token-public-and-never-expiring)) |
 | `isDebug` | `boolean` | Enable debug logging to console |
 | `sileoToastEnabled` | `boolean` | Enable Sileo mobile toast notifications |
@@ -1273,7 +1273,7 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 
 ## Upgrading to 1.0.0
 
-1.0.0 is the first version that follows semver ([ADR 0009](docs/en/adr/0009-public-api-and-semver-contract.md)): after it, a minor or a patch never breaks your host app. It also brings the breaking changes below, announced now so you can prepare on the 0.0.x line. Each item says what to do; every step can be taken today.
+1.0.0 is the first version that follows semver ([ADR 0009](docs/en/adr/0009-public-api-and-semver-contract.md)): after it, a minor or a patch never breaks your host app. It also brings the breaking changes below, announced now so you can prepare on the 0.0.x line. Each item says what to do; every step can be taken today, except where it says "after the upgrade".
 
 | What changes in 1.0.0 | What your host app does |
 |---|---|
@@ -1288,6 +1288,7 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 | **`CardInputTag` is removed** ([ADR 0016](docs/en/adr/0016-product-components-leave-at-1-0-0.md)). Deprecated since 0.0.238, it logs one console warning per page load. thecore-auth has no replacement. | Copy [`CardInputTag`](docs/en/components/CardInputTag.md) into your app together with `InputGroup`, which it renders (for SPOT RFID, into `@dev/spot-rfid`), and import it from there. Possible today. |
 | **`InputGroup` is removed** ([ADR 0016](docs/en/adr/0016-product-components-leave-at-1-0-0.md)). Deprecated since 0.0.238, it logs one console warning per page load. thecore-auth has no replacement. | Copy [`InputGroup`](docs/en/components/InputGroup.md) into your app (for SPOT RFID, into `@dev/spot-rfid`) and import it from there. Possible today. |
 | **The `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` and `--shadow-spot-rfid-error` CSS variables are removed** with `InputGroup`, their only user. Deprecated since 0.0.238 in the documentation only: no warning can detect an override in your CSS. | If you override them, define them with the same names next to your copy of `InputGroup`, so your overrides keep working. Otherwise do nothing. |
+| **The accessible login becomes the only login page, always on** ([ADR 0018](docs/en/adr/0018-accessible-login-is-opt-in.md)): stronger contrast and larger controls for every host app. `accessibleLogin` leaves `config.json`, and a key left there is ignored: `false` does not bring the old look back. `passwordReveal` stays. Announced in the documentation only, with no console warning. | Set `accessibleLogin: true` now to try the new login page. If you want the show-password control, add `passwordReveal: "timed"` or `"toggle"`; on shared terminals leave it off. After the upgrade, delete `accessibleLogin` from `config.json`. To keep the old border color and sizes, set the [CSS variables](docs/en/css/css-variables.md#accessible-login); the darker placeholder has no variable of its own. |
 | **`SmartLogin` is removed** ([ADR 0018](docs/en/adr/0018-accessible-login-is-opt-in.md)). Deprecated since 0.0.243, it renders `Login` and logs one console warning per page load. | Use `Login`, or `loginProps` of `PackageRoutes` on the default routes: `overlayOpacity` → `backgroundOpacity`, `overlayColor` → `backgroundColor`, and add `showDivider` and `animateEntrance` to keep the line and the animation. See [Moving to Login](docs/en/pages/SmartLogin.md#moving-to-login). Possible today. |
 | **The `--height-card-form-landscape`, `--login-logo-landscape-width` and `--login-logo-landscape-max-width` CSS variables are removed.** No rule of the package reads them, so they already have no effect. Deprecated since 0.0.243 in the documentation only: no warning can detect an override in your CSS. | Delete them from your CSS: the login page does not change. If your own rules read them, define them in your CSS. Possible today. |
 | **`backendToken` and autologin do not change.** | Nothing. They are deprecated in a later 1.x minor, once the secure login methods that replace them are released: that minor names the replacement and logs a warning, and only a later major removes them. |
@@ -1498,7 +1499,7 @@ my-app/
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
-  "passwordReveal": "timed",
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,

@@ -221,7 +221,7 @@ describe("LoginForm", () => {
         const showButton = () => screen.queryByRole("button", { name: "Mostra password" });
 
         beforeEach(() => {
-            fakes.config = { clearLoginFormOnError: false, accessibleLogin: true };
+            fakes.config = { clearLoginFormOnError: false, accessibleLogin: true, passwordReveal: "timed" };
         });
 
         it.each([["absent", {}], ["false", { accessibleLogin: false }]])("is off when the key is %s", (_case, config) => {
@@ -311,8 +311,8 @@ describe("LoginForm", () => {
                 return renderLoginForm();
             };
 
-            it.each([["absent", undefined], ["timed", "timed"]])("ends by itself after 10 seconds when the key is %s", (_case, mode) => {
-                renderWithMode(mode);
+            it("ends by itself after 10 seconds when the key is timed", () => {
+                renderWithMode("timed");
                 press(showButton());
 
                 pass(9_000);
@@ -395,9 +395,9 @@ describe("LoginForm", () => {
                 expect(visibilityListeners(removed)).toEqual(visibilityListeners(added));
             });
 
-            it("is excluded when the key is never", () => {
+            it.each([["absent", undefined], ["never", "never"]])("is excluded, without a warning, when the key is %s", (_case, mode) => {
                 const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
-                renderWithMode("never");
+                renderWithMode(mode);
 
                 expect(showButton()).not.toBeInTheDocument();
                 expect(password()).toHaveAttribute("type", "password");

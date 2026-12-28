@@ -51,14 +51,14 @@ On the default routes, remove your own login route and pass the options to `Pack
 />
 ```
 
-In a custom routing tree, render `Login` with the same props. If you used `showPasswordToggle={false}`, set `passwordReveal: "never"` in `config.json` when `accessibleLogin` is on; without the accessible login there is no control to remove.
+In a custom routing tree, render `Login` with the same props. If you used `showPasswordToggle={false}`, leave `passwordReveal` out of `config.json`, or set it to `"never"`: there is no show-password control by default.
 
 ## What changed in 0.0.243
 
 Until 0.0.242 `SmartLogin` was a page of its own. Now it behaves as `Login`:
 
 - It runs autologin and shows its fallback, or the form with the credential login fallback.
-- The show-password control exists only with `accessibleLogin` on, and follows `passwordReveal`.
+- The show-password control exists only with `accessibleLogin` on and `passwordReveal` set to `"timed"` or `"toggle"`.
 - Every key of `overrideStyle` replaces the default classes of its slot, and `container` applies too.
 - `cardVariant="minimal"` looks like `"solid"`.
 - The browser stops a submit with empty or invalid fields.

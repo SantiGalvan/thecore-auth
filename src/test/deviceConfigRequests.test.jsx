@@ -134,7 +134,19 @@ describe("authenticated requests follow the device config", () => {
     it("shows the accessible login that the device config turns on", async () => {
         stubFetch({ config: BUNDLED_CONFIG });
         const user = userEvent.setup();
-        renderAppTree({ ui: await hostAppWithDevicePicker({ accessibleLogin: true }) });
+        renderAppTree({ ui: await hostAppWithDevicePicker({ accessibleLogin: true, passwordReveal: "timed" }) });
+        await screen.findByLabelText("Password");
+        expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Use the device config" }));
+
+        expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+    });
+
+    it("offers the password reveal only on the device whose config asks for it", async () => {
+        stubFetch({ config: { ...BUNDLED_CONFIG, accessibleLogin: true } });
+        const user = userEvent.setup();
+        renderAppTree({ ui: await hostAppWithDevicePicker({ passwordReveal: "timed" }) });
         await screen.findByLabelText("Password");
         expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
 
@@ -144,7 +156,7 @@ describe("authenticated requests follow the device config", () => {
     });
 
     it("excludes the password reveal when the device config asks for it", async () => {
-        stubFetch({ config: { ...BUNDLED_CONFIG, accessibleLogin: true } });
+        stubFetch({ config: { ...BUNDLED_CONFIG, accessibleLogin: true, passwordReveal: "timed" } });
         const user = userEvent.setup();
         renderAppTree({ ui: await hostAppWithDevicePicker({ passwordReveal: "never" }) });
         expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();

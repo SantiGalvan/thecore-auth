@@ -107,7 +107,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
-  "passwordReveal": "timed",
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -162,8 +162,8 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `clearLoginFormOnError` | `boolean` | Svuota entrambi i campi del form di login (email e password) dopo un login fallito. Un login riuscito svuota sempre la password |
 | `autoLogin` | `boolean` | Abilita il login automatico machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` attivo, un auto-login fallito mostra il form di login più un pulsante per ritentare l'auto-login al posto del fallback dell'auto-login (default `false`, ignorato quando `autoLogin` è disattivato) |
-| `accessibleLogin` | `boolean` | Attiva il login accessibile: `Login` con contrasto più marcato, controlli più grandi, un overlay più scuro dietro lo spinner e, a meno che `passwordReveal` non lo escluda, un controllo per mostrare la password (default `false`). Una configurazione del dispositivo può impostarla per un singolo dispositivo. Le variabili CSS che imposti tu prevalgono comunque ([dettagli](docs/it/pages/Login.md#login-accessibile)) |
-| `passwordReveal` | `string` | Come il login accessibile mostra la password digitata; letta solo con `accessibleLogin: true`. `"timed"` (default quando la chiave è assente): la password torna nascosta dopo 10 secondi. `"toggle"`: resta visibile finché l'utente non la nasconde. `"never"`: nessun controllo per mostrare la password, consigliato sui terminali condivisi. Qualsiasi altro valore conta come `"never"` e registra un warning ([dettagli](docs/it/pages/Login.md#visualizzazione-della-password)) |
+| `accessibleLogin` | `boolean` | Attiva il login accessibile: `Login` con contrasto più marcato, controlli più grandi, un overlay più scuro dietro lo spinner e, se `passwordReveal` lo richiede, un controllo per mostrare la password (default `false`). Dalla 1.0.0 è sempre attivo e la chiave viene rimossa ([Aggiornamento alla 1.0.0](#aggiornamento-alla-100)). Una configurazione del dispositivo può impostarla per un singolo dispositivo. Le variabili CSS che imposti tu prevalgono comunque ([dettagli](docs/it/pages/Login.md#login-accessibile)) |
+| `passwordReveal` | `string` | Come il login accessibile mostra la password digitata; letta solo con `accessibleLogin: true`. `"never"` (default quando la chiave è assente): nessun controllo per mostrare la password, consigliato sui terminali condivisi. `"timed"`: la password torna nascosta dopo 10 secondi. `"toggle"`: resta visibile finché l'utente non la nasconde. Qualsiasi altro valore conta come `"never"` e registra un warning ([dettagli](docs/it/pages/Login.md#visualizzazione-della-password)) |
 | `backendToken` | `string` | Token usato per l'auto-login. **⚠️ Pubblico e senza scadenza:** chiunque riesca a caricare l'app può leggerlo da `config.json`. Lascialo vuoto a meno che tu non usi `autoLogin`, limita sul backend ciò che autorizza e ruotalo ([threat model](docs/it/security/threat-model.md#2-backend-token-pubblico-e-senza-scadenza)) |
 | `isDebug` | `boolean` | Abilita il logging di debug in console |
 | `sileoToastEnabled` | `boolean` | Abilita le notifiche toast Sileo per mobile |
@@ -1269,7 +1269,7 @@ Incolla questo blocco nell'`AGENTS.md` / `CLAUDE.md` dell'app host:
 
 ## Aggiornamento alla 1.0.0
 
-La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-public-api-and-semver-contract.md)): dopo di essa, una minor o una patch non rompe mai la tua app host. Porta inoltre le breaking change qui sotto, annunciate ora così puoi prepararti sulla linea 0.0.x. Ogni voce dice cosa fare; ogni passo si può fare già oggi.
+La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-public-api-and-semver-contract.md)): dopo di essa, una minor o una patch non rompe mai la tua app host. Porta inoltre le breaking change qui sotto, annunciate ora così puoi prepararti sulla linea 0.0.x. Ogni voce dice cosa fare; ogni passo si può fare già oggi, tranne dove dice "dopo l'aggiornamento".
 
 | Cosa cambia nella 1.0.0 | Cosa fa la tua app host |
 |---|---|
@@ -1284,6 +1284,7 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 | **`CardInputTag` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`CardInputTag`](docs/it/components/CardInputTag.md) nella tua app insieme a `InputGroup`, che renderizza (per SPOT RFID, in `@dev/spot-rfid`), e importalo da lì. Fattibile già oggi. |
 | **`InputGroup` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`InputGroup`](docs/it/components/InputGroup.md) nella tua app (per SPOT RFID, in `@dev/spot-rfid`) e importalo da lì. Fattibile già oggi. |
 | **Le variabili CSS `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` e `--shadow-spot-rfid-error` vengono rimosse** insieme a `InputGroup`, il loro unico utilizzatore. Deprecate dalla 0.0.238 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Se le sovrascrivi, definiscile con gli stessi nomi accanto alla tua copia di `InputGroup`, così i tuoi override continuano a funzionare. Altrimenti non fare nulla. |
+| **Il login accessibile diventa l'unica pagina di login, sempre attivo** ([ADR 0018](docs/it/adr/0018-accessible-login-is-opt-in.md)): contrasto più forte e controlli più grandi per tutte le app host. `accessibleLogin` esce da `config.json`, e una chiave lasciata lì viene ignorata: `false` non ripristina il vecchio aspetto. `passwordReveal` resta. Annunciato solo nella documentazione, senza warning in console. | Imposta subito `accessibleLogin: true` per provare la nuova pagina di login. Se vuoi il controllo per mostrare la password, aggiungi `passwordReveal: "timed"` o `"toggle"`; sui terminali condivisi lascialo disattivato. Dopo l'aggiornamento, elimina `accessibleLogin` da `config.json`. Per mantenere il vecchio colore del bordo e le vecchie dimensioni, imposta le [variabili CSS](docs/it/css/css-variables.md#login-accessibile); il segnaposto più scuro non ha una variabile propria. |
 | **`SmartLogin` viene rimosso** ([ADR 0018](docs/it/adr/0018-accessible-login-is-opt-in.md)). Deprecato dalla 0.0.243, renderizza `Login` e scrive un warning in console una volta per caricamento di pagina. | Usa `Login`, oppure `loginProps` di `PackageRoutes` sulle rotte predefinite: `overlayOpacity` → `backgroundOpacity`, `overlayColor` → `backgroundColor`, e aggiungi `showDivider` e `animateEntrance` per mantenere la linea e l'animazione. Vedi [Passare a Login](docs/it/pages/SmartLogin.md#passare-a-login). Fattibile già oggi. |
 | **Le variabili CSS `--height-card-form-landscape`, `--login-logo-landscape-width` e `--login-logo-landscape-max-width` vengono rimosse.** Nessuna regola del pacchetto le legge, quindi già oggi non hanno alcun effetto. Deprecate dalla 0.0.243 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Eliminale dal tuo CSS: la pagina di login non cambia. Se le leggono regole tue, definiscile nel tuo CSS. Fattibile già oggi. |
 | **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
@@ -1498,7 +1499,7 @@ my-app/
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
-  "passwordReveal": "timed",
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,

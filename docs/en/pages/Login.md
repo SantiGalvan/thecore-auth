@@ -109,10 +109,12 @@ While a login is running the submit button is disabled and a second submit is ig
 
 With `accessibleLogin: true` in `config.json`, or in the device config of a single device, `Login` is easier to read and to operate. Absent or `false`, the page looks as it always has.
 
+> From 1.0.0 the accessible login is the only look of `Login`, always on, and `accessibleLogin` is removed: see [Upgrading to 1.0.0](../../../README.md#upgrading-to-100). Turn it on now to try it.
+
 - **Contrast**: a darker input border and placeholder. The submit button, the version and the **Riprova accesso automatico** button keep the colors they have without the option.
 - **Size**: fields and submit button 48px high, field text at 16px.
 - **Loader**: a darker overlay behind the spinner, where the loader is the spinner (your own routes, or [a spinner of yours](../routing/PackageRoutes.md#keeping-the-spinner)), during auto-login too, so its white text reaches 4.5:1 also over a white page. When the login page closes, the overlay is the default one again.
-- **Show password**: a **Mostra password** / **Nascondi password** button inside the password field, unless [`passwordReveal`](#password-reveal) excludes it.
+- **Show password**: a **Mostra password** / **Nascondi password** button inside the password field, only if [`passwordReveal`](#password-reveal) asks for it.
 
 Colors and sizes are new defaults of the CSS variables listed in [CSS variables](../css/css-variables.md#accessible-login), so the values your app sets still win:
 
@@ -127,14 +129,14 @@ Colors and sizes are new defaults of the CSS variables listed in [CSS variables]
 
 | Value | Behavior |
 |-------|----------|
-| `"timed"` (default, key absent) | The password is hidden again 10 seconds after the press that showed it. The duration is fixed, and typing does not restart it |
+| `"never"` (default, key absent) | There is no show-password button |
+| `"timed"` | The password is hidden again 10 seconds after the press that showed it. The duration is fixed, and typing does not restart it |
 | `"toggle"` | The password stays shown until the user hides it |
-| `"never"` | There is no show-password button |
 | Any other value, `""` and `null` included | As `"never"`, with one warning in the console per page load |
 
 With `"timed"` and `"toggle"` the password starts hidden, and is also hidden by a second press, at every submit and when the page goes to the background (another tab, a device in standby).
 
-On shared terminals and on screens in public view set `"never"`: see [the threat model](../security/threat-model.md#6-password-shown-on-screen).
+On shared terminals and on screens in public view keep `"never"`: see [the threat model](../security/threat-model.md#6-password-shown-on-screen).
 
 ## Usage
 

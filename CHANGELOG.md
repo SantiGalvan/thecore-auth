@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.243
 
+- [feature-password-reveal-never-default](docs/en/changelog/2026-12-28-0.0.243-feature-password-reveal-never-default.md) — Password hidden by default, and one login page from 1.0.0
 - [feature-default-logo-loader](docs/en/changelog/2026-12-28-0.0.243-feature-default-logo-loader.md) — The loading screen shows the login logo by default
 - [fix-loader-autologin-visible](docs/en/changelog/2026-12-28-0.0.243-fix-loader-autologin-visible.md) — Loader visible during autologin, announced, still with reduced motion, fits phones
 - [docs-loading-screen-decisions](docs/en/changelog/2026-12-28-0.0.243-docs-loading-screen-decisions.md) — Loading screen decisions (glossary, ADR 0018)
