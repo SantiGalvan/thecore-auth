@@ -121,7 +121,7 @@ The routes a host app declares itself instead of mounting the package routes. Wi
 _Avoid_: custom routing, own router, manual routes
 
 **Loading screen**:
-The screen that covers the host app while something loads, login and autologin included. It shows a spinner, the logo of the login page, or a component of the host app.
+The screen that covers the host app while something loads, login and autologin included. On the package routes it shows the logo of the login page, on host-app routes a spinner; a component of the host app replaces either.
 _Avoid_: splash screen, entry loader, overlay (unqualified)
 
 ### Notifications

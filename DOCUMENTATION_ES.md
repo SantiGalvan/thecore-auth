@@ -162,7 +162,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
-| `accessibleLogin` | `boolean` | Activa el login accesible: `Login` con un contraste más marcado, controles más grandes, un overlay del loader más oscuro y, salvo que `passwordReveal` lo excluya, un control para mostrar la contraseña (por defecto `false`). Una configuración del dispositivo puede establecerla para un solo dispositivo. Las variables CSS que definas siguen prevaleciendo ([detalles](docs/es/pages/Login.md#login-accesible)) |
+| `accessibleLogin` | `boolean` | Activa el login accesible: `Login` con un contraste más marcado, controles más grandes, un overlay más oscuro detrás del spinner y, salvo que `passwordReveal` lo excluya, un control para mostrar la contraseña (por defecto `false`). Una configuración del dispositivo puede establecerla para un solo dispositivo. Las variables CSS que definas siguen prevaleciendo ([detalles](docs/es/pages/Login.md#login-accesible)) |
 | `passwordReveal` | `string` | Cómo muestra el login accesible la contraseña escrita; solo se lee con `accessibleLogin: true`. `"timed"` (por defecto cuando la clave está ausente): vuelve a ocultarse tras 10 segundos. `"toggle"`: visible hasta que el usuario la oculta. `"never"`: sin control para mostrar la contraseña, recomendado en terminales compartidos. Cualquier otro valor cuenta como `"never"` y registra un warning ([detalles](docs/es/pages/Login.md#mostrar-la-contraseña)) |
 | `backendToken` | `string` | Token usado para el auto-login. **⚠️ Público y sin caducidad:** cualquiera que pueda cargar la app puede leerlo en `config.json`. Déjalo vacío salvo que uses `autoLogin`, limita en el backend lo que autoriza y rótalo ([threat model](docs/es/security/threat-model.md#2-backend-token-público-y-sin-caducidad)) |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
@@ -376,7 +376,7 @@ Sin la prop, la alerta no cambia. La alerta de token no válido (`Token non vali
 
 [→ Referencia completa](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/es/contexts/LoadingProvider.md)
 
-Spinner de carga global visible sobre toda la aplicación.
+Pantalla de carga global sobre toda la aplicación: con `PackageRoutes` el [logo de la página de login](#loading--loadingcomponent--loader--logoloader), con tus propias rutas un spinner.
 
 ```jsx
 import { useLoading } from 'thecore-auth';
@@ -399,9 +399,9 @@ function BotonGuardar() {
 | Nombre | Tipo | Descripción |
 |--------|------|-------------|
 | `isLoading` | `boolean` | Estado actual de carga |
-| `setIsLoading(bool)` | `function` | Muestra u oculta el spinner |
-| `showLoadingFor(ms?, props?)` | `function` | Muestra el spinner durante una duración fija |
-| `loadingProps` | `object` | Props pasadas al componente `Loading` |
+| `setIsLoading(bool)` | `function` | Muestra u oculta la pantalla de carga |
+| `showLoadingFor(ms?, props?)` | `function` | Muestra la pantalla de carga durante una duración fija |
+| `loadingProps` | `object` | Props del spinner, que también se establecen con el segundo argumento de `showLoadingFor`; el loader por defecto de `PackageRoutes` las ignora |
 
 ---
 
@@ -575,6 +575,7 @@ El componente de routing principal. Renderiza las rutas públicas, la página de
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Componente para la primera ruta privada |
 | `loginProps` | `object` | Props para la página de login: sus [opciones visuales](#login) y `AutoLoginFallback` |
+| `loaderProps` | `object` | Colores y texto de la [pantalla de carga](#loading--loadingcomponent--loader--logoloader), que muestra `logoImg`: `gradients`, `spinnerColor`, `text` |
 | `globalLayout` | `ReactNode` | Componente wrapper de layout personalizado |
 | `headerComponent` | `ReactNode` | Componente header |
 | `footerComponent` | `ReactNode` | Componente footer |
@@ -873,6 +874,15 @@ import { Loader } from 'thecore-auth';
   Logo={MiLogo}
   spinnerColor="#3b82f6"
   containerSize="h-80 w-80"
+/>
+```
+
+Con `PackageRoutes`, toda carga a pantalla completa (login y autologin incluidos) muestra `Loader` con el logo de la página de login, sin que haya que pasar nada. `loaderProps` cambia `gradients`, `spinnerColor` y `text` (ninguno por defecto): los colores por defecto siguen el icono del paquete. Las loading props configuran el spinner y aquí se ignoran. Un `defaultComponent` de `LoadingProvider` sustituye el loader, por ejemplo para [conservar el spinner](docs/es/routing/PackageRoutes.md#conservar-el-spinner). Con tus propias rutas se mantiene el spinner.
+
+```jsx
+<PackageRoutes
+  logoImg={Logo}
+  loaderProps={{ spinnerColor: '#60A5FA', gradients: ['bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200'] }}
 />
 ```
 

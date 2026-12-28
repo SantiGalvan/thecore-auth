@@ -27,7 +27,7 @@ function App() {
 }
 ```
 
-If `defaultComponent` is omitted, the library's built-in loader is used.
+If `defaultComponent` is omitted, the library's built-in loader is used: the [logo of the login page](../routing/PackageRoutes.md#loading-screen) on the package routes, a spinner on your own routes. To have the spinner on the package routes too, see [Keeping the spinner](../routing/PackageRoutes.md#keeping-the-spinner).
 
 ---
 
@@ -41,7 +41,7 @@ const loading = useLoading();
 |---|---|---|
 | `isLoading` | `boolean` | Whether the loading overlay is currently active |
 | `setIsLoading` | `(value: boolean \| (prev: boolean) => boolean) => void` | Directly set the loading state; cancels a pending `showLoadingFor` timer |
-| `loadingProps` | `object` | Props passed to the current loading component |
+| `loadingProps` | `object` | Props of the spinner; the [loader with the login logo](../routing/PackageRoutes.md#loading-screen), the default with `PackageRoutes`, ignores them |
 | `setLoadingProps` | `(props: object) => void` | Update the loading component's props |
 | `loadingComponent` | `ReactElement \| undefined` | The component currently rendered as the loader |
 | `setLoadingComponent` | `(component: ReactElement) => void` | Replace the loader component at runtime |

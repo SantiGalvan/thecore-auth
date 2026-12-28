@@ -1,10 +1,17 @@
 import { ImSpinner9 } from "react-icons/im";
 import { useLoading } from "../../contexts/loading/useLoading.js";
+import { useDefaultLoader } from "../../contexts/loading/useDefaultLoader.js";
+import { AutologinRunningContext } from "../../contexts/loading/useAutologinRunning.js";
 
 const Loading = () => {
 
     const { loadingProps, loadingComponent } = useLoading();
     const { spinner = true, spinnerStyle, text, textStyle, children, containerStyle, overrideStyle = {} } = loadingProps;
+    const defaultLoader = useDefaultLoader();
+
+    // Una pagina può montare Loading con una sua condizione, senza isLoading: qui il loader è sempre visibile,
+    // come durante l'autologin.
+    if (defaultLoader) return <AutologinRunningContext.Provider value={true}>{defaultLoader}</AutologinRunningContext.Provider>;
 
     return (
         loadingComponent ?

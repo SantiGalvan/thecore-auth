@@ -1,6 +1,7 @@
 import { matchPath, Outlet, useLocation } from "react-router-dom";
 import Loading from "../components/loading/Loading";
 import { useLoading } from "../contexts/loading/useLoading.js";
+import { useDefaultLoader } from "../contexts/loading/useDefaultLoader.js";
 import { useAlert } from "../contexts/alert/useAlert.js";
 import Alert from "../components/alert/Alert";
 import Modal from "../components/modal/Modal";
@@ -12,6 +13,7 @@ import { loadToastLibrary, getLoadedToastLibrary, subscribeToastLibrary } from "
 const DefaultLayout = (props) => {
 
     const { isLoading } = useLoading();
+    const defaultLoader = useDefaultLoader();
     const { showAlert } = useAlert();
     const { sileoToastConfig, sileoToastEnabled, pwa } = useConfig();
     const { isOpen, closeModal, onCancel, content, title, onConfirm, item, type, formId, style, headerContent, footerContent } = useModal();
@@ -76,7 +78,8 @@ const DefaultLayout = (props) => {
         <>
             {(pwa && pwa.customPrompt) && promptComponent}
 
-            {isLoading && <Loading />}
+            {/* Loader legge isLoading da sé: resta montato, così alla fine fa il suo fade-out. */}
+            {defaultLoader ?? (isLoading && <Loading />)}
 
             {showAlert && <Alert />}
 

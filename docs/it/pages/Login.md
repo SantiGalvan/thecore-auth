@@ -7,7 +7,7 @@
 `Login` è la pagina di login standard. Renderizza un layout a card con il logo su un lato e `LoginForm` sull'altro. Gestisce automaticamente quattro scenari:
 
 1. **Già autenticato** — se token valido e ID utente sono presenti nello storage, l'utente viene navigato immediatamente a `firstPrivatePath + user.id`.
-2. **Auto-login attivo, in attesa** — mostra uno spinner `Loading` a schermo intero mentre il flusso di auto-login è in esecuzione.
+2. **Auto-login attivo, in attesa** — mostra la [schermata di caricamento](../routing/PackageRoutes.md#schermata-di-caricamento) a schermo intero mentre il flusso di auto-login è in esecuzione.
 3. **Auto-login fallito** — renderizza `AutoLoginFallback` (o il `DefaultAutoLoginFallback` integrato) con l'errore e la funzione per ritentare l'auto-login.
 4. **Fallback con login da credenziali** — con `autoLoginCredentialFallback: true` in `config.json`, un auto-login fallito (o un login da credenziali terminato) renderizza la normale pagina di login più un pulsante **Riprova accesso automatico** al posto del fallback; vedi [Fallback con login da credenziali](#fallback-con-login-da-credenziali).
 
@@ -111,7 +111,7 @@ Con `accessibleLogin: true` in `config.json`, o nella configurazione del disposi
 
 - **Contrasto**: bordo e segnaposto degli input più scuri. Il pulsante di invio, la versione e il pulsante **Riprova accesso automatico** mantengono i colori che hanno senza l'opzione.
 - **Dimensioni**: campi e pulsante di invio alti 48px, testo dei campi a 16px.
-- **Loader**: un overlay più scuro dietro il loader, anche durante l'auto-login, così il suo testo bianco raggiunge 4.5:1 anche sopra una pagina bianca. Quando la pagina di login si chiude, l'overlay torna quello predefinito.
+- **Loader**: un overlay più scuro dietro lo spinner, dove il loader è lo spinner (le tue rotte, o [un tuo spinner](../routing/PackageRoutes.md#mantenere-lo-spinner)), anche durante l'auto-login, così il suo testo bianco raggiunge 4.5:1 anche sopra una pagina bianca. Quando la pagina di login si chiude, l'overlay torna quello predefinito.
 - **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password, a meno che [`passwordReveal`](#visualizzazione-della-password) non lo escluda.
 
 Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate in [Variabili CSS](../css/css-variables.md#login-accessibile), quindi i valori impostati dalla tua app prevalgono comunque:

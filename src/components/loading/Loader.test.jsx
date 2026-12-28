@@ -130,6 +130,14 @@ describe("Loader", () => {
         });
     });
 
+    it("shows the given text under the logo, in place of the hidden one (#533)", () => {
+        render(<Loader Logo={Logo} text="Un momento" />);
+
+        expect(screen.getByRole("status")).toHaveTextContent(/^Un momento$/);
+        expect(screen.getByText("Un momento")).not.toHaveClass("sr-only");
+        expect(logo()).toBeInTheDocument();
+    });
+
     describe("during autologin (#532)", () => {
         const loaderInLogin = (isRunning) => (
             <AutologinRunningContext.Provider value={isRunning}>

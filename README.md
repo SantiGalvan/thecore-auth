@@ -162,7 +162,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
-| `accessibleLogin` | `boolean` | Turns on the accessible login: `Login` with stronger contrast, larger controls, a darker loader overlay and, unless `passwordReveal` excludes it, a show-password control (default `false`). A device config can set it for a single device. The CSS variables you set still win ([details](docs/en/pages/Login.md#accessible-login)) |
+| `accessibleLogin` | `boolean` | Turns on the accessible login: `Login` with stronger contrast, larger controls, a darker overlay behind the spinner and, unless `passwordReveal` excludes it, a show-password control (default `false`). A device config can set it for a single device. The CSS variables you set still win ([details](docs/en/pages/Login.md#accessible-login)) |
 | `passwordReveal` | `string` | How the accessible login shows the typed password; read only with `accessibleLogin: true`. `"timed"` (default when the key is absent): hidden again after 10 seconds. `"toggle"`: shown until the user hides it. `"never"`: no show-password control, recommended on shared terminals. Any other value counts as `"never"` and logs a warning ([details](docs/en/pages/Login.md#password-reveal)) |
 | `backendToken` | `string` | Token used for auto-login. **⚠️ Public and never expiring:** anyone who can load the app can read it from `config.json`. Leave it empty unless you use `autoLogin`, limit on the backend what it authorizes, and rotate it ([threat model](docs/en/security/threat-model.md#2-backend-token-public-and-never-expiring)) |
 | `isDebug` | `boolean` | Enable debug logging to console |
@@ -381,7 +381,7 @@ Without the prop, the alert is unchanged. The invalid token alert (`Token non va
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/contexts/LoadingProvider.md)
 
-Global loading spinner visible over the entire application.
+Global loading screen over the entire application: with `PackageRoutes` the [logo of the login page](#loading--loadingcomponent--loader--logoloader), with your own routes a spinner.
 
 ```jsx
 import { useLoading } from 'thecore-auth';
@@ -404,9 +404,9 @@ function SaveButton() {
 | Name | Type | Description |
 |------|------|-------------|
 | `isLoading` | `boolean` | Current loading state |
-| `setIsLoading(bool)` | `function` | Show or hide the spinner |
-| `showLoadingFor(ms?, props?)` | `function` | Show spinner for a fixed duration |
-| `loadingProps` | `object` | Props passed to `Loading` component |
+| `setIsLoading(bool)` | `function` | Show or hide the loading screen |
+| `showLoadingFor(ms?, props?)` | `function` | Show the loading screen for a fixed duration |
+| `loadingProps` | `object` | Props of the spinner, also set by the second argument of `showLoadingFor`; the default loader of `PackageRoutes` ignores them |
 
 ---
 
@@ -580,6 +580,7 @@ The main routing component. Renders public routes, the login page, and wraps pri
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Component for the first private route |
 | `loginProps` | `object` | Props for the login page: its [visual options](#login) and `AutoLoginFallback` |
+| `loaderProps` | `object` | Colors and text of the [loading screen](#loading--loadingcomponent--loader--logoloader), which shows `logoImg`: `gradients`, `spinnerColor`, `text` |
 | `globalLayout` | `ReactNode` | Custom layout wrapper component |
 | `headerComponent` | `ReactNode` | Header component |
 | `footerComponent` | `ReactNode` | Footer component |
@@ -878,6 +879,15 @@ import { Loader } from 'thecore-auth';
   Logo={MyLogo}
   spinnerColor="#3b82f6"
   containerSize="h-80 w-80"
+/>
+```
+
+With `PackageRoutes`, every full-screen loading (login and autologin included) shows `Loader` with the logo of the login page, with nothing to pass. `loaderProps` changes `gradients`, `spinnerColor` and `text` (none by default): the default colors follow the package's icon. The loading props configure the spinner and are ignored here. A `defaultComponent` of `LoadingProvider` replaces the loader, for example to [keep the spinner](docs/en/routing/PackageRoutes.md#keeping-the-spinner). With your own routes the spinner stays.
+
+```jsx
+<PackageRoutes
+  logoImg={Logo}
+  loaderProps={{ spinnerColor: '#60A5FA', gradients: ['bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200'] }}
 />
 ```
 

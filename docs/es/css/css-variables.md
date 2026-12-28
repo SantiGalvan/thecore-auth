@@ -206,7 +206,7 @@ Cada tipo tiene cuatro variantes: fondo, texto, fondo al pasar el cursor y barra
 
 ### Componente de Carga
 
-Controla la apariencia de la superposición de carga a pantalla completa.
+Controla la apariencia de la superposición de carga a pantalla completa con el spinner. La [pantalla de carga con el logo de login](../routing/PackageRoutes.md#pantalla-de-carga), la predeterminada con `PackageRoutes`, no las lee: usa `loaderProps`.
 
 | Variable | Valor por defecto | Descripción |
 |----------|---------|-------------|

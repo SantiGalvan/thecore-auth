@@ -4,7 +4,11 @@
 
 ## Descripción general
 
-`Loading` es un overlay spinner a pantalla completa que aparece cada vez que `isLoading` es `true` en `LoadingContext`. No acepta props; toda la configuración proviene de `loadingProps` y `loadingComponent` expuestos por `useLoading()`. Cuando `loadingComponent` está definido, se renderiza en lugar del spinner predeterminado.
+`Loading` es el overlay de carga a pantalla completa. Es visible mientras está montado, así que móntalo mientras `isLoading` sea `true`. No acepta props; toda la configuración proviene de `loadingProps` y `loadingComponent` expuestos por `useLoading()`. Lo que muestra, en este orden:
+
+1. `loadingComponent`, cuando está definido.
+2. Dentro de [`PackageRoutes`](../routing/PackageRoutes.md#pantalla-de-carga), también en tu propio `globalLayout`: el logo de la página de login en un anillo giratorio.
+3. En cualquier otro lugar: un spinner con un texto.
 
 ## Importación
 
@@ -15,6 +19,8 @@ import { Loading } from 'thecore-auth';
 ## Props
 
 Este componente **no acepta props**. Toda la configuración se gestiona a través de `LoadingContext`.
+
+Las `loadingProps` configuran el spinner: el loader con el logo las ignora.
 
 | Valor del context | Tipo | Por defecto | Descripción |
 |---|---|---|---|
@@ -31,7 +37,7 @@ Este componente **no acepta props**. Toda la configuración se gestiona a travé
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `--color-loading-bg` | `#4B556366` | Color de fondo del overlay a pantalla completa; `#4B5563CC` con [`accessibleLogin`](../pages/Login.md#login-accesible), mientras la página de login está abierta |
+| `--color-loading-bg` | `#4B556366` | Color de fondo del overlay a pantalla completa con el spinner; `#4B5563CC` con [`accessibleLogin`](../pages/Login.md#login-accesible), mientras la página de login está abierta |
 | `--color-spinner` | `#fff` | Color del ícono spinner |
 
 ## Uso
@@ -39,14 +45,19 @@ Este componente **no acepta props**. Toda la configuración se gestiona a travé
 ```jsx
 import { LoadingProvider, useLoading, Loading } from 'thecore-auth';
 
-// <Loading /> se coloca a nivel raíz para cubrir todo
 function App({ children }) {
   return (
     <LoadingProvider>
       <AppContent>{children}</AppContent>
-      <Loading />
+      {/* El overlay de carga se coloca a nivel raíz para cubrir todo */}
+      <LoadingOverlay />
     </LoadingProvider>
   );
+}
+
+function LoadingOverlay() {
+  const { isLoading } = useLoading();
+  return isLoading && <Loading />;
 }
 
 // Activa el loading desde cualquier componente del árbol
@@ -70,4 +81,5 @@ function DataFetcher() {
 - Las claves de slot de `overrideStyle` son: `container`, `spinner`, `text`. Cuando se establece una clave, se reemplaza toda la cadena de clases predeterminada para ese slot.
 - Las clases extra pasadas a través de `spinnerStyle`, `textStyle` y `containerStyle` se **añaden** a los valores predeterminados, mientras que `overrideStyle` los **reemplaza**.
 - `loadingComponent` tiene precedencia sobre toda la configuración: cuando es un ReactNode no nulo, el spinner y el texto nunca se renderizan.
+- El logo desaparece con fade-out al final de una carga solo en `DefaultLayout`, que lo mantiene montado: `isLoading && <Loading />` lo elimina de inmediato.
 - Coloca `<Loading />` en la raíz del árbol de componentes para garantizar que el overlay fijo cubra todo el viewport.

@@ -7,7 +7,7 @@
 `Login` is the standard login page. It renders a card layout with a logo on one side and `LoginForm` on the other. It handles four scenarios automatically:
 
 1. **Already authenticated** — if a valid token and user ID are present in storage, the user is immediately navigated to `firstPrivatePath + user.id`.
-2. **Auto-login active, waiting** — shows a full-screen `Loading` spinner while the auto-login flow runs.
+2. **Auto-login active, waiting** — shows the full-screen [loading screen](../routing/PackageRoutes.md#loading-screen) while the auto-login flow runs.
 3. **Auto-login failed** — renders `AutoLoginFallback` (or the built-in `DefaultAutoLoginFallback`) with the error and the auto-login retry.
 4. **Credential login fallback** — with `autoLoginCredentialFallback: true` in `config.json`, a failed auto-login (or a credential login that ended) renders the normal login page plus a **Riprova accesso automatico** button instead of the fallback; see [Credential login fallback](#credential-login-fallback).
 
@@ -111,7 +111,7 @@ With `accessibleLogin: true` in `config.json`, or in the device config of a sing
 
 - **Contrast**: a darker input border and placeholder. The submit button, the version and the **Riprova accesso automatico** button keep the colors they have without the option.
 - **Size**: fields and submit button 48px high, field text at 16px.
-- **Loader**: a darker overlay behind the loader, during auto-login too, so its white text reaches 4.5:1 also over a white page. When the login page closes, the overlay is the default one again.
+- **Loader**: a darker overlay behind the spinner, where the loader is the spinner (your own routes, or [a spinner of yours](../routing/PackageRoutes.md#keeping-the-spinner)), during auto-login too, so its white text reaches 4.5:1 also over a white page. When the login page closes, the overlay is the default one again.
 - **Show password**: a **Mostra password** / **Nascondi password** button inside the password field, unless [`passwordReveal`](#password-reveal) excludes it.
 
 Colors and sizes are new defaults of the CSS variables listed in [CSS variables](../css/css-variables.md#accessible-login), so the values your app sets still win:
