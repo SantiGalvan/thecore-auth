@@ -58,7 +58,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
         </div>
       }
 
-      <div className={overrideStyle.container || `container mx-auto flex items-center justify-center min-h-screen`}>
+      <div className={`${overrideStyle.container || `login-container container mx-auto flex items-center justify-center min-h-screen`}${showsCredentialFallback ? " login-retry-space" : ""}`}>
 
         {/* Card di login */}
         <div className={overrideStyle.cardForm || `bg-form card-style card-size flex flex-col sm:flex-row sm:items-center justify-center ${styleCardForm}`}>

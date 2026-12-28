@@ -50,6 +50,18 @@ describe("Login", () => {
         expect(screen.getByRole("img", { name: "Company logo" })).toBeInTheDocument();
     });
 
+    it("sends the login from the submit button with the host app's logo on the page (#503)", async () => {
+        const user = userEvent.setup();
+        renderLogin({ props: { Logo } });
+
+        await user.type(screen.getByLabelText("Email"), "ada@example.it");
+        await user.type(screen.getByLabelText("Password"), "fake-password");
+        await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+        expect(fakes.auth.login).toHaveBeenCalledTimes(1);
+        expect(fakes.auth.login).toHaveBeenCalledWith(expect.anything(), { email: "ada@example.it", password: "fake-password" }); // Password di test finta. secret-check: allow
+    });
+
     it("shows the login form copy passed as LoginFormProvider props (#108)", () => {
         renderLogin({ providerProps: { title: "Sign in", label: "Username", buttonText: "Log in", customVersion: "v9" } });
 

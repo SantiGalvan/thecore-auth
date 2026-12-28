@@ -1,7 +1,8 @@
 /* ─── Sezione base ─────────────────────────────────────────────────────────── */
 #smart-login-page {
   position: relative;
-  height: calc(var(--vh, 1vh) * 100);
+  /* Minimo: con più contenuto la pagina cresce e scorre (#503) */
+  min-height: calc(var(--vh, 1vh) * 100);
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
@@ -10,9 +11,14 @@
   overflow: hidden;
 }
 
-/* Fix min-height su iOS Safari */
+/* Fix min-height su iOS Safari, al netto delle safe area che sono già padding della sezione (#503) */
 #smart-login-page > div {
-  min-height: calc(var(--vh, 1vh) * 100);
+  min-height: calc(var(--vh, 1vh) * 100 - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+/* Compensa le safe area tolte dall'altezza minima: la card resta dov'era sui telefoni con notch */
+#smart-login-page > .container {
+  padding-top: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
 }
 
 /* ─── Layer di sfondo (div React invece di ::before) ──────────────────────── */
@@ -133,6 +139,7 @@
 /* ─── Logo in alto (portrait o prop logoPosition='top') ───────────────────── */
 #smart-login-page[data-logo-pos="top"] .login-logo-container {
   flex-basis: auto !important;
+  flex-grow: 0;
   max-height: none !important;
   width: 100%;
   padding-bottom: 0.75rem;
