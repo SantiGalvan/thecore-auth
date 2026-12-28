@@ -383,7 +383,7 @@ describe("Login", () => {
         it("shows the loader while autologin runs", () => {
             renderLogin();
 
-            expect(screen.getByText("Loading...")).toBeVisible();
+            expect(screen.getByText("Caricamento...")).toBeVisible();
             expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
         });
 
@@ -394,7 +394,7 @@ describe("Login", () => {
             expect(screen.getByText("Token non valido o scaduto.")).toBeVisible();
             expect(screen.getByRole("button", { name: "Riprova" })).toBeVisible();
             expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
-            expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+            expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
         });
 
         it("shows the host app's autologin fallback, with the error, when one is given", () => {
@@ -446,7 +446,7 @@ describe("Login", () => {
                 expect(screen.getByText("1.2.3")).toBeVisible();
                 expect(screen.getByRole("button", { name: "Riprova accesso automatico" })).toBeVisible();
                 expect(screen.queryByText("Impossibile raggiungere il server.")).not.toBeInTheDocument();
-                expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+                expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
             });
 
             it("does not render the host app's autologin fallback when autologin fails", () => {
@@ -471,7 +471,7 @@ describe("Login", () => {
             it("shows the loader while autologin runs", () => {
                 renderLogin();
 
-                expect(screen.getByText("Loading...")).toBeVisible();
+                expect(screen.getByText("Caricamento...")).toBeVisible();
                 expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
             });
 

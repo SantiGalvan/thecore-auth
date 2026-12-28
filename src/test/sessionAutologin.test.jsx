@@ -331,7 +331,7 @@ describe("sessions and autologin with the real provider tree", () => {
 
             await user.click(await screen.findByRole("button", { name: "Riprova" }));
 
-            expect(await screen.findByText("Loading...")).toBeInTheDocument();
+            expect(await screen.findByText("Caricamento...")).toBeInTheDocument();
             expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
             await waitFor(() => expect(answer).toBeDefined());
             answer();
