@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const MODES = ["never", "timed", "toggle"];
 const REVEAL_DURATION = 10_000;
@@ -13,6 +13,7 @@ let hasWarnedUnknownMode = false;
  */
 export const usePasswordReveal = (isAccessible, configuredMode = "timed") => {
     const [isShown, setIsShown] = useState(false);
+    const hide = useCallback(() => setIsShown(false), []);
 
     // Un errore nel config porta al caso più sicuro.
     const isUnknownMode = isAccessible && !MODES.includes(configuredMode);
@@ -28,7 +29,6 @@ export const usePasswordReveal = (isAccessible, configuredMode = "timed") => {
     useEffect(() => {
         if (!isShown) return;
 
-        const hide = () => setIsShown(false);
         // In standby il timer può restare sospeso: la password non deve riapparire al risveglio.
         const hideInBackground = () => {
             if (document.visibilityState === "hidden") hide();
@@ -42,7 +42,7 @@ export const usePasswordReveal = (isAccessible, configuredMode = "timed") => {
             // Un nuovo config (device config) arrivato a password mostrata la nasconde.
             hide();
         };
-    }, [isShown, mode]);
+    }, [isShown, mode, hide]);
 
     const isAvailable = mode !== "never";
 
@@ -50,6 +50,6 @@ export const usePasswordReveal = (isAccessible, configuredMode = "timed") => {
         isAvailable,
         isShown: isAvailable && isShown,
         toggle: () => setIsShown(curr => !curr),
-        hide: () => setIsShown(false),
+        hide,
     };
 };

@@ -44,12 +44,12 @@ const LoginForm = () => {
 
     const { title, label, type, placeholder, buttonText, formData, changeData, handleLogin, overrideStyle } = useLoginForm();
     const { isLoading } = useLoading();
-    const { accessibleLogin, passwordReveal: revealMode } = useConfig();
+    const { accessibleLogin, passwordReveal } = useConfig();
     const isAccessible = accessibleLogin === true;
     useAccessibleLook(isAccessible);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const passwordReveal = usePasswordReveal(isAccessible, revealMode);
+    const reveal = usePasswordReveal(isAccessible, passwordReveal);
     const isSubmittingRef = useRef(false);
     const mustRestoreFocusRef = useRef(false);
     const titleRef = useRef(null);
@@ -62,7 +62,7 @@ const LoginForm = () => {
     // disabilita il bottone.
     const handleSubmit = async (e) => {
         e.preventDefault();
-        passwordReveal.hide();
+        reveal.hide();
         if (isSubmittingRef.current) return;
 
         isSubmittingRef.current = true;
@@ -86,10 +86,10 @@ const LoginForm = () => {
         (formData.email ? passwordRef : identifierRef).current.focus();
     }, [isSubmitting, isLoading, formData.email]);
 
-    const accessiblePasswordStyle = passwordReveal.isAvailable ? REVEALABLE_PASSWORD_STYLE : ACCESSIBLE_PASSWORD_STYLE;
+    const accessiblePasswordStyle = reveal.isAvailable ? REVEALABLE_PASSWORD_STYLE : ACCESSIBLE_PASSWORD_STYLE;
     const passwordInput = (
         <Input
-            inputType={passwordReveal.isShown ? 'text' : 'password'}
+            inputType={reveal.isShown ? 'text' : 'password'}
             inputId={'password'}
             inputPlaceholder={"Password"}
             inputValue={formData.password}
@@ -98,7 +98,7 @@ const LoginForm = () => {
             inputRef={passwordRef}
             inputStyle={isAccessible ? accessiblePasswordStyle : undefined}
             autoComplete={'current-password'}
-            {...(passwordReveal.isAvailable && SHOWN_PASSWORD_HINTS)}
+            {...(reveal.isAvailable && SHOWN_PASSWORD_HINTS)}
         />
     );
 
@@ -128,16 +128,16 @@ const LoginForm = () => {
             {/* Password */}
             <div className={overrideStyle.containerPassword || `flex justify-center flex-col gap-1 my-4 input-size mx-auto`}>
                 <InputLabel labelId={'password'} label={'Password'} />
-                {passwordReveal.isAvailable
+                {reveal.isAvailable
                     ? <div className="relative">
                         {passwordInput}
                         <button
                             type="button"
-                            aria-label={passwordReveal.isShown ? 'Nascondi password' : 'Mostra password'}
-                            onClick={passwordReveal.toggle}
+                            aria-label={reveal.isShown ? 'Nascondi password' : 'Mostra password'}
+                            onClick={reveal.toggle}
                             className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center justify-center w-12 h-12 cursor-pointer text-input-text"
                         >
-                            {passwordReveal.isShown ? <FiEyeOff size={20} aria-hidden="true" /> : <FiEye size={20} aria-hidden="true" />}
+                            {reveal.isShown ? <FiEyeOff size={20} aria-hidden="true" /> : <FiEye size={20} aria-hidden="true" />}
                         </button>
                     </div>
                     : passwordInput}

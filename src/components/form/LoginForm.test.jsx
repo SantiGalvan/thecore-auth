@@ -293,11 +293,12 @@ describe("LoginForm", () => {
             const password = () => screen.getByLabelText("Password");
             const pass = (ms) => act(() => vi.advanceTimersByTime(ms));
 
-            let user;
+            const press = (button) => fireEvent.click(button);
 
+            // Orologio finto fermo: con shouldAdvanceTime la deriva in tempo reale potrebbe superare il margine prima
+            // dei 10 secondi. user-event non funziona con l'orologio fermo: qui si usa fireEvent.
             beforeEach(() => {
-                vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout"] });
-                user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+                vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
             });
 
             afterEach(() => {
@@ -310,9 +311,9 @@ describe("LoginForm", () => {
                 return renderLoginForm();
             };
 
-            it.each([["absent", undefined], ["timed", "timed"]])("ends by itself after 10 seconds when the key is %s", async (_case, mode) => {
+            it.each([["absent", undefined], ["timed", "timed"]])("ends by itself after 10 seconds when the key is %s", (_case, mode) => {
                 renderWithMode(mode);
-                await user.click(showButton());
+                press(showButton());
 
                 pass(9_000);
                 expect(password()).toHaveAttribute("type", "text");
@@ -322,12 +323,12 @@ describe("LoginForm", () => {
                 expect(showButton()).toBeVisible();
             });
 
-            it("is not prolonged by typing", async () => {
+            it("is not prolonged by typing", () => {
                 renderWithMode("timed");
-                await user.click(showButton());
+                press(showButton());
                 pass(6_000);
 
-                await user.type(password(), "abc");
+                fireEvent.change(password(), { target: { value: "abc" } });
                 expect(password()).toHaveAttribute("type", "text");
                 pass(4_000);
 
@@ -335,13 +336,13 @@ describe("LoginForm", () => {
                 expect(password()).toHaveValue("abc");
             });
 
-            it("lasts a full 10 seconds again when the user hides and shows the password", async () => {
+            it("lasts a full 10 seconds again when the user hides and shows the password", () => {
                 renderWithMode("timed");
-                await user.click(showButton());
+                press(showButton());
                 pass(6_000);
-                await user.click(screen.getByRole("button", { name: "Nascondi password" }));
+                press(screen.getByRole("button", { name: "Nascondi password" }));
                 expect(password()).toHaveAttribute("type", "password");
-                await user.click(showButton());
+                press(showButton());
 
                 pass(9_000);
                 expect(password()).toHaveAttribute("type", "text");
@@ -350,25 +351,25 @@ describe("LoginForm", () => {
                 expect(password()).toHaveAttribute("type", "password");
             });
 
-            it("lasts until the user hides the password when the key is toggle", async () => {
+            it("lasts until the user hides the password when the key is toggle", () => {
                 renderWithMode("toggle");
-                await user.click(showButton());
+                press(showButton());
 
                 pass(3_600_000);
                 expect(password()).toHaveAttribute("type", "text");
 
-                await user.click(screen.getByRole("button", { name: "Nascondi password" }));
+                press(screen.getByRole("button", { name: "Nascondi password" }));
                 expect(password()).toHaveAttribute("type", "password");
             });
 
-            it.each(["timed", "toggle"])("ends when the page goes to the background (%s)", async (mode) => {
+            it.each(["timed", "toggle"])("ends when the page goes to the background (%s)", (mode) => {
                 const visibility = vi.spyOn(document, "visibilityState", "get");
                 const changeVisibility = (state) => {
                     visibility.mockReturnValue(state);
                     fireEvent(document, new Event("visibilitychange"));
                 };
                 renderWithMode(mode);
-                await user.click(showButton());
+                press(showButton());
 
                 changeVisibility("visible");
                 expect(password()).toHaveAttribute("type", "text");
@@ -379,22 +380,40 @@ describe("LoginForm", () => {
                 expect(password()).toHaveAttribute("type", "password");
             });
 
+            it("leaves no timer nor listener when the form leaves the page", () => {
+                const added = vi.spyOn(document, "addEventListener");
+                const removed = vi.spyOn(document, "removeEventListener");
+                const visibilityListeners = (spy) => spy.mock.calls.filter(([type]) => type === "visibilitychange").map(([, listener]) => listener);
+                const { unmount } = renderWithMode("timed");
+                press(showButton());
+                expect(vi.getTimerCount()).toBe(1);
+                expect(visibilityListeners(added)).toHaveLength(1);
+
+                unmount();
+
+                expect(vi.getTimerCount()).toBe(0);
+                expect(visibilityListeners(removed)).toEqual(visibilityListeners(added));
+            });
+
             it("is excluded when the key is never", () => {
                 const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
                 renderWithMode("never");
 
                 expect(showButton()).not.toBeInTheDocument();
                 expect(password()).toHaveAttribute("type", "password");
+                // jsdom non carica CSS: le classi sono l'unica traccia dello spazio e del bottone nativo di Edge.
+                expect(password()).not.toHaveClass("pr-12");
+                expect(password()).toHaveClass("[&::-ms-reveal]:hidden");
                 expect(consoleWarn).not.toHaveBeenCalled();
             });
 
-            it("ends, and does not come back, when a new config excludes it", async () => {
+            it("ends, and does not come back, when a new config excludes it", () => {
                 const { rerender } = renderWithMode("toggle");
                 const applyMode = (passwordReveal) => {
                     fakes.config = { ...fakes.config, passwordReveal };
                     rerender(<LoginFormProvider><LoginForm /></LoginFormProvider>);
                 };
-                await user.click(showButton());
+                press(showButton());
 
                 applyMode("never");
                 expect(password()).toHaveAttribute("type", "password");
