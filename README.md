@@ -580,7 +580,7 @@ The main routing component. Renders public routes, the login page, and wraps pri
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Component for the first private route |
 | `loginProps` | `object` | Props for the login page: its [visual options](#login) and `AutoLoginFallback` |
-| `loaderProps` | `object` | Look of the [loading screen](#loading--loadingcomponent--loader--logoloader), which shows `logoImg` by default: the props of `Loader` |
+| `loaderProps` | `object` | Colors and text of the [loading screen](#loading--loadingcomponent--loader--logoloader), which shows `logoImg`: `gradients`, `spinnerColor`, `text` |
 | `globalLayout` | `ReactNode` | Custom layout wrapper component |
 | `headerComponent` | `ReactNode` | Header component |
 | `footerComponent` | `ReactNode` | Footer component |
@@ -882,7 +882,7 @@ import { Loader } from 'thecore-auth';
 />
 ```
 
-With `PackageRoutes`, every full-screen loading (login and autologin included) shows the logo of the login page, with nothing to pass; `loaderProps` changes its look: the default colors follow the package's icon, so with a logo of other colors pass your own `gradients` and `spinnerColor`. `text` and `children` of the loading props appear under the logo, while the options that style the spinner are ignored. A `defaultComponent` of `LoadingProvider` replaces it, for example to [keep the spinner](docs/en/routing/PackageRoutes.md#keeping-the-spinner). With your own routes the spinner stays.
+With `PackageRoutes`, every full-screen loading (login and autologin included) shows `Loader` with the logo of the login page, with nothing to pass. `loaderProps` changes `gradients`, `spinnerColor` and `text` (none by default): the default colors follow the package's icon. The loading props configure the spinner and are ignored here. A `defaultComponent` of `LoadingProvider` replaces the loader, for example to [keep the spinner](docs/en/routing/PackageRoutes.md#keeping-the-spinner). With your own routes the spinner stays.
 
 ```jsx
 <PackageRoutes

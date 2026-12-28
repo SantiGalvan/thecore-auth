@@ -26,7 +26,7 @@ import { PackageRoutes } from 'thecore-auth';
 |------|------|---------|----------|-------------|
 | `logoImg` | `React.ComponentType` | built-in SVG | No | Logo rendered on the login page and in the [loading screen](#loading-screen) |
 | `loginProps` | `object` | `undefined` | No | Props passed to [`Login`](../pages/Login.md#props) on the `/` route: visual options and `AutoLoginFallback`. A `Logo` in it is ignored: the logo comes from `logoImg` |
-| `loaderProps` | `object` | `undefined` | No | Look of the [loading screen](#loading-screen): the props of [`Loader`](../components/Loader.md#props) |
+| `loaderProps` | `object` | `undefined` | No | Colors and text of the [loading screen](#loading-screen): `gradients`, `spinnerColor`, `text` |
 | `pathImg` | `string` | Package's MyWarehouse icon (bundled as a data URI) | No | URL written to `<link rel="icon">` on mount; skipped when the host page has no such link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Component rendered at the first private route |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override the layout shell. Pass `'none'` to remove it entirely |
@@ -85,9 +85,15 @@ export default App;
 
 ### Loading screen
 
-Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) shows `logoImg` in a spinning ring, with nothing to pass. The logo fills the ring and is cropped to a circle: a square one with some margin around the drawing looks best, and the tips of a wide one are slightly cut. A PNG is never distorted; an SVG needs a `viewBox`. In the default layout the loader fades out when the loading ends, and meanwhile the page below is visible and receives the clicks.
+Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) shows [`Loader`](../components/Loader.md) with the logo of the login page, `logoImg`: nothing to pass. By default the colors follow the package's icon: eight soft gradients from red to yellow, one picked at random, and an orange ring.
 
-`loaderProps` changes its look. It takes the props of [`Loader`](../components/Loader.md#props), with two defaults of its own, taken from the package's icon: eight soft gradients from red to yellow, on white, and an orange ring (`#f56907`). With a logo of other colors, pass gradients that match it: `gradients` replaces the list, `moreGradients` adds to it, and one is picked at random at every page load. `Logo` replaces `logoImg`.
+`loaderProps` changes them:
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `gradients` | `string[]` | eight gradients in the colors of the package's icon | Background classes, one picked at random |
+| `spinnerColor` | `string` | `'#f56907'` | Color of the ring |
+| `text` | `string` | none | Text under the logo, in a dark color. Without it nothing is written |
 
 ```jsx
 <PackageRoutes
@@ -102,31 +108,27 @@ Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) s
 />
 ```
 
-A gradient with transparent colors needs a base, such as `bg-white`, or the page shows through.
-
-- `text` or `children` of the loading props appear under the logo. The options that style the spinner (`spinner`, `spinnerStyle`, `textStyle`, `containerStyle`, `overrideStyle`) are ignored.
+- The logo fills the ring and is cropped to a circle: the tips of a wide logo are slightly cut. An SVG needs a `viewBox`.
+- The loading props (`setLoadingProps`, `showLoadingFor(ms, props)`) belong to the spinner: this loader ignores them, texts included.
 - A loading component of yours, given as `defaultComponent` of `LoadingProvider` or with `setLoadingComponent`, always wins.
-- With `globalLayout="none"` the package shows the loader only during autologin; a page can still render [`Loading`](../components/Loading.md). There, and in a layout of yours that renders `Loading`, it leaves without the fade-out.
 
 ### Keeping the spinner
 
-Pass the spinner as your loading component. This one looks like the one the package shows on your own routes, and follows every option of the loading props:
+Pass the spinner as your loading component:
 
 ```jsx
 import { LoadingProvider, LoadingComponent, useLoading } from 'thecore-auth';
 
 const SpinnerLoading = () => {
   const { loadingProps } = useLoading();
-  const { containerStyle = '', spinnerStyle = '', textStyle = '', overrideStyle } = loadingProps;
 
   return (
     <LoadingComponent
       {...loadingProps}
       overrideStyle={{
-        container: `fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999] ${containerStyle}`,
-        spinner: `text-[20rem] relative animate-spin text-spinner ${spinnerStyle}`,
-        text: `text-white text-2xl select-none absolute ${textStyle}`,
-        ...overrideStyle,
+        container: 'fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999]',
+        spinner: 'text-[20rem] relative animate-spin text-spinner',
+        text: 'text-white text-2xl select-none absolute',
       }}
     />
   );

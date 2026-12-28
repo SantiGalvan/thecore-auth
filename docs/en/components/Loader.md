@@ -6,7 +6,7 @@
 
 `Loader` is a full-screen animated overlay shown during initial app load. It reads `isLoading` from `LoadingContext` and `customLoginTimeout` from `ConfigContext`. The overlay fades in when loading starts and fades out (300 ms) when loading ends; once the fade-out is over, the overlay is removed from the page, so it no longer covers it. While nothing is loading, `Loader` renders nothing. While autologin runs, it is visible on the login page even though `isLoading` is false, when it is the loading component of `LoadingProvider` (`defaultComponent` or `setLoadingComponent`), also inside a component of yours. Screen readers announce it. A random gradient is picked from a built-in palette on each mount; the palette can be replaced or extended via props.
 
-On the default routes you do not need to mount it: [`PackageRoutes`](../routing/PackageRoutes.md#loading-screen) already shows it as the loading screen, with the logo of the login page, and `loaderProps` takes the props below.
+On the default routes you do not need to mount it: [`PackageRoutes`](../routing/PackageRoutes.md#loading-screen) already shows it as the loading screen, with the logo of the login page.
 
 ## Import
 
@@ -25,6 +25,7 @@ import { Loader } from 'thecore-auth';
 | `NewLogoLoader` | `ComponentType` | `undefined` | No | Custom component rendered instead of `LogoLoader`. It brings its own text for screen readers, if any |
 | `Logo` | `ComponentType` | `undefined` | No | SVG/image component passed to `LogoLoader` as the centered logo |
 | `spinnerColor` | `string` | `'#60A5FA'` | No | Stroke color of the SVG ring in `LogoLoader` |
+| `text` | `string` | `undefined` | No | Text under the logo, in a dark color; the logo loader gets smaller on low screens to make room for it. It replaces the text for screen readers |
 
 ## CSS Variables
 
@@ -38,7 +39,7 @@ When the user asks for reduced motion (`prefers-reduced-motion: reduce`), the ri
 
 ## Accessibility
 
-- The overlay has `role="status"` and a "Caricamento..." text only for screen readers; the logo and the ring are hidden from them.
+- The overlay has `role="status"` and, without `text`, a "Caricamento..." text only for screen readers; the logo and the ring are hidden from them.
 - With `NewLogoLoader` the role stays, but no text is added: put one in your component if it shows none.
 
 ## Usage

@@ -20,15 +20,15 @@ import { Loading } from 'thecore-auth';
 
 This component accepts **no props**. All configuration is provided through `LoadingContext`.
 
-With the logo, only `text` and `children` apply: they appear under it, on a dark background, and without them only the logo is shown. The other `loadingProps` style the spinner and are ignored.
+The `loadingProps` configure the spinner: the loader with the logo ignores them.
 
 | Context value | Type | Default | Description |
 |---|---|---|---|
 | `loadingProps.spinner` | `boolean` | `true` | Whether to render the spinner icon |
 | `loadingProps.spinnerStyle` | `string` | `undefined` | Extra Tailwind classes appended to the spinner |
-| `loadingProps.text` | `string` | `'Caricamento...'` | Text shown in the center of the overlay, or under the logo (there the default is only for screen readers) |
+| `loadingProps.text` | `string` | `'Caricamento...'` | Text shown in the center of the overlay |
 | `loadingProps.textStyle` | `string` | `undefined` | Extra Tailwind classes appended to the text element |
-| `loadingProps.children` | `ReactNode` | `undefined` | Custom node rendered instead of the text. Under the logo its default text color is white |
+| `loadingProps.children` | `ReactNode` | `undefined` | Custom node rendered instead of the text |
 | `loadingProps.containerStyle` | `string` | `undefined` | Extra Tailwind classes appended to the overlay container |
 | `loadingProps.overrideStyle` | `object` | `{}` | Per-slot class overrides: `container`, `spinner`, `text` |
 | `loadingComponent` | `ReactNode` | `undefined` | When set, replaces the entire default UI |
