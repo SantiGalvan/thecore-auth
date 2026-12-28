@@ -16,7 +16,7 @@ const OVERLAY_STYLE = { minHeight: 0 };
 const Login = ({ Logo, AutoLoginFallback }) => {
 
   const { styleCardForm, styleContainerLogo, styleLogo, overrideStyle, customVersion } = useLoginForm();
-  const { firstPrivatePath, version, autoLogin, autoLoginCredentialFallback } = useConfig();
+  const { firstPrivatePath, version, autoLogin, autoLoginCredentialFallback, accessibleLogin } = useConfig();
   const { token, user } = useAuthStorage();
   const { autoLoginError, retryAutoLogin, isCredentialLogin } = useAuth();
   useViewportHeight();
@@ -42,6 +42,9 @@ const Login = ({ Logo, AutoLoginFallback }) => {
     return <Fallback error={autoLoginError} retry={retryAutoLogin} />;
   }
 
+  // Il colore primario non ha abbastanza contrasto per un testo sullo sfondo della pagina (ADR 0018).
+  const pageTextColor = accessibleLogin === true ? "text-color-label" : "text-primary";
+
   return (
     <section id="login-page">
 
@@ -52,7 +55,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
             top: `calc(1rem + env(safe-area-inset-top))`,
             left: `calc(1rem + env(safe-area-inset-left))`
           }}
-          className="text-md text-primary absolute"
+          className={`text-md ${pageTextColor} absolute`}
         >
           {customVersion ? customVersion : version}
         </div>
@@ -84,7 +87,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
         >
           <button
             type="button"
-            className="px-6 py-2 rounded text-primary underline hover:opacity-80 transition-opacity"
+            className={`px-6 py-2 rounded ${pageTextColor} underline hover:opacity-80 transition-opacity`}
             onClick={retryAutoLogin}
           >
             Riprova accesso automatico

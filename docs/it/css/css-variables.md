@@ -102,6 +102,22 @@ Controlla l'aspetto degli input del form all'interno della card di login.
 
 ---
 
+### Login accessibile
+
+Con [`accessibleLogin: true`](../pages/Login.md#login-accessibile) nella config, questi valori predefiniti cambiano finché il form di login è nella pagina:
+
+| Variabile | Valore predefinito | Con `accessibleLogin` |
+|-----------|-------------------|------------------------|
+| `--color-primary-text` | `#fff` | `#111827` |
+| `--color-input-border` | `#d1d5db` | `#6b7280` |
+| `--text-input-placeholder` | `14px` | `16px` |
+| `--padding-input` | `10px` (`7px` o `6px` sugli schermi piccoli) | `11px` |
+| `--padding-primary-button` | `8px 16px` | `12px 24px` |
+
+I valori che imposti in `:root` o in un `@theme` di Tailwind, dopo aver importato il CSS del pacchetto, prevalgono su quelli accessibili. I nuovi valori predefiniti si applicano all'intera pagina, quindi li riceve anche un tuo componente mostrato insieme al form di login che usa queste variabili.
+
+---
+
 ### Layout del form
 
 Controlla le proporzioni interne della sezione form all'interno della card.

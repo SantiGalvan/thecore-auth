@@ -14,6 +14,8 @@ const Input = (props) => {
         disabled,
         autoComplete,
         autoCapitalize,
+        autoCorrect,
+        spellCheck,
         inputRef
     } = props;
 
@@ -34,6 +36,8 @@ const Input = (props) => {
             name={inputName}
             autoComplete={autoComplete}
             autoCapitalize={autoCapitalize}
+            autoCorrect={autoCorrect}
+            spellCheck={spellCheck}
             ref={inputRef}
         />
     )

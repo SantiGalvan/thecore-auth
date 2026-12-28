@@ -48,6 +48,7 @@ function App() {
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
   "backendToken": "",
   "isDebug": false,
   "stopLoaderOnFinish": true
@@ -56,6 +57,11 @@ function App() {
 
 `axiosErrors.networkError` è opzionale: è il testo dell'alert mostrato quando un login non riceve
 risposta dal server. Senza di essa l'alert dice `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
+
+`accessibleLogin` è opzionale, `false` per impostazione predefinita: con `true`, `Login` ha un contrasto
+più marcato, controlli più grandi e un controllo per mostrare la password
+([Login accessibile](../pages/Login.md#login-accessibile)). Una configurazione del dispositivo può
+impostarla per un singolo dispositivo.
 
 ---
 

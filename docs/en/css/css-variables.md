@@ -102,6 +102,22 @@ Controls the appearance of form inputs inside the login card.
 
 ---
 
+### Accessible Login
+
+With [`accessibleLogin: true`](../pages/Login.md#accessible-login) in the config, these defaults change while the login form is on the page:
+
+| Variable | Default | With `accessibleLogin` |
+|----------|---------|------------------------|
+| `--color-primary-text` | `#fff` | `#111827` |
+| `--color-input-border` | `#d1d5db` | `#6b7280` |
+| `--text-input-placeholder` | `14px` | `16px` |
+| `--padding-input` | `10px` (`7px` or `6px` on small screens) | `11px` |
+| `--padding-primary-button` | `8px 16px` | `12px 24px` |
+
+The values you set in `:root` or in a Tailwind `@theme`, after importing the package CSS, win over the accessible ones. The new defaults apply to the whole page, so a component of yours shown together with the login form and using these variables gets them too.
+
+---
+
 ### Form Layout
 
 Controls the internal proportions of the form section inside the card.

@@ -49,6 +49,8 @@ These variables, defined in `src/css/index.css`, control the visual appearance o
 | `--padding-input` | `10px` | Vertical padding of each input field |
 | `--input-radius` | `8px` | Border radius of each input field |
 
+With `accessibleLogin: true` some defaults change: see [CSS variables](../css/css-variables.md#accessible-login).
+
 ## Usage
 
 ```jsx
@@ -85,7 +87,7 @@ export default function LoginPage() {
 
 - `overrideStyle` accepts the following slot keys: `form`, `title`, `containerEmail`, `containerPassword`, `containerButton`, `button`. When a slot key is set, the entire default class string for that slot is replaced (not merged).
 - The component is rendered by the `Login` page. Neither it nor `Login` wraps `LoginFormProvider`: mount them inside one.
-- The password field is always of type `password` and is not configurable via context.
+- The password field is of type `password` and is not configurable via context. Only with the [accessible login](../pages/Login.md#accessible-login) can the user show the typed password; it starts hidden and is hidden again at every submit.
 - One login at a time: a submit while a login is running is ignored, and the submit button is disabled meanwhile. A host app that replaces the button classes through `overrideStyle.button` can style that state with `disabled:` classes.
 - After a failed login, once the loader is closed and the form is visible again, the focus moves to the password field, or to the first field when `clearLoginFormOnError` emptied the form.
 - The first field is marked as `username` and the password field as `current-password` for password managers; their `name` is `email` and `password`. Automatic capitalization is off on the first field.

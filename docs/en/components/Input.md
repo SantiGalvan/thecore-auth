@@ -29,6 +29,8 @@ import { Input } from 'thecore-auth';
 | `disabled` | `boolean` | — | No | Disables the input. |
 | `autoComplete` | `string` | — | No | Native `autocomplete` hint for browsers and password managers (e.g. `'username'`, `'current-password'`). |
 | `autoCapitalize` | `string` | — | No | Native `autocapitalize` hint for on-screen keyboards (`'none'` turns automatic capitalization off). |
+| `autoCorrect` | `string` | — | No | Native `autocorrect` hint (`'off'` turns automatic correction off). |
+| `spellCheck` | `boolean` | — | No | Native `spellcheck` hint; `false` keeps the text away from the browser's spell checker. |
 | `inputRef` | `React.Ref<HTMLInputElement>` | — | No | Ref to the native `<input>`, e.g. to move the focus to it. |
 
 ## CSS Variables

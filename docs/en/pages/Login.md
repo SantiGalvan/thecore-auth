@@ -69,6 +69,21 @@ A login that fails leaves the user on the form with one danger alert:
 
 While a login is running the submit button is disabled and a second submit is ignored. After a failure a new login can be sent at once, and the focus goes back to the field to correct; see [LoginForm](../components/LoginForm.md#notes).
 
+## Accessible login
+
+With `accessibleLogin: true` in `config.json`, or in the device config of a single device, `Login` is easier to read and to operate. Absent or `false`, the page looks as it always has.
+
+- **Contrast**: near-black text on the submit button, whose primary color stays, and a darker input border and placeholder. The version and the **Riprova accesso automatico** button use `--color-color-label` instead of the primary color.
+- **Size**: fields and submit button 48px high, field text at 16px.
+- **Show password**: a **Mostra password** / **Nascondi password** button inside the password field. The password starts hidden and is hidden again at every submit.
+
+Colors and sizes are new defaults of the CSS variables listed in [CSS variables](../css/css-variables.md#accessible-login), so the values your app sets still win:
+
+- If you set `--padding-input` or `--padding-primary-button`, fields or button keep your padding and can stay below 48px. Remove the override to get the larger size.
+- If you set a dark `--color-primary`, set a light `--color-primary-text` too: the default text is now near-black.
+
+`overrideStyle` works as without the option. `SmartLogin` does not read the key. The reasons are in [ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
+
 ## Usage
 
 ### Via `PackageRoutes` (standard)

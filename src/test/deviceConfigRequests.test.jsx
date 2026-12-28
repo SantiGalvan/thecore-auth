@@ -131,6 +131,18 @@ describe("authenticated requests follow the device config", () => {
         vi.restoreAllMocks();
     });
 
+    it("shows the accessible login that the device config turns on", async () => {
+        stubFetch({ config: BUNDLED_CONFIG });
+        const user = userEvent.setup();
+        renderAppTree({ ui: await hostAppWithDevicePicker({ accessibleLogin: true }) });
+        await screen.findByLabelText("Password");
+        expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Use the device config" }));
+
+        expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+    });
+
     it("logs the user in on the backend of the device config", async () => {
         stubFetch({ config: BUNDLED_CONFIG });
         const user = userEvent.setup();

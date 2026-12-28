@@ -106,6 +106,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -160,6 +161,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
+| `accessibleLogin` | `boolean` | Turns on the accessible login: `Login` with stronger contrast, larger controls and a show-password control (default `false`). A device config can set it for a single device. The CSS variables you set still win ([details](docs/en/pages/Login.md#accessible-login)) |
 | `backendToken` | `string` | Token used for auto-login. **⚠️ Public and never expiring:** anyone who can load the app can read it from `config.json`. Leave it empty unless you use `autoLogin`, limit on the backend what it authorizes, and rotate it ([threat model](docs/en/security/threat-model.md#2-backend-token-public-and-never-expiring)) |
 | `isDebug` | `boolean` | Enable debug logging to console |
 | `sileoToastEnabled` | `boolean` | Enable Sileo mobile toast notifications |
@@ -1491,6 +1493,7 @@ my-app/
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,

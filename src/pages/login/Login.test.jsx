@@ -168,6 +168,41 @@ describe("Login", () => {
         });
     });
 
+    describe("accessible login", () => {
+        // jsdom non carica CSS: la classe del colore è l'unica traccia del contrasto.
+        const showWithRetry = (config) => {
+            fakes.config = { ...fakes.config, version: "1.2.3", autoLogin: true, autoLoginCredentialFallback: true, ...config };
+            fakes.auth.autoLoginError = { request: {} };
+            renderLogin();
+            return [screen.getByText("1.2.3"), screen.getByRole("button", { name: "Riprova accesso automatico" })];
+        };
+
+        it("writes the version and the autologin retry in a readable color", () => {
+            for (const element of showWithRetry({ accessibleLogin: true })) {
+                expect(element).toHaveClass("text-color-label");
+                expect(element).not.toHaveClass("text-primary");
+            }
+            expect(screen.getByRole("button", { name: "Mostra password" })).toBeVisible();
+        });
+
+        it("keeps the primary color without the key", () => {
+            for (const element of showWithRetry({})) {
+                expect(element).toHaveClass("text-primary");
+                expect(element).not.toHaveClass("text-color-label");
+            }
+            expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
+        });
+
+        it("still replaces the page classes with the host app's style overrides", () => {
+            fakes.config.accessibleLogin = true;
+            renderLogin({ props: { Logo }, providerProps: { overrideStyle: { cardForm: "my-card", logo: "my-logo" } } });
+
+            const logo = screen.getByRole("img", { name: "Company logo" });
+            expect(logo).toHaveClass("my-logo", { exact: true });
+            expect(logo.parentElement.parentElement).toHaveClass("my-card", { exact: true });
+        });
+    });
+
     it("sets the --vh CSS variable from the viewport height", () => {
         document.documentElement.style.removeProperty("--vh");
         renderLogin();

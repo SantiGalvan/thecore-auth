@@ -81,22 +81,26 @@ describe("Input", () => {
         expect(screen.getByRole("textbox")).toHaveFocus();
     });
 
-    it("gives the field its autofill and capitalization hints and its ref", () => {
+    it("gives the field its autofill and typing hints and its ref", () => {
         const ref = createRef();
-        render(<Input autoComplete="username" autoCapitalize="none" inputRef={ref} inputValue="" inputChange={() => {}} />);
+        render(<Input autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputRef={ref} inputValue="" inputChange={() => {}} />);
 
         const input = screen.getByRole("textbox");
         expect(input).toHaveAttribute("autocomplete", "username");
         expect(input).toHaveAttribute("autocapitalize", "none");
+        expect(input).toHaveAttribute("autocorrect", "off");
+        expect(input).toHaveAttribute("spellcheck", "false");
         expect(ref.current).toBe(input);
     });
 
-    it("renders no autofill nor capitalization hint without those props", () => {
+    it("renders no autofill nor typing hint without those props", () => {
         render(<Input inputValue="" inputChange={() => {}} />);
 
         const input = screen.getByRole("textbox");
         expect(input).not.toHaveAttribute("autocomplete");
         expect(input).not.toHaveAttribute("autocapitalize");
+        expect(input).not.toHaveAttribute("autocorrect");
+        expect(input).not.toHaveAttribute("spellcheck");
     });
 
     it("appends inputStyle to its default classes, and overrideStyle replaces them", () => {

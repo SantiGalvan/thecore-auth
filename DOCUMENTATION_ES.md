@@ -106,6 +106,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -160,6 +161,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
+| `accessibleLogin` | `boolean` | Activa el login accesible: `Login` con un contraste más marcado, controles más grandes y un control para mostrar la contraseña (por defecto `false`). Una configuración del dispositivo puede establecerla para un solo dispositivo. Las variables CSS que definas siguen prevaleciendo ([detalles](docs/es/pages/Login.md#login-accesible)) |
 | `backendToken` | `string` | Token usado para el auto-login. **⚠️ Público y sin caducidad:** cualquiera que pueda cargar la app puede leerlo en `config.json`. Déjalo vacío salvo que uses `autoLogin`, limita en el backend lo que autoriza y rótalo ([threat model](docs/es/security/threat-model.md#2-backend-token-público-y-sin-caducidad)) |
 | `isDebug` | `boolean` | Habilita el logging de debug en consola |
 | `sileoToastEnabled` | `boolean` | Habilita las notificaciones toast Sileo para móvil |
@@ -1488,6 +1490,7 @@ my-app/
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,

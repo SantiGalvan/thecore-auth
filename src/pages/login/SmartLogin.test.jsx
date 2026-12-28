@@ -56,6 +56,14 @@ describe("SmartLogin", () => {
         vi.restoreAllMocks();
     });
 
+    it("does not read accessibleLogin (ADR 0018)", () => {
+        fakes.config.accessibleLogin = true;
+        renderSmartLogin({ props: { showPasswordToggle: false } });
+
+        expect(document.documentElement).not.toHaveAttribute("data-accessible-login");
+        expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
+    });
+
     it("shows the login form", () => {
         renderSmartLogin();
 
