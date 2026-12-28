@@ -122,7 +122,7 @@ Controls the title text displayed above the form fields.
 |----------|---------|-------------|
 | `--text-form-title-size` | `2.25rem` | Title font size |
 | `--margin-form-title` | `32px 0` | Margin above and below the title |
-| `--title-display` | `none` | Title visibility: `block` shows it, `none` hides it |
+| `--title-display` | `none` | Title visibility: `block` shows it, `none` hides it (in `Login` it stays available to screen readers) |
 | `--title-position` | `center` | Title text alignment (`left`, `center`, `right`) |
 
 ---

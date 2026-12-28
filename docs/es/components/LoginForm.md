@@ -35,7 +35,7 @@ Estas variables, definidas en `src/css/index.css`, controlan el aspecto visual d
 | `--input-form-width` | `70%` | Ancho de cada contenedor de input |
 | `--text-form-title-size` | `2.25rem` | Tamaño de fuente del título del formulario |
 | `--margin-form-title` | `32px 0` | Margen alrededor del título del formulario |
-| `--title-display` | `none` | Visibilidad del título (`block` para mostrarlo) |
+| `--title-display` | `none` | Visibilidad del título (`block` para mostrarlo); cuando está oculto sigue disponible para los lectores de pantalla |
 | `--title-position` | `center` | Alineación del texto del título |
 | `--justify-primary` | `center` | Justify-content de la fila del botón |
 | `--padding-primary-button` | `8px 16px` | Padding del botón de envío |
@@ -86,3 +86,7 @@ export default function LoginPage() {
 - `overrideStyle` acepta las siguientes claves de slot: `form`, `title`, `containerEmail`, `containerPassword`, `containerButton`, `button`. Cuando se establece una clave de slot, se reemplaza toda la cadena de clases predeterminada para ese slot (no se fusiona).
 - El componente es renderizado por la página `Login`. Ni él ni `Login` envuelven `LoginFormProvider`: móntalos dentro de uno.
 - El campo de contraseña es siempre de tipo `password` y no es configurable a través del context.
+- Un solo login a la vez: un envío mientras hay un login en curso se ignora, y entretanto el botón de envío está deshabilitado. Una aplicación anfitriona que reemplace las clases del botón mediante `overrideStyle.button` puede dar estilo a ese estado con clases `disabled:`.
+- Tras un login fallido, una vez que el loader se ha cerrado y el formulario vuelve a estar visible, el foco pasa al campo de contraseña, o al primer campo cuando `clearLoginFormOnError` ha vaciado el formulario.
+- El primer campo está marcado como `username` y el campo de contraseña como `current-password` para los gestores de contraseñas; su `name` es `email` y `password`. Las mayúsculas automáticas están desactivadas en el primer campo.
+- El formulario debe estar dentro de `LoadingProvider`, como ya exige `AuthProvider`.

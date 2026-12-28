@@ -122,7 +122,7 @@ Controla el texto del título que se muestra sobre los campos del formulario.
 |----------|---------|-------------|
 | `--text-form-title-size` | `2.25rem` | Tamaño de fuente del título |
 | `--margin-form-title` | `32px 0` | Margen superior e inferior del título |
-| `--title-display` | `none` | Visibilidad del título: `block` lo muestra, `none` lo oculta |
+| `--title-display` | `none` | Visibilidad del título: `block` lo muestra, `none` lo oculta (en `Login` sigue disponible para los lectores de pantalla) |
 | `--title-position` | `center` | Alineación del texto del título (`left`, `center`, `right`) |
 
 ---

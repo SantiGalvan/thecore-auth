@@ -87,7 +87,7 @@ const loginForm = useLoginForm();
 | `formData` | `{ email: string, password: string }` | Valori controllati del form |
 | `setFormData` | `(data: object) => void` | Sostituisce l'intero oggetto formData |
 | `changeData` | `(key: string, value: string) => void` | Aggiorna un singolo campo in `formData` |
-| `handleLogin` | `(e: FormEvent) => Promise<void>` | Chiama `login(e, formData)` e, al termine, svuota il form in base al suo esito |
+| `handleLogin` | `(e: FormEvent) => Promise<boolean>` | Chiama `login(e, formData)` e, al termine, svuota il form in base al suo esito. Si risolve con quell'esito: `true` quando l'utente ha effettuato l'accesso |
 | `LogoImg` | `any` | Solo valore memorizzato (default: `undefined`). Né `Login` né `SmartLogin` lo renderizzano: passa il logo con la prop `Logo` della pagina |
 | `setLogoImg` | `(value: any) => void` | Imposta `LogoImg` |
 | `styleCardForm` | `string \| undefined` | Classi aggiunte alla card del form |
