@@ -138,9 +138,11 @@ describe("login, logout and route access with the real provider tree", () => {
         // Ciò che l'utente vede a ogni aggiornamento del DOM, senza ripetizioni consecutive: lo stato
         // intermedio dura un solo commit, quindi una query dopo il login non lo troverebbe.
         const shownScreens = [];
+        // Durante il fade-out il loader è trasparente ai click e la pagina sotto si vede già: conta la pagina (#533).
         const recordScreen = () => {
+            const loader = screen.queryByRole("status");
             let current = "other";
-            if (screen.queryByText("Caricamento...")) current = "loader";
+            if (loader && loader.style.pointerEvents !== "none") current = "loader";
             else if (screen.queryByRole("button", { name: "Accedi" })) current = "login page";
             else if (screen.queryByRole("heading", { name: LANDING_PAGE_HEADING })) current = "landing page";
             if (shownScreens.at(-1) !== current) shownScreens.push(current);
@@ -233,7 +235,8 @@ describe("login, logout and route access with the real provider tree", () => {
 
             await expectAlert(CONFIG.axiosErrors.defaultMessage);
             await expectLoginPage();
-            expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
+            // Il loader esce dalla pagina alla fine del fade-out (#533).
+            await waitFor(() => expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument());
         });
     });
 

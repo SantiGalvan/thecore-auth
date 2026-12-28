@@ -22,6 +22,30 @@
     height: min(420px, 90vw, 90dvh);
 }
 
+/* Con un testo sotto il logo l'anello lascia spazio in altezza, anche sugli schermi bassi (#533). */
+.loader-with-text-size {
+    width: min(420px, 90vw, 65vh);
+    width: min(420px, 90vw, 65dvh);
+    height: min(420px, 90vw, 65vh);
+    height: min(420px, 90vw, 65dvh);
+}
+
+/* Logo della pagina di login intero dentro l'anello, qualunque siano le sue proporzioni (#533). Con il 23% di
+   margine per lato anche gli angoli di un logo quadrato restano dentro il cerchio. Loader e LogoLoader usati
+   direttamente non hanno questa classe. */
+.loader-fitted-logo .logo-loader-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 23%;
+}
+
+.loader-fitted-logo .logo-loader-logo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
 /* Con il movimento ridotto l'anello sta fermo e il logo pulsa piano in opacità (ADR 0018, punto 8).
    Le classi sono del solo LogoLoader: animate-spin-slow usata dalla host app altrove non cambia. */
 @keyframes logo-loader-pulse {

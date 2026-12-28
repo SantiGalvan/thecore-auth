@@ -396,6 +396,34 @@ describe("sessions and autologin with the real provider tree", () => {
             await expectLandingPage();
             expect(screen.queryByTestId("loader-logo")).not.toBeInTheDocument();
         });
+
+        // Il loader lo disegna il layout di default, che non cambia pagina: resta uno solo e sfuma (#533).
+        it("fades the logo loader of the login page out over the fallback and over the landing page (#533)", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const answers = [];
+            backendWithLoginAndHeartbeat({
+                heartbeat: () => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }),
+            });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
+
+            await waitFor(() => expect(answers).toHaveLength(1));
+            await waitFor(() => expect(screen.getByRole("status")).toHaveClass("opacity-100"));
+            expect(screen.getByRole("status").querySelector("figure svg")).toBeVisible();
+            answers[0].reject(networkError(heartbeatCalls()[0][0]));
+
+            const retry = await screen.findByRole("button", { name: "Riprova" });
+            expect(screen.getByRole("status")).toHaveClass("opacity-0");
+            await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+
+            await user.click(retry);
+            await waitFor(() => expect(answers).toHaveLength(2));
+            await waitFor(() => expect(screen.getByRole("status")).toHaveClass("opacity-100"));
+            answers[1].resolve(respond(heartbeatCalls()[1][0], USER));
+
+            await expectLandingPage();
+            expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+        });
     });
 
     describe("credential login fallback (#213)", () => {

@@ -1,10 +1,16 @@
 import { ImSpinner9 } from "react-icons/im";
 import { useLoading } from "../../contexts/loading/useLoading.js";
+import { useLogoLoader } from "../../contexts/loading/useLogoLoader.js";
+import LoginLogoLoader from "./LoginLogoLoader";
 
 const Loading = () => {
 
     const { loadingProps, loadingComponent } = useLoading();
     const { spinner = true, spinnerStyle, text, textStyle, children, containerStyle, overrideStyle = {} } = loadingProps;
+    const logoLoader = useLogoLoader();
+
+    // Sempre attivo: chi monta Loading decide quando mostrarlo, anche senza isLoading.
+    if (logoLoader) return <LoginLogoLoader logoLoader={logoLoader} isActive />;
 
     return (
         loadingComponent ?
