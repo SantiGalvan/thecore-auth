@@ -8,16 +8,16 @@ let hasWarnedUnknownMode = false;
 /**
  * Password mostrata su richiesta dell'utente (ADR 0018, punto 6).
  *
- * @param {boolean} isAccessible - Login accessibile attivo: solo allora la chiave viene letta.
+ * @param {boolean} isEnabled - Login accessibile attivo, con il bottone ammesso dalla pagina: solo allora la chiave viene letta.
  * @param {unknown} configuredMode - Valore di `passwordReveal` nel config.
  */
-export const usePasswordReveal = (isAccessible, configuredMode = "timed") => {
+export const usePasswordReveal = (isEnabled, configuredMode = "timed") => {
     const [isShown, setIsShown] = useState(false);
     const hide = useCallback(() => setIsShown(false), []);
 
     // Un errore nel config porta al caso più sicuro.
-    const isUnknownMode = isAccessible && !MODES.includes(configuredMode);
-    const mode = isAccessible && !isUnknownMode ? configuredMode : "never";
+    const isUnknownMode = isEnabled && !MODES.includes(configuredMode);
+    const mode = isEnabled && !isUnknownMode ? configuredMode : "never";
 
     useEffect(() => {
         if (!isUnknownMode || hasWarnedUnknownMode) return;

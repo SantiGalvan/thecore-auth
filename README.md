@@ -179,7 +179,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `showHeaderButton` | `boolean` | **Deprecated, removed in 1.0.0.** Shows the back button of the deprecated `Header` away from `home/:id`. When the key is in the effective config, one console warning per page load asks you to handle it in your host app (with `AppHeader`, pass `showBack`) |
 | `useCustomLoginTimeout` | `boolean` | Enable a custom timeout for the login request |
 | `customLoginTimeout` | `number` | Timeout (ms) for the login request when `useCustomLoginTimeout` is `true` |
-| `stopLoaderOnFinish` | `boolean` | Stop the global loader when SmartLogin finishes its intro animation |
+| `stopLoaderOnFinish` | `boolean` | Hide the global loader when a login ends, unless `useCustomLoginTimeout` is `true`. A failed login always hides it |
 | `timerInfiniteSession` | `string` | Cron-like string for infinite-session heartbeat scheduling |
 | `customDeviceType` | `string` | Override the detected device type (`'mobile'`, `'tablet'`, `'desktop'`) |
 | `pwa` | `object` | PWA install prompt config: `enabled`, `promptOnLoad`, `customPrompt` |
@@ -526,7 +526,7 @@ import { LoginFormProvider } from 'thecore-auth';
 | `overrideStyle` | `object` | `{}` | Per-slot class strings that replace the defaults |
 | `customVersion` | `string` | `null` | Version shown in place of the app version |
 
-The logo goes to the page's `Logo` prop. `Login` and `SmartLogin` must be mounted inside `LoginFormProvider`.
+The logo goes to the page's `Logo` prop. `Login` must be mounted inside `LoginFormProvider`.
 
 ---
 
@@ -625,38 +625,7 @@ Optional props change its look; without them the page stays as it is. Pass them 
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/pages/SmartLogin.md)
 
-PWA-ready login page with advanced features. Drop-in replacement for `Login` with full
-customization, accessibility improvements, and better mobile support.
-
-```jsx
-import { SmartLogin } from 'thecore-auth';
-
-<SmartLogin
-  Logo={MyLogo}
-  backgroundSrc="/images/bg.jpg"
-  overlayOpacity={0.5}
-  overlayColor="#f1f1f1"
-  cardVariant="glass"
-  cardPosition="center"
-  logoPosition="left"
-  showPasswordToggle={true}
-  animateEntrance={true}
-/>
-```
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `Logo` | `ComponentType` | — | SVG logo component |
-| `backgroundSrc` | `string` | `undefined` | Custom background image URL |
-| `overlayOpacity` | `number` | `0.5` | Background overlay opacity (0.0–1.0) |
-| `overlayColor` | `string` | `'#f1f1f1'` | Background overlay base color |
-| `cardVariant` | `'solid' \| 'glass' \| 'minimal'` | `'solid'` | Card style variant |
-| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | Horizontal card position |
-| `logoPosition` | `'left' \| 'top'` | `'left'` | Logo position on desktop |
-| `showPasswordToggle` | `boolean` | `true` | Show password visibility toggle |
-| `animateEntrance` | `boolean` | `true` | Animate card on mount |
-
-All `overrideStyle` values from `LoginFormProvider` continue to work with `SmartLogin`.
+**`SmartLogin` is deprecated**: use [`Login`](#login), which has the same visual options. It renders `Login` with its old props translated, logs one console warning per page load and is removed in 1.0.0.
 
 ---
 
@@ -1309,6 +1278,7 @@ Paste this block into the host app's `AGENTS.md` / `CLAUDE.md`:
 | **`CardInputTag` is removed** ([ADR 0016](docs/en/adr/0016-product-components-leave-at-1-0-0.md)). Deprecated since 0.0.238, it logs one console warning per page load. thecore-auth has no replacement. | Copy [`CardInputTag`](docs/en/components/CardInputTag.md) into your app together with `InputGroup`, which it renders (for SPOT RFID, into `@dev/spot-rfid`), and import it from there. Possible today. |
 | **`InputGroup` is removed** ([ADR 0016](docs/en/adr/0016-product-components-leave-at-1-0-0.md)). Deprecated since 0.0.238, it logs one console warning per page load. thecore-auth has no replacement. | Copy [`InputGroup`](docs/en/components/InputGroup.md) into your app (for SPOT RFID, into `@dev/spot-rfid`) and import it from there. Possible today. |
 | **The `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` and `--shadow-spot-rfid-error` CSS variables are removed** with `InputGroup`, their only user. Deprecated since 0.0.238 in the documentation only: no warning can detect an override in your CSS. | If you override them, define them with the same names next to your copy of `InputGroup`, so your overrides keep working. Otherwise do nothing. |
+| **`SmartLogin` is removed** ([ADR 0018](docs/en/adr/0018-accessible-login-is-opt-in.md)). Deprecated since 0.0.243, it renders `Login` and logs one console warning per page load. | Use `Login`, or `loginProps` of `PackageRoutes` on the default routes: `overlayOpacity` → `backgroundOpacity`, `overlayColor` → `backgroundColor`, and add `showDivider` and `animateEntrance` to keep the line and the animation. See [Moving to Login](docs/en/pages/SmartLogin.md#moving-to-login). Possible today. |
 | **The `--height-card-form-landscape`, `--login-logo-landscape-width` and `--login-logo-landscape-max-width` CSS variables are removed.** No rule of the package reads them, so they already have no effect. Deprecated since 0.0.243 in the documentation only: no warning can detect an override in your CSS. | Delete them from your CSS: the login page does not change. If your own rules read them, define them in your CSS. Possible today. |
 | **`backendToken` and autologin do not change.** | Nothing. They are deprecated in a later 1.x minor, once the secure login methods that replace them are released: that minor names the replacement and logs a warning, and only a later major removes them. |
 

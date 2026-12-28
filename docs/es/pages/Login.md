@@ -118,7 +118,7 @@ Los colores y los tamaños son nuevos valores por defecto de las variables CSS e
 - Si defines `--padding-input` o `--padding-primary-button`, los campos o el botón conservan tu padding y pueden quedarse por debajo de 48px. Elimina la sobreescritura para obtener el tamaño mayor.
 - El texto blanco sobre el color primario por defecto tiene un contraste de 3.04:1, por debajo del 4.5:1 de WCAG AA. Si tu instalación lo necesita, define `--color-primary` y `--color-primary-hover` con colores más oscuros.
 
-`overrideStyle` funciona como sin la opción. `SmartLogin` no lee ni `accessibleLogin` ni `passwordReveal`. Los motivos están en el [ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md).
+`overrideStyle` funciona como sin la opción. Los motivos están en el [ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md).
 
 ### Mostrar la contraseña
 

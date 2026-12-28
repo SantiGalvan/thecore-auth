@@ -62,7 +62,7 @@ prop modificata dopo il mount non viene applicata: per cambiare un valore in seg
 | `overrideStyle` | `object` | `{}` | Stringhe di classi per slot che sostituiscono quelle predefinite |
 | `customVersion` | `string` | `null` | Versione mostrata al posto di quella dell'app |
 
-Il logo non è una prop del provider: passalo alla pagina con la sua prop `Logo` (`Login`, `SmartLogin`).
+Il logo non è una prop del provider: passalo a `Login` con la sua prop `Logo`.
 
 ---
 
@@ -88,7 +88,7 @@ const loginForm = useLoginForm();
 | `setFormData` | `(data: object) => void` | Sostituisce l'intero oggetto formData |
 | `changeData` | `(key: string, value: string) => void` | Aggiorna un singolo campo in `formData` |
 | `handleLogin` | `(e: FormEvent) => Promise<boolean>` | Chiama `login(e, formData)` e, al termine, svuota il form in base al suo esito. Si risolve con quell'esito: `true` quando l'utente ha effettuato l'accesso |
-| `LogoImg` | `any` | Solo valore memorizzato (default: `undefined`). Né `Login` né `SmartLogin` lo renderizzano: passa il logo con la prop `Logo` della pagina |
+| `LogoImg` | `any` | Solo valore memorizzato (default: `undefined`). `Login` non lo renderizza: passa il logo con la sua prop `Logo` |
 | `setLogoImg` | `(value: any) => void` | Imposta `LogoImg` |
 | `styleCardForm` | `string \| undefined` | Classi aggiunte alla card del form |
 | `setStyleCardForm` | `(classes: string) => void` | Imposta le classi della card del form |
@@ -96,7 +96,7 @@ const loginForm = useLoginForm();
 | `setStyleContainerLogo` | `(classes: string) => void` | Imposta le classi del contenitore del logo |
 | `styleLogo` | `string \| undefined` | Classi aggiunte al logo |
 | `setStyleLogo` | `(classes: string) => void` | Imposta le classi del logo |
-| `overrideStyle` | `object` | Stringhe di classi per slot che sostituiscono le classi predefinite (default: `{}`); chiavi degli slot nei documenti di `Login`, `SmartLogin` e `LoginForm` |
+| `overrideStyle` | `object` | Stringhe di classi per slot che sostituiscono le classi predefinite (default: `{}`); chiavi degli slot nei documenti di `Login` e `LoginForm` |
 | `setOverrideStyle` | `(style: object) => void` | Imposta gli override delle classi per slot |
 | `customVersion` | `string \| null` | Stringa di versione personalizzata visualizzata nella card (default: `null`, mostra la versione del pacchetto) |
 | `setCustomVersion` | `(version: string \| null) => void` | Sovrascrive la stringa di versione visualizzata |
@@ -151,6 +151,6 @@ function CustomLoginPage() {
 ## Note
 
 - `formData` usa la chiave `email` per il campo identificatore anche quando `type` è impostato a `'text'` — il nome della chiave non cambia.
-- `handleLogin` attende `login` e svuota il form solo quando il suo esito è noto: mentre il login è in corso i campi mantengono ciò che l'utente ha digitato. Un login riuscito svuota sempre la password e mantiene l'email, qualunque cosa dica `clearLoginFormOnError`, così nessuna password resta nel form (il provider di solito avvolge l'intera app e sopravvive alla pagina di login). Un login fallito svuota entrambi i campi quando `clearLoginFormOnError` è `true`, altrimenti li mantiene. `Login` e `SmartLogin` inviano entrambi tramite `handleLogin`.
+- `handleLogin` attende `login` e svuota il form solo quando il suo esito è noto: mentre il login è in corso i campi mantengono ciò che l'utente ha digitato. Un login riuscito svuota sempre la password e mantiene l'email, qualunque cosa dica `clearLoginFormOnError`, così nessuna password resta nel form (il provider di solito avvolge l'intera app e sopravvive alla pagina di login). Un login fallito svuota entrambi i campi quando `clearLoginFormOnError` è `true`, altrimenti li mantiene. `Login` invia tramite `handleLogin`.
 - `LoginForm` (il componente UI) legge da questo contesto automaticamente — montarlo dentro `LoginFormProvider` è sufficiente per cablarlo senza props aggiuntive.
-- `Login` e `SmartLogin` non avvolgono `LoginFormProvider`: montali al suo interno, altrimenti `useLoginForm` lancia `Non puoi modificare La login`.
+- `Login` non avvolge `LoginFormProvider`: montalo al suo interno, altrimenti `useLoginForm` lancia `Non puoi modificare La login`.

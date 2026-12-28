@@ -210,8 +210,6 @@ coja el dispositivo.
 **Riesgo residual.** Con `"timed"` la contraseña es legible hasta 10 segundos en cada pulsación.
 Microsoft Edge añade su propio control a los campos de contraseña: `Login` solo lo oculta con
 `accessibleLogin: true`, diga lo que diga `passwordReveal`.
-`SmartLogin`, experimental, no lee la clave: su propio control no tiene límite de tiempo, y
-`showPasswordToggle={false}` lo elimina.
 
 **Qué debe hacer la app host.** Definir `passwordReveal: "never"` en terminales compartidos y en
 pantallas a la vista del público, junto con `accessibleLogin: true`; una configuración del dispositivo

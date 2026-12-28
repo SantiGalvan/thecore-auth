@@ -179,7 +179,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `showHeaderButton` | `boolean` | **Deprecata, rimossa nella 1.0.0.** Mostra il pulsante indietro del `Header` deprecato lontano da `home/:id`. Quando la chiave è nella configurazione effettiva, un warning in console per caricamento di pagina chiede di gestirla nella tua app host (con `AppHeader`, passa `showBack`) |
 | `useCustomLoginTimeout` | `boolean` | Abilita un timeout personalizzato per la richiesta di login |
 | `customLoginTimeout` | `number` | Timeout (ms) per il login quando `useCustomLoginTimeout` è `true` |
-| `stopLoaderOnFinish` | `boolean` | Ferma il loader globale al termine dell'animazione di SmartLogin |
+| `stopLoaderOnFinish` | `boolean` | Nasconde il loader globale al termine di un login, a meno che `useCustomLoginTimeout` sia `true`. Un login fallito lo nasconde sempre |
 | `timerInfiniteSession` | `string` | Stringa cron per la pianificazione dell'heartbeat in sessione infinita |
 | `customDeviceType` | `string` | Sovrascrive il tipo di dispositivo rilevato (`'mobile'`, `'tablet'`, `'desktop'`) |
 | `pwa` | `object` | Config prompt installazione PWA: `enabled`, `promptOnLoad`, `customPrompt` |
@@ -521,7 +521,7 @@ import { LoginFormProvider } from 'thecore-auth';
 | `overrideStyle` | `object` | `{}` | Stringhe di classi per slot che sostituiscono quelle predefinite |
 | `customVersion` | `string` | `null` | Versione mostrata al posto di quella dell'app |
 
-Il logo si passa alla prop `Logo` della pagina. `Login` e `SmartLogin` vanno montati dentro `LoginFormProvider`.
+Il logo si passa alla prop `Logo` della pagina. `Login` va montato dentro `LoginFormProvider`.
 
 ---
 
@@ -620,38 +620,7 @@ Delle props opzionali ne cambiano l'aspetto; senza di esse la pagina resta com'�
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/pages/SmartLogin.md)
 
-Pagina di login PWA-ready con funzionalità avanzate. Sostituta diretta di `Login` con
-personalizzazione completa, miglioramenti all'accessibilità e miglior supporto mobile.
-
-```jsx
-import { SmartLogin } from 'thecore-auth';
-
-<SmartLogin
-  Logo={MioLogo}
-  backgroundSrc="/images/sfondo.jpg"
-  overlayOpacity={0.5}
-  overlayColor="#f1f1f1"
-  cardVariant="glass"
-  cardPosition="center"
-  logoPosition="left"
-  showPasswordToggle={true}
-  animateEntrance={true}
-/>
-```
-
-| Prop | Tipo | Default | Descrizione |
-|------|------|---------|-------------|
-| `Logo` | `ComponentType` | — | Componente SVG logo |
-| `backgroundSrc` | `string` | `undefined` | URL immagine sfondo personalizzata |
-| `overlayOpacity` | `number` | `0.5` | Opacità overlay sfondo (0.0–1.0) |
-| `overlayColor` | `string` | `'#f1f1f1'` | Colore base overlay sfondo |
-| `cardVariant` | `'solid' \| 'glass' \| 'minimal'` | `'solid'` | Variante stile card |
-| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | Posizione orizzontale della card |
-| `logoPosition` | `'left' \| 'top'` | `'left'` | Posizione logo su desktop |
-| `showPasswordToggle` | `boolean` | `true` | Mostra toggle visibilità password |
-| `animateEntrance` | `boolean` | `true` | Anima la card al mount |
-
-Tutti i valori `overrideStyle` di `LoginFormProvider` continuano a funzionare con `SmartLogin`.
+**`SmartLogin` è deprecato**: usa [`Login`](#login), che ha le stesse opzioni grafiche. Renderizza `Login` con le sue vecchie props tradotte, scrive un warning in console per caricamento di pagina e viene rimosso nella 1.0.0.
 
 ---
 
@@ -1305,6 +1274,7 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 | **`CardInputTag` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`CardInputTag`](docs/it/components/CardInputTag.md) nella tua app insieme a `InputGroup`, che renderizza (per SPOT RFID, in `@dev/spot-rfid`), e importalo da lì. Fattibile già oggi. |
 | **`InputGroup` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`InputGroup`](docs/it/components/InputGroup.md) nella tua app (per SPOT RFID, in `@dev/spot-rfid`) e importalo da lì. Fattibile già oggi. |
 | **Le variabili CSS `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` e `--shadow-spot-rfid-error` vengono rimosse** insieme a `InputGroup`, il loro unico utilizzatore. Deprecate dalla 0.0.238 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Se le sovrascrivi, definiscile con gli stessi nomi accanto alla tua copia di `InputGroup`, così i tuoi override continuano a funzionare. Altrimenti non fare nulla. |
+| **`SmartLogin` viene rimosso** ([ADR 0018](docs/it/adr/0018-accessible-login-is-opt-in.md)). Deprecato dalla 0.0.243, renderizza `Login` e scrive un warning in console una volta per caricamento di pagina. | Usa `Login`, oppure `loginProps` di `PackageRoutes` sulle rotte predefinite: `overlayOpacity` → `backgroundOpacity`, `overlayColor` → `backgroundColor`, e aggiungi `showDivider` e `animateEntrance` per mantenere la linea e l'animazione. Vedi [Passare a Login](docs/it/pages/SmartLogin.md#passare-a-login). Fattibile già oggi. |
 | **Le variabili CSS `--height-card-form-landscape`, `--login-logo-landscape-width` e `--login-logo-landscape-max-width` vengono rimosse.** Nessuna regola del pacchetto le legge, quindi già oggi non hanno alcun effetto. Deprecate dalla 0.0.243 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Eliminale dal tuo CSS: la pagina di login non cambia. Se le leggono regole tue, definiscile nel tuo CSS. Fattibile già oggi. |
 | **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
 
