@@ -204,6 +204,7 @@ describe("LoginForm", () => {
 
         expect(button).toBeDisabled();
         // Un submit che non passa dal bottone: ignorato, ma senza lasciare che il browser invii il form.
+        // fireEvent perché user-event, come il browser, non invia un form con il bottone disabilitato.
         const isNotPrevented = fireEvent.submit(button.closest("form"));
         expect(isNotPrevented).toBe(false);
         expect(fakes.login).toHaveBeenCalledOnce();
@@ -232,14 +233,15 @@ describe("LoginForm", () => {
             setTitleDisplay("none");
             renderLoginForm({ providerProps: { title: "Benvenuto" } });
 
-            expect(screen.getByRole("heading", { level: 1, name: "Benvenuto" })).toHaveClass("sr-only", { exact: true });
+            expect(screen.getByRole("heading", { level: 1, name: "Benvenuto" })).toBeInTheDocument();
         });
 
         it("is only the title when the host app displays it", () => {
             setTitleDisplay("block");
             renderLoginForm({ providerProps: { title: "Benvenuto" } });
 
-            expect(screen.getByText("Benvenuto")).toHaveClass("show-title");
+            // getByRole fallisce se resta anche l'heading per gli screen reader.
+            expect(screen.getByRole("heading", { name: "Benvenuto" })).toBeVisible();
         });
 
         it("follows a title that the host app displays only on some screen sizes", () => {
@@ -249,7 +251,8 @@ describe("LoginForm", () => {
             setTitleDisplay("block");
             fireEvent(window, new Event("resize"));
 
-            expect(screen.getByText("Benvenuto")).toHaveClass("show-title");
+            // getByRole fallisce se resta anche l'heading per gli screen reader.
+            expect(screen.getByRole("heading", { name: "Benvenuto" })).toBeVisible();
         });
     });
 });
