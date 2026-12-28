@@ -574,6 +574,7 @@ Il componente di routing principale. Renderizza le rotte pubbliche, la pagina di
 | Prop | Tipo | Descrizione |
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Componente della prima rotta privata |
+| `loginProps` | `object` | Props per la pagina di login: le sue [opzioni grafiche](#login) e `AutoLoginFallback` |
 | `globalLayout` | `ReactNode` | Layout wrapper personalizzato |
 | `headerComponent` | `ReactNode` | Componente header |
 | `footerComponent` | `ReactNode` | Componente footer |
@@ -592,6 +593,26 @@ Il componente di routing principale. Renderizza le rotte pubbliche, la pagina di
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/pages/Login.md)
 
 Pagina di login pre-costruita. Usata automaticamente da `PackageRoutes` al percorso `/`.
+
+Delle props opzionali ne cambiano l'aspetto; senza di esse la pagina resta com'è. Passale a `Login`, oppure a `PackageRoutes` tramite `loginProps`:
+
+```jsx
+<PackageRoutes
+  logoImg={MyLogo}
+  loginProps={{ backgroundSrc: '/images/warehouse.jpg', cardVariant: 'glass', cardPosition: 'right' }}
+/>
+```
+
+| Prop | Tipo | Default | Descrizione |
+|------|------|---------|-------------|
+| `backgroundSrc` | `string` | la variabile CSS `--bg-image` | URL dell'immagine di sfondo |
+| `backgroundOpacity` | `number` | `0.5` | Opacità dell'intero livello di sfondo (da 0 a 1) |
+| `backgroundColor` | `string` | `#f1f1f1` | Colore CSS dietro l'immagine |
+| `cardVariant` | `'solid' \| 'glass'` | `'solid'` | Aspetto della card |
+| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | Posizione orizzontale della card |
+| `logoPosition` | `'left' \| 'top'` | `'left'` | Posizione del logo, solo su schermi larghi almeno 640px |
+| `showDivider` | `boolean` | `false` | Linea tra logo e form quando sono affiancati |
+| `animateEntrance` | `boolean` | `false` | Anima la card all'apertura della pagina; mai con il movimento ridotto |
 
 ---
 

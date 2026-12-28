@@ -40,7 +40,7 @@ The props from `backgroundSrc` down are described in [Visual options](#visual-op
 
 ## Visual options
 
-Without these props the page looks as it always has. An app on the default routes passes them through [`loginProps` of `PackageRoutes`](../routing/PackageRoutes.md#login-page-options).
+Without these props the page looks as it always has. A host app on the default routes passes them through [`loginProps` of `PackageRoutes`](../routing/PackageRoutes.md#login-page-options).
 
 ```jsx
 <Login
@@ -55,7 +55,7 @@ Without these props the page looks as it always has. An app on the default route
 ```
 
 - **Background**: a value you do not pass keeps its default, so you can change the opacity alone. `backgroundSrc` accepts any URL, also with spaces, quotes or parentheses.
-- **Glass card**: tinted with `--color-form`, so your card color still applies. Labels and placeholder keep a contrast of at least 4.5:1 also over a dark image, with the default colors. A browser without `backdrop-filter` shows the card opaque.
+- **Glass card**: tinted with `--color-form`, so your card color still applies: to change the tint set that variable, because a background class in `styleCardForm` stays under it. Labels and placeholder keep a contrast of at least 4.5:1 also over a dark image, with the default colors. A browser without `backdrop-filter` shows the card opaque.
 - **Version and autologin retry**: they are outside the card, directly on the background. Check that `--color-primary` is readable on your image.
 - **Card position**: the card takes 85% of the page width, up to 1136px. Lower `--max-width-card-form` to make the shift more visible.
 - **Logo position**: below 640px the logo is always above the form, whatever the value. With `'top'` the card height (`--height-card-form`) becomes a minimum.
