@@ -51,8 +51,35 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
    - Con `"timed"` e `"toggle"`, una seconda pressione nasconde subito la password, e lo stesso fa il
      passaggio della pagina in background: un dispositivo in standby può sospendere il timer e
      riattivarsi nelle mani di qualcun altro.
-7. **`SmartLogin` non legge nessuna delle due chiavi.** Resta sperimentale e riceve solo le correzioni
-   fatte nei componenti che condivide con `Login`.
+7. **`Login` è l'unica pagina di login; `SmartLogin` viene unita a essa.** Deciso dal maintainer il
+   2026-12-28.
+   - `Login` eredita da `SmartLogin` le opzioni visive come prop: `backgroundSrc`,
+     `backgroundOpacity`, `backgroundColor`, `cardVariant` (`"solid"` o `"glass"`), `cardPosition`,
+     `logoPosition`, `showDivider` (nuova: `SmartLogin` disegna sempre il divisore) e
+     `animateEntrance`. I loro default mantengono l'aspetto di oggi. `logoPosition` si applica solo
+     agli schermi larghi, perché su quelli stretti il logo è sempre in alto, e l'animazione di
+     ingresso non parte mai con `prefers-reduced-motion`.
+   - `PackageRoutes` riceve una prop `loginProps`, che passa a `Login`: senza di essa, le app host
+     sulle route di default non potrebbero raggiungere queste opzioni.
+   - `SmartLogin` diventa un adapter deprecato sopra `Login`: registra un solo `console.warn` per
+     ogni caricamento della pagina e viene rimosso nella 1.0.0 (ADR 0009, punto 3). Traduce i vecchi
+     nomi delle prop, e mantiene il suo divisore e la sua animazione di ingresso attivi di default.
+   - Per il resto `SmartLogin` si comporta come `Login`, quindi per un'app host che lo usa cambia
+     questo:
+     - esegue l'autologin;
+     - il suo controllo per mostrare la password esiste solo con `accessibleLogin` attivo e segue
+       `passwordReveal`; `showPasswordToggle={false}` lo rimuove ancora;
+     - `overrideStyle` sostituisce sempre le classi di default, e la sua chiave `container` si
+       applica;
+     - `cardVariant="minimal"` ha l'aspetto di `"solid"`;
+     - il browser blocca un submit con campi vuoti o non validi;
+     - il pulsante di submit non mostra lo spinner: il loader copre già il form;
+     - gli id della pagina e dei suoi campi diventano quelli di `Login`.
+8. **Il loader viene annunciato ed è in italiano per tutti**, in quanto difetto (punto 1): il testo di
+   default di `Loading` e `LoadingComponent` diventa "Caricamento...", come gli altri testi di
+   default, ed entrambi ricevono `role="status"`. L'overlay più scuro di `Loading`, che dà al testo un
+   contrasto sufficiente, riguarda l'aspetto: arriva solo con `accessibleLogin` attivo, mentre la
+   pagina di login è aperta.
 
 L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decisione a parte.
 
@@ -79,6 +106,21 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
   tutto il tempo in cui l'utente digita.
 - **Rendere `SmartLogin` la pagina di default**: scartata. Ha propri difetti di layout e non supporta
   l'autologin.
+- **Mantenere entrambe le pagine su un form condiviso**: scartata. Due pagine da testare e
+  documentare, per opzioni che stanno in una sola.
+- **Rimuovere subito `SmartLogin`**: scartata. Una ricerca del 2026-12-28 su ogni branch dei 120
+  repository aziendali con codice web, tra i 203 visibili al maintainer, non ne ha trovato alcun uso,
+  il che corregge la premessa dell'ADR 0009 secondo cui i prodotti dell'azienda la usano. La sua
+  regola vale ancora: nulla viene rimosso prima della 1.0.0, e il pacchetto è pubblico su npm, quindi
+  un'app host esterna all'azienda potrebbe importarla.
+- **Mantenere il vecchio comportamento dentro l'adapter `SmartLogin`**: scartata. Manterrebbe il form
+  duplicato, e una password mostrata senza limite di tempo.
+- **Le opzioni visive in `config.json`**: scartata. Appartengono al codice dell'app host, e l'URL
+  dello sfondo potrebbe essere cambiato su un'installazione senza una release.
+- **Mantenere `cardVariant="minimal"`**: scartata. Senza la card, le label possono diventare
+  illeggibili su uno sfondo scuro o fotografico.
+- **Un overlay del loader più scuro per tutti**: scartata per lo stesso motivo dei nuovi default sulla
+  pagina.
 
 ## Conseguenze
 
@@ -92,4 +134,9 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
   richiede imposta `--color-primary` e `--color-primary-hover` più scuri.
 - Con `"timed"`, chi digita lentamente può vedere la password nascondersi mentre sta ancora
   digitando, e preme di nuovo il controllo.
-- `Login` ha due aspetti da testare e documentare.
+- `Login` ha due aspetti da testare e documentare, più le sue opzioni visive.
+- SPOT-AUTH non usa `SmartLogin`, ma uno dei suoi test verifica che il CSS del bundle contenga
+  `#smart-login-page`: dovrà cercare `#login-page` quando SPOT-AUTH si aggiornerà alla versione che
+  rilascia l'unione.
+- Un'app host che mostra il testo di default del loader lo vede cambiare da "Loading..." a
+  "Caricamento...".

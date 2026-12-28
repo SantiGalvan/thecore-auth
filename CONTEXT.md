@@ -67,7 +67,7 @@ An origin the authenticated axios instance sends the current credential to, and 
 _Avoid_: allowed domain, whitelisted host
 
 **Smart login**:
-An experimental login page variant, exported but not mounted in the default routes.
+A deprecated variant of the login page, to be merged into it. It leaves the package at 1.0.0.
 _Avoid_: new login, login v2
 
 **Accessible login**:
