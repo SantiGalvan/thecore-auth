@@ -28,7 +28,7 @@ aggiornare.
 1. **Public API** (`CONTEXT.md`): ogni export dell'entry del pacchetto, re-export inclusi, le
    chiavi di `config.json`, le variabili CSS e il comando `setup-deploy`. Nulla di ciò che è
    esportato oggi viene escluso o rimosso prima della 1.0.0.
-2. **Semver dalla 1.0.0.** Una patch corregge senza cambiare la Public API; una minor le aggiunge
+2. **Semver dalla 1.0.0** *(dalla 0.1.0, vedi la decisione 6)*. Una patch corregge senza cambiare la Public API; una minor le aggiunge
    qualcosa; solo una major rimuove o cambia qualcosa al suo interno.
    *(Modificata il 2026-12-23, #497: alzare il floor di una dipendenza condivisa restando nella
    stessa major (ADR 0004) è una minor, annunciata nelle release notes. Il codice dell'app host non
@@ -46,6 +46,17 @@ aggiornare.
 5. **Tre script di bump**: `npm run increment-version` (patch, invariato),
    `npm run increment-version:minor` e `npm run increment-version:major`, che chiede una conferma
    `y/n` in console prima di eseguire `npm version major` e fare il push.
+6. *(Aggiunta il 2026-12-28, #539)* **Semver dalla 0.1.0.** La versione successiva alla 0.0.242 è la
+   0.1.0, e le regole qui sopra valgono da lì: nulla nella Public API viene rimosso o cambiato prima
+   della 1.0.0.
+   - Una **patch** è una correzione, di sicurezza compresa, oppure una release di sola documentazione o
+     di soli strumenti interni.
+   - Una **minor** aggiunge alla Public API, ne depreca una parte, cambia in modo visibile un aspetto o
+     un comportamento di default, oppure alza un floor (`CONTEXT.md`). Una release con entrambi i tipi
+     di modifica è una minor.
+   - Solo l'ultima versione 0.x riceve correzioni: una minor più vecchia si aggiorna a quella.
+   - A ogni bump l'agente propone il tipo con le sue motivazioni, e il maintainer lo valuta prima del
+     bump. Una major la decide solo il maintainer, su consiglio dell'agente.
 
 ## Opzioni considerate
 
@@ -58,12 +69,18 @@ aggiornare.
   è rendere sicuro ciò che è esportato, non smettere di promettere.
 - **Rimozione nella major successiva ogni volta che serve**: scartata a favore di major
   raggruppate, così il numero di major si muove lentamente.
+- **Aggiunte come patch 0.0.x fino alla 1.0.0** *(2026-12-28)*: scartata. Il numero non distingueva una
+  correzione da una nuova funzionalità, e `^0.0.242` corrisponde a quella sola versione, quindi nessuna
+  correzione arrivava da sé a una host app. `^0.1.0` installa ogni patch 0.1.x e lascia alla host app la
+  minor successiva.
+- **Correzioni anche per la minor 0.x precedente** *(2026-12-28)*: scartata. Le minor non rompono,
+  quindi aggiornare è sicuro, e a ogni correzione andrebbe pubblicato un secondo branch.
 - **Un unico script `release -- <type>` con conferma per ogni tipo**: scartata dal maintainer; solo
   la major richiede una conferma.
 
 ## Conseguenze
 
-- Dalla 1.0.0 una host app può adottare qualsiasi minor o patch senza cambiare il proprio codice.
+- Dalla 0.1.0 una host app può adottare qualsiasi minor o patch senza cambiare il proprio codice.
 - Ogni chiave o export deprecato continua a funzionare, con un solo warning, fino a una major
   pianificata.
 - `react-router-dom` è re-exportato per intero, quindi una major del router è una major di

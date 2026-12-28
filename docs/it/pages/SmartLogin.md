@@ -53,7 +53,7 @@ Sulle rotte predefinite, rimuovi la tua rotta di login e passa le opzioni a `Pac
 
 In un albero di routing personalizzato, renderizza `Login` con le stesse props. Se usavi `showPasswordToggle={false}`, lascia `passwordReveal` fuori da `config.json`, oppure impostala a `"never"`: per default non c'è il controllo per mostrare la password.
 
-## Cosa è cambiato nella 0.0.243
+## Cosa è cambiato nella 0.1.0
 
 Fino alla 0.0.242 `SmartLogin` era una pagina a sé. Ora si comporta come `Login`:
 

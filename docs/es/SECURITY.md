@@ -40,20 +40,20 @@ cuando corresponda) y te reconocemos el mérito, salvo que nos pidas lo contrari
 
 | Versión | Correcciones de seguridad |
 |---------|---------------------------|
-| 0.0.x | Solo el último parche, hasta la publicación de la 1.0.0 |
-| < último parche 0.0.x | No: actualiza al último parche |
+| Última versión 0.x | Sí, hasta la publicación de la 1.0.0 |
+| Cualquier versión anterior, incluidas las 0.0.x | No: actualiza a la última versión 0.x |
 
-Las correcciones se publican como un nuevo parche; actualiza a él en lugar de esperar una corrección
-en un parche anterior.
+Las correcciones se publican como un nuevo parche de la última versión; actualiza a él en lugar de
+esperar una corrección en una minor o un parche anteriores.
 
 ## Período de soporte
 
 - **Cada versión major** (a partir de la 1.0.0) recibe correcciones de seguridad durante **cinco años
   desde su primera release**, también después de que salga una major más reciente.
-- **Línea de mantenimiento 0.0.x**: cuando se publique la 1.0.0, la última versión 0.0.x inicia una
+- **Línea de mantenimiento 0.x**: cuando se publique la 1.0.0, la última versión 0.x inicia una
   línea de mantenimiento, publicada bajo su propio dist-tag de npm, que recibe correcciones de
-  seguridad y de bugs críticos durante **cinco años desde esa última versión 0.0.x**, o hasta que
-  ningún producto soportado integre ya la línea 0.0.x, si eso ocurre antes.
+  seguridad y de bugs críticos durante **cinco años desde esa última versión 0.x**, o hasta que
+  ningún producto soportado integre ya la línea 0.x, si eso ocurre antes.
 
 Un período de soporte puede ampliarse si un producto que integra thecore-auth se vende con un
 compromiso de soporte más largo; este archivo se actualiza cuando eso ocurra.

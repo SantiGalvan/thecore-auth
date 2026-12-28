@@ -26,6 +26,9 @@ MyTrack stays on the 0.0.x maintenance line while it uses autologin with the bac
 
 ## Decision
 
+*(Amended 2026-12-28, #539: from 0.1.0 the pre-1.0.0 line is 0.x (ADR 0009, decision 6). Read "0.0.x" as
+"0.x" throughout this ADR.)*
+
 1. **Product component** (`CONTEXT.md`): an exported component written for a single downstream
    product. Product components stay on the 0.0.x line and leave the package at 1.0.0; from 1.x
    they live in that product's own code, not in a new package. For SPOT RFID that is the existing

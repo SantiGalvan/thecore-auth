@@ -53,7 +53,7 @@ On the default routes, remove your own login route and pass the options to `Pack
 
 In a custom routing tree, render `Login` with the same props. If you used `showPasswordToggle={false}`, leave `passwordReveal` out of `config.json`, or set it to `"never"`: there is no show-password control by default.
 
-## What changed in 0.0.243
+## What changed in 0.1.0
 
 Until 0.0.242 `SmartLogin` was a page of its own. Now it behaves as `Login`:
 

@@ -161,7 +161,7 @@ Everything a host app can rely on without changing its code across minor and pat
 _Avoid_: exported API, surface, documented API
 
 **Product component**:
-An exported component written for a single downstream product, such as the SPOT RFID components for MyTrack. It stays on the 0.0.x line and leaves the package at 1.0.0: from 1.x it lives in that product's own code. A component any host app can use belongs to the package instead.
+An exported component written for a single downstream product, such as the SPOT RFID components for MyTrack. It stays on the 0.x line and leaves the package at 1.0.0: from 1.x it lives in that product's own code. A component any host app can use belongs to the package instead.
 _Avoid_: specific component, custom component, SPOT RFID component (as a category)
 
 **Deploy template**:
@@ -173,7 +173,7 @@ How long a major version receives security fixes: five years from its first rele
 _Avoid_: LTS, end of life (EOL is the date the support period ends)
 
 **Maintenance line**:
-A version line older than the current one that still receives security fixes within its support period, published from its own branch under its own npm dist-tag. The first is the 0.0.x line, kept for the MyTrack versions that use autologin with the backend token.
+A version line older than the current one that still receives security fixes within its support period, published from its own branch under its own npm dist-tag. The first is the 0.x line, kept for the MyTrack versions that use autologin with the backend token.
 _Avoid_: legacy branch, old version, LTS
 
 **Version bump**:

@@ -102,7 +102,7 @@ screens and no message when the server is unreachable.
       variable of its own.
     - `passwordReveal` stays, with the same values and the same default: without the key there is no
       show-password control, before and after 1.0.0.
-    - On the 0.0.x line nothing changes, and the change is announced in the documentation only. This is
+    - On the 0.x line nothing changes, and the change is announced in the documentation only. This is
       an exception to ADR 0009, point 3: a warning for `false` would miss the installations without the
       key, which see the same change, and a warning for `true` would disturb the ones that are already
       ready and cannot remove the key yet.
