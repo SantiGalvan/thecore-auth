@@ -82,6 +82,16 @@ describe('library build', () => {
     expect(css).toContain(`${prefix}:`);
   });
 
+  // Deprecate solo nella documentazione: restano definite fino alla 1.0.0, ma nessuna regola le legge.
+  it.each([
+    '--height-card-form-landscape',
+    '--login-logo-landscape-width',
+    '--login-logo-landscape-max-width',
+  ])('keeps the deprecated %s, which no rule reads (#524)', (variable) => {
+    expect(css).toContain(`${variable}:`);
+    expect(css).not.toContain(`var(${variable}`);
+  });
+
   it.each(['react/jsx-runtime', 'ua-parser-js', 'react-icons/fa', 'react-icons/fi'])(
     'imports %s instead of bundling it',
     (name) => {

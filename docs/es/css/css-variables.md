@@ -64,12 +64,21 @@ Controla el tamaño y la forma de la tarjeta de login que contiene el logo y el 
 
 | Variable | Valor por defecto | Descripción |
 |----------|---------|-------------|
-| `--height-card-form` | `70vh` | Altura de la tarjeta en escritorio |
-| `--height-card-form-landscape` | `80vh` | Altura de la tarjeta en orientación horizontal |
+| `--height-card-form` | `70vh`, `55vh` a partir de 640px de ancho | Altura de la tarjeta; se ignora en pantallas pequeñas, ver abajo |
+| `--height-card-form-landscape` | `80vh` | **Obsoleta, se elimina en la 1.0.0.** Sin efecto |
 | `--width-card-form` | `85vw` | Ancho de la tarjeta |
 | `--max-width-card-form` | `1136px` | Ancho máximo de la tarjeta |
 | `--border-form-size` | `2px` | Grosor del borde de la tarjeta |
 | `--form-radius` | `2em` | Radio de borde de la tarjeta |
+
+`--height-card-form` no se aplica en pantallas pequeñas. En ellas la tarjeta crece con el formulario, a partir de una altura mínima que no se puede definir con una variable:
+
+- en orientación vertical, por debajo de 640px de ancho: al menos el 60% de la altura visible;
+- en orientación horizontal, hasta 600px de alto, con cualquier ancho: al menos el 85% de la altura visible.
+
+Sobreescríbela en `:root`, no en un `@theme` de Tailwind: a partir de 640px de ancho, el valor por defecto `55vh` prevalece sobre un valor definido en `@theme`.
+
+`--height-card-form-landscape` está obsoleta: ninguna regla del paquete la lee, así que definirla no cambia nada. Se elimina en la 1.0.0 (ver [Actualización a la 1.0.0](../../../DOCUMENTATION_ES.md#actualización-a-la-100)).
 
 ---
 
@@ -160,8 +169,10 @@ Controla el tamaño del logo que se muestra dentro de la tarjeta de login.
 |----------|---------|-------------|
 | `--login-logo-width` | `40vw` | Ancho del logo en modo retrato/escritorio |
 | `--login-logo-max-width` | `300px` | Ancho máximo del logo en modo retrato/escritorio |
-| `--login-logo-landscape-width` | `20vw` | Ancho del logo en orientación horizontal |
-| `--login-logo-landscape-max-width` | `250px` | Ancho máximo del logo en orientación horizontal |
+| `--login-logo-landscape-width` | `20vw` | **Obsoleta, se elimina en la 1.0.0.** Sin efecto |
+| `--login-logo-landscape-max-width` | `250px` | **Obsoleta, se elimina en la 1.0.0.** Sin efecto |
+
+Las dos variables `--login-logo-landscape-*` están obsoletas: ninguna regla del paquete las lee, así que definirlas no cambia nada. Se eliminan en la 1.0.0 (ver [Actualización a la 1.0.0](../../../DOCUMENTATION_ES.md#actualización-a-la-100)).
 
 ---
 
