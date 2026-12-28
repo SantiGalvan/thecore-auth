@@ -66,7 +66,7 @@ function SplashScreen() {
 ## Notas
 
 - El anillo SVG usa `strokeDasharray="280"` y `strokeDashoffset="210"` para renderizar un arco en lugar de un círculo completo.
-- Si se proporciona, el componente `Logo` se renderiza dentro de un `<figure>` con `rounded-full overflow-hidden`, por lo que los logos rectangulares serán recortados en forma circular. Sin `Logo`, no se renderiza ningún `<figure>` y solo se muestra el anillo giratorio.
+- Si se proporciona, el componente `Logo` se renderiza dentro de un `<figure>` con `rounded-full overflow-hidden`, por lo que los logos rectangulares serán recortados en forma circular. Un PNG o JPG conserva sus proporciones. Sin `Logo`, no se renderiza ningún `<figure>` y solo se muestra el anillo giratorio.
 - El anillo está oculto para los lectores de pantalla. `LogoLoader` no tiene role ni texto propios: cuando lo uses solo, anuncia la carga tú mismo.
 - Importa `loader.css` (o asegúrate de que la app host importe el bundle CSS de `thecore-auth`) para que la clase `animate-spin-slow` tenga efecto.
 - Cuando se usa dentro de `Loader`, `sizeContainer` está controlado por la prop `containerSize` de `Loader`.

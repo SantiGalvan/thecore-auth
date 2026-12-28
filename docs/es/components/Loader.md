@@ -6,7 +6,7 @@
 
 `Loader` es un overlay animado a pantalla completa mostrado durante la carga inicial de la app. Lee `isLoading` de `LoadingContext` y `customLoginTimeout` de `ConfigContext`. El overlay aparece con fade-in al inicio de la carga y desaparece con fade-out (300 ms) al finalizar; una vez terminado el fade-out, el overlay se elimina de la página, por lo que ya no la cubre. Mientras no hay nada cargando, `Loader` no renderiza nada. Mientras se ejecuta el autologin, es visible en la página de login aunque `isLoading` sea false, cuando es el componente de carga de `LoadingProvider` (`defaultComponent` o `setLoadingComponent`), también dentro de un componente tuyo. Los lectores de pantalla lo anuncian. En cada montaje se elige un gradiente aleatorio de una paleta predefinida; la paleta puede reemplazarse o extenderse a través de props.
 
-En las rutas por defecto no necesitas montarlo: [`PackageRoutes`](../routing/PackageRoutes.md#pantalla-de-carga) ya lo muestra como pantalla de carga, con el logo de la página de login, y `loaderProps` acepta las props de abajo.
+En las rutas por defecto no necesitas montarlo: [`PackageRoutes`](../routing/PackageRoutes.md#pantalla-de-carga) ya lo muestra como pantalla de carga, con el logo de la página de login.
 
 ## Importación
 
@@ -25,6 +25,7 @@ import { Loader } from 'thecore-auth';
 | `NewLogoLoader` | `ComponentType` | `undefined` | No | Componente personalizado renderizado en lugar de `LogoLoader`. Aporta su propio texto para los lectores de pantalla, si lo tiene |
 | `Logo` | `ComponentType` | `undefined` | No | Componente SVG/imagen pasado a `LogoLoader` como logo central |
 | `spinnerColor` | `string` | `'#60A5FA'` | No | Color del trazo del anillo SVG en `LogoLoader` |
+| `text` | `string` | `undefined` | No | Texto debajo del logo, en un color oscuro; el loader del logo se reduce en pantallas bajas para hacerle sitio. Sustituye al texto para lectores de pantalla |
 
 ## Variables CSS
 
@@ -38,7 +39,7 @@ Cuando el usuario pide movimiento reducido (`prefers-reduced-motion: reduce`), e
 
 ## Accesibilidad
 
-- El overlay tiene `role="status"` y un texto "Caricamento..." solo para lectores de pantalla; el logo y el anillo están ocultos para ellos.
+- El overlay tiene `role="status"` y, sin `text`, un texto "Caricamento..." solo para lectores de pantalla; el logo y el anillo están ocultos para ellos.
 - Con `NewLogoLoader` el role se mantiene, pero no se añade ningún texto: pon uno en tu componente si no muestra ninguno.
 
 ## Uso

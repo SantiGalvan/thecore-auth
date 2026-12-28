@@ -41,7 +41,7 @@ const loading = useLoading();
 |---|---|---|
 | `isLoading` | `boolean` | Si el overlay de carga está actualmente activo |
 | `setIsLoading` | `(value: boolean \| (prev: boolean) => boolean) => void` | Establece directamente el estado de carga; cancela un timer `showLoadingFor` pendiente |
-| `loadingProps` | `object` | Props pasadas al componente de carga actual |
+| `loadingProps` | `object` | Props del spinner; el [loader con el logo de login](../routing/PackageRoutes.md#pantalla-de-carga), el predeterminado con `PackageRoutes`, las ignora |
 | `setLoadingProps` | `(props: object) => void` | Actualiza las props del componente de carga |
 | `loadingComponent` | `ReactElement \| undefined` | El componente actualmente renderizado como loader |
 | `setLoadingComponent` | `(component: ReactElement) => void` | Reemplaza el componente loader en tiempo de ejecución |

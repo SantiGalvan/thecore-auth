@@ -406,7 +406,7 @@ function SaveButton() {
 | `isLoading` | `boolean` | Current loading state |
 | `setIsLoading(bool)` | `function` | Show or hide the loading screen |
 | `showLoadingFor(ms?, props?)` | `function` | Show the loading screen for a fixed duration |
-| `loadingProps` | `object` | Props passed to `Loading` component |
+| `loadingProps` | `object` | Props of the spinner, also set by the second argument of `showLoadingFor`; the default loader of `PackageRoutes` ignores them |
 
 ---
 

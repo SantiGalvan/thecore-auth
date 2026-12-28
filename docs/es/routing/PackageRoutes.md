@@ -26,7 +26,7 @@ import { PackageRoutes } from 'thecore-auth';
 |--------|------|-------------|-----------|-------------|
 | `logoImg` | `React.ComponentType` | SVG integrado | No | Logo renderizado en la página de login y en la [pantalla de carga](#pantalla-de-carga) |
 | `loginProps` | `object` | `undefined` | No | Props pasadas a [`Login`](../pages/Login.md#props) en la ruta `/`: opciones visuales y `AutoLoginFallback`. Un `Logo` incluido en él se ignora: el logo proviene de `logoImg` |
-| `loaderProps` | `object` | `undefined` | No | Aspecto de la [pantalla de carga](#pantalla-de-carga): las props de [`Loader`](../components/Loader.md#props) |
+| `loaderProps` | `object` | `undefined` | No | Colores y texto de la [pantalla de carga](#pantalla-de-carga): `gradients`, `spinnerColor`, `text` |
 | `pathImg` | `string` | Icono MyWarehouse del paquete (incluido como data URI) | No | URL escrita en `<link rel="icon">` al montar; se omite cuando la página host no tiene ese link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Componente renderizado en la primera ruta privada |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override del shell de layout. Pasa `'none'` para eliminarlo |
@@ -85,9 +85,15 @@ export default App;
 
 ### Pantalla de carga
 
-Toda carga a pantalla completa (login, autologin, `setIsLoading`, `showLoadingFor`) muestra `logoImg` en un anillo giratorio, sin que haya que pasar nada. El logo llena el anillo y se recorta en círculo: uno cuadrado con algo de margen alrededor del dibujo es el que mejor queda, y los extremos de uno ancho se cortan ligeramente. Un PNG nunca se distorsiona; un SVG necesita un `viewBox`. En el layout por defecto el loader desaparece con fade-out cuando termina la carga, y mientras tanto la página de debajo es visible y recibe los clics.
+Toda carga a pantalla completa (login, autologin, `setIsLoading`, `showLoadingFor`) muestra [`Loader`](../components/Loader.md) con el logo de la página de login, `logoImg`: no hay que pasar nada. Por defecto los colores siguen el icono del paquete: ocho gradientes suaves de rojo a amarillo, uno elegido al azar, y un anillo naranja.
 
-`loaderProps` cambia su aspecto. Acepta las props de [`Loader`](../components/Loader.md#props), con dos valores por defecto propios, tomados del icono del paquete: ocho gradientes suaves de rojo a amarillo, sobre blanco, y un anillo naranja (`#f56907`). Con un logo de otros colores, pasa gradientes que combinen con él: `gradients` reemplaza la lista, `moreGradients` la amplía, y se elige uno al azar en cada carga de página. `Logo` sustituye a `logoImg`.
+`loaderProps` los cambia:
+
+| Clave | Tipo | Por defecto | Descripción |
+|---|---|---|---|
+| `gradients` | `string[]` | ocho gradientes con los colores del icono del paquete | Clases de fondo, una elegida al azar |
+| `spinnerColor` | `string` | `'#f56907'` | Color del anillo |
+| `text` | `string` | ninguno | Texto debajo del logo, en un color oscuro. Sin él no se escribe nada |
 
 ```jsx
 <PackageRoutes
@@ -102,31 +108,27 @@ Toda carga a pantalla completa (login, autologin, `setIsLoading`, `showLoadingFo
 />
 ```
 
-Un gradiente con colores transparentes necesita una base, como `bg-white`, o la página se ve a través.
-
-- `text` o `children` de las loading props aparecen debajo del logo. Las opciones que dan estilo al spinner (`spinner`, `spinnerStyle`, `textStyle`, `containerStyle`, `overrideStyle`) se ignoran.
+- El logo llena el anillo y se recorta en círculo: los extremos de un logo ancho se cortan ligeramente. Un SVG necesita un `viewBox`.
+- Las loading props (`setLoadingProps`, `showLoadingFor(ms, props)`) son del spinner: este loader las ignora, textos incluidos.
 - Un componente de carga tuyo, pasado como `defaultComponent` de `LoadingProvider` o con `setLoadingComponent`, siempre tiene prioridad.
-- Con `globalLayout="none"` el paquete muestra el loader solo durante el autologin; una página puede seguir renderizando [`Loading`](../components/Loading.md). Ahí, y en un layout tuyo que renderice `Loading`, desaparece sin el fade-out.
 
 ### Conservar el spinner
 
-Pasa el spinner como tu componente de carga. Este tiene el mismo aspecto que el que el paquete muestra en tus propias rutas, y respeta todas las opciones de las loading props:
+Pasa el spinner como tu componente de carga:
 
 ```jsx
 import { LoadingProvider, LoadingComponent, useLoading } from 'thecore-auth';
 
 const SpinnerLoading = () => {
   const { loadingProps } = useLoading();
-  const { containerStyle = '', spinnerStyle = '', textStyle = '', overrideStyle } = loadingProps;
 
   return (
     <LoadingComponent
       {...loadingProps}
       overrideStyle={{
-        container: `fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999] ${containerStyle}`,
-        spinner: `text-[20rem] relative animate-spin text-spinner ${spinnerStyle}`,
-        text: `text-white text-2xl select-none absolute ${textStyle}`,
-        ...overrideStyle,
+        container: 'fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999]',
+        spinner: 'text-[20rem] relative animate-spin text-spinner',
+        text: 'text-white text-2xl select-none absolute',
       }}
     />
   );

@@ -401,7 +401,7 @@ function BottoneSalva() {
 | `isLoading` | `boolean` | Stato corrente del caricamento |
 | `setIsLoading(bool)` | `function` | Mostra o nasconde la schermata di caricamento |
 | `showLoadingFor(ms?, props?)` | `function` | Mostra la schermata di caricamento per una durata fissa |
-| `loadingProps` | `object` | Props passate al componente `Loading` |
+| `loadingProps` | `object` | Props dello spinner, impostate anche dal secondo argomento di `showLoadingFor`; il loader predefinito di `PackageRoutes` le ignora |
 
 ---
 
@@ -575,7 +575,7 @@ Il componente di routing principale. Renderizza le rotte pubbliche, la pagina di
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Componente della prima rotta privata |
 | `loginProps` | `object` | Props per la pagina di login: le sue [opzioni grafiche](#login) e `AutoLoginFallback` |
-| `loaderProps` | `object` | Aspetto della [schermata di caricamento](#loading--loadingcomponent--loader--logoloader), che di default mostra `logoImg`: le props di `Loader` |
+| `loaderProps` | `object` | Colori e testo della [schermata di caricamento](#loading--loadingcomponent--loader--logoloader), che mostra `logoImg`: `gradients`, `spinnerColor`, `text` |
 | `globalLayout` | `ReactNode` | Layout wrapper personalizzato |
 | `headerComponent` | `ReactNode` | Componente header |
 | `footerComponent` | `ReactNode` | Componente footer |
@@ -877,7 +877,7 @@ import { Loader } from 'thecore-auth';
 />
 ```
 
-Con `PackageRoutes`, ogni caricamento a schermo intero (login e autologin compresi) mostra il logo della pagina di login, senza dover passare nulla; `loaderProps` ne cambia l'aspetto: i colori predefiniti seguono l'icona del pacchetto, quindi con un logo di altri colori passa i tuoi `gradients` e `spinnerColor`. `text` e `children` delle loading props compaiono sotto il logo, mentre le opzioni che definiscono lo stile dello spinner vengono ignorate. Un `defaultComponent` di `LoadingProvider` lo sostituisce, ad esempio per [mantenere lo spinner](docs/it/routing/PackageRoutes.md#mantenere-lo-spinner). Con le tue rotte lo spinner resta.
+Con `PackageRoutes`, ogni caricamento a schermo intero (login e autologin compresi) mostra `Loader` con il logo della pagina di login, senza dover passare nulla. `loaderProps` cambia `gradients`, `spinnerColor` e `text` (nessuno di default): i colori predefiniti seguono l'icona del pacchetto. Le loading props configurano lo spinner e qui vengono ignorate. Un `defaultComponent` di `LoadingProvider` sostituisce il loader, ad esempio per [mantenere lo spinner](docs/it/routing/PackageRoutes.md#mantenere-lo-spinner). Con le tue rotte lo spinner resta.
 
 ```jsx
 <PackageRoutes

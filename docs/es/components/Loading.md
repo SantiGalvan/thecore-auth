@@ -20,15 +20,15 @@ import { Loading } from 'thecore-auth';
 
 Este componente **no acepta props**. Toda la configuración se gestiona a través de `LoadingContext`.
 
-Con el logo, solo se aplican `text` y `children`: aparecen debajo de él, sobre un fondo oscuro, y sin ellos solo se muestra el logo. Las demás `loadingProps` dan estilo al spinner y se ignoran.
+Las `loadingProps` configuran el spinner: el loader con el logo las ignora.
 
 | Valor del context | Tipo | Por defecto | Descripción |
 |---|---|---|---|
 | `loadingProps.spinner` | `boolean` | `true` | Si renderizar el ícono spinner |
 | `loadingProps.spinnerStyle` | `string` | `undefined` | Clases Tailwind adicionales añadidas al spinner |
-| `loadingProps.text` | `string` | `'Caricamento...'` | Texto mostrado en el centro del overlay, o debajo del logo (ahí el valor por defecto es solo para lectores de pantalla) |
+| `loadingProps.text` | `string` | `'Caricamento...'` | Texto mostrado en el centro del overlay |
 | `loadingProps.textStyle` | `string` | `undefined` | Clases Tailwind adicionales añadidas al elemento texto |
-| `loadingProps.children` | `ReactNode` | `undefined` | Nodo personalizado renderizado en lugar del texto. Debajo del logo su color de texto por defecto es blanco |
+| `loadingProps.children` | `ReactNode` | `undefined` | Nodo personalizado renderizado en lugar del texto |
 | `loadingProps.containerStyle` | `string` | `undefined` | Clases Tailwind adicionales añadidas al contenedor overlay |
 | `loadingProps.overrideStyle` | `object` | `{}` | Anulaciones de clases por slot: `container`, `spinner`, `text` |
 | `loadingComponent` | `ReactNode` | `undefined` | Cuando está definido, reemplaza toda la UI predeterminada |
