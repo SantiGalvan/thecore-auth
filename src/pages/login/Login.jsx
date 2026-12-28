@@ -42,8 +42,8 @@ const Login = ({ Logo, AutoLoginFallback }) => {
     return <Fallback error={autoLoginError} retry={retryAutoLogin} />;
   }
 
-  // Il colore primario non ha abbastanza contrasto per un testo sullo sfondo della pagina (ADR 0018).
-  const pageTextColor = accessibleLogin === true ? "text-color-label" : "text-primary";
+  // Il login accessibile scurisce il primario, ma la versione resta com'era: il colore lo salva LoginForm (ADR 0018).
+  const versionColor = accessibleLogin === true ? "text-(color:--login-version-color)" : "text-primary";
 
   return (
     <section id="login-page">
@@ -55,7 +55,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
             top: `calc(1rem + env(safe-area-inset-top))`,
             left: `calc(1rem + env(safe-area-inset-left))`
           }}
-          className={`text-md ${pageTextColor} absolute`}
+          className={`text-md ${versionColor} absolute`}
         >
           {customVersion ? customVersion : version}
         </div>
@@ -87,7 +87,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
         >
           <button
             type="button"
-            className={`px-6 py-2 rounded ${pageTextColor} underline hover:opacity-80 transition-opacity`}
+            className="px-6 py-2 rounded text-primary underline hover:opacity-80 transition-opacity"
             onClick={retryAutoLogin}
           >
             Riprova accesso automatico
