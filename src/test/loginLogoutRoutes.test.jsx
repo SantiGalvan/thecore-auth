@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link } from "react-router-dom";
-import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
+import { fakeAdapter, httpError, networkError, respond, stubFetch } from "./network.js";
 import { sessionToken } from "./session.js";
 import { PROVIDER_TREE_TIMEOUTS, warmUpProviderTree } from "./coldStart.js";
 
@@ -139,6 +139,73 @@ describe("login, logout and route access with the real provider tree", () => {
 
         await expectAlert("Autenticazione negata");
         await expectLoginPage();
+    });
+
+    describe("login without an answer or without a session (#504)", () => {
+        const UNREACHABLE = "Impossibile raggiungere il server. Controlla la connessione di rete e riprova.";
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        it("tells the user that the server is unreachable when the login gets no response", async () => {
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert(UNREACHABLE);
+            await expectLoginPage();
+        });
+
+        it("shows the text of axiosErrors.networkError when the config sets it", async () => {
+            stubFetch({ config: { ...CONFIG, axiosErrors: { ...CONFIG.axiosErrors, networkError: "Server offline" } } });
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert("Server offline");
+        });
+
+        it("does not ask getAxiosErrorMessage for the text, because there is no status", async () => {
+            const getAxiosErrorMessage = vi.fn(() => "Testo della host app");
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            renderAppTree({ authProps: { getAxiosErrorMessage } });
+
+            await logIn(user);
+
+            await expectAlert(UNREACHABLE);
+            expect(getAxiosErrorMessage).not.toHaveBeenCalled();
+        });
+
+        it("keeps the alert of the error status, and no other, when the server answers with an error", async () => {
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw httpError(config, 503, { error: "Manutenzione" }); });
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert("Errore generico 503 Manutenzione");
+            await expectLoginPage();
+        });
+
+        it("tells the user, with the loader gone, when the login response opens no session", async () => {
+            // Con stopLoaderOnFinish disattivato il loader coprirebbe l'alert per sempre.
+            stubFetch({ config: { ...CONFIG, stopLoaderOnFinish: false } });
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => respond(config, USER));
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert(CONFIG.axiosErrors.defaultMessage);
+            await expectLoginPage();
+            expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        });
     });
 
     it("sends a user who logs out back to the login page and keeps the landing page closed", async () => {

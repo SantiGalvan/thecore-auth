@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
+import { fakeAdapter, httpError, networkError, respond, stubFetch } from "./network.js";
 import { sessionToken, storeSession } from "./session.js";
 import { PROVIDER_TREE_TIMEOUTS, warmUpProviderTree } from "./coldStart.js";
 
@@ -217,6 +217,62 @@ describe("sessions and autologin with the real provider tree", () => {
         });
     });
 
+    // Il messaggio di server irraggiungibile vale solo per il login (#504).
+    describe("requests other than the login when the server is unreachable (#504)", () => {
+        // Più del ritardo con cui compare il banner.
+        const ALERT_DELAY = 1000;
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        it("logs the user out without an alert when the heartbeat gets no response", async () => {
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => { throw networkError(config); } });
+            renderWith({ infiniteSession: true });
+            await logInToLandingPage(user);
+
+            await advanceTime(SESSION_LENGTH - CONFIG.timeDeducted + 1000);
+            await expectLoginPage();
+            await advanceTime(ALERT_DELAY);
+
+            expect(heartbeatCalls()).toHaveLength(1);
+            expect(alertMessages()).toEqual([]);
+        });
+
+        it("shows no alert when autologin gets no response", async () => {
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => { throw networkError(config); } });
+            renderWith({ autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN });
+
+            await expectLoginPage();
+            await advanceTime(ALERT_DELAY);
+
+            expect(alertMessages()).toEqual([]);
+        });
+
+        it("shows no alert when a request of the host app gets no response", async () => {
+            const failures = [];
+            const HostPage = () => {
+                const { createAxiosInstances } = useAuth();
+                const load = async () => {
+                    const axios = await createAxiosInstances();
+                    await axios.get("reservations").catch((err) => failures.push(err.message));
+                };
+                return <button onClick={load}>Load</button>;
+            };
+            const { useAuth } = await import("../contexts/auth/useAuth.js");
+            const { default: App } = await import("../App.jsx");
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            // Accanto alla <App />: è il suo layout a mostrare gli alert.
+            renderWith({}, { ui: <><HostPage /><App /></> });
+
+            await user.click(await screen.findByRole("button", { name: "Load" }));
+            await waitFor(() => expect(failures).toEqual(["Network Error"]));
+            await advanceTime(ALERT_DELAY);
+
+            expect(alertMessages()).toEqual([]);
+        });
+    });
+
     describe("autologin", () => {
         it("authenticates with the backend token and reaches the landing page", async () => {
             backendWithLoginAndHeartbeat();
@@ -230,9 +286,6 @@ describe("sessions and autologin with the real provider tree", () => {
             }
             expect(fakeAdapter.mock.calls.some(([config]) => isLogin(config))).toBe(false);
         });
-
-        const networkError = (config) =>
-            Object.assign(new Error("Network Error"), { config, request: {}, code: "ERR_NETWORK" });
 
         it.each([
             ["the server is unreachable", networkError, "Impossibile raggiungere il server.", "Controlla la connessione di rete e riprova."],
@@ -312,9 +365,6 @@ describe("sessions and autologin with the real provider tree", () => {
         const FALLBACK_CONFIG = { autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN };
         const RETRY_BUTTON = "Riprova accesso automatico";
 
-        const autologinError = (config) =>
-            Object.assign(new Error("Network Error"), { config, request: {}, code: "ERR_NETWORK" });
-
         const expectLoginPageWithRetry = async () => {
             await expectLoginPage();
             expect(screen.getByRole("button", { name: RETRY_BUTTON })).toBeVisible();
@@ -327,7 +377,7 @@ describe("sessions and autologin with the real provider tree", () => {
             backendWithLoginAndHeartbeat({
                 heartbeat: (config) => {
                     const isAutologin = config.headers.Authorization === `Bearer ${BACKEND_TOKEN}`;
-                    if (isAutologin && !backendTokenWorks()) throw autologinError(config);
+                    if (isAutologin && !backendTokenWorks()) throw networkError(config);
                     return { ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } };
                 },
             });
@@ -422,7 +472,7 @@ describe("sessions and autologin with the real provider tree", () => {
             backendWithLoginAndHeartbeat({
                 heartbeat: (config) => {
                     attempts += 1;
-                    throw attempts === 1 ? autologinError(config) : httpError(config, 401);
+                    throw attempts === 1 ? networkError(config) : httpError(config, 401);
                 },
             });
             renderWith({ ...FALLBACK_CONFIG, infiniteSession: true });

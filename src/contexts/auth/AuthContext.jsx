@@ -13,6 +13,9 @@ import { TOKEN_STATE, classifySessionToken, isBackendToken as isBackendTokenFor,
 const SESSION_EXPIRED_MESSAGE = 'Sessione scaduta';
 const INVALID_TOKEN_MESSAGE = 'Token non valido';
 
+// Alert di un login senza risposta dal server (#504).
+const NETWORK_ERROR_MESSAGE = 'Impossibile raggiungere il server. Controlla la connessione di rete e riprova.';
+
 // Nessun session token né backend token viene mai scritto in console (#377): tokenLog non ha più
 // effetto e resta accettato solo fino alla 1.0.0 (ADR 0009), con un warning per caricamento pagina.
 const TOKEN_LOG_DEPRECATION_MESSAGE = "[Auth]: la chiave tokenLog di config.json è deprecata e non ha più effetto: i token non vengono mai scritti in console. Verrà rimossa nella 1.0.0; toglila dal config.json.";
@@ -191,12 +194,22 @@ const AuthProvider = ({ children, getAxiosErrorMessage, getSessionExpiredMessage
 
             }
 
+            // Risposta riuscita senza session token: il loader si chiude anche con stopLoaderOnFinish
+            // disattivato o con un timeout custom, altrimenti coprirebbe il form e l'alert (#504).
+            setIsLoading(false);
+            activeAlert('danger', configRef.current.axiosErrors?.defaultMessage);
+
             return false;
 
         } catch (err) {
 
             logRequestError('Login non riuscito:', err);
             setIsLoading(false);
+
+            // Richiesta inviata ma senza risposta: l'interceptor non mostra nulla. L'alert sta qui e non lì
+            // perché vale solo per il login, non per heartbeat, autologin e richieste della host app (#504).
+            if (err?.request && !err.response) activeAlert('danger', configRef.current.axiosErrors?.networkError || NETWORK_ERROR_MESSAGE);
+
             return false;
 
         } finally {
