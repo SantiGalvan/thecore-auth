@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.243
 
+- [fix-login-flash-before-landing](docs/en/changelog/2026-12-28-0.0.243-fix-login-flash-before-landing.md) — Login page no longer flashes before the landing page
 - [feature-loader-italian-accessible](docs/en/changelog/2026-12-28-0.0.243-feature-loader-italian-accessible.md) — Loader in Italian, announced and readable on the accessible login
 - [refactor-smart-login-adapter](docs/en/changelog/2026-12-28-0.0.243-refactor-smart-login-adapter.md) — SmartLogin becomes a deprecated adapter over Login
 - [docs-deprecate-login-css-variables](docs/en/changelog/2026-12-28-0.0.243-docs-deprecate-login-css-variables.md) — Login CSS variables without effect deprecated
