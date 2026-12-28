@@ -9,6 +9,10 @@ import { useAuth } from "../../contexts/auth/useAuth.js";
 import DefaultAutoLoginFallback from "./DefaultAutoLoginFallback";
 import Loading from "../../components/loading/Loading";
 
+// index.css dà a ogni div figlio diretto di #login-page l'altezza minima del viewport, pensata per il
+// container: badge della versione e retry dell'autologin la annullano, o coprono il form (#502).
+const OVERLAY_STYLE = { minHeight: 0 };
+
 const Login = ({ Logo, AutoLoginFallback }) => {
 
   const { styleCardForm, styleContainerLogo, styleLogo, overrideStyle, customVersion } = useLoginForm();
@@ -44,6 +48,7 @@ const Login = ({ Logo, AutoLoginFallback }) => {
       {(version || customVersion) &&
         <div
           style={{
+            ...OVERLAY_STYLE,
             top: `calc(1rem + env(safe-area-inset-top))`,
             left: `calc(1rem + env(safe-area-inset-left))`
           }}
@@ -74,8 +79,8 @@ const Login = ({ Logo, AutoLoginFallback }) => {
 
       {showsCredentialFallback &&
         <div
-          style={{ bottom: `calc(1rem + env(safe-area-inset-bottom))` }}
-          className="absolute inset-x-0 flex justify-center"
+          style={{ ...OVERLAY_STYLE, bottom: `calc(1rem + env(safe-area-inset-bottom))` }}
+          className="absolute inset-x-0 mx-auto w-fit"
         >
           <button
             type="button"
