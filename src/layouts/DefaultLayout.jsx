@@ -3,7 +3,7 @@ import Loading from "../components/loading/Loading";
 import LoginLogoLoader from "../components/loading/LoginLogoLoader";
 import { useLoading } from "../contexts/loading/useLoading.js";
 import { useLogoLoader } from "../contexts/loading/useLogoLoader.js";
-import { LayoutAutologinContext } from "../contexts/loading/useAutologinRunning.js";
+import { SetAutologinRunningContext } from "../contexts/loading/useAutologinRunning.js";
 import { useAlert } from "../contexts/alert/useAlert.js";
 import Alert from "../components/alert/Alert";
 import Modal from "../components/modal/Modal";
@@ -113,7 +113,7 @@ const DefaultLayout = (props) => {
 
             {showHeader && headerComponent}
 
-            <LayoutAutologinContext.Provider value={setIsAutologinRunning}>
+            <SetAutologinRunningContext.Provider value={setIsAutologinRunning}>
                 {isMain ?
                     <main className={isLoading ? 'hidden' : ''}>
                         <Outlet />
@@ -121,7 +121,7 @@ const DefaultLayout = (props) => {
                     :
                     <Outlet />
                 }
-            </LayoutAutologinContext.Provider>
+            </SetAutologinRunningContext.Provider>
 
             {showFooter && footerComponent}
         </>

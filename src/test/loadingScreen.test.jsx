@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { Link, MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
-import PackageRoutes from "./PackageRoutes";
+import PackageRoutes from "../routes/PackageRoutes";
 import DefaultLayout from "../layouts/DefaultLayout";
 import Loading from "../components/loading/Loading";
 import LoadingComponent from "../components/loading/LoadingComponent";
@@ -12,10 +13,10 @@ import { useLoading } from "../contexts/loading/useLoading.js";
 import { AlertProvider } from "../contexts/alert/AlertContext";
 import { ModalProvider } from "../contexts/modal/ModalContext";
 import { LoginFormProvider } from "../contexts/login/LoginFormContext";
-import { ensureHostPageChrome } from "../test/hostPage.js";
+import { ensureHostPageChrome } from "./hostPage.js";
 
 // AuthContext e ConfigContext mockati tramite i loro hook (seam S3), come in PackageRoutes.test.jsx. I provider
-// di loading, alert, modal e login form sono quelli veri. fireEvent e non user-event: l'orologio è finto (S4).
+// di loading, alert, modal e login form sono quelli veri; l'orologio è finto (S4).
 const fakes = vi.hoisted(() => ({ auth: {}, config: {}, loading: null }));
 
 vi.mock("../contexts/auth/useAuth.js", () => ({
@@ -27,7 +28,8 @@ vi.mock("../contexts/config/useConfig.js", () => ({
 }));
 
 const FADE_OUT = 300;
-const FIRST_GRADIENT = "from-blue-500";
+const FIRST_GRADIENT = "from-[#ff0000]/40";
+const BRAND_ORANGE = "#f56907";
 
 const HostLogo = (props) => <svg role="img" aria-label="Warehouse logo" {...props} />;
 const OtherLogo = (props) => <svg role="img" aria-label="Loader logo" {...props} />;
@@ -69,7 +71,7 @@ const startLoading = (loadingProps) => act(() => {
     fakes.loading.setIsLoading(true);
 });
 const stopLoading = () => act(() => fakes.loading.setIsLoading(false));
-const goToLandingPage = () => fireEvent.click(screen.getByRole("link", { name: "Go to the landing page" }));
+const goToLandingPage = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(screen.getByRole("link", { name: "Go to the landing page" }));
 
 const loader = () => screen.queryByRole("status");
 // Il logo del loader è nascosto agli screen reader, quindi si cerca con hidden; quello del login sta fuori dal loader.
@@ -87,7 +89,7 @@ const expectSpinner = (text = "Caricamento...") => {
     expect(loaderLogo()).toBeUndefined();
 };
 
-describe("PackageRoutes loading screen (#533)", () => {
+describe("loading screen on the package routes (#533)", () => {
     beforeEach(() => {
         ensureHostPageChrome();
         localStorage.clear();
@@ -110,6 +112,23 @@ describe("PackageRoutes loading screen (#533)", () => {
 
             expectLogoLoader();
             expect(screen.getByText("Caricamento...")).toHaveClass("sr-only");
+        });
+
+        it("has the colors of the package's icon by default: a warm soft gradient on white and an orange ring", () => {
+            vi.spyOn(Math, "random").mockReturnValue(0);
+            renderHostApp();
+            startLoading();
+
+            expect(loader()).toHaveClass("bg-white", FIRST_GRADIENT);
+            expect(loader().querySelector("circle")).toHaveAttribute("stroke", BRAND_ORANGE);
+        });
+
+        it("can pick one of the extra gradients in loaderProps", () => {
+            vi.spyOn(Math, "random").mockReturnValue(0.99);
+            renderHostApp({ props: { loaderProps: { moreGradients: ["bg-extra"] } } });
+            startLoading();
+
+            expect(loader()).toHaveClass("bg-extra");
         });
 
         it("shows it for the time asked with showLoadingFor", () => {
@@ -143,13 +162,13 @@ describe("PackageRoutes loading screen (#533)", () => {
         });
 
         it("takes the look from loaderProps", () => {
-            renderHostApp({ props: { loaderProps: { Logo: OtherLogo, spinnerColor: "#f56907", gradients: ["bg-host"], containerSize: "h-40 w-40" } } });
+            renderHostApp({ props: { loaderProps: { Logo: OtherLogo, spinnerColor: "#6366f1", gradients: ["bg-host"], containerSize: "h-40 w-40" } } });
             startLoading();
 
             expectLogoLoader("Loader logo");
             expect(loaderLogo()).toBeUndefined();
             expect(loader()).toHaveClass("bg-host");
-            expect(loader().querySelector("circle")).toHaveAttribute("stroke", "#f56907");
+            expect(loader().querySelector("circle")).toHaveAttribute("stroke", "#6366f1");
             expect(loader().querySelector(".h-40.w-40")).toBeInTheDocument();
         });
 
@@ -262,20 +281,39 @@ describe("PackageRoutes loading screen (#533)", () => {
             advance(FADE_OUT);
             expect(loader()).not.toBeInTheDocument();
         });
+
+        it.each([
+            ["empties", {}],
+            ["resets to null", null],
+        ])("keeps the text while it fades out when the host app %s the loading props", (_case, nextProps) => {
+            renderHostApp();
+            startLoading({ text: "Syncing data" });
+            advance(10);
+
+            stopLoading();
+            act(() => fakes.loading.setLoadingProps(nextProps));
+            expect(loader()).toHaveTextContent(/^Syncing data$/);
+
+            advance(FADE_OUT);
+            expect(loader()).not.toBeInTheDocument();
+        });
     });
 
     describe("autologin", () => {
         beforeEach(() => {
             fakes.config.autoLogin = true;
+            // user-event attende un timer vero tra un'azione e l'altra: l'orologio scorre anche da solo.
+            vi.useRealTimers();
+            vi.useFakeTimers({ shouldAdvanceTime: true });
         });
 
-        it("shows one logo loader, which fades out over the landing page", () => {
+        it("shows one logo loader, which fades out over the landing page", async () => {
             renderHostApp({ route: "/" });
             advance(1000);
             expectLogoLoader();
             expect(loader()).toHaveClass("opacity-100");
 
-            goToLandingPage();
+            await goToLandingPage();
             expect(screen.getByRole("heading", { name: "Landing page" })).toBeVisible();
             expectLogoLoader();
             expect(loader()).toHaveClass("opacity-0");
@@ -284,27 +322,27 @@ describe("PackageRoutes loading screen (#533)", () => {
             expect(loader()).not.toBeInTheDocument();
         });
 
-        it("keeps the same loader and gradient when the landing page starts loading right after", () => {
+        it("keeps the same loader and gradient when the landing page starts loading right after", async () => {
             vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValue(0.99);
             renderHostApp({ route: "/", startsLoading: true });
             advance(10);
             const autologinLoader = loader();
             expect(autologinLoader).toHaveClass(FIRST_GRADIENT);
 
-            goToLandingPage();
+            await goToLandingPage();
             advance(10);
 
             expect(loader()).toBe(autologinLoader);
             expect(loader()).toHaveClass(FIRST_GRADIENT, "opacity-100");
         });
 
-        it("shows the logo loader without a layout too", () => {
+        it("shows the logo loader without a layout too", async () => {
             renderHostApp({ route: "/", props: { globalLayout: "none" } });
             advance(10);
             expectLogoLoader();
             expect(loader()).toHaveClass("opacity-100");
 
-            goToLandingPage();
+            await goToLandingPage();
             expect(loader()).not.toBeInTheDocument();
         });
 

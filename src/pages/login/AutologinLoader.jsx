@@ -1,13 +1,13 @@
 import { useLayoutEffect } from "react";
 import Loading from "../../components/loading/Loading";
-import { AutologinRunningContext, useLayoutAutologin } from "../../contexts/loading/useAutologinRunning.js";
+import { AutologinRunningContext, useSetAutologinRunning } from "../../contexts/loading/useAutologinRunning.js";
 import { useLogoLoader } from "../../contexts/loading/useLogoLoader.js";
 
 // Interno: ciò che la pagina di login mostra mentre gira l'autologin. Con il layout di default il loader con il
 // logo lo disegna lui; negli altri casi (altro layout, spinner, componente della host app) lo disegna la pagina.
 const AutologinLoader = () => {
 
-    const setIsAutologinRunning = useLayoutAutologin();
+    const setIsAutologinRunning = useSetAutologinRunning();
     const hasLogoLoader = useLogoLoader() !== null;
     const isDrawnByLayout = setIsAutologinRunning !== null && hasLogoLoader;
 

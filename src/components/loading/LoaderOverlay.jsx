@@ -3,13 +3,16 @@ import { useConfig } from "../../contexts/config/useConfig.js";
 import LogoLoader from "./LogoLoader";
 
 // Interno: l'overlay di Loader, con isActive deciso da chi lo usa. `content` è il testo o il nodo da mostrare
-// sotto il logo; `isLogoFitted` tiene il logo intero dentro l'anello (#533).
-const LoaderOverlay = ({ isActive, content, isLogoFitted = false, gradients, moreGradients, containerSize, overlayStyle, NewLogoLoader, Logo, spinnerColor }) => {
+// sotto il logo; `keepsLogoRatio` non deforma un logo PNG o JPG (#533).
+const LoaderOverlay = ({ isActive, content, keepsLogoRatio = false, gradients, moreGradients, containerSize, overlayStyle, NewLogoLoader, Logo, spinnerColor }) => {
 
     const { customLoginTimeout } = useConfig();
 
     const [show, setShow] = useState(isActive);
     const [fade, setFade] = useState(false);
+    // Il contenuto resta quello del caricamento anche se la host app lo azzera durante il fade-out.
+    const [shownContent, setShownContent] = useState(content);
+    if (isActive && content !== shownContent) setShownContent(content);
 
     const baseGradients = [
         "bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200",
@@ -25,7 +28,7 @@ const LoaderOverlay = ({ isActive, content, isLogoFitted = false, gradients, mor
 
     // Sceglie il gradient casuale una volta per mount: i re-render del fade non devono cambiarlo (#124).
     const [selectedGradient] = useState(() => defaulGradients[Math.floor(Math.random() * defaulGradients.length)]);
-    const sizeContainer = containerSize || (content ? 'loader-with-text-size' : 'loader-default-size');
+    const sizeContainer = containerSize || (shownContent ? 'loader-with-text-size' : 'loader-default-size');
 
     // show e fade seguono isActive già durante il render, non con un setState dentro l'effect:
     // all'avvio del caricamento l'overlay entra subito nella pagina, alla fine parte subito il fade-out.
@@ -53,20 +56,20 @@ const LoaderOverlay = ({ isActive, content, isLogoFitted = false, gradients, mor
             role="status"
             // Durante il fade-out la pagina sotto è già quella giusta: i click devono arrivare a lei.
             style={isActive ? undefined : { pointerEvents: "none" }}
-            className={`${overlayStyle || 'fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center z-999 transition-opacity duration-300'} ${selectedGradient} ${fade ? "opacity-100" : "opacity-0"}${content ? " flex-col gap-6" : ""}`}
+            className={`${overlayStyle || 'fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center z-999 transition-opacity duration-300'} ${selectedGradient} ${fade ? "opacity-100" : "opacity-0"}${shownContent ? " flex-col gap-6" : ""}`}
         >
             {/* Il componente della host app può avere già un suo testo: qui non se ne aggiunge un altro (#532). */}
             {NewLogoLoader ? <NewLogoLoader /> : (
                 <>
-                    {!content && <span className="sr-only">Caricamento...</span>}
+                    {!shownContent && <span className="sr-only">Caricamento...</span>}
                     {/* contents: il wrapper non crea un box, così un containerSize in percentuale resta riferito all'overlay. */}
-                    <div aria-hidden="true" className={`contents${isLogoFitted ? " loader-fitted-logo" : ""}`}>
+                    <div aria-hidden="true" className={`contents${keepsLogoRatio ? " loader-logo-ratio" : ""}`}>
                         <LogoLoader sizeContainer={sizeContainer} Logo={Logo} spinnerColor={spinnerColor} />
                     </div>
                 </>
             )}
             {/* Fondo scuro proprio: i gradient vanno dal celeste al blu, nessun colore di testo si legge su tutti. */}
-            {content && <div className="max-w-[90vw] rounded-lg bg-gray-900/80 px-6 py-3 text-center text-2xl text-white select-none">{content}</div>}
+            {shownContent && <div className="max-w-[90vw] rounded-lg bg-gray-900/80 px-6 py-3 text-center text-2xl text-white select-none">{shownContent}</div>}
         </div>
     );
 }

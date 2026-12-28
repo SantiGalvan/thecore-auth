@@ -8,8 +8,8 @@ const useAutologinRunning = () => useContext(AutologinRunningContext);
 
 // Interno. Il setter con cui la pagina di login affida il loader dell'autologin al layout di default, che resta
 // montato quando la pagina cambia: un solo loader, con il suo fade-out (#533). null senza quel layout.
-const LayoutAutologinContext = createContext(null);
+const SetAutologinRunningContext = createContext(null);
 
-const useLayoutAutologin = () => useContext(LayoutAutologinContext);
+const useSetAutologinRunning = () => useContext(SetAutologinRunningContext);
 
-export { AutologinRunningContext, useAutologinRunning, LayoutAutologinContext, useLayoutAutologin }
+export { AutologinRunningContext, useAutologinRunning, SetAutologinRunningContext, useSetAutologinRunning }

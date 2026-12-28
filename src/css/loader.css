@@ -30,19 +30,8 @@
     height: min(420px, 90vw, 65dvh);
 }
 
-/* Logo della pagina di login intero dentro l'anello, qualunque siano le sue proporzioni (#533). Con il 23% di
-   margine per lato anche gli angoli di un logo quadrato restano dentro il cerchio. Loader e LogoLoader usati
-   direttamente non hanno questa classe. */
-.loader-fitted-logo .logo-loader-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 23%;
-}
-
-.loader-fitted-logo .logo-loader-logo img {
-    max-width: 100%;
-    max-height: 100%;
+/* Il logo della pagina di login può essere un'immagine larga: riempie l'anello senza deformarsi (#533). */
+.loader-logo-ratio .logo-loader-logo img {
     object-fit: contain;
 }
 
