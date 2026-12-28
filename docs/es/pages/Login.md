@@ -73,14 +73,14 @@ Mientras hay un login en curso, el botón de envío está deshabilitado y un seg
 
 Con `accessibleLogin: true` en `config.json`, o en la configuración del dispositivo de un solo dispositivo, `Login` es más fácil de leer y de manejar. Ausente o `false`, la página tiene el aspecto de siempre.
 
-- **Contraste**: texto casi negro en el botón de envío, cuyo color primario se mantiene, y borde del input y marcador de posición más oscuros. La versión y el botón **Riprova accesso automatico** usan `--color-color-label` en lugar del color primario.
+- **Contraste**: un color primario más oscuro, para que el texto blanco del botón de envío sea legible, y borde del input y marcador de posición más oscuros. El botón **Riprova accesso automatico** también usa el color primario más oscuro. La versión conserva el color que tiene sin la opción.
 - **Tamaño**: campos y botón de envío de 48px de alto, texto de los campos a 16px.
 - **Mostrar contraseña**: un botón **Mostra password** / **Nascondi password** dentro del campo de contraseña. La contraseña empieza oculta y vuelve a ocultarse en cada envío.
 
 Los colores y los tamaños son nuevos valores por defecto de las variables CSS enumeradas en [Variables CSS](../css/css-variables.md#login-accesible), así que los valores que defina tu app siguen prevaleciendo:
 
 - Si defines `--padding-input` o `--padding-primary-button`, los campos o el botón conservan tu padding y pueden quedarse por debajo de 48px. Elimina la sobreescritura para obtener el tamaño mayor.
-- Si defines un `--color-primary` oscuro, define también un `--color-primary-text` claro: el texto por defecto ahora es casi negro.
+- Si defines `--color-primary`, tu color se mantiene: comprueba que `--color-primary-text` sea legible sobre él, y define también `--color-primary-hover`.
 
 `overrideStyle` funciona como sin la opción. `SmartLogin` no lee la clave. Los motivos están en el [ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md).
 

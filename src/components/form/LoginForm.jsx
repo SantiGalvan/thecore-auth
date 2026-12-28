@@ -21,12 +21,18 @@ const useIsHidden = (ref) => {
 // Colori e dimensioni del login accessibile (ADR 0018) sono default delle variabili CSS in index.css. Stanno
 // sul root, come i valori della host app: più vicini al form, vincerebbero sempre loro. Il layout effect
 // evita che il form appaia per un istante con l'aspetto di default.
+// La versione resta nel primario di prima: va letto qui, perché con l'attributo il default diventa più scuro.
 const useAccessibleLook = (isAccessible) => {
     useLayoutEffect(() => {
         if (!isAccessible) return;
 
-        document.documentElement.toggleAttribute("data-accessible-login", true);
-        return () => document.documentElement.removeAttribute("data-accessible-login");
+        const root = document.documentElement;
+        root.style.setProperty("--login-version-color", getComputedStyle(root).getPropertyValue("--color-primary"));
+        root.toggleAttribute("data-accessible-login", true);
+        return () => {
+            root.removeAttribute("data-accessible-login");
+            root.style.removeProperty("--login-version-color");
+        };
     }, [isAccessible]);
 };
 

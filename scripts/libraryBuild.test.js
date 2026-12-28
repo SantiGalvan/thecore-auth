@@ -159,7 +159,7 @@ describe('library build', () => {
     // Stesso layer e stessa specificità di :root: un selettore più specifico vincerebbe sulla host app.
     const themeLayer = css.slice(css.indexOf('@layer theme{'), css.indexOf('@layer base{'));
     const [defaults, ...others] = css.match(/[^{}]*\[data-accessible-login\][^{]*\{[^}]*\}/g);
-    expect(defaults).toMatch(/^\[data-accessible-login\]\{--color-primary-text:\s*#111827/);
+    expect(defaults).toMatch(/^\[data-accessible-login\]\{--color-primary:\s*#c2410c/);
     expect(themeLayer).toContain(defaults);
     // Gli altri usi annullano soltanto il --padding-input delle media query, che stanno fuori dal layer.
     expect(others).toEqual(Array(2).fill('[data-accessible-login]{--padding-input:revert-layer}'));

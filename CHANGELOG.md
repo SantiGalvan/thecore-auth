@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.243
 
+- [fix-accessible-login-colors](docs/en/changelog/2026-12-28-0.0.243-fix-accessible-login-colors.md) — White button text in the accessible login
 - [feature-accessible-login](docs/en/changelog/2026-12-28-0.0.243-feature-accessible-login.md) — Opt-in accessible login (accessibleLogin)
 - [fix-login-single-submit-focus](docs/en/changelog/2026-12-28-0.0.243-fix-login-single-submit-focus.md) — One login at a time, focus after a failure and autofill hints
 - [fix-login-unanswered-alert](docs/en/changelog/2026-12-28-0.0.243-fix-login-unanswered-alert.md) — Alert when a login gets no response or no session
