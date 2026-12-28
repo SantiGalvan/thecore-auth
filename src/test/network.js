@@ -29,6 +29,10 @@ export const httpError = (config, status, data = {}) =>
         response: { status, data, headers: {}, config },
     });
 
+// Un reject dell'adapter senza `response`: la richiesta è partita ma il server non ha risposto.
+export const networkError = (config) =>
+    Object.assign(new Error("Network Error"), { config, request: {}, code: "ERR_NETWORK" });
+
 // Valori speciali di `config` per stubFetch.
 export const CONFIG_NOT_FOUND = Symbol("config.json answers 404 with a non-JSON body");
 export const CONFIG_PENDING = Symbol("config.json never answers");

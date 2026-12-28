@@ -42,7 +42,8 @@ function App() {
   "axiosErrors": {
     "unauthorized": "Sessione scaduta",
     "notFound": "Risorsa non trovata",
-    "defaultMessage": "Si è verificato un errore"
+    "defaultMessage": "Si è verificato un errore",
+    "networkError": "Impossibile contattare il server. Verifica la connessione di rete e riprova."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
@@ -52,6 +53,9 @@ function App() {
   "stopLoaderOnFinish": true
 }
 ```
+
+`axiosErrors.networkError` è opzionale: è il testo dell'alert mostrato quando un login non riceve
+risposta dal server. Senza di essa l'alert dice `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
 
 ---
 

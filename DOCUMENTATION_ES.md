@@ -100,7 +100,8 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
   "axiosErrors": {
     "unauthorized": "Sesión expirada. Por favor, inicia sesión de nuevo.",
     "notFound": "Recurso no encontrado.",
-    "defaultMessage": "Se produjo un error inesperado."
+    "defaultMessage": "Se produjo un error inesperado.",
+    "networkError": "No se puede conectar con el servidor. Comprueba la conexión de red e inténtalo de nuevo."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
@@ -155,7 +156,7 @@ Crea el archivo `public/config.json` en tu proyecto. Este archivo se carga en ti
 | `trustedOrigins` | `string[]` | Orígenes, además del de `baseUri`, que reciben el token de sesión y pueden renovarlo. Cuando está presente (incluso `[]`), las peticiones a cualquier otro origen salen sin el token y se ignora su header `Token`. Si falta: sin restricción, como antes; **desde 1.0.0 si falta equivale a `[]`**. Las entradas no válidas se ignoran con un warning |
 | `renewTokenFromResponse` | `boolean` | Si es `true`, cada respuesta correcta (2xx) que lleve un nuevo token de sesión en el header `Token` sustituye al actual, de modo que la sesión dura mientras el usuario siga usando la app. Si falta o es `false`, está desactivado. Nunca sustituye el backend token; una sesión de fallback con login con credenciales sí se renueva |
 | `alertTimeout` | `number` | Duración (ms) de las notificaciones de alerta |
-| `axiosErrors` | `object` | Mensajes de error personalizados para 401, 404 y errores genéricos |
+| `axiosErrors` | `object` | Mensajes de error personalizados para 401 (`unauthorized`), 404 (`notFound`) y errores genéricos (`defaultMessage`, que también se muestra cuando la respuesta de un login no abre ninguna sesión). `networkError`, opcional: la alerta de un login que no recibe respuesta del servidor; sin ella el texto es `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.` |
 | `clearLoginFormOnError` | `boolean` | Limpia ambos campos del formulario de login (email y contraseña) tras un login fallido. Un login correcto siempre limpia la contraseña |
 | `autoLogin` | `boolean` | Habilita el auto-login machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` activo, un auto-login fallido muestra el formulario de login más un botón para reintentar el auto-login en lugar del fallback del auto-login (por defecto `false`, se ignora cuando `autoLogin` está desactivado) |
@@ -344,6 +345,8 @@ function Header() {
 | Cadena no vacía | Se muestra tal cual, sin el sufijo del estado |
 | `undefined` | El texto de `config.json` (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
 | `null` o `''` | Ninguna alerta; `onUnauthorized` / `onNotFound` / `onGenericError` se ejecutan igualmente |
+
+La función no se llama para un login que no recibe respuesta, porque no hay estado: esa alerta muestra `axiosErrors.networkError`.
 
 Sin la prop, las alertas no cambian. Las instancias creadas directamente con `fetchAxiosConfig` reciben la misma función como `{ config: useConfig(), getErrorMessage }` en su quinto argumento.
 

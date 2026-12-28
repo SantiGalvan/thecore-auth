@@ -42,7 +42,8 @@ function App() {
   "axiosErrors": {
     "unauthorized": "Sesión expirada",
     "notFound": "Recurso no encontrado",
-    "defaultMessage": "Se ha producido un error"
+    "defaultMessage": "Se ha producido un error",
+    "networkError": "No se puede conectar con el servidor. Comprueba la conexión de red e inténtalo de nuevo."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
@@ -52,6 +53,9 @@ function App() {
   "stopLoaderOnFinish": true
 }
 ```
+
+`axiosErrors.networkError` es opcional: es el texto de la alerta que se muestra cuando un login no
+recibe respuesta del servidor. Sin ella la alerta dice `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
 
 ---
 

@@ -55,6 +55,18 @@ With `autoLogin: true` and `autoLoginCredentialFallback: true` in `config.json`,
 
 `autoLoginCredentialFallback` is ignored when `autoLogin` is off; absent or `false`, the page behaves as described above (scenarios 2 and 3).
 
+## Failed login
+
+A login that fails leaves the user on the form with one danger alert:
+
+| Cause | Alert |
+|-------|-------|
+| No response (server unreachable) | `axiosErrors.networkError` from `config.json`; without the key, `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.` |
+| Successful response without a session token | `axiosErrors.defaultMessage` |
+| Response with an error status | The text for that status (`axiosErrors`, or `getAxiosErrorMessage` of `AuthProvider`, which can also suppress the alert) |
+
+`getAxiosErrorMessage` is not called in the first two cases.
+
 ## Usage
 
 ### Via `PackageRoutes` (standard)
