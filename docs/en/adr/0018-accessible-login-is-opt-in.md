@@ -26,8 +26,8 @@ screens and no message when the server is unreachable.
 
 1. **Defects are fixed for every host app**; the new look is opt-in.
 2. **New optional `config.json` key `accessibleLogin`**, `false` by default. When `true`, `Login`
-   uses stronger contrast and larger controls, and shows a control to reveal the password. Like any
-   other key, a device config can set it for a single device (ADR 0006).
+   uses stronger contrast and larger controls, and can show a control to reveal the password (point 6).
+   Like any other key, a device config can set it for a single device (ADR 0006).
 3. **The brand colors stay.** The button keeps white text on `#f56907` (3.04:1), and the version and
    the autologin retry keep the primary color, so these texts stay below WCAG AA with the option on
    too. The stronger contrast covers the input border and the placeholder. Decided by the maintainer
@@ -36,7 +36,18 @@ screens and no message when the server is unreachable.
    applies with `accessibleLogin` on too.
 5. **The password starts hidden** and is hidden again at every submit. The control exists only with
    the option on, because on shared terminals it makes a password easier to read over the shoulder.
-6. **`SmartLogin` does not read the key.** It stays experimental, and receives only the fixes made
+6. **New optional `config.json` key `passwordReveal`**, read only with `accessibleLogin` on. Decided by
+   the maintainer on 2026-12-28.
+   - `"timed"`, the default when the key is absent: the password is hidden again 10 seconds after the
+     press that showed it. The duration is fixed, and typing does not restart it.
+   - `"toggle"`: the password stays shown until the user hides it.
+   - `"never"`: the control does not exist.
+   - Any other value, `""` and `null` included, counts as `"never"` and logs a warning, so a mistake
+     in the config leads to the safest case.
+   - With `"timed"` and `"toggle"`, a second press hides the password at once, and so does the page
+     going to the background: a device in standby can suspend the timer and wake up in someone
+     else's hands.
+7. **`SmartLogin` does not read either key.** It stays experimental, and receives only the fixes made
    in the components it shares with `Login`.
 
 Turning the option on by default is not decided here; it would be a separate decision.
@@ -56,15 +67,23 @@ Turning the option on by default is not decided here; it would be a separate dec
 - **White text on `#c85000`**: rejected. At 4.56:1 it barely passes.
 - **White text at 20px bold on the brand orange**: rejected. At 3.04:1 it barely passes the threshold
   for large text.
+- **`passwordReveal` with `"toggle"` as the default**: rejected. A password left shown stays readable
+  until someone hides it.
+- **A configurable duration**: rejected. It is one more key to validate and support, and a long value
+  is `"toggle"` under another name.
+- **Restarting the 10 seconds at every keystroke**: rejected. The password would stay readable for as
+  long as the user types.
 - **Make `SmartLogin` the default page**: rejected. It has layout defects of its own and does not
   support autologin.
 
 ## Consequences
 
 - Installations that do not set the key keep today's contrast and control sizes.
-- `accessibleLogin` becomes public API: from 1.0.0 only a major can remove it.
+- `accessibleLogin` and `passwordReveal` become public API: from 1.0.0 only a major can remove them.
 - A host app that sets `--padding-input` keeps its own input padding with the option on, so its
   inputs reach the larger size only if it drops that override.
 - With the option on, `Login` does not fully reach WCAG AA. A host app that needs it sets a darker
   `--color-primary` and `--color-primary-hover`.
+- With `"timed"`, a slow typist can see the password hidden while still typing, and presses the control
+  again.
 - `Login` has two looks to test and document.

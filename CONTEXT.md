@@ -71,8 +71,12 @@ An experimental login page variant, exported but not mounted in the default rout
 _Avoid_: new login, login v2
 
 **Accessible login**:
-An installation option (config key `accessibleLogin`, off by default): the login page with stronger contrast, larger controls and a show-password control. It changes how the page looks and is operated, never how the user authenticates.
+An installation option (config key `accessibleLogin`, off by default): the login page with stronger contrast, larger controls and, unless the installation excludes it, the password reveal. It changes how the page looks and is operated, never how the user authenticates.
 _Avoid_: new login, high-contrast theme, touch mode
+
+**Password reveal**:
+Showing the typed password in clear on the accessible login, at the user's request. The installation chooses (config key `passwordReveal`) whether it is excluded, ends by itself after a fixed time, or lasts until the user hides the password. It always ends at a submit and when the page goes to the background.
+_Avoid_: show password (as a concept), password toggle (that is one of its modes), unmasking
 
 ### Session
 
