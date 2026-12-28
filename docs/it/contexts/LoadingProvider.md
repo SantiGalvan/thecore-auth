@@ -27,7 +27,7 @@ function App() {
 }
 ```
 
-Se `defaultComponent` è omesso, viene usato il loader integrato nella libreria.
+Se `defaultComponent` è omesso, viene usato il loader integrato nella libreria: il [logo della pagina di login](../routing/PackageRoutes.md#schermata-di-caricamento) sulle rotte del pacchetto, uno spinner sulle tue rotte. Per avere lo spinner anche sulle rotte del pacchetto, vedi [Mantenere lo spinner](../routing/PackageRoutes.md#mantenere-lo-spinner).
 
 ---
 

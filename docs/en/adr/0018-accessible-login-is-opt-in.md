@@ -85,7 +85,10 @@ screens and no message when the server is unreachable.
    would have left most products with the old spinner.
    - It replaces the spinner completely: the style options of the loading props, made for the spinner,
      are ignored; `text` and `children` appear under the logo.
-   - `loaderProps` of `PackageRoutes` changes its look. A host app that wants another loading screen,
+   - It looks like the loader of MyTask Planner: the logo fills the ring. Its colors come from the package's
+     icon, soft gradients from red to yellow on white, so that the icon stands out, and an orange ring.
+     `Loader` used directly keeps its blue ones, which MyTask Planner relies on.
+   - `loaderProps` of `PackageRoutes` changes its look, gradients included. A host app that wants another loading screen,
      the old spinner included, passes its own loading component, which always wins.
    - Host-app routes keep the spinner, because there the package does not know the logo.
 
@@ -150,4 +153,5 @@ Turning the option on by default is not decided here; it would be a separate dec
 - A host app that shows the default loader text sees it change from "Loading..." to "Caricamento...".
 - A host app on the package routes without a loading component of its own sees the logo loader instead of
   the spinner at its next update, and loses the style it gave to the spinner through the loading props.
-- The darker overlay of point 8 shows only where the spinner does: on host-app routes.
+- The darker overlay of point 8 shows only where the spinner does: on host-app routes, or where a host app passes it.
+- A host app whose logo has other colors gets the warm gradients until it passes its own.

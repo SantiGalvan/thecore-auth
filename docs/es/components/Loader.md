@@ -6,6 +6,8 @@
 
 `Loader` es un overlay animado a pantalla completa mostrado durante la carga inicial de la app. Lee `isLoading` de `LoadingContext` y `customLoginTimeout` de `ConfigContext`. El overlay aparece con fade-in al inicio de la carga y desaparece con fade-out (300 ms) al finalizar; una vez terminado el fade-out, el overlay se elimina de la página, por lo que ya no la cubre. Mientras no hay nada cargando, `Loader` no renderiza nada. Mientras se ejecuta el autologin, es visible en la página de login aunque `isLoading` sea false, cuando es el componente de carga de `LoadingProvider` (`defaultComponent` o `setLoadingComponent`), también dentro de un componente tuyo. Los lectores de pantalla lo anuncian. En cada montaje se elige un gradiente aleatorio de una paleta predefinida; la paleta puede reemplazarse o extenderse a través de props.
 
+En las rutas por defecto no necesitas montarlo: [`PackageRoutes`](../routing/PackageRoutes.md#pantalla-de-carga) ya lo muestra como pantalla de carga, con el logo de la página de login, y `loaderProps` acepta las props de abajo.
+
 ## Importación
 
 ```js
@@ -90,5 +92,7 @@ function CustomSpinner() {
 - El gradiente se elige aleatoriamente al montar usando `Math.random()` — cada recarga de página puede mostrar un gradiente diferente.
 - La duración del fade-out (300 ms) está hardcoded: el overlay se elimina de la página 300 ms después de que termina la carga, sea cual sea la transición que defina `overlayStyle`. Una transición más larga en `overlayStyle` se corta a los 300 ms; una más corta termina antes de que se elimine el overlay.
 - Como `Loader` no renderiza nada mientras no hay nada cargando, puede permanecer montado en la raíz de la app, sin el guard `isLoading && <Loader />`; un guard lo elimina de inmediato, sin el fade-out, y además lo oculta durante el autologin, que no activa `isLoading`.
+- Durante el fade-out el overlay ya no recibe clics: llegan a la página que hay debajo.
+- El logo llena el anillo y se recorta en círculo. La paleta azul y el anillo azul son los valores por defecto de `Loader` usado directamente; la pantalla de carga de `PackageRoutes` tiene [unos cálidos](../routing/PackageRoutes.md#pantalla-de-carga).
 - `Loader` está diseñado para el flujo de carga inicial de autenticación/login. Para spinners en-página usa `Loading` o `LoadingComponent`.
 - `customLoginTimeout` de `ConfigContext` está listado como dependencia del effect para permitir que la app host resetee el ciclo del loader; no controla directamente el timeout.

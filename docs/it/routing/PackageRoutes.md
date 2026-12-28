@@ -24,8 +24,9 @@ import { PackageRoutes } from 'thecore-auth';
 
 | Nome | Tipo | Default | Richiesto | Descrizione |
 |------|------|---------|-----------|-------------|
-| `logoImg` | `React.ComponentType` | SVG integrato | No | Logo SVG renderizzato nella pagina di login |
+| `logoImg` | `React.ComponentType` | SVG integrato | No | Logo SVG renderizzato nella pagina di login e nella [schermata di caricamento](#schermata-di-caricamento) |
 | `loginProps` | `object` | `undefined` | No | Props passate a [`Login`](../pages/Login.md#props) sulla rotta `/`: opzioni grafiche e `AutoLoginFallback`. Un `Logo` al suo interno viene ignorato: il logo arriva da `logoImg` |
+| `loaderProps` | `object` | `undefined` | No | Aspetto della [schermata di caricamento](#schermata-di-caricamento): le props di [`Loader`](../components/Loader.md#props) |
 | `pathImg` | `string` | Icona MyWarehouse del pacchetto (inclusa come data URI) | No | URL scritto su `<link rel="icon">` al mount; saltato quando la pagina host non ha tale link |
 | `firstPrivateElement` | `ReactElement` | `<Dashboard />` | No | Componente renderizzato alla prima rotta privata |
 | `globalLayout` | `ReactElement \| 'none'` | `DefaultLayout` | No | Override dello shell di layout. Passa `'none'` per rimuoverlo |
@@ -82,6 +83,60 @@ export default App;
 />
 ```
 
+### Schermata di caricamento
+
+Ogni caricamento a schermo intero (login, autologin, `setIsLoading`, `showLoadingFor`) mostra `logoImg` in un anello rotante, senza dover passare nulla. Il logo riempie l'anello ed è ritagliato a cerchio: rende al meglio un logo quadrato con un po' di margine attorno al disegno, mentre le punte di uno largo vengono leggermente tagliate. Un PNG non viene mai distorto; un SVG deve avere un `viewBox`. Nel layout predefinito il loader svanisce in fade-out al termine del caricamento, e nel frattempo la pagina sottostante è visibile e riceve i clic.
+
+`loaderProps` ne cambia l'aspetto. Accetta le props di [`Loader`](../components/Loader.md#props), con due default propri, presi dall'icona del pacchetto: otto gradienti tenui dal rosso al giallo, su bianco, e un anello arancione (`#f56907`). Con un logo di altri colori, passa gradienti che vi si accordino: `gradients` sostituisce la lista, `moreGradients` la estende, e a ogni caricamento della pagina ne viene scelto uno a caso. `Logo` sostituisce `logoImg`.
+
+```jsx
+<PackageRoutes
+  logoImg={Logo}
+  loaderProps={{
+    spinnerColor: '#60A5FA',
+    gradients: [
+      'bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200',
+      'bg-gradient-to-br from-cyan-200 via-blue-300 to-blue-500',
+    ],
+  }}
+/>
+```
+
+Un gradiente con colori trasparenti ha bisogno di una base, come `bg-white`, altrimenti la pagina traspare.
+
+- `text` o `children` delle loading props compaiono sotto il logo. Le opzioni che definiscono lo stile dello spinner (`spinner`, `spinnerStyle`, `textStyle`, `containerStyle`, `overrideStyle`) vengono ignorate.
+- Un tuo componente di caricamento, fornito come `defaultComponent` di `LoadingProvider` o con `setLoadingComponent`, prevale sempre.
+- Con `globalLayout="none"` il pacchetto mostra il loader solo durante l'autologin; una pagina può comunque renderizzare [`Loading`](../components/Loading.md). Lì, e in un tuo layout che renderizza `Loading`, sparisce senza il fade-out.
+
+### Mantenere lo spinner
+
+Passa lo spinner come tuo componente di caricamento. Questo ha l'aspetto di quello che il pacchetto mostra sulle tue rotte, e segue tutte le opzioni delle loading props:
+
+```jsx
+import { LoadingProvider, LoadingComponent, useLoading } from 'thecore-auth';
+
+const SpinnerLoading = () => {
+  const { loadingProps } = useLoading();
+  const { containerStyle = '', spinnerStyle = '', textStyle = '', overrideStyle } = loadingProps;
+
+  return (
+    <LoadingComponent
+      {...loadingProps}
+      overrideStyle={{
+        container: `fixed top-0 bottom-0 left-0 right-0 flex items-center justify-center bg-loading-bg z-[999] ${containerStyle}`,
+        spinner: `text-[20rem] relative animate-spin text-spinner ${spinnerStyle}`,
+        text: `text-white text-2xl select-none absolute ${textStyle}`,
+        ...overrideStyle,
+      }}
+    />
+  );
+};
+
+<LoadingProvider defaultComponent={<SpinnerLoading />}>{/* la tua app */}</LoadingProvider>
+```
+
+Non passare direttamente `<Loading />`: renderizzerebbe se stesso all'infinito.
+
 ### Con provider personalizzati
 
 ```jsx
@@ -110,4 +165,4 @@ L'ordine di annidamento per le rotte private è:
 - Un URL che non corrisponde a nessuna rotta mostra `ErrorPage` con il messaggio "Pagina non trovata", all'interno del layout, a qualsiasi utente, autenticato o meno. Una rotta `"*"` propria dell'app host, pubblica o privata, ha la precedenza.
 - Il favicon viene aggiornato solo se l'`index.html` della pagina host dichiara un `<link rel="icon">`; in sua assenza le rotte vengono renderizzate normalmente e nessun link viene aggiunto. Un `pathImg` vuoto mantiene il favicon della pagina host. Senza `pathImg`, il favicon è l'icona MyWarehouse del pacchetto, incorporata nel bundle come data URI: l'app host non ha bisogno di una copia del file.
 - La rotta index mostra sempre `Login`; cambiane l'aspetto con `loginProps`.
-- `globalLayout="none"` disabilita `Loading`, `Alert`, `Modal` e `Toaster` a meno che non li cablii tu stesso.
+- `globalLayout="none"` disabilita `Loading` (tranne durante l'autologin), `Alert`, `Modal` e `Toaster` a meno che non li cablii tu stesso.

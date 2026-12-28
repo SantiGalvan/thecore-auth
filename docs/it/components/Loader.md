@@ -6,6 +6,8 @@
 
 `Loader` è un overlay animato a schermo intero mostrato durante il caricamento iniziale dell'app. Legge `isLoading` da `LoadingContext` e `customLoginTimeout` da `ConfigContext`. L'overlay appare in fade-in all'inizio del caricamento e svanisce in fade-out (300 ms) al termine; terminato il fade-out, l'overlay viene rimosso dalla pagina, quindi non la copre più. Finché non c'è nulla in caricamento, `Loader` non renderizza nulla. Mentre è in corso l'autologin, è visibile nella pagina di login anche se `isLoading` è false, quando è il componente di caricamento di `LoadingProvider` (`defaultComponent` o `setLoadingComponent`), anche all'interno di un tuo componente. Gli screen reader lo annunciano. Ad ogni mount viene scelto un gradiente casuale da una palette predefinita; la palette può essere sostituita o estesa tramite props.
 
+Sulle rotte predefinite non serve montarlo: [`PackageRoutes`](../routing/PackageRoutes.md#schermata-di-caricamento) lo mostra già come schermata di caricamento, con il logo della pagina di login, e `loaderProps` accetta le props seguenti.
+
 ## Import
 
 ```js
@@ -90,5 +92,7 @@ function CustomSpinner() {
 - Il gradiente viene scelto casualmente al mount tramite `Math.random()` — ogni ricarica della pagina può mostrare un gradiente diverso.
 - La durata del fade-out (300 ms) è hardcoded: l'overlay viene rimosso dalla pagina 300 ms dopo la fine del caricamento, qualunque transizione imposti `overlayStyle`. Una transizione più lunga in `overlayStyle` viene interrotta a 300 ms; una più breve termina prima che l'overlay venga rimosso.
 - Poiché `Loader` non renderizza nulla finché non c'è nulla in caricamento, può restare montato nella root dell'app, senza il guard `isLoading && <Loader />`; un guard lo rimuove subito, senza il fade-out, e lo nasconde anche durante l'autologin, che non attiva `isLoading`.
+- Durante il fade-out l'overlay non riceve più i clic: arrivano alla pagina sottostante.
+- Il logo riempie l'anello ed è ritagliato a cerchio. La palette e l'anello blu sono i default di `Loader` usato direttamente; la schermata di caricamento di `PackageRoutes` ne ha [di caldi](../routing/PackageRoutes.md#schermata-di-caricamento).
 - `Loader` è pensato per il flusso di caricamento iniziale di autenticazione/login. Per spinner in-page usa `Loading` o `LoadingComponent`.
 - `customLoginTimeout` da `ConfigContext` è elencato come dipendenza dell'effect per permettere all'app host di resettare il ciclo del loader; non controlla direttamente il timeout.

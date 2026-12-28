@@ -27,7 +27,7 @@ function App() {
 }
 ```
 
-Si se omite `defaultComponent`, se usa el loader integrado de la librería.
+Si se omite `defaultComponent`, se usa el loader integrado de la librería: el [logo de la página de login](../routing/PackageRoutes.md#pantalla-de-carga) en las rutas del paquete, un spinner en tus propias rutas. Para tener el spinner también en las rutas del paquete, consulta [Conservar el spinner](../routing/PackageRoutes.md#conservar-el-spinner).
 
 ---
 

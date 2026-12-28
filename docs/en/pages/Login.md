@@ -7,7 +7,7 @@
 `Login` is the standard login page. It renders a card layout with a logo on one side and `LoginForm` on the other. It handles four scenarios automatically:
 
 1. **Already authenticated** — if a valid token and user ID are present in storage, the user is immediately navigated to `firstPrivatePath + user.id`.
-2. **Auto-login active, waiting** — shows a full-screen `Loading` spinner while the auto-login flow runs.
+2. **Auto-login active, waiting** — shows the full-screen [loading screen](../routing/PackageRoutes.md#loading-screen) while the auto-login flow runs.
 3. **Auto-login failed** — renders `AutoLoginFallback` (or the built-in `DefaultAutoLoginFallback`) with the error and the auto-login retry.
 4. **Credential login fallback** — with `autoLoginCredentialFallback: true` in `config.json`, a failed auto-login (or a credential login that ended) renders the normal login page plus a **Riprova accesso automatico** button instead of the fallback; see [Credential login fallback](#credential-login-fallback).
 

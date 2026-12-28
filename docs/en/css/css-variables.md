@@ -206,7 +206,7 @@ Each type has four variants: background, text, hover background, and progress ba
 
 ### Loading Component
 
-Controls the appearance of the full-screen loading overlay.
+Controls the appearance of the full-screen loading overlay with the spinner. The [loading screen with the login logo](../routing/PackageRoutes.md#loading-screen), the default with `PackageRoutes`, does not read them: use `loaderProps`.
 
 | Variable | Default | Description |
 |----------|---------|-------------|

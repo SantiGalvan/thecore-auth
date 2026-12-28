@@ -93,6 +93,6 @@ function CustomSpinner() {
 - The fade-out duration (300 ms) is hardcoded: the overlay is removed from the page 300 ms after loading ends, whatever transition `overlayStyle` sets. A longer transition in `overlayStyle` is cut off at 300 ms; a shorter one ends before the overlay is removed.
 - Since `Loader` renders nothing while nothing is loading, it can stay mounted at the app root, with no `isLoading && <Loader />` guard; a guard removes it at once, without the fade-out, and also hides it during autologin, which does not turn `isLoading` on.
 - During the fade-out the overlay no longer receives clicks: they reach the page below.
-- Used directly, `Loader` stretches the logo over the whole ring area and crops it to a circle; the loading screen of `PackageRoutes` instead keeps it whole inside the ring.
+- The logo fills the ring and is cropped to a circle. The blue palette and ring are the defaults of `Loader` used directly; the loading screen of `PackageRoutes` has [warm ones](../routing/PackageRoutes.md#loading-screen).
 - `Loader` is designed for the initial authentication/login loading flow. For in-page spinners, use `Loading` or `LoadingComponent` instead.
 - `customLoginTimeout` from `ConfigContext` is listed as an effect dependency to allow the host app to reset the loader cycle; it does not directly control the timeout.

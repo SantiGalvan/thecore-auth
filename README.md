@@ -381,7 +381,7 @@ Without the prop, the alert is unchanged. The invalid token alert (`Token non va
 
 [→ Full reference](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/en/contexts/LoadingProvider.md)
 
-Global loading spinner visible over the entire application.
+Global loading screen over the entire application: with `PackageRoutes` the [logo of the login page](#loading--loadingcomponent--loader--logoloader), with your own routes a spinner.
 
 ```jsx
 import { useLoading } from 'thecore-auth';
@@ -404,8 +404,8 @@ function SaveButton() {
 | Name | Type | Description |
 |------|------|-------------|
 | `isLoading` | `boolean` | Current loading state |
-| `setIsLoading(bool)` | `function` | Show or hide the spinner |
-| `showLoadingFor(ms?, props?)` | `function` | Show spinner for a fixed duration |
+| `setIsLoading(bool)` | `function` | Show or hide the loading screen |
+| `showLoadingFor(ms?, props?)` | `function` | Show the loading screen for a fixed duration |
 | `loadingProps` | `object` | Props passed to `Loading` component |
 
 ---
@@ -882,10 +882,13 @@ import { Loader } from 'thecore-auth';
 />
 ```
 
-With `PackageRoutes`, every full-screen loading (login and autologin included) shows the logo of the login page, with nothing to pass; `loaderProps` changes its look. `text` and `children` of the loading props appear under the logo, while the options that style the spinner are ignored. A `defaultComponent` of `LoadingProvider` replaces it, for example to [keep the spinner](docs/en/routing/PackageRoutes.md#keeping-the-spinner). With your own routes the spinner stays.
+With `PackageRoutes`, every full-screen loading (login and autologin included) shows the logo of the login page, with nothing to pass; `loaderProps` changes its look: the default colors follow the package's icon, so with a logo of other colors pass your own `gradients` and `spinnerColor`. `text` and `children` of the loading props appear under the logo, while the options that style the spinner are ignored. A `defaultComponent` of `LoadingProvider` replaces it, for example to [keep the spinner](docs/en/routing/PackageRoutes.md#keeping-the-spinner). With your own routes the spinner stays.
 
 ```jsx
-<PackageRoutes logoImg={Logo} loaderProps={{ spinnerColor: '#f56907' }} />
+<PackageRoutes
+  logoImg={Logo}
+  loaderProps={{ spinnerColor: '#60A5FA', gradients: ['bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200'] }}
+/>
 ```
 
 ---

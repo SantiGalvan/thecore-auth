@@ -85,17 +85,28 @@ export default App;
 
 ### Loading screen
 
-Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) shows `logoImg` in a spinning ring, with nothing to pass. The logo stays whole inside the ring whatever its proportions; an SVG needs a `viewBox`. In the default layout the loader fades out when the loading ends, and meanwhile the page below is visible and receives the clicks.
+Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) shows `logoImg` in a spinning ring, with nothing to pass. The logo fills the ring and is cropped to a circle: a square one with some margin around the drawing looks best, and the tips of a wide one are slightly cut. A PNG is never distorted; an SVG needs a `viewBox`. In the default layout the loader fades out when the loading ends, and meanwhile the page below is visible and receives the clicks.
 
-`loaderProps` changes its look. It takes the props of [`Loader`](../components/Loader.md#props), with the same defaults; its `Logo` replaces `logoImg`.
+`loaderProps` changes its look. It takes the props of [`Loader`](../components/Loader.md#props), with two defaults of its own, taken from the package's icon: eight soft gradients from red to yellow, on white, and an orange ring (`#f56907`). With a logo of other colors, pass gradients that match it: `gradients` replaces the list, `moreGradients` adds to it, and one is picked at random at every page load. `Logo` replaces `logoImg`.
 
 ```jsx
-<PackageRoutes logoImg={Logo} loaderProps={{ spinnerColor: '#f56907' }} />
+<PackageRoutes
+  logoImg={Logo}
+  loaderProps={{
+    spinnerColor: '#60A5FA',
+    gradients: [
+      'bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200',
+      'bg-gradient-to-br from-cyan-200 via-blue-300 to-blue-500',
+    ],
+  }}
+/>
 ```
+
+A gradient with transparent colors needs a base, such as `bg-white`, or the page shows through.
 
 - `text` or `children` of the loading props appear under the logo. The options that style the spinner (`spinner`, `spinnerStyle`, `textStyle`, `containerStyle`, `overrideStyle`) are ignored.
 - A loading component of yours, given as `defaultComponent` of `LoadingProvider` or with `setLoadingComponent`, always wins.
-- With `globalLayout="none"` only autologin shows the loader. There, and in a layout of yours that renders [`Loading`](../components/Loading.md), it leaves without the fade-out.
+- With `globalLayout="none"` the package shows the loader only during autologin; a page can still render [`Loading`](../components/Loading.md). There, and in a layout of yours that renders `Loading`, it leaves without the fade-out.
 
 ### Keeping the spinner
 

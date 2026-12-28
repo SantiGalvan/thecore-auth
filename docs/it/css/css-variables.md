@@ -206,7 +206,7 @@ Ogni tipo ha quattro varianti: sfondo, testo, sfondo al hover e barra di avanzam
 
 ### Componente di caricamento
 
-Controlla l'aspetto dell'overlay di caricamento a schermo intero.
+Controlla l'aspetto dell'overlay di caricamento a schermo intero con lo spinner. La [schermata di caricamento con il logo del login](../routing/PackageRoutes.md#schermata-di-caricamento), quella predefinita con `PackageRoutes`, non le legge: usa `loaderProps`.
 
 | Variabile | Valore predefinito | Descrizione |
 |-----------|-------------------|-------------|

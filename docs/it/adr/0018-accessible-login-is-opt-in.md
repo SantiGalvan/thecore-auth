@@ -86,6 +86,22 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
    preferenza di riduzione delle animazioni attiva, l'anello di `Loader` e `LogoLoader` resta fermo e il
    logo pulsa lentamente.
 
+9. **La schermata di caricamento mostra il logo della pagina di login per tutti** sulle rotte del
+   pacchetto: login, autologin e ogni caricamento dell'app host. Deciso dal maintainer il 2026-12-28.
+   È un'eccezione esplicita al punto 1, che mantiene opt-in i cambi di aspetto: il logo è già quello
+   dell'app host (`logoImg`), quindi la schermata si accorda con la pagina attorno senza dover passare
+   nulla, e un opt-in avrebbe lasciato la maggior parte dei prodotti con il vecchio spinner.
+   - Sostituisce completamente lo spinner: le opzioni di stile delle loading props, pensate per lo
+     spinner, vengono ignorate; `text` e `children` compaiono sotto il logo.
+   - Ha l'aspetto del loader di MyTask Planner: il logo riempie l'anello. I suoi colori vengono
+     dall'icona del pacchetto, gradienti tenui dal rosso al giallo su bianco, così che l'icona risalti,
+     e un anello arancione. `Loader` usato direttamente mantiene i suoi blu, su cui MyTask Planner fa
+     affidamento.
+   - `loaderProps` di `PackageRoutes` ne cambia l'aspetto, gradienti compresi. Un'app host che vuole un'altra schermata di
+     caricamento, vecchio spinner compreso, passa il proprio componente di caricamento, che prevale
+     sempre.
+   - Le rotte dell'app host mantengono lo spinner, perché lì il pacchetto non conosce il logo.
+
 L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decisione a parte.
 
 ## Opzioni considerate
@@ -124,6 +140,11 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
   dello sfondo potrebbe essere cambiato su un'installazione senza una release.
 - **Mantenere `cardVariant="minimal"`**: scartata. Senza la card, le label possono diventare
   illeggibili su uno sfondo scuro o fotografico.
+- **Il loader con il logo solo per le app host che passano `loaderProps`**: decisa per prima, il
+  2026-12-28, e sostituita lo stesso giorno dal punto 9.
+- **Mantenere lo spinner per un caricamento le cui props contengono le sue opzioni di stile**: scartata
+  dal maintainer. La stessa app mostrerebbe due schermate di caricamento diverse; chi vuole lo spinner
+  lo passa.
 - **Un overlay del loader più scuro per tutti**: scartata per lo stesso motivo dei nuovi default sulla
   pagina.
 
@@ -145,3 +166,8 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
   rilascia l'unione.
 - Un'app host che mostra il testo di default del loader lo vede cambiare da "Loading..." a
   "Caricamento...".
+- Un'app host sulle rotte del pacchetto senza un proprio componente di caricamento vede il loader con
+  il logo al posto dello spinner al suo aggiornamento successivo, e perde lo stile che aveva dato allo
+  spinner tramite le loading props.
+- L'overlay più scuro del punto 8 compare solo dove compare lo spinner: sulle rotte dell'app host, o dove un'app host lo passa.
+- Un'app host il cui logo ha altri colori riceve i gradienti caldi finché non passa i propri.
