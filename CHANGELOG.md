@@ -6,6 +6,7 @@ of every entry lives under `docs/it/changelog/`.
 
 ## 0.0.243
 
+- [refactor-smart-login-adapter](docs/en/changelog/2026-12-28-0.0.243-refactor-smart-login-adapter.md) — SmartLogin becomes a deprecated adapter over Login
 - [docs-deprecate-login-css-variables](docs/en/changelog/2026-12-28-0.0.243-docs-deprecate-login-css-variables.md) — Login CSS variables without effect deprecated
 - [feature-login-visual-options](docs/en/changelog/2026-12-28-0.0.243-feature-login-visual-options.md) — Visual options of Login, also from the default routes (loginProps)
 - [docs-unify-smart-login-decision](docs/en/changelog/2026-12-28-0.0.243-docs-unify-smart-login-decision.md) — Decision to merge Smart login into Login (ADR 0018)
