@@ -370,17 +370,18 @@ describe("sessions and autologin with the real provider tree", () => {
         });
 
         // L'autologin non accende isLoading: Loader restava vuoto per tutta la sua durata (#532).
-        // Il wrapper è quello di una host app che passa il suo loader a LoadingProvider.
+        // Il wrapper è quello di una host app che passa il suo loader a LoadingProvider. Funzioni e non elementi:
+        // Loader viene reimportato in beforeEach, dopo la lettura di questa tabella.
         it.each([
             ["given directly", () => <Loader Logo={LoaderLogo} />],
             ["wrapped in a host-app component", () => <HostLoader />],
-        ])("shows Loader %s during autologin and during its retry (#532)", async (_case, loadingComponent) => {
+        ])("shows Loader %s during autologin and during its retry (#532)", async (_case, createLoader) => {
             vi.spyOn(console, "error").mockImplementation(() => {});
             const answers = [];
             backendWithLoginAndHeartbeat({
                 heartbeat: () => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }),
             });
-            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN }, { loadingComponent: loadingComponent() });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN }, { loadingComponent: createLoader() });
 
             await waitFor(() => expect(answers).toHaveLength(1));
             expectLogoLoader();

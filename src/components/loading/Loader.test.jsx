@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import Loader from "./Loader";
 import { AutologinRunningContext } from "../../contexts/loading/useAutologinRunning.js";
 
-// ConfigContext e LoadingContext mockati tramite i loro hook (seam S3).
+// ConfigContext e LoadingContext mockati tramite i loro hook (seam S3). AutologinRunningContext è quello vero.
 const fakes = vi.hoisted(() => ({ isLoading: true }));
 
 vi.mock("../../contexts/config/useConfig.js", () => ({
