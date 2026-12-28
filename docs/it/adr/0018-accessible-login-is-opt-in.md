@@ -94,8 +94,8 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
    - Sostituisce completamente lo spinner: le loading props, pensate per lo spinner, vengono
      ignorate, testi compresi. Un testo fisso si può passare in `loaderProps`.
    - Ha l'aspetto del loader di MyTask Planner: il logo riempie l'anello. I suoi colori vengono
-     dall'icona del pacchetto, gradienti tenui dal rosso al giallo su bianco, così che l'icona risalti,
-     e un anello arancione. `Loader` usato direttamente mantiene i suoi blu, su cui MyTask Planner fa
+     dall'icona del pacchetto, sfumature tenui di arancione su bianco, così che l'icona risalti,
+     e un anello arancione chiaro. `Loader` usato direttamente mantiene i suoi blu, su cui MyTask Planner fa
      affidamento.
    - `loaderProps` di `PackageRoutes` cambia gradienti, colore dell'anello e testo. Un'app host che vuole un'altra schermata di
      caricamento, vecchio spinner compreso, passa il proprio componente di caricamento, che prevale

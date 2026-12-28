@@ -85,14 +85,14 @@ export default App;
 
 ### Pantalla de carga
 
-Toda carga a pantalla completa (login, autologin, `setIsLoading`, `showLoadingFor`) muestra [`Loader`](../components/Loader.md) con el logo de la página de login, `logoImg`: no hay que pasar nada. Por defecto los colores siguen el icono del paquete: ocho gradientes suaves de rojo a amarillo, uno elegido al azar, y un anillo naranja.
+Toda carga a pantalla completa (login, autologin, `setIsLoading`, `showLoadingFor`) muestra [`Loader`](../components/Loader.md) con el logo de la página de login, `logoImg`: no hay que pasar nada. Por defecto los colores siguen el icono del paquete: ocho gradientes suaves en tonos de naranja, uno elegido al azar, y un anillo naranja claro.
 
 `loaderProps` los cambia:
 
 | Clave | Tipo | Por defecto | Descripción |
 |---|---|---|---|
 | `gradients` | `string[]` | ocho gradientes con los colores del icono del paquete | Clases de fondo, una elegida al azar |
-| `spinnerColor` | `string` | `'#f56907'` | Color del anillo |
+| `spinnerColor` | `string` | `'#ffb861'` | Color del anillo. El valor por defecto destaca sobre un logo que llena el círculo; con un logo ancho o claro pasa uno más oscuro |
 | `text` | `string` | ninguno | Texto debajo del logo, en un color oscuro. Sin él no se escribe nada |
 
 ```jsx

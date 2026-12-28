@@ -85,14 +85,14 @@ export default App;
 
 ### Loading screen
 
-Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) shows [`Loader`](../components/Loader.md) with the logo of the login page, `logoImg`: nothing to pass. By default the colors follow the package's icon: eight soft gradients from red to yellow, one picked at random, and an orange ring.
+Every full-screen loading (login, autologin, `setIsLoading`, `showLoadingFor`) shows [`Loader`](../components/Loader.md) with the logo of the login page, `logoImg`: nothing to pass. By default the colors follow the package's icon: eight soft gradients in shades of orange, one picked at random, and a light orange ring.
 
 `loaderProps` changes them:
 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `gradients` | `string[]` | eight gradients in the colors of the package's icon | Background classes, one picked at random |
-| `spinnerColor` | `string` | `'#f56907'` | Color of the ring |
+| `spinnerColor` | `string` | `'#ffb861'` | Color of the ring. The default stands out on a logo that fills the circle; with a wide or light logo pass a darker one |
 | `text` | `string` | none | Text under the logo, in a dark color. Without it nothing is written |
 
 ```jsx

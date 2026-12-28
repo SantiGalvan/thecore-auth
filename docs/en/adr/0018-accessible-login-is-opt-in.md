@@ -86,7 +86,7 @@ screens and no message when the server is unreachable.
    - It replaces the spinner completely: the loading props, made for the spinner,
      are ignored, texts included. A fixed text can be passed in `loaderProps`.
    - It looks like the loader of MyTask Planner: the logo fills the ring. Its colors come from the package's
-     icon, soft gradients from red to yellow on white, so that the icon stands out, and an orange ring.
+     icon, soft shades of orange on white, so that the icon stands out, and a light orange ring.
      `Loader` used directly keeps its blue ones, which MyTask Planner relies on.
    - `loaderProps` of `PackageRoutes` changes gradients, ring color and text. A host app that wants another loading screen,
      the old spinner included, passes its own loading component, which always wins.

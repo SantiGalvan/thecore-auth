@@ -85,14 +85,14 @@ export default App;
 
 ### Schermata di caricamento
 
-Ogni caricamento a schermo intero (login, autologin, `setIsLoading`, `showLoadingFor`) mostra [`Loader`](../components/Loader.md) con il logo della pagina di login, `logoImg`: non serve passare nulla. Di default i colori seguono l'icona del pacchetto: otto gradienti tenui dal rosso al giallo, di cui ne viene scelto uno a caso, e un anello arancione.
+Ogni caricamento a schermo intero (login, autologin, `setIsLoading`, `showLoadingFor`) mostra [`Loader`](../components/Loader.md) con il logo della pagina di login, `logoImg`: non serve passare nulla. Di default i colori seguono l'icona del pacchetto: otto gradienti tenui nelle sfumature dell'arancione, di cui ne viene scelto uno a caso, e un anello arancione chiaro.
 
 `loaderProps` li cambia:
 
 | Chiave | Tipo | Default | Descrizione |
 |---|---|---|---|
 | `gradients` | `string[]` | otto gradienti nei colori dell'icona del pacchetto | Classi di sfondo, ne viene scelta una a caso |
-| `spinnerColor` | `string` | `'#f56907'` | Colore dell'anello |
+| `spinnerColor` | `string` | `'#ffb861'` | Colore dell'anello. Il default risalta su un logo che riempie il cerchio; con un logo largo o chiaro passane uno più scuro |
 | `text` | `string` | nessuno | Testo sotto il logo, in un colore scuro. Senza, non viene scritto nulla |
 
 ```jsx
