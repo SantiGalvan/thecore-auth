@@ -5,6 +5,7 @@ import { useConfig } from "../../contexts/config/useConfig.js";
 import { useNavigate } from "react-router-dom";
 import { useAuthStorage } from "../../hooks/auth/useAuthStorage";
 import { useViewportHeight } from "../../hooks/viewport/useViewportHeight";
+import { useRootAttribute } from "../../hooks/ui/useRootAttribute.js";
 import { useAuth } from "../../contexts/auth/useAuth.js";
 import DefaultAutoLoginFallback from "./DefaultAutoLoginFallback";
 import Loading from "../../components/loading/Loading";
@@ -55,10 +56,13 @@ const Login = ({
 }) => {
 
   const { styleCardForm, styleContainerLogo, styleLogo, overrideStyle, customVersion } = useLoginForm();
-  const { firstPrivatePath, version, autoLogin, autoLoginCredentialFallback } = useConfig();
+  const { firstPrivatePath, version, autoLogin, autoLoginCredentialFallback, accessibleLogin } = useConfig();
   const { token, user } = useAuthStorage();
   const { autoLoginError, retryAutoLogin, isCredentialLogin } = useAuth();
   useViewportHeight();
+  // Overlay del loader più scuro (ADR 0018, punto 8). Distinto dall'attributo di LoginForm, che manca mentre
+  // gira l'autologin e cambierebbe anche i campi di un AutoLoginFallback della host app.
+  useRootAttribute("data-accessible-login-page", accessibleLogin === true);
 
   // Dopo la prima volta la classe va tolta: il loader nasconde la pagina durante un login, e un elemento
   // che torna visibile ripete la sua animazione CSS.

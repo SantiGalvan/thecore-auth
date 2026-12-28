@@ -187,6 +187,33 @@ describe("Login", () => {
             expect(logo).toHaveClass("my-logo", { exact: true });
             expect(logo.parentElement.parentElement).toHaveClass("my-card", { exact: true });
         });
+
+        // jsdom non carica CSS: l'attributo sul root è l'unica traccia dell'overlay più scuro del loader (#523).
+        describe("loader overlay", () => {
+            const DARK_OVERLAY = "data-accessible-login-page";
+
+            it.each([
+                ["with the form", {}, null],
+                ["while autologin runs", { autoLogin: true }, null],
+                ["with the autologin fallback", { autoLogin: true }, { request: {} }],
+            ])("is darker while the login page is open %s, and as before once it closes", (_case, config, autoLoginError) => {
+                fakes.config = { ...fakes.config, ...config, accessibleLogin: true };
+                fakes.auth.autoLoginError = autoLoginError;
+                const { unmount } = renderLogin();
+
+                expect(document.documentElement).toHaveAttribute(DARK_OVERLAY);
+
+                unmount();
+                expect(document.documentElement).not.toHaveAttribute(DARK_OVERLAY);
+            });
+
+            it.each([["absent", {}], ["false", { accessibleLogin: false }]])("does not change when accessibleLogin is %s", (_case, config) => {
+                fakes.config = { ...fakes.config, ...config, autoLogin: true };
+                renderLogin();
+
+                expect(document.documentElement).not.toHaveAttribute(DARK_OVERLAY);
+            });
+        });
     });
 
     // jsdom non carica CSS: classi e stili inline sono l'unica traccia dell'aspetto. Layout e contrasto si
@@ -383,7 +410,7 @@ describe("Login", () => {
         it("shows the loader while autologin runs", () => {
             renderLogin();
 
-            expect(screen.getByText("Loading...")).toBeVisible();
+            expect(screen.getByText("Caricamento...")).toBeVisible();
             expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
         });
 
@@ -394,7 +421,7 @@ describe("Login", () => {
             expect(screen.getByText("Token non valido o scaduto.")).toBeVisible();
             expect(screen.getByRole("button", { name: "Riprova" })).toBeVisible();
             expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
-            expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+            expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
         });
 
         it("shows the host app's autologin fallback, with the error, when one is given", () => {
@@ -446,7 +473,7 @@ describe("Login", () => {
                 expect(screen.getByText("1.2.3")).toBeVisible();
                 expect(screen.getByRole("button", { name: "Riprova accesso automatico" })).toBeVisible();
                 expect(screen.queryByText("Impossibile raggiungere il server.")).not.toBeInTheDocument();
-                expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+                expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
             });
 
             it("does not render the host app's autologin fallback when autologin fails", () => {
@@ -471,7 +498,7 @@ describe("Login", () => {
             it("shows the loader while autologin runs", () => {
                 renderLogin();
 
-                expect(screen.getByText("Loading...")).toBeVisible();
+                expect(screen.getByText("Caricamento...")).toBeVisible();
                 expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
             });
 

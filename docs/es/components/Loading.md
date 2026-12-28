@@ -20,7 +20,7 @@ Este componente **no acepta props**. Toda la configuración se gestiona a travé
 |---|---|---|---|
 | `loadingProps.spinner` | `boolean` | `true` | Si renderizar el ícono spinner |
 | `loadingProps.spinnerStyle` | `string` | `undefined` | Clases Tailwind adicionales añadidas al spinner |
-| `loadingProps.text` | `string` | `'Loading...'` | Texto mostrado en el centro del overlay |
+| `loadingProps.text` | `string` | `'Caricamento...'` | Texto mostrado en el centro del overlay |
 | `loadingProps.textStyle` | `string` | `undefined` | Clases Tailwind adicionales añadidas al elemento texto |
 | `loadingProps.children` | `ReactNode` | `undefined` | Nodo personalizado renderizado en lugar del texto |
 | `loadingProps.containerStyle` | `string` | `undefined` | Clases Tailwind adicionales añadidas al contenedor overlay |
@@ -31,7 +31,7 @@ Este componente **no acepta props**. Toda la configuración se gestiona a travé
 
 | Variable | Por defecto | Descripción |
 |---|---|---|
-| `--color-loading-bg` | `#4B556366` | Color de fondo del overlay a pantalla completa |
+| `--color-loading-bg` | `#4B556366` | Color de fondo del overlay a pantalla completa; `#4B5563CC` con [`accessibleLogin`](../pages/Login.md#login-accesible), mientras la página de login está abierta |
 | `--color-spinner` | `#fff` | Color del ícono spinner |
 
 ## Uso
@@ -66,6 +66,7 @@ function DataFetcher() {
 
 ## Notas
 
+- El overlay tiene `role="status"`, también con `overrideStyle`, así que los lectores de pantalla anuncian su texto. El ícono spinner queda oculto para ellos. Un `loadingComponent` se renderiza tal cual: añade el role tú mismo.
 - Las claves de slot de `overrideStyle` son: `container`, `spinner`, `text`. Cuando se establece una clave, se reemplaza toda la cadena de clases predeterminada para ese slot.
 - Las clases extra pasadas a través de `spinnerStyle`, `textStyle` y `containerStyle` se **añaden** a los valores predeterminados, mientras que `overrideStyle` los **reemplaza**.
 - `loadingComponent` tiene precedencia sobre toda la configuración: cuando es un ReactNode no nulo, el spinner y el texto nunca se renderizan.

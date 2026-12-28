@@ -122,6 +122,8 @@ Con [`accessibleLogin: true`](../pages/Login.md#login-accessibile) nella config,
 | `--padding-input` | `10px` (`7px` o `6px` sugli schermi piccoli) | `11px` |
 | `--padding-primary-button` | `8px 16px` | `12px 24px` |
 
+Cambia anche `--color-loading-bg`, da `#4B556366` a `#4B5563CC`, per tutto il tempo in cui la pagina `Login` è aperta, anche mentre è in esecuzione l'auto-login.
+
 I valori che imposti in `:root` o in un `@theme` di Tailwind, dopo aver importato il CSS del pacchetto, prevalgono su quelli accessibili. I nuovi valori predefiniti si applicano all'intera pagina, quindi li riceve anche un tuo componente mostrato insieme al form di login che usa queste variabili.
 
 ---
@@ -208,7 +210,7 @@ Controlla l'aspetto dell'overlay di caricamento a schermo intero.
 
 | Variabile | Valore predefinito | Descrizione |
 |-----------|-------------------|-------------|
-| `--color-loading-bg` | `#4B556366` | Colore di sfondo dell'overlay di caricamento (supporta trasparenza alpha) |
+| `--color-loading-bg` | `#4B556366` | Colore di sfondo dell'overlay di caricamento (supporta trasparenza alpha); più scuro con [`accessibleLogin`](#login-accessibile) mentre la pagina di login è aperta |
 | `--color-spinner` | `#fff` | Colore dell'icona dello spinner |
 
 ---

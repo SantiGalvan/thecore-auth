@@ -89,7 +89,7 @@ describe("DefaultLayout", () => {
 
         await user.click(screen.getByRole("button", { name: "Start loading" }));
 
-        expect(screen.getByText("Loading...")).toBeVisible();
+        expect(screen.getByText("Caricamento...")).toBeVisible();
         expect(screen.getByRole("heading", { name: "Dashboard", hidden: true })).not.toBeVisible();
     });
 
@@ -99,7 +99,7 @@ describe("DefaultLayout", () => {
 
         await user.click(screen.getByRole("button", { name: "Start loading" }));
 
-        expect(screen.getByText("Loading...")).toBeVisible();
+        expect(screen.getByText("Caricamento...")).toBeVisible();
         expect(screen.getByRole("heading", { name: "Dashboard" })).toBeVisible();
     });
 

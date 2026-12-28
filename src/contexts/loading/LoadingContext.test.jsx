@@ -47,13 +47,13 @@ describe("LoadingProvider", () => {
         const user = userEvent.setup();
         renderPage();
 
-        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Start loading" }));
-        expect(screen.getByText("Loading...")).toBeInTheDocument();
+        expect(screen.getByText("Caricamento...")).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Stop loading" }));
-        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
     });
 
     it("shows the loading component a page sets in place of the default overlay", async () => {
@@ -64,7 +64,7 @@ describe("LoadingProvider", () => {
         await user.click(screen.getByRole("button", { name: "Start loading" }));
 
         expect(screen.getByText("Please wait")).toBeInTheDocument();
-        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
     });
 
     it("shows the default component given to the provider while loading", async () => {
@@ -106,13 +106,13 @@ describe("LoadingProvider", () => {
             renderPage();
 
             await user.click(screen.getByRole("button", { name: "Load briefly" }));
-            expect(screen.getByText("Loading...")).toBeInTheDocument();
+            expect(screen.getByText("Caricamento...")).toBeInTheDocument();
 
             act(() => vi.advanceTimersByTime(1700));
-            expect(screen.getByText("Loading...")).toBeInTheDocument();
+            expect(screen.getByText("Caricamento...")).toBeInTheDocument();
 
             act(() => vi.advanceTimersByTime(300));
-            expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+            expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
         });
 
         it("keeps a later, longer loading until its own time is up", async () => {

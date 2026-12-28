@@ -204,7 +204,7 @@ describe("login, logout and route access with the real provider tree", () => {
 
             await expectAlert(CONFIG.axiosErrors.defaultMessage);
             await expectLoginPage();
-            expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+            expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
         });
     });
 

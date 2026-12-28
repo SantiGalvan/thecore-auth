@@ -111,6 +111,7 @@ Con `accessibleLogin: true` in `config.json`, o nella configurazione del disposi
 
 - **Contrasto**: bordo e segnaposto degli input più scuri. Il pulsante di invio, la versione e il pulsante **Riprova accesso automatico** mantengono i colori che hanno senza l'opzione.
 - **Dimensioni**: campi e pulsante di invio alti 48px, testo dei campi a 16px.
+- **Loader**: un overlay più scuro dietro il loader, anche durante l'auto-login, così il suo testo bianco raggiunge 4.5:1 anche sopra una pagina bianca. Quando la pagina di login si chiude, l'overlay torna quello predefinito.
 - **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password, a meno che [`passwordReveal`](#visualizzazione-della-password) non lo escluda.
 
 Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate in [Variabili CSS](../css/css-variables.md#login-accessibile), quindi i valori impostati dalla tua app prevalgono comunque:
