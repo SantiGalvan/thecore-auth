@@ -29,7 +29,7 @@ vi.mock("../contexts/config/useConfig.js", () => ({
 
 const FADE_OUT = 300;
 const FIRST_GRADIENT = "default-loader-gradient-1";
-const RING_COLOR = "#ffe8c7";
+const RING_COLOR = "#ffb861";
 
 const HostLogo = (props) => <svg role="img" aria-label="Warehouse logo" {...props} />;
 

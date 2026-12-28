@@ -12,6 +12,6 @@ const DEFAULT_LOADER_GRADIENTS = [
 ];
 
 // Chiaro: l'anello gira sopra il bordo dell'icona, e un arancione vi si confonde.
-const DEFAULT_LOADER_RING_COLOR = "#ffe8c7";
+const DEFAULT_LOADER_RING_COLOR = "#ffb861";
 
 export { DEFAULT_LOADER_GRADIENTS, DEFAULT_LOADER_RING_COLOR }
