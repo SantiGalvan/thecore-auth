@@ -122,9 +122,9 @@ With [`accessibleLogin: true`](../pages/Login.md#accessible-login) in the config
 | `--padding-input` | `10px` (`7px` or `6px` on small screens) | `11px` |
 | `--padding-primary-button` | `8px 16px` | `12px 24px` |
 
-The values you set in `:root` or in a Tailwind `@theme`, after importing the package CSS, win over the accessible ones. The new defaults apply to the whole page, so a component of yours shown together with the login form and using these variables gets them too.
-
 `--color-loading-bg` changes too, from `#4B556366` to `#4B5563CC`, for as long as the `Login` page is open, also while auto-login runs.
+
+The values you set in `:root` or in a Tailwind `@theme`, after importing the package CSS, win over the accessible ones. The new defaults apply to the whole page, so a component of yours shown together with the login form and using these variables gets them too.
 
 ---
 
