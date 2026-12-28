@@ -68,11 +68,11 @@ fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, 4
 `renderAppTree({ route, ui, authProps })` renders the provider tree of `src/main.jsx` (`StrictMode`,
 `LoadingProvider`, `ConfigProvider`, `AlertProvider`, `AuthProvider`, `LoginFormProvider`,
 `ModalProvider`) around `ui` (default: the demo `<App />`), with `MemoryRouter` starting at `route`
-(default `/`) in place of `BrowserRouter`; `authProps` are
-the props of `AuthProvider`. Stub the network (S1) before calling it. It also adds
-what the host page provides and jsdom lacks: Tailwind's `.hidden { display: none }`, so
-`toBeVisible()` matches what a user sees, and the `link[rel='icon']` that `PackageRoutes` updates.
-Integration tests live in `src/test/` next to it (prior art: `src/test/configError.test.jsx`).
+(default `/`) in place of `BrowserRouter`; `authProps` are the props of `AuthProvider`. Stub the
+network (S1) before calling it. It also adds what the host page provides and jsdom lacks: Tailwind's
+`.hidden { display: none }`, so `toBeVisible()` matches what a user sees, and the `link[rel='icon']`
+that `PackageRoutes` updates. Integration tests live in `src/test/` next to it (prior art:
+`src/test/configError.test.jsx`).
 
 `src/test/hostPage.js` holds the host page pieces on their own (`ensureHostPageChrome`,
 `ensureTailwindHidden`, `ensureFavicon`, `stubResizeObserver`), for unit tests and for
