@@ -78,6 +78,17 @@ screens and no message when the server is unreachable.
    app replaces its content with `NewLogoLoader`. Also for everyone, with the reduced motion preference
    on, the ring of `Loader` and `LogoLoader` stands still and the logo pulses slowly.
 
+9. **The loading screen shows the logo of the login page for everyone** on the package routes: login,
+   autologin and every loading of the host app. Decided by the maintainer on 2026-12-28. It is an
+   explicit exception to point 1, which keeps changes of look opt-in: the logo is already the host
+   app's own (`logoImg`), so the screen matches the page around it with nothing to pass, and an opt-in
+   would have left most products with the old spinner.
+   - It replaces the spinner completely: the style options of the loading props, made for the spinner,
+     are ignored; `text` and `children` appear under the logo.
+   - `loaderProps` of `PackageRoutes` changes its look. A host app that wants another loading screen,
+     the old spinner included, passes its own loading component, which always wins.
+   - Host-app routes keep the spinner, because there the package does not know the logo.
+
 Turning the option on by default is not decided here; it would be a separate decision.
 
 ## Considered options
@@ -116,6 +127,10 @@ Turning the option on by default is not decided here; it would be a separate dec
   background URL could be changed on an installation without a release.
 - **Keep `cardVariant="minimal"`**: rejected. Without the card, the labels can become unreadable on a
   dark or photographic background.
+- **The logo loader only for host apps that pass `loaderProps`**: decided first, on 2026-12-28, and
+  replaced the same day by point 9.
+- **Keep the spinner for a loading whose props carry its style options**: rejected by the maintainer.
+  The same app would show two different loading screens; who wants the spinner passes it.
 - **A darker loader overlay for everyone**: rejected for the same reason as new defaults on the page.
 
 ## Consequences
@@ -133,3 +148,6 @@ Turning the option on by default is not decided here; it would be a separate dec
   `#smart-login-page`: it must look for `#login-page` when SPOT-AUTH updates to the version that ships
   the merge.
 - A host app that shows the default loader text sees it change from "Loading..." to "Caricamento...".
+- A host app on the package routes without a loading component of its own sees the logo loader instead of
+  the spinner at its next update, and loses the style it gave to the spinner through the loading props.
+- The darker overlay of point 8 shows only where the spinner does: on host-app routes.

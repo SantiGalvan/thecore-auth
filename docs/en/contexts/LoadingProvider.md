@@ -27,7 +27,7 @@ function App() {
 }
 ```
 
-If `defaultComponent` is omitted, the library's built-in loader is used.
+If `defaultComponent` is omitted, the library's built-in loader is used: the [logo of the login page](../routing/PackageRoutes.md#loading-screen) on the package routes, a spinner on your own routes. To have the spinner on the package routes too, see [Keeping the spinner](../routing/PackageRoutes.md#keeping-the-spinner).
 
 ---
 

@@ -6,6 +6,8 @@
 
 `Loader` is a full-screen animated overlay shown during initial app load. It reads `isLoading` from `LoadingContext` and `customLoginTimeout` from `ConfigContext`. The overlay fades in when loading starts and fades out (300 ms) when loading ends; once the fade-out is over, the overlay is removed from the page, so it no longer covers it. While nothing is loading, `Loader` renders nothing. While autologin runs, it is visible on the login page even though `isLoading` is false, when it is the loading component of `LoadingProvider` (`defaultComponent` or `setLoadingComponent`), also inside a component of yours. Screen readers announce it. A random gradient is picked from a built-in palette on each mount; the palette can be replaced or extended via props.
 
+On the default routes you do not need to mount it: [`PackageRoutes`](../routing/PackageRoutes.md#loading-screen) already shows it as the loading screen, with the logo of the login page, and `loaderProps` takes the props below.
+
 ## Import
 
 ```js
@@ -90,5 +92,7 @@ function CustomSpinner() {
 - The gradient is chosen randomly at mount time using `Math.random()` — each page refresh may display a different gradient.
 - The fade-out duration (300 ms) is hardcoded: the overlay is removed from the page 300 ms after loading ends, whatever transition `overlayStyle` sets. A longer transition in `overlayStyle` is cut off at 300 ms; a shorter one ends before the overlay is removed.
 - Since `Loader` renders nothing while nothing is loading, it can stay mounted at the app root, with no `isLoading && <Loader />` guard; a guard removes it at once, without the fade-out, and also hides it during autologin, which does not turn `isLoading` on.
+- During the fade-out the overlay no longer receives clicks: they reach the page below.
+- Used directly, `Loader` stretches the logo over the whole ring area and crops it to a circle; the loading screen of `PackageRoutes` instead keeps it whole inside the ring.
 - `Loader` is designed for the initial authentication/login loading flow. For in-page spinners, use `Loading` or `LoadingComponent` instead.
 - `customLoginTimeout` from `ConfigContext` is listed as an effect dependency to allow the host app to reset the loader cycle; it does not directly control the timeout.
