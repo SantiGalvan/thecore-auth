@@ -30,8 +30,11 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
    `Login` usa un contrasto più forte e controlli più grandi e mostra un controllo per rivelare la
    password. Come ogni altra chiave, una config del dispositivo può impostarla per un singolo
    dispositivo (ADR 0006).
-3. **Il colore del brand resta.** Il pulsante mantiene `#f56907` e il suo testo diventa quasi nero
-   (`#111827`, 5.83:1).
+3. **Il pulsante mantiene il testo bianco, su un arancione più scuro.** Con l'opzione attiva, il
+   colore primario è `#c2410c` (5.18:1) e il suo hover `#9a3412`. Il testo della versione mantiene il
+   colore che ha senza l'opzione, sotto 4.5:1: è un'informazione secondaria. Deciso il 2026-12-28 dopo
+   aver visto la pagina; la prima versione di questo record manteneva `#f56907` con testo quasi nero
+   (`#111827`).
 4. **Le variabili CSS dell'app host prevalgono.** Un valore che l'app host imposta per una variabile
    della pagina di login si applica anche con `accessibleLogin` attivo.
 5. **La password parte nascosta** e viene nascosta di nuovo a ogni submit. Il controllo esiste solo
@@ -50,8 +53,11 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
   codice e di una release, e un singolo dispositivo non potrebbe attivarla.
 - **Solo documentazione**, con ogni app host che imposta le variabili CSS: scartata. Oggi nessuna app
   host imposta i colori, e le variabili non possono aggiungere il controllo per mostrare la password.
-- **Testo bianco su un arancione più scuro (`#c85000`)**: scartata. Con 4.56:1 passa a malapena, e
-  sostituisce il colore del brand.
+- **Testo quasi nero sull'arancione del brand (`#111827` su `#f56907`, 5.83:1)**: realizzata per
+  prima, poi scartata dal maintainer perché stona con il brand.
+- **Testo bianco su `#c85000`**: scartata. Con 4.56:1 passa a malapena.
+- **Testo bianco in grassetto a 20px sull'arancione del brand**: scartata. Con 3.04:1 supera a
+  malapena la soglia per il testo grande.
 - **Rendere `SmartLogin` la pagina di default**: scartata. Ha propri difetti di layout e non supporta
   l'autologin.
 
@@ -62,4 +68,6 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
 - `accessibleLogin` diventa public API: dalla 1.0.0 solo una major può rimuoverla.
 - Un'app host che imposta `--padding-input` mantiene il proprio padding degli input anche con l'opzione
   attiva, quindi i suoi input raggiungono la dimensione maggiore solo se toglie quella sovrascrittura.
+- Con l'opzione attiva, il pulsante non mostra l'esatto arancione del brand, a meno che l'app host
+  non imposti `--color-primary`.
 - `Login` ha due aspetti da testare e documentare.
