@@ -1795,6 +1795,31 @@ memory) survives **"Rebuild Container"**. Matt Pocock's skills plugin (`skills-f
 from the Anthropic plugin directory) is declared in `.claude/settings.json`, so Claude Code offers to install it the first time you open and trust the
 repo. To start from a clean Claude Code state, delete that volume from Docker and rebuild.
 
+### Design tooling
+
+The [impeccable](https://impeccable.style) design plugin is declared in `.claude/settings.json`, so
+Claude Code offers to install it when you open and trust the repo. To install it by hand, run
+`/plugin install impeccable@thecore-auth`.
+
+- **Fixed version**: the project declares its own marketplace, `thecore-auth`, which fixes the plugin
+  at a reviewed release tag (`ref`) and commit (`sha`). The plugin runs code at every session and
+  edit, so a new version arrives only through a pull request that changes both values. If you already
+  installed `impeccable@impeccable` on your own, uninstall it: it follows the latest version.
+- **Telemetry**: off for the whole project in `.impeccable/config.json`. Personal settings go in
+  `.impeccable/config.local.json`, which git ignores together with the plugin's runtime files.
+
+The dev container also installs Chromium, to check layout changes on screen. It is a development tool
+only: it is not in `package.json`, in the published package, or in CI. With `npm run dev` running,
+start it with:
+
+```bash
+chromium --headless --no-sandbox --remote-debugging-port=9222 http://localhost:5173/
+```
+
+Then drive it through the DevTools protocol on port 9222, and wait for the login form before taking a
+screenshot: the `--screenshot` option captures the page before React renders it. The container does
+not allow Chromium's sandbox, hence `--no-sandbox`: open only the local app with it.
+
 ### Secret-scanning pre-commit hook
 
 `.githooks/pre-commit` scans the added lines of every commit for known token formats and hard-coded

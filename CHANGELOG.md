@@ -4,6 +4,10 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.243
+
+- [chore-impeccable-and-browser](docs/en/changelog/2026-12-28-0.0.243-chore-impeccable-and-browser.md) — Impeccable pinned for the team, a browser in the dev container, ADR 0018 on the opt-in accessible login
+
 ## 0.0.241
 
 - [chore-router-peer-floor](docs/en/changelog/2026-12-23-0.0.241-chore-router-peer-floor.md) — Raise the react-router-dom peer floor to ^7.18.5
