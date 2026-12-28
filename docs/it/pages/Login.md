@@ -69,6 +69,21 @@ Un login che fallisce lascia l'utente sul form con un solo alert di tipo danger:
 
 Mentre un login è in corso il pulsante di invio è disabilitato e un secondo invio viene ignorato. Dopo un fallimento si può inviare subito un nuovo login, e il focus torna sul campo da correggere; vedi [LoginForm](../components/LoginForm.md#note).
 
+## Login accessibile
+
+Con `accessibleLogin: true` in `config.json`, o nella configurazione del dispositivo di un singolo dispositivo, `Login` è più facile da leggere e da usare. Se la chiave è assente o `false`, la pagina ha l'aspetto di sempre.
+
+- **Contrasto**: testo quasi nero sul pulsante di invio, che mantiene il colore primario, e bordo e segnaposto degli input più scuri. La versione e il pulsante **Riprova accesso automatico** usano `--color-color-label` invece del colore primario.
+- **Dimensioni**: campi e pulsante di invio alti 48px, testo dei campi a 16px.
+- **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password. La password all'inizio è nascosta e torna nascosta a ogni invio.
+
+Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate in [Variabili CSS](../css/css-variables.md#login-accessibile), quindi i valori impostati dalla tua app prevalgono comunque:
+
+- Se imposti `--padding-input` o `--padding-primary-button`, i campi o il pulsante mantengono il tuo padding e possono restare sotto i 48px. Rimuovi l'override per ottenere la dimensione maggiore.
+- Se imposti un `--color-primary` scuro, imposta anche un `--color-primary-text` chiaro: il testo predefinito ora è quasi nero.
+
+`overrideStyle` funziona come senza l'opzione. `SmartLogin` non legge la chiave. Le motivazioni sono nell'[ADR 0018](../adr/0018-accessible-login-is-opt-in.md).
+
 ## Utilizzo
 
 ### Via `PackageRoutes` (standard)

@@ -102,6 +102,22 @@ Controla la apariencia de los campos de formulario dentro de la tarjeta de login
 
 ---
 
+### Login accesible
+
+Con [`accessibleLogin: true`](../pages/Login.md#login-accesible) en la configuración, estos valores por defecto cambian mientras el formulario de login está en la página:
+
+| Variable | Valor por defecto | Con `accessibleLogin` |
+|----------|---------|------------------------|
+| `--color-primary-text` | `#fff` | `#111827` |
+| `--color-input-border` | `#d1d5db` | `#6b7280` |
+| `--text-input-placeholder` | `14px` | `16px` |
+| `--padding-input` | `10px` (`7px` o `6px` en pantallas pequeñas) | `11px` |
+| `--padding-primary-button` | `8px 16px` | `12px 24px` |
+
+Los valores que definas en `:root` o en un `@theme` de Tailwind, después de importar el CSS del paquete, prevalecen sobre los accesibles. Los nuevos valores por defecto se aplican a toda la página, así que un componente tuyo que se muestre junto con el formulario de login y use estas variables también los recibe.
+
+---
+
 ### Diseño del Formulario
 
 Controla las proporciones internas de la sección del formulario dentro de la tarjeta.

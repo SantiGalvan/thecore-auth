@@ -69,6 +69,21 @@ Un login que falla deja al usuario en el formulario con una sola alerta de tipo 
 
 Mientras hay un login en curso, el botón de envío está deshabilitado y un segundo envío se ignora. Tras un fallo se puede enviar un nuevo login de inmediato, y el foco vuelve al campo que hay que corregir; véase [LoginForm](../components/LoginForm.md#notas).
 
+## Login accesible
+
+Con `accessibleLogin: true` en `config.json`, o en la configuración del dispositivo de un solo dispositivo, `Login` es más fácil de leer y de manejar. Ausente o `false`, la página tiene el aspecto de siempre.
+
+- **Contraste**: texto casi negro en el botón de envío, cuyo color primario se mantiene, y borde del input y marcador de posición más oscuros. La versión y el botón **Riprova accesso automatico** usan `--color-color-label` en lugar del color primario.
+- **Tamaño**: campos y botón de envío de 48px de alto, texto de los campos a 16px.
+- **Mostrar contraseña**: un botón **Mostra password** / **Nascondi password** dentro del campo de contraseña. La contraseña empieza oculta y vuelve a ocultarse en cada envío.
+
+Los colores y los tamaños son nuevos valores por defecto de las variables CSS enumeradas en [Variables CSS](../css/css-variables.md#login-accesible), así que los valores que defina tu app siguen prevaleciendo:
+
+- Si defines `--padding-input` o `--padding-primary-button`, los campos o el botón conservan tu padding y pueden quedarse por debajo de 48px. Elimina la sobreescritura para obtener el tamaño mayor.
+- Si defines un `--color-primary` oscuro, define también un `--color-primary-text` claro: el texto por defecto ahora es casi negro.
+
+`overrideStyle` funciona como sin la opción. `SmartLogin` no lee la clave. Los motivos están en el [ADR 0018](../../en/adr/0018-accessible-login-is-opt-in.md).
+
 ## Uso
 
 ### Vía `PackageRoutes` (estándar)
