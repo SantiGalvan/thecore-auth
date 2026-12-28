@@ -119,4 +119,6 @@ const MyAutoLoginError = ({ error, retry }) => (
 - `Login` must be mounted inside `LoginFormProvider` (it does not wrap one itself); outside it the page throws `Non puoi modificare La login`.
 - The logo comes only from the `Logo` prop: `LogoImg` from `LoginFormContext` is not rendered.
 - `Login` calls `useViewportHeight()` to fix the `100vh` issue on mobile browsers.
+- On small screens the card height is a minimum: the card grows with its content, a tall logo shrinks to its share of the card, and the page scrolls when needed.
+- While the **Riprova accesso automatico** button is shown, the page container keeps `4rem` of padding below the form for it, also when `overrideStyle.container` replaces the default classes.
 - `DefaultAutoLoginFallback` is an internal component and is not exported from the package.

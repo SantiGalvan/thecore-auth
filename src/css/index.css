@@ -225,17 +225,17 @@
 @layer components {
   /* Compensa le safe area tolte dall'altezza minima: la card resta dov'era sui telefoni con notch */
   .login-container {
-    --login-top-space: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
-    padding-top: var(--login-top-space);
+    --login-safe-area-offset: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+    padding-top: var(--login-safe-area-offset);
   }
 
   /* Pari allo spazio sotto il form riservato al retry dell'autologin: la card resta centrata */
   .login-retry-space {
-    padding-top: calc(4rem + var(--login-top-space, 0px));
+    padding-top: calc(4rem + var(--login-safe-area-offset, 0px));
   }
 }
 
-/* Fuori dal layer: il retry dell'autologin non copre il form nemmeno se il container della host app
+/* Il padding sotto sta fuori dal layer, a differenza di quello sopra: il retry dell'autologin non copre il form nemmeno se il container della host app
    ha un suo padding (#503) */
 .login-retry-space {
   padding-bottom: 4rem;
@@ -248,14 +248,23 @@
   }
 
   /* Card: il 60% del viewport reale è un minimo, cresce con il form invece di tagliarlo (#503).
-     Con un'altezza minima le percentuali dei figli non si risolvono: la card espone le quote di logo
-     e form come lunghezze (4px sono i suoi bordi). Senza .card-size restano le percentuali. */
+     Il minimo sta nel layer, così un min-h-* della host app in styleCardForm vince ancora. */
+  @layer components {
+    .card-size {
+      min-height: var(--login-card-min-height);
+    }
+  }
+
+  /* Con un'altezza minima le percentuali dei figli non si risolvono: la card espone le quote di logo e
+     form come lunghezze. Senza .card-size restano le percentuali. Variabili interne, non da impostare
+     nella host app. I 4px sono i bordi di default: con --border-form-size: 0, senza unità, calc() non
+     sarebbe valido. */
   .card-size {
     height: auto;
-    min-height: calc(var(--vh, 1vh) * 60);
     overflow: hidden;
-    --login-logo-share: calc((var(--vh, 1vh) * 60 - 4px) * 0.35);
-    --login-form-share: calc((var(--vh, 1vh) * 60 - 4px) * 0.65);
+    --login-card-min-height: calc(var(--vh, 1vh) * 60);
+    --login-logo-share: calc((var(--login-card-min-height) - 4px) * 0.35);
+    --login-form-share: calc((var(--login-card-min-height) - 4px) * 0.65);
     --login-logo-basis: auto;
     --login-logo-grow: 1;
   }
@@ -290,16 +299,22 @@
     --padding-input: 6px;
   }
 
-  /* Card: l'85% del viewport reale è un minimo, cresce con il contenuto (#503) */
+  /* Card: l'85% del viewport reale è un minimo, cresce con il contenuto (#503). Nel layer come sopra. */
+  @layer components {
+    .card-size {
+      min-height: var(--login-card-min-height);
+    }
+  }
+
   .card-size {
     height: auto;
-    min-height: calc(var(--vh, 1vh) * 85);
     overflow: hidden;
+    --login-card-min-height: calc(var(--vh, 1vh) * 85);
   }
 
   /* Smart login con logoPosition="top": card in colonna, quota del form come lunghezza */
   #smart-login-page[data-logo-pos="top"] .card-size {
-    --login-form-share: calc((var(--vh, 1vh) * 85 - 4px) * 0.7);
+    --login-form-share: calc((var(--login-card-min-height) - 4px) * 0.7);
   }
 
   /* Sezione logo: 30% della larghezza in flex-row */
@@ -329,8 +344,8 @@
    tastiera aperta: logo e form si dividono l'altezza, non la larghezza (#503). */
 @media (orientation: landscape) and (max-height: 600px) and (max-width: 639px) {
   #login-page .card-size {
-    --login-logo-share: calc((var(--vh, 1vh) * 85 - 4px) * 0.3);
-    --login-form-share: calc((var(--vh, 1vh) * 85 - 4px) * 0.7);
+    --login-logo-share: calc((var(--login-card-min-height) - 4px) * 0.3);
+    --login-form-share: calc((var(--login-card-min-height) - 4px) * 0.7);
     --login-logo-basis: auto;
     --login-logo-grow: 1;
   }
