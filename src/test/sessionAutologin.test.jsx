@@ -396,6 +396,21 @@ describe("sessions and autologin with the real provider tree", () => {
             await expectLandingPage();
             expect(screen.queryByTestId("loader-logo")).not.toBeInTheDocument();
         });
+
+        it("shows the logo of the login page during autologin, then the landing page (#533)", async () => {
+            let answer;
+            backendWithLoginAndHeartbeat({ heartbeat: () => new Promise((resolve) => { answer = resolve; }) });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
+
+            await waitFor(() => expect(heartbeatCalls()).toHaveLength(1));
+            expect(screen.getAllByRole("status")).toHaveLength(1);
+            expect(screen.getByRole("status").querySelector("figure svg")).toBeVisible();
+            answer(respond(heartbeatCalls()[0][0], USER));
+
+            await expectLandingPage();
+            expect(screen.queryByRole("status")).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+        });
     });
 
     describe("credential login fallback (#213)", () => {
