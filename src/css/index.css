@@ -220,11 +220,19 @@
 
 /* Card di vetro (cardVariant="glass"): la velatura usa il colore della card e sta in uno pseudo-elemento, così
    si può schiarire senza color-mix(), che le WebView datate non hanno. Opaca dove manca la sfocatura (#521). */
-.login-card-glass {
-  position: relative;
-  /* Tiene la velatura tra lo sfondo della pagina e il contenuto della card */
-  z-index: 0;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+@layer components {
+  /* Nel layer, così le utility della host app in styleCardForm vincono */
+  .login-card-glass {
+    position: relative;
+    /* Tiene la velatura tra lo sfondo della pagina e il contenuto della card */
+    z-index: 0;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/* Sugli schermi piccoli .card-size taglia ciò che esce dal bordo interno, e con esso la velatura sotto il bordo */
+.login-card-glass.card-size {
+  overflow: visible;
 }
 
 .login-card-glass:before {
@@ -449,6 +457,12 @@
     --login-logo-basis: auto;
     --login-logo-grow: 1;
   }
+
+  /* In colonna il logo usa tutta la larghezza: con il 30% del landscape salterebbe a sinistra all'apertura
+     della tastiera (#521) */
+  #login-page .login-logo-container {
+    max-width: none;
+  }
 }
 
 /* logoPosition="top" e linea tra logo e form: solo sugli schermi larghi, sotto i 640px il logo è sempre
@@ -462,12 +476,12 @@
   @layer components {
     .login-card-logo-top {
       min-height: var(--login-card-min-height, var(--height-card-form));
+      padding: 1rem 0;
     }
   }
 
   .login-card-logo-top {
     height: auto;
-    padding: 1rem 0;
   }
 
   .login-card-logo-top .login-logo-container {

@@ -25,9 +25,8 @@ const getBackgroundStyle = ({ backgroundSrc, backgroundColor, backgroundOpacity 
 
 // La card occupa l'85% della larghezza: di lato il container usa tutta la pagina, o lo spostamento non si vedrebbe.
 const getContainerStyle = (cardPosition) => {
-  if (cardPosition === "left") return "w-full px-4 sm:px-6 flex items-center justify-start min-h-screen";
-  if (cardPosition === "right") return "w-full px-4 sm:px-6 flex items-center justify-end min-h-screen";
-  return "container mx-auto flex items-center justify-center min-h-screen";
+  if (cardPosition !== "left" && cardPosition !== "right") return "container mx-auto flex items-center justify-center min-h-screen";
+  return `w-full px-4 sm:px-6 flex items-center ${cardPosition === "left" ? "justify-start" : "justify-end"} min-h-screen`;
 };
 
 /**
