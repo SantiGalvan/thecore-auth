@@ -110,7 +110,7 @@
   --shadow-spot-rfid-error: 0 0 0 4px var(--color-focus-error);
 }
 
-/* Login accessibile (accessibleLogin, ADR 0018): LoginForm mette l'attributo sul root. Stesso layer e stessa
+/* Login accessibile (accessibleLogin, ADR 0018): LoginForm e Login mettono gli attributi sul root. Stesso layer e stessa
    specificità dei default qui sopra: i valori della host app, che vengono dopo, vincono comunque. */
 @layer theme {
   [data-accessible-login] {
@@ -121,7 +121,7 @@
     --padding-primary-button: 12px 24px;
   }
 
-  /* Overlay del loader finché la pagina Login è aperta, autologin compreso: il testo bianco arriva a 4.5:1
+  /* Attributo di Login. Overlay del loader finché la pagina è aperta, autologin compreso: il testo bianco arriva a 4.5:1
      anche su una pagina bianca (#523) */
   [data-accessible-login-page] {
     --color-loading-bg: #4B5563CC;

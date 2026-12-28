@@ -81,6 +81,9 @@ describe("Loading", () => {
         withProps({ text: "Ignored" }, <p>Host loader</p>);
         const { container } = render(<Loading />);
 
-        expect(container.innerHTML).toBe("<p>Host loader</p>");
+        expect(screen.getByText("Host loader")).toBeInTheDocument();
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+        expect(screen.queryByText("Ignored")).not.toBeInTheDocument();
+        expect(spinner(container)).not.toBeInTheDocument();
     });
 });
