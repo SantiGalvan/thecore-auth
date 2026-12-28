@@ -100,7 +100,8 @@ Create a file `public/config.json` in your project. This file is loaded at runti
   "axiosErrors": {
     "unauthorized": "Session expired. Please log in again.",
     "notFound": "Resource not found.",
-    "defaultMessage": "An unexpected error occurred."
+    "defaultMessage": "An unexpected error occurred.",
+    "networkError": "Cannot reach the server. Check your network connection and try again."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
@@ -155,7 +156,7 @@ Create a file `public/config.json` in your project. This file is loaded at runti
 | `trustedOrigins` | `string[]` | Origins, besides the one of `baseUri`, that receive the session token and may renew it. When present (even `[]`), requests to any other origin go out without the token and their `Token` header is ignored. Missing: no restriction, as before; **from 1.0.0 missing means `[]`**. Invalid entries are ignored with a warning |
 | `renewTokenFromResponse` | `boolean` | If `true`, every successful (2xx) response carrying a new session token in the `Token` header replaces the current one, so the session lasts as long as the user keeps using the app. Missing or `false` disables it. Never replaces the backend token; a credential login fallback session is renewed |
 | `alertTimeout` | `number` | Duration (ms) to show alert notifications |
-| `axiosErrors` | `object` | Custom error messages for 401, 404, and generic errors |
+| `axiosErrors` | `object` | Custom error messages for 401 (`unauthorized`), 404 (`notFound`) and generic errors (`defaultMessage`, also shown when a login response opens no session). Optional `networkError`: the alert of a login that gets no response from the server; without it the text is `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.` |
 | `clearLoginFormOnError` | `boolean` | Clear both login form fields (email and password) after a failed login. A successful login always clears the password |
 | `autoLogin` | `boolean` | Enable machine-to-machine auto-login |
 | `autoLoginCredentialFallback` | `boolean` | With `autoLogin` on, a failed auto-login shows the login form plus an auto-login retry button instead of the auto-login fallback (default `false`, ignored when `autoLogin` is off) |
@@ -349,6 +350,8 @@ function Header() {
 | Non-empty string | Shown verbatim, without the status suffix |
 | `undefined` | The `config.json` text (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
 | `null` or `''` | No alert; `onUnauthorized` / `onNotFound` / `onGenericError` still run |
+
+The function is not called for a login that gets no response, because there is no status: that alert shows `axiosErrors.networkError`.
 
 Without the prop, alerts are unchanged. Instances created directly with `fetchAxiosConfig` take the same function as `{ config: useConfig(), getErrorMessage }` in its fifth argument.
 
@@ -1482,7 +1485,8 @@ my-app/
   "axiosErrors": {
     "unauthorized": "Your session has expired.",
     "notFound": "Page not found.",
-    "defaultMessage": "An error occurred."
+    "defaultMessage": "An error occurred.",
+    "networkError": "Cannot reach the server. Check your network connection and try again."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,

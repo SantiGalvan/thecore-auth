@@ -42,7 +42,8 @@ function App() {
   "axiosErrors": {
     "unauthorized": "Session expired",
     "notFound": "Resource not found",
-    "defaultMessage": "An error occurred"
+    "defaultMessage": "An error occurred",
+    "networkError": "Cannot reach the server. Check your network connection and try again."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
@@ -52,6 +53,9 @@ function App() {
   "stopLoaderOnFinish": true
 }
 ```
+
+`axiosErrors.networkError` is optional: the text of the alert shown when a login gets no response from
+the server. Without it the alert says `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
 
 ---
 
