@@ -51,18 +51,28 @@ screens and no message when the server is unreachable.
    2026-12-28.
    - `Login` takes over the visual options of `SmartLogin` as props: `backgroundSrc`,
      `backgroundOpacity`, `backgroundColor`, `cardVariant` (`"solid"` or `"glass"`), `cardPosition`,
-     `logoPosition`, `showDivider` and `animateEntrance`. Their defaults keep today's look, and the
-     entrance animation never runs with `prefers-reduced-motion`.
+     `logoPosition`, `showDivider` (new: `SmartLogin` always draws the divider) and `animateEntrance`.
+     Their defaults keep today's look. `logoPosition` applies only to wide screens, because on narrow
+     ones the logo is always on top, and the entrance animation never runs with
+     `prefers-reduced-motion`.
    - `PackageRoutes` gets a `loginProps` prop, which it passes to `Login`: without it, the host apps
      on the default routes could not reach these options.
-   - `SmartLogin` becomes a deprecated adapter over `Login` and is removed in 1.0.0 (ADR 0009, point 3).
-     It translates the old prop names, treats `cardVariant="minimal"` as `"solid"` and keeps its
-     entrance animation on by default. Three behaviors change: it runs autologin, its show-password
-     control follows `accessibleLogin` and `passwordReveal`, and `overrideStyle` replaces the
-     default classes instead of adding to them.
-8. **The loader is announced and in Italian for everyone**: its default text becomes
-   "Caricamento...", and it gets `role="status"`. Its darker overlay, which gives the text enough
-   contrast, comes only with `accessibleLogin` on, while the login page is open.
+   - `SmartLogin` becomes a deprecated adapter over `Login`: it logs one `console.warn` per page load
+     and is removed in 1.0.0 (ADR 0009, point 3). It translates the old prop names, and keeps its
+     divider and its entrance animation on by default.
+   - For the rest `SmartLogin` behaves as `Login`, so for a host app that uses it these change:
+     - it runs autologin;
+     - its show-password control exists only with `accessibleLogin` on and follows `passwordReveal`;
+       `showPasswordToggle={false}` still removes it;
+     - `overrideStyle` always replaces the default classes, and its `container` key applies;
+     - `cardVariant="minimal"` looks like `"solid"`;
+     - the browser stops a submit with empty or invalid fields;
+     - the submit button shows no spinner: the loader already covers the form;
+     - the ids of the page and of its fields become those of `Login`.
+8. **The loader is announced and in Italian for everyone**, as a defect (point 1): the default text of
+   `Loading` and `LoadingComponent` becomes "Caricamento...", like the other default texts, and both get
+   `role="status"`. The darker overlay of `Loading`, which gives the text enough contrast, is a matter
+   of look: it comes only with `accessibleLogin` on, while the login page is open.
 
 Turning the option on by default is not decided here; it would be a separate decision.
 
@@ -91,8 +101,11 @@ Turning the option on by default is not decided here; it would be a separate dec
   support autologin.
 - **Keep both pages on a shared form**: rejected. Two pages to test and document, for options that fit
   in one.
-- **Remove `SmartLogin` at once**: rejected. ADR 0009 removes nothing before 1.0.0, and the package is
-  public on npm, so a host app outside the company may import it.
+- **Remove `SmartLogin` at once**: rejected. A search of every branch of the 120 company repositories
+  with web code, among the 203 visible to the maintainer on 2026-12-28, found no use of it, which
+  corrects the premise of ADR 0009 that the company's products use it. Its rule still holds: nothing
+  is removed before 1.0.0, and the package is public on npm, so a host app outside the company may
+  import it.
 - **Keep the old behavior inside the `SmartLogin` adapter**: rejected. It would keep the duplicated
   form, and a password shown with no time limit.
 - **The visual options in `config.json`**: rejected. They belong to the host app's code, and the
@@ -112,8 +125,7 @@ Turning the option on by default is not decided here; it would be a separate dec
 - With `"timed"`, a slow typist can see the password hidden while still typing, and presses the control
   again.
 - `Login` has two looks to test and document, plus its visual options.
-- A search of every branch of the 120 company repositories with web code, among the 203 visible to the
-  maintainer on 2026-12-28, found no use of `SmartLogin`.
-- SPOT-AUTH has a test that looks for `#smart-login-page` in the bundled CSS: it must look for
-  `#login-page` when SPOT-AUTH updates to the version that ships the merge.
+- SPOT-AUTH does not use `SmartLogin`, but one of its tests checks that the bundled CSS contains
+  `#smart-login-page`: it must look for `#login-page` when SPOT-AUTH updates to the version that ships
+  the merge.
 - A host app that shows the default loader text sees it change from "Loading..." to "Caricamento...".
