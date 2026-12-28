@@ -36,6 +36,8 @@ upgrade.
 3. **Deprecation before removal.** A part of the public API is deprecated in a minor: documented in
    README, `DOCUMENTATION_IT.md`, `DOCUMENTATION_ES.md` and the release notes, and, when used, it
    logs one `console.warn` naming its replacement and the major that removes it.
+   *(Exception, 2026-12-28, #537: `accessibleLogin` is announced in the documentation only; the reason is
+   in ADR 0018, point 10.)*
 4. **Removals grouped in planned majors**: at most one major a year, announced in the release
    notes of the minor that deprecates what it will remove.
 5. **Three bump scripts**: `npm run increment-version` (patch, unchanged),

@@ -35,7 +35,7 @@ Queste variabili, definite in `src/css/index.css`, controllano l'aspetto visivo 
 | `--input-form-width` | `70%` | Larghezza di ogni container input |
 | `--text-form-title-size` | `2.25rem` | Dimensione del titolo del form |
 | `--margin-form-title` | `32px 0` | Margine attorno al titolo del form |
-| `--title-display` | `none` | Visibilità del titolo (`block` per mostrarlo) |
+| `--title-display` | `none` | Visibilità del titolo (`block` per mostrarlo); quando è nascosto resta disponibile agli screen reader |
 | `--title-position` | `center` | Allineamento del testo del titolo |
 | `--justify-primary` | `center` | Justify-content della riga del bottone |
 | `--padding-primary-button` | `8px 16px` | Padding del bottone di submit |
@@ -48,6 +48,8 @@ Queste variabili, definite in `src/css/index.css`, controllano l'aspetto visivo 
 | `--shadow-primary-active` | `…` | Box-shadow del bottone al press |
 | `--padding-input` | `10px` | Padding verticale di ogni campo input |
 | `--input-radius` | `8px` | Border radius di ogni campo input |
+
+Con `accessibleLogin: true` alcuni valori predefiniti cambiano: vedi [Variabili CSS](../css/css-variables.md#login-accessibile).
 
 ## Utilizzo
 
@@ -85,4 +87,8 @@ export default function LoginPage() {
 
 - `overrideStyle` accetta le seguenti chiavi slot: `form`, `title`, `containerEmail`, `containerPassword`, `containerButton`, `button`. Quando una chiave è impostata, l'intera stringa di classi predefinita per quello slot viene sostituita (non mergiata).
 - Il componente è renderizzato dalla pagina `Login`. Né esso né `Login` avvolgono `LoginFormProvider`: montali dentro uno.
-- Il campo password è sempre di tipo `password` e non è configurabile tramite context.
+- Il campo password è di tipo `password` e non è configurabile tramite context. Solo con il [login accessibile](../pages/Login.md#login-accessibile) l'utente può mostrare la password digitata, nel modo scelto dalla chiave [`passwordReveal`](../pages/Login.md#visualizzazione-della-password); all'inizio è nascosta e torna nascosta a ogni invio.
+- Un login alla volta: un invio mentre un login è in corso viene ignorato, e nel frattempo il bottone di submit è disabilitato. Un'app host che sostituisce le classi del bottone tramite `overrideStyle.button` può stilizzare questo stato con le classi `disabled:`.
+- Dopo un login fallito, una volta che il loader è chiuso e il form è di nuovo visibile, il focus passa al campo password, oppure al primo campo quando `clearLoginFormOnError` ha svuotato il form.
+- Per i password manager il primo campo è marcato come `username` e il campo password come `current-password`; il loro `name` è `email` e `password`. Le maiuscole automatiche sono disattivate sul primo campo.
+- Il form deve trovarsi dentro `LoadingProvider`, come già richiesto da `AuthProvider`.

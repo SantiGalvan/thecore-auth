@@ -18,7 +18,7 @@ import { LoadingComponent } from 'thecore-auth';
 |---|---|---|---|---|
 | `spinner` | `boolean` | `true` | No | Se renderizzare l'icona spinner |
 | `spinnerStyle` | `string` | `undefined` | No | Classi Tailwind aggiuntive aggiunte allo spinner |
-| `text` | `string` | `'Loading...'` | No | Testo mostrato sopra lo spinner |
+| `text` | `string` | `'Caricamento...'` | No | Testo mostrato sopra lo spinner |
 | `textStyle` | `string` | `undefined` | No | Classi Tailwind aggiuntive aggiunte all'elemento testo |
 | `children` | `ReactNode` | `undefined` | No | Nodo custom renderizzato al posto del testo predefinito |
 | `containerStyle` | `string` | `undefined` | No | Classi Tailwind aggiuntive aggiunte al div wrapper |
@@ -75,5 +75,6 @@ function UserCard({ isLoading, user }) {
 ## Note
 
 - Il container è `w-full h-full relative`, quindi la sua dimensione è determinata interamente dall'elemento parent.
+- Il container ha `role="status"`, anche con `overrideStyle`, quindi gli screen reader ne annunciano il testo. L'icona spinner è nascosta agli screen reader.
 - `overrideStyle` sostituisce l'intera stringa di classi predefinita per uno slot; `spinnerStyle`, `textStyle` e `containerStyle` si aggiungono ai default.
 - Quando `children` è fornito, sostituisce l'elemento testo `<p>`, ma lo spinner viene comunque renderizzato a meno che `spinner={false}`.

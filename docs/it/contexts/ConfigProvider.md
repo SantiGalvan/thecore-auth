@@ -42,16 +42,34 @@ function App() {
   "axiosErrors": {
     "unauthorized": "Sessione scaduta",
     "notFound": "Risorsa non trovata",
-    "defaultMessage": "Si è verificato un errore"
+    "defaultMessage": "Si è verificato un errore",
+    "networkError": "Impossibile contattare il server. Verifica la connessione di rete e riprova."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "stopLoaderOnFinish": true
 }
 ```
+
+`axiosErrors.networkError` è opzionale: è il testo dell'alert mostrato quando un login non riceve
+risposta dal server. Senza di essa l'alert dice `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
+
+`accessibleLogin` è opzionale, `false` per impostazione predefinita: con `true`, `Login` ha un contrasto
+più marcato, controlli più grandi e, se `passwordReveal` lo richiede, un controllo per mostrare
+la password ([Login accessibile](../pages/Login.md#login-accessibile)). Una configurazione del dispositivo
+può impostarla per un singolo dispositivo.
+Dalla 1.0.0 il login accessibile è sempre attivo e la chiave viene rimossa ([Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100)).
+
+`passwordReveal` è opzionale e viene letta solo con `accessibleLogin: true`: con `"never"` (default quando la
+chiave è assente) non c'è il controllo per mostrare la password, `"timed"` nasconde di nuovo la password
+mostrata dopo 10 secondi, `"toggle"` la lascia visibile finché l'utente non la nasconde. Qualsiasi altro
+valore conta come `"never"` e registra un warning
+([Visualizzazione della password](../pages/Login.md#visualizzazione-della-password)).
 
 ---
 

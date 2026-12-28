@@ -34,3 +34,12 @@ public/config.json
 .claude/settings.local.json
 .claude/.credentials.json
 .mcp.json
+
+# impeccable: stato di runtime e configurazione personale; il resto di .impeccable/ è condiviso
+.impeccable/config.local.json
+.impeccable/hook.*.json
+.impeccable/history/
+.impeccable/live/*
+!.impeccable/live/config.json
+.impeccable/critique/*
+!.impeccable/critique/ignore.md

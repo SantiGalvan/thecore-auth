@@ -27,7 +27,7 @@ function App() {
 }
 ```
 
-Se `defaultComponent` è omesso, viene usato il loader integrato nella libreria.
+Se `defaultComponent` è omesso, viene usato il loader integrato nella libreria: il [logo della pagina di login](../routing/PackageRoutes.md#schermata-di-caricamento) sulle rotte del pacchetto, uno spinner sulle tue rotte. Per avere lo spinner anche sulle rotte del pacchetto, vedi [Mantenere lo spinner](../routing/PackageRoutes.md#mantenere-lo-spinner).
 
 ---
 
@@ -41,7 +41,7 @@ const loading = useLoading();
 |---|---|---|
 | `isLoading` | `boolean` | Se l'overlay di caricamento è attualmente attivo |
 | `setIsLoading` | `(value: boolean \| (prev: boolean) => boolean) => void` | Imposta direttamente lo stato di caricamento; annulla un timer `showLoadingFor` in sospeso |
-| `loadingProps` | `object` | Props passate al componente di caricamento corrente |
+| `loadingProps` | `object` | Props dello spinner; il [loader con il logo del login](../routing/PackageRoutes.md#schermata-di-caricamento), quello predefinito con `PackageRoutes`, le ignora |
 | `setLoadingProps` | `(props: object) => void` | Aggiorna le props del componente di caricamento |
 | `loadingComponent` | `ReactElement \| undefined` | Il componente attualmente renderizzato come loader |
 | `setLoadingComponent` | `(component: ReactElement) => void` | Sostituisce il componente loader a runtime |

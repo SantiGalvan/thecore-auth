@@ -9,7 +9,7 @@ describe("LoadingComponent", () => {
     it("shows a spinner and the default text", () => {
         const { container } = render(<LoadingComponent />);
 
-        expect(screen.getByText("Loading...")).toBeInTheDocument();
+        expect(screen.getByText("Caricamento...")).toBeInTheDocument();
         expect(spinner(container)).toBeInTheDocument();
     });
 
@@ -17,14 +17,21 @@ describe("LoadingComponent", () => {
         render(<LoadingComponent text="Loading orders" />);
 
         expect(screen.getByText("Loading orders")).toBeInTheDocument();
-        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
     });
 
     it("shows the children in place of the text", () => {
         render(<LoadingComponent><strong>Almost there</strong></LoadingComponent>);
 
         expect(screen.getByText("Almost there")).toBeInTheDocument();
-        expect(screen.queryByText("Loading...")).not.toBeInTheDocument();
+        expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument();
+    });
+
+    it("is announced to screen readers, without the spinner icon", () => {
+        const { container } = render(<LoadingComponent />);
+
+        expect(screen.getByRole("status")).toHaveTextContent("Caricamento...");
+        expect(spinner(container)).toHaveAttribute("aria-hidden", "true");
     });
 
     it("hides the spinner when asked", () => {
@@ -41,7 +48,7 @@ describe("LoadingComponent", () => {
         expect(container.firstChild).toHaveClass("w-full", "h-full", "bg-gray-100");
         expect(container.firstChild).not.toHaveClass("fixed");
         expect(spinner(container)).toHaveClass("animate-spin", "text-blue-500");
-        expect(screen.getByText("Loading...")).toHaveClass("text-black", "italic");
+        expect(screen.getByText("Caricamento...")).toHaveClass("text-black", "italic");
     });
 
     it("replaces the default classes with the override styles", () => {
@@ -51,6 +58,8 @@ describe("LoadingComponent", () => {
 
         expect(container.firstChild).toHaveClass("my-box", { exact: true });
         expect(spinner(container)).toHaveClass("my-spinner", { exact: true });
-        expect(screen.getByText("Loading...")).toHaveClass("my-text", { exact: true });
+        expect(screen.getByText("Caricamento...")).toHaveClass("my-text", { exact: true });
+        expect(screen.getByRole("status")).toHaveClass("my-box");
+        expect(spinner(container)).toHaveAttribute("aria-hidden", "true");
     });
 });

@@ -1,426 +1,185 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import Login from "./Login";
 import SmartLogin from "./SmartLogin";
-import { CREDENTIALS, LANDING_PAGE_HEADING, renderLoginPage, storeSession, typeCredentials } from "../../test/loginPage.jsx";
+import { CREDENTIALS, renderLoginPage, typeCredentials } from "../../test/loginPage.jsx";
 
 // Context collaboratori mockati tramite i loro hook (seam S3); LoginFormProvider è quello vero.
 const fakes = vi.hoisted(() => ({
     config: {},
-    login: vi.fn(),
+    auth: {},
 }));
 
 vi.mock("../../contexts/auth/useAuth.js", () => ({
-    useAuth: () => ({ login: fakes.login }),
+    useAuth: () => fakes.auth,
 }));
 
 vi.mock("../../contexts/config/useConfig.js", () => ({
     useConfig: () => fakes.config,
 }));
 
-const Logo = (props) => <svg {...props} />;
+vi.mock("../../contexts/loading/useLoading.js", () => ({
+    useLoading: () => ({ loadingProps: {}, loadingComponent: null }),
+}));
 
-const renderSmartLogin = ({ props = {}, customize, providerProps } = {}) =>
-    renderLoginPage(<SmartLogin {...props} />, { customize, providerProps });
+const Logo = (props) => <svg role="img" aria-label="Company logo" {...props} />;
 
-// Un login che il test risolve quando vuole: la pagina lo attende.
-const pendingLogin = () => {
-    let settle;
-    fakes.login.mockImplementation(() => new Promise((resolve) => { settle = resolve; }));
-    return (isLoggedIn) => act(async () => settle(isLoggedIn));
+const renderSmartLogin = ({ props = {}, ...options } = {}) => renderLoginPage(<SmartLogin {...props} />, options);
+
+// L'HTML di una pagina, per confrontare SmartLogin con Login.
+const htmlOf = (page) => {
+    const { container, unmount } = renderLoginPage(page);
+    const html = container.innerHTML;
+    unmount();
+    return html;
 };
 
-const page = () => screen.getByRole("main", { name: "Pagina di accesso" });
-const card = () => screen.getByRole("form", { name: "Form di accesso" }).parentElement;
-const background = () => page().querySelector(".lp-bg");
+const queryShowPassword = () => screen.queryByRole("button", { name: "Mostra password" });
 
-const setViewport = (width, height) => {
-    Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
-    Object.defineProperty(window, "innerHeight", { value: height, configurable: true });
-};
-
+// Il comportamento della pagina è coperto da Login.test.jsx: qui si verifica solo ciò che l'adapter traduce.
 describe("SmartLogin", () => {
-    const { innerWidth, innerHeight } = window;
-
     beforeEach(() => {
         localStorage.clear();
-        setViewport(1024, 768);
-        fakes.config = { firstPrivatePath: "/dashboard/", clearLoginFormOnError: false };
-        fakes.login.mockReset();
-        fakes.login.mockResolvedValue(false);
+        fakes.config = { firstPrivatePath: "/dashboard/", autoLogin: false };
+        fakes.auth = { login: vi.fn().mockResolvedValue(false), autoLoginError: null, retryAutoLogin: vi.fn() };
+        // Il componente è deprecato (#522): silenzia il suo warning in tutti i test.
+        vi.spyOn(console, "warn").mockImplementation(() => {});
     });
 
     afterEach(() => {
-        setViewport(innerWidth, innerHeight);
         vi.restoreAllMocks();
     });
 
-    it("shows the login form", () => {
+    it("logs the user in with the credentials typed", async () => {
+        const user = userEvent.setup();
         renderSmartLogin();
+        await typeCredentials(user);
 
-        expect(page()).toBeVisible();
-        expect(screen.getByRole("heading", { name: "Accedi" })).toBeVisible();
-        const email = screen.getByLabelText("Email");
-        expect(email).toHaveAttribute("type", "email");
-        expect(email).toHaveAttribute("placeholder", "example@example.it");
-        expect(email).toHaveFocus();
-        expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-        expect(screen.getByRole("button", { name: "Accedi" })).toBeEnabled();
+        await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+        expect(fakes.auth.login).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: "submit" }), CREDENTIALS);
     });
 
-    it("shows the copy the host app sets", async () => {
-        renderSmartLogin({
-            customize: ({ setTitle, setLabel, setType, setPlaceholder, setButtonText }) => {
-                setTitle("Welcome back");
-                setLabel("Username");
-                setType("text");
-                setPlaceholder("your.username");
-                setButtonText("Sign in");
-            },
-        });
-
-        expect(await screen.findByRole("heading", { name: "Welcome back" })).toBeVisible();
-        expect(screen.getByLabelText("Username")).toHaveAttribute("type", "text");
-        expect(screen.getByLabelText("Username")).toHaveAttribute("placeholder", "your.username");
-        expect(screen.getByRole("button", { name: "Sign in" })).toBeVisible();
-    });
-
-    it("sends a user with a stored session to their landing page", async () => {
-        storeSession();
-        renderSmartLogin();
-
-        expect(await screen.findByRole("heading", { name: LANDING_PAGE_HEADING })).toBeVisible();
-    });
-
-    it("keeps a user without a stored session on the login page", () => {
-        storeSession({ token: null });
-        renderSmartLogin();
-
-        expect(page()).toBeVisible();
-        expect(screen.queryByRole("heading", { name: LANDING_PAGE_HEADING })).not.toBeInTheDocument();
-    });
-
-    describe("login", () => {
-        it("logs the user in with the credentials typed", async () => {
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user);
-
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-
-            expect(fakes.login).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ type: "submit" }), CREDENTIALS);
-        });
-
-        it("locks the form while the login runs and unlocks it when it ends", async () => {
-            const settleLogin = pendingLogin();
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user);
-
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-
-            const busy = screen.getByRole("button", { name: "Accesso in corso…" });
-            expect(busy).toBeDisabled();
-            expect(busy).toHaveAttribute("aria-busy", "true");
-            expect(busy).not.toHaveTextContent("Accedi");
-            expect(screen.getByLabelText("Email")).toBeDisabled();
-            expect(screen.getByLabelText("Password")).toBeDisabled();
-
-            await settleLogin();
-
-            expect(screen.getByRole("button", { name: "Accedi" })).toBeEnabled();
-            expect(screen.getByLabelText("Email")).toBeEnabled();
-            expect(screen.getByLabelText("Password")).toBeEnabled();
-        });
-
-        it("sends one login while one is running", async () => {
-            pendingLogin();
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user);
-            const form = screen.getByRole("form", { name: "Form di accesso" });
-
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-            // Eccezione a "pilota ogni interazione con user-event": il pulsante e i campi sono
-            // ormai disabilitati, quindi nessun utente può reinviare; uno script della host app invece sì.
-            await act(async () => form.requestSubmit());
-
-            expect(fakes.login).toHaveBeenCalledOnce();
-        });
-
-        it("lets the user retry after a failed login", async () => {
-            // Il login vero gestisce da sé un fallimento: si risolve senza lasciare la pagina.
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user, { email: CREDENTIALS.email, password: "wrong-password" }); // secret-check: allow
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-
-            await user.clear(screen.getByLabelText("Password"));
-            await user.type(screen.getByLabelText("Password"), CREDENTIALS.password);
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-
-            expect(fakes.login).toHaveBeenCalledTimes(2);
-            expect(fakes.login).toHaveBeenLastCalledWith(expect.objectContaining({ type: "submit" }), CREDENTIALS);
-        });
-
-        it("keeps the credentials typed after a failed login when clearLoginFormOnError is off", async () => {
-            fakes.login.mockResolvedValue(false);
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user);
-
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-
-            expect(fakes.login).toHaveBeenCalledOnce();
-            expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
-            expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
-        });
-
-        it("empties both fields once a login fails when clearLoginFormOnError is on", async () => {
-            // Intenzionale (#109): come in Login, e solo quando l'esito è noto.
-            fakes.config.clearLoginFormOnError = true;
-            const settleLogin = pendingLogin();
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user);
-
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-            expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
-            expect(screen.getByLabelText("Password")).toHaveValue(CREDENTIALS.password);
-            await settleLogin(false);
-
-            expect(screen.getByLabelText("Email")).toHaveValue("");
-            expect(screen.getByLabelText("Password")).toHaveValue("");
-        });
-
-        it.each([false, true])("empties only the password after a successful login (clearLoginFormOnError: %s)", async (clearLoginFormOnError) => {
-            // Intenzionale (#109): nessuna password resta nel form una volta che l'utente è autenticato.
-            fakes.config.clearLoginFormOnError = clearLoginFormOnError;
-            fakes.login.mockResolvedValue(true);
-            const user = userEvent.setup();
-            renderSmartLogin();
-            await typeCredentials(user);
-
-            await user.click(screen.getByRole("button", { name: "Accedi" }));
-
-            expect(screen.getByLabelText("Email")).toHaveValue(CREDENTIALS.email);
-            expect(screen.getByLabelText("Password")).toHaveValue("");
-        });
-    });
-
-    describe("password toggle", () => {
-        it("lets the user show and hide the password", async () => {
-            const user = userEvent.setup();
-            renderSmartLogin();
-            const password = screen.getByLabelText("Password");
-
-            await user.click(screen.getByRole("button", { name: "Mostra password" }));
-            expect(password).toHaveAttribute("type", "text");
-
-            await user.click(screen.getByRole("button", { name: "Nascondi password" }));
-            expect(password).toHaveAttribute("type", "password");
-        });
-
-        it("is not shown when showPasswordToggle is off", () => {
-            renderSmartLogin({ props: { showPasswordToggle: false } });
-
-            expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
-        });
-    });
-
-    describe("logo", () => {
-        it("shows the host app's logo beside the form in landscape", () => {
-            renderSmartLogin({ props: { Logo } });
-
-            expect(screen.getByRole("img", { name: "Logo aziendale" })).toHaveClass("login-logo");
-            expect(page()).toHaveAttribute("data-logo-pos", "left");
-            expect(card()).toHaveClass("flex-row");
-            expect(card().querySelector(".lp-divider")).not.toBeNull();
-        });
-
-        it("shows the logo above the form when logoPosition is top", () => {
-            renderSmartLogin({ props: { Logo, logoPosition: "top" } });
-
-            expect(page()).toHaveAttribute("data-logo-pos", "top");
-            expect(card()).toHaveClass("flex-col");
-            expect(card().querySelector(".lp-divider")).toBeNull();
-        });
-
-        it("moves the logo above the form when the device turns to portrait", () => {
-            renderSmartLogin({ props: { Logo } });
-
-            act(() => {
-                setViewport(400, 800);
-                window.dispatchEvent(new Event("resize"));
-            });
-
-            expect(page()).toHaveAttribute("data-logo-pos", "top");
-            expect(card()).toHaveClass("flex-col");
-        });
-
-        it("is not shown without a Logo", () => {
-            renderSmartLogin();
-
-            expect(screen.queryByRole("img")).not.toBeInTheDocument();
-            expect(card().querySelector(".lp-divider")).toBeNull();
-        });
-    });
-
-    // jsdom non carica CSS: le classi e i data attribute sono l'unica traccia delle prop di layout.
-    describe("card", () => {
+    describe("translation of the props to Login", () => {
         it.each([
-            [undefined, ["lp-card-glass", "lp-card-minimal"]],
-            ["solid", ["lp-card-glass", "lp-card-minimal"]],
-            ["glass", ["lp-card-minimal"]],
-            ["minimal", ["lp-card-glass"]],
-        ])("has the %s variant", (cardVariant, otherVariants) => {
-            renderSmartLogin({ props: { cardVariant } });
+            ["the defaults", {}, {}],
+            ["the props with the same name",
+                { backgroundSrc: "/office.jpg", cardPosition: "right", logoPosition: "top" },
+                { backgroundSrc: "/office.jpg", cardPosition: "right", logoPosition: "top" }],
+            ["overlayOpacity and overlayColor",
+                { overlayOpacity: 0.8, overlayColor: "rgb(26, 26, 46)" },
+                { backgroundOpacity: 0.8, backgroundColor: "rgb(26, 26, 46)" }],
+            ["the glass card", { cardVariant: "glass" }, { cardVariant: "glass" }],
+            ["the minimal card, now solid", { cardVariant: "minimal" }, { cardVariant: "solid" }],
+            ["animateEntrance off", { animateEntrance: false }, { animateEntrance: false }],
+        ])("shows the page Login shows for %s", (_case, smartLoginProps, loginProps) => {
+            expect(htmlOf(<SmartLogin Logo={Logo} {...smartLoginProps} />))
+                .toBe(htmlOf(<Login Logo={Logo} showDivider animateEntrance {...loginProps} />));
+        });
+    });
 
-            expect(card()).toHaveClass("bg-form");
-            if (cardVariant === "glass" || cardVariant === "minimal") expect(card()).toHaveClass(`lp-card-${cardVariant}`);
-            for (const other of otherVariants) expect(card()).not.toHaveClass(other);
+    describe("show-password control", () => {
+        beforeEach(() => {
+            fakes.config.accessibleLogin = true;
+            fakes.config.passwordReveal = "toggle";
         });
 
-        it.each([
-            [undefined, "justify-center"],
-            ["center", "justify-center"],
-            ["left", "justify-start"],
-            ["right", "justify-end"],
-        ])("is aligned for cardPosition %s", (cardPosition, alignment) => {
-            renderSmartLogin({ props: { cardPosition } });
-
-            expect(card().parentElement).toHaveClass(alignment);
-        });
-
-        it("animates its entrance unless animateEntrance is off", () => {
-            const { unmount } = renderSmartLogin();
-            expect(card()).toHaveClass("lp-animate");
+        it.each([undefined, true])("follows accessibleLogin and passwordReveal with showPasswordToggle %s", (showPasswordToggle) => {
+            const { unmount } = renderSmartLogin({ props: { showPasswordToggle } });
+            expect(queryShowPassword()).toBeVisible();
             unmount();
 
-            renderSmartLogin({ props: { animateEntrance: false } });
-            expect(card()).not.toHaveClass("lp-animate");
+            fakes.config.passwordReveal = "never";
+            const { unmount: unmountNever } = renderSmartLogin({ props: { showPasswordToggle } });
+            expect(queryShowPassword()).not.toBeInTheDocument();
+            unmountNever();
+
+            fakes.config = { ...fakes.config, accessibleLogin: false, passwordReveal: "toggle" };
+            renderSmartLogin({ props: { showPasswordToggle } });
+            expect(queryShowPassword()).not.toBeInTheDocument();
+        });
+
+        it.each(["toggle", "timed"])("does not exist with showPasswordToggle off, with passwordReveal %s", (passwordReveal) => {
+            fakes.config.passwordReveal = passwordReveal;
+            renderSmartLogin({ props: { showPasswordToggle: false } });
+
+            expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+            expect(queryShowPassword()).not.toBeInTheDocument();
+            // Il resto del login accessibile non cambia.
+            expect(document.documentElement).toHaveAttribute("data-accessible-login");
+        });
+
+        it("cannot be removed with showPasswordToggle on Login, which does not have the prop", () => {
+            renderLoginPage(<Login showPasswordToggle={false} />);
+
+            expect(queryShowPassword()).toBeVisible();
         });
     });
 
-    describe("background", () => {
-        it("has the default overlay", () => {
+    describe("autologin", () => {
+        beforeEach(() => {
+            fakes.config.autoLogin = true;
+        });
+
+        it("waits for autologin without showing the form", () => {
             renderSmartLogin();
 
-            expect(background()).toHaveStyle({ opacity: "0.5", backgroundColor: "#f1f1f1" });
-            expect(background().style.backgroundImage).toBe("");
+            expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
         });
 
-        it("shows the host app's image with its overlay", () => {
-            renderSmartLogin({ props: { backgroundSrc: "/bg.jpg", overlayOpacity: 0.8, overlayColor: "#000000" } });
-
-            expect(background()).toHaveStyle({ opacity: "0.8", backgroundColor: "#000000" });
-            expect(background().style.backgroundImage).toBe('url("/bg.jpg")');
-        });
-    });
-
-    describe("version badge", () => {
-        it("shows the version from the config", () => {
-            fakes.config.version = "1.2.3";
+        it("shows the default autologin fallback, with its retry, when autologin fails", async () => {
+            fakes.auth.autoLoginError = { request: {} };
+            const user = userEvent.setup();
             renderSmartLogin();
 
-            expect(screen.getByLabelText("Versione applicazione")).toHaveTextContent("1.2.3");
+            expect(screen.getByText("Impossibile raggiungere il server.")).toBeVisible();
+            expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+            await user.click(screen.getByRole("button", { name: "Riprova" }));
+            expect(fakes.auth.retryAutoLogin).toHaveBeenCalledOnce();
         });
 
-        it("shows the host app's custom version in place of the configured one", async () => {
-            fakes.config.version = "1.2.3";
-            renderSmartLogin({ customize: ({ setCustomVersion }) => setCustomVersion("Build 42") });
-
-            expect(await screen.findByText("Build 42")).toBeVisible();
-            expect(screen.queryByText("1.2.3")).not.toBeInTheDocument();
-        });
-
-        it("is not shown without a version", () => {
+        it("shows the form and the autologin retry with a credential login fallback", async () => {
+            fakes.config.autoLoginCredentialFallback = true;
+            fakes.auth.autoLoginError = { request: {} };
+            const user = userEvent.setup();
             renderSmartLogin();
 
-            expect(screen.queryByLabelText("Versione applicazione")).not.toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "Accedi" })).toBeVisible();
+            await user.click(screen.getByRole("button", { name: "Riprova accesso automatico" }));
+            expect(fakes.auth.retryAutoLogin).toHaveBeenCalledOnce();
         });
     });
 
-    describe("styles", () => {
-        it("adds the host app's classes to the card and the logo", async () => {
-            renderSmartLogin({
-                props: { Logo },
-                customize: ({ setStyleCardForm, setStyleContainerLogo, setStyleLogo }) => {
-                    setStyleCardForm("my-card");
-                    setStyleContainerLogo("my-logo-box");
-                    setStyleLogo("my-logo");
-                },
-            });
+    // Deprecazione (ADR 0018, punto 7): un solo warning per caricamento pagina. Ogni test carica un modulo
+    // nuovo, come farebbe una pagina appena aperta, e con esso il provider che ne condivide i context.
+    describe("deprecation", () => {
+        const DEPRECATION = expect.stringMatching(/SmartLogin.*deprecat.*Login.*1\.0\.0/);
 
-            const logo = screen.getByRole("img", { name: "Logo aziendale" });
-            await vi.waitFor(() => expect(logo).toHaveClass("login-logo", "my-logo"));
-            expect(logo.parentElement).toHaveClass("login-logo-container", "my-logo-box");
-            expect(card()).toHaveClass("bg-form", "my-card");
+        const loadFreshPage = async () => {
+            vi.resetModules();
+            const { default: FreshSmartLogin } = await import("./SmartLogin");
+            const { renderLoginPage: freshRender } = await import("../../test/loginPage.jsx");
+            return () => freshRender(<FreshSmartLogin />);
+        };
+
+        it("warns once per page load, naming Login and 1.0.0, however many times it mounts", async () => {
+            const renderFresh = await loadFreshPage();
+
+            renderFresh().unmount();
+            renderFresh();
+
+            expect(console.warn.mock.calls).toEqual([[DEPRECATION]]);
         });
 
-        it("applies the host app's style overrides", async () => {
-            renderSmartLogin({
-                props: { Logo },
-                customize: ({ setStyleCardForm, setStyleContainerLogo, setStyleLogo, setOverrideStyle }) => {
-                    setStyleCardForm("style-card");
-                    setStyleContainerLogo("style-logo-box");
-                    setStyleLogo("style-logo");
-                    setOverrideStyle({
-                        cardForm: "my-card",
-                        containerLogo: "my-logo-box",
-                        logo: "my-logo",
-                        form: "my-form",
-                        title: "my-title",
-                        containerEmail: "my-email",
-                        containerPassword: "my-password", // Un nome di classe. secret-check: allow
-                        containerButton: "my-button-box",
-                        button: "my-button",
-                    });
-                },
-            });
+        it("does not warn a host app that imports the package without using it", async () => {
+            vi.resetModules();
+            await import("../../index.js");
+            const { default: FreshLogin } = await import("./Login");
+            const { renderLoginPage: freshRender } = await import("../../test/loginPage.jsx");
+            freshRender(<FreshLogin />);
 
-            const button = screen.getByRole("button", { name: "Accedi" });
-            // Gli override di card, logo e pulsante si aggiungono alle classi della pagina; gli altri le sostituiscono.
-            await vi.waitFor(() => expect(button).toHaveClass("bg-primary", "my-button"));
-            const logo = screen.getByRole("img", { name: "Logo aziendale" });
-            expect(logo).toHaveClass("login-logo", "my-logo");
-            expect(logo).not.toHaveClass("style-logo");
-            expect(logo.parentElement).toHaveClass("login-logo-container", "my-logo-box");
-            expect(logo.parentElement).not.toHaveClass("style-logo-box");
-            expect(card()).toHaveClass("bg-form", "my-card");
-            expect(card()).not.toHaveClass("style-card");
-            expect(button.parentElement).toHaveClass("my-button-box", { exact: true });
-            expect(screen.getByRole("form", { name: "Form di accesso" })).toHaveClass("my-form", { exact: true });
-            expect(screen.getByRole("heading", { name: "Accedi" })).toHaveClass("my-title", { exact: true });
-            expect(screen.getByLabelText("Email").parentElement).toHaveClass("my-email", { exact: true });
-            expect(screen.getByLabelText("Password").parentElement.parentElement).toHaveClass("my-password", { exact: true });
+            expect(console.warn).not.toHaveBeenCalled();
         });
-    });
-
-    it("shows the login form copy and classes passed as LoginFormProvider props (#108)", () => {
-        renderSmartLogin({
-            props: { Logo },
-            providerProps: { title: "Sign in", placeholder: "your.username", buttonText: "Log in", styleCardForm: "my-card" },
-        });
-
-        expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
-        expect(screen.getByPlaceholderText("your.username")).toBeVisible();
-        expect(screen.getByRole("button", { name: "Log in" })).toBeVisible();
-        expect(card()).toHaveClass("my-card");
-    });
-
-    it("throws outside a LoginFormProvider", () => {
-        // Intenzionale (#108): come Login, SmartLogin va montato dentro un LoginFormProvider.
-        vi.spyOn(console, "error").mockImplementation(() => {});
-
-        expect(() => render(<MemoryRouter><SmartLogin /></MemoryRouter>)).toThrow("Non puoi modificare La login");
-    });
-
-    it("sets the --vh CSS variable from the viewport height", () => {
-        document.documentElement.style.removeProperty("--vh");
-        renderSmartLogin();
-
-        expect(document.documentElement.style.getPropertyValue("--vh")).toBe(`${window.innerHeight * 0.01}px`);
     });
 });

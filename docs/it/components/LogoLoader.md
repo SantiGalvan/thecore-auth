@@ -28,6 +28,8 @@ import { LogoLoader } from 'thecore-auth';
 |---|---|
 | `animate-spin-slow` | Rotazione 360°, 2.2 s, lineare, infinita |
 
+Quando l'utente chiede il movimento ridotto (`prefers-reduced-motion: reduce`), l'anello resta fermo e il logo pulsa lentamente in opacità. Senza `Logo`, non si muove nulla.
+
 ## Utilizzo
 
 ```jsx
@@ -64,6 +66,7 @@ function SplashScreen() {
 ## Note
 
 - L'anello SVG usa `strokeDasharray="280"` e `strokeDashoffset="210"` per renderizzare un arco anziché un cerchio completo.
-- Se presente, il componente `Logo` viene renderizzato all'interno di un `<figure>` con `rounded-full overflow-hidden`, quindi i logo rettangolari verranno ritagliati a cerchio. Senza `Logo` non viene renderizzato alcun `<figure>` e viene mostrato solo l'anello rotante.
+- Se presente, il componente `Logo` viene renderizzato all'interno di un `<figure>` con `rounded-full overflow-hidden`, quindi i logo rettangolari verranno ritagliati a cerchio. Un PNG o JPG mantiene le proprie proporzioni. Senza `Logo` non viene renderizzato alcun `<figure>` e viene mostrato solo l'anello rotante.
+- L'anello è nascosto agli screen reader. `LogoLoader` non ha un ruolo né un testo proprio: quando lo usi da solo, annuncia tu il caricamento.
 - Importa `loader.css` (o assicurati che l'app host importi il bundle CSS di `thecore-auth`) affinché la classe `animate-spin-slow` abbia effetto.
 - Quando usato all'interno di `Loader`, `sizeContainer` è controllato dalla prop `containerSize` di `Loader`.

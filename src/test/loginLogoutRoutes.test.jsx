@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vite
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link } from "react-router-dom";
-import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
+import { fakeAdapter, httpError, networkError, respond, stubFetch } from "./network.js";
 import { sessionToken } from "./session.js";
 import { PROVIDER_TREE_TIMEOUTS, warmUpProviderTree } from "./coldStart.js";
 
@@ -129,6 +129,37 @@ describe("login, logout and route access with the real provider tree", () => {
         expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
     });
 
+    it("goes from the loader straight to the landing page, without showing the login page again (#529)", async () => {
+        const user = userEvent.setup();
+        backendAuthenticates();
+        renderAppTree();
+        await screen.findByRole("button", { name: "Accedi" });
+
+        // Ciò che l'utente vede a ogni aggiornamento del DOM, senza ripetizioni consecutive: lo stato
+        // intermedio dura un solo commit, quindi una query dopo il login non lo troverebbe.
+        const shownScreens = [];
+        // Durante il fade-out il loader è trasparente ai click e la pagina sotto si vede già: conta la pagina (#533).
+        const recordScreen = () => {
+            const loader = screen.queryByRole("status");
+            let current = "other";
+            if (loader && loader.style.pointerEvents !== "none") current = "loader";
+            else if (screen.queryByRole("button", { name: "Accedi" })) current = "login page";
+            else if (screen.queryByRole("heading", { name: LANDING_PAGE_HEADING })) current = "landing page";
+            if (shownScreens.at(-1) !== current) shownScreens.push(current);
+        };
+        const observer = new MutationObserver(recordScreen);
+        observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+
+        try {
+            await logInToLandingPage(user);
+            await waitFor(() => expect(shownScreens.at(-1)).toBe("landing page"));
+        } finally {
+            observer.disconnect();
+        }
+
+        expect(shownScreens).toEqual(["login page", "loader", "landing page"]);
+    });
+
     it("shows an alert and keeps the login form when the credentials are wrong", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const user = userEvent.setup();
@@ -139,6 +170,134 @@ describe("login, logout and route access with the real provider tree", () => {
 
         await expectAlert("Autenticazione negata");
         await expectLoginPage();
+    });
+
+    describe("login without an answer or without a session (#504)", () => {
+        const UNREACHABLE = "Impossibile raggiungere il server. Controlla la connessione di rete e riprova.";
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        it("tells the user that the server is unreachable when the login gets no response", async () => {
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert(UNREACHABLE);
+            await expectLoginPage();
+        });
+
+        it("shows the text of axiosErrors.networkError when the config sets it", async () => {
+            stubFetch({ config: { ...CONFIG, axiosErrors: { ...CONFIG.axiosErrors, networkError: "Server offline" } } });
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert("Server offline");
+        });
+
+        it("does not ask getAxiosErrorMessage for the text, because there is no status", async () => {
+            const getAxiosErrorMessage = vi.fn(() => "Testo della host app");
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            renderAppTree({ authProps: { getAxiosErrorMessage } });
+
+            await logIn(user);
+
+            await expectAlert(UNREACHABLE);
+            expect(getAxiosErrorMessage).not.toHaveBeenCalled();
+        });
+
+        it("keeps the alert of the error status, and no other, when the server answers with an error", async () => {
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => { throw httpError(config, 503, { error: "Manutenzione" }); });
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert("Errore generico 503 Manutenzione");
+            await expectLoginPage();
+        });
+
+        it("tells the user, with the loader gone, when the login response opens no session", async () => {
+            // Con stopLoaderOnFinish disattivato il loader coprirebbe l'alert per sempre.
+            stubFetch({ config: { ...CONFIG, stopLoaderOnFinish: false } });
+            const user = userEvent.setup();
+            fakeAdapter.mockImplementation(async (config) => respond(config, USER));
+            renderAppTree();
+
+            await logIn(user);
+
+            await expectAlert(CONFIG.axiosErrors.defaultMessage);
+            await expectLoginPage();
+            // Il loader esce dalla pagina alla fine del fade-out (#533).
+            await waitFor(() => expect(screen.queryByText("Caricamento...")).not.toBeInTheDocument());
+        });
+    });
+
+    describe("one login at a time and focus after a failure (#505)", () => {
+        const WRONG_CREDENTIALS = { email: CREDENTIALS.email, password: "wrong-password" }; // secret-check: allow
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        // Registra se il campo era visibile ogni volta che ha ricevuto il focus: un browser vero
+        // ignora il focus su un campo nascosto dal loader, jsdom no.
+        const recordFocus = (field) => {
+            const visibilities = [];
+            field.addEventListener("focus", () => visibilities.push(!field.closest(".hidden")));
+            return visibilities;
+        };
+
+        it("sends one request for two submits, and a new one after the failure", async () => {
+            // Il loader a tempo finisce prima della risposta: il form torna visibile a login in corso.
+            stubFetch({ config: { ...CONFIG, clearLoginFormOnError: false, useCustomLoginTimeout: true, customLoginTimeout: 20 } });
+            const user = userEvent.setup();
+            let answer;
+            fakeAdapter.mockImplementationOnce((config) => new Promise((_resolve, reject) => {
+                answer = () => reject(httpError(config, 401));
+            }));
+            renderAppTree();
+            await logIn(user);
+            await waitFor(() => expect(screen.getByLabelText("Password")).toBeVisible());
+
+            expect(screen.getByRole("button", { name: "Accedi" })).toBeDisabled();
+            await user.type(screen.getByLabelText("Password"), "{Enter}");
+            expect(fakeAdapter).toHaveBeenCalledOnce();
+
+            answer();
+            await expectAlert("Autenticazione negata");
+            backendAuthenticates();
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+            expect(await screen.findByRole("heading", { name: LANDING_PAGE_HEADING })).toBeVisible();
+            expect(fakeAdapter).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([
+            ["the password field when the form keeps its values", false, "Password"],
+            ["the first field when clearLoginFormOnError empties the form", true, "Email"],
+        ])("moves the focus to %s, once the form is visible again", async (_case, clearLoginFormOnError, label) => {
+            stubFetch({ config: { ...CONFIG, clearLoginFormOnError } });
+            const user = userEvent.setup();
+            backendAuthenticates();
+            renderAppTree();
+            await user.type(await screen.findByLabelText("Email"), WRONG_CREDENTIALS.email);
+            await user.type(screen.getByLabelText("Password"), WRONG_CREDENTIALS.password);
+            const focusedWhileVisible = recordFocus(screen.getByLabelText(label));
+
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+            await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
+            expect(screen.getByLabelText(label)).toBeVisible();
+            expect(focusedWhileVisible).toEqual([true]);
+        });
     });
 
     it("sends a user who logs out back to the login page and keeps the landing page closed", async () => {

@@ -59,18 +59,21 @@ fakeAdapter.mockImplementationOnce(async (config) => { throw httpError(config, 4
   answers 404 with a body that is not JSON, `CONFIG_PENDING` never settles. Any other URL throws.
 - `httpError(config, status, data)` builds the rejection the response interceptor reads
   (`error.response.status`, `error.response.data`).
+- `networkError(config)` builds the rejection of a request that got no response.
 - `fakeAdapter` lives on `globalThis`, so it is the same mock after `vi.resetModules()`; a test
   file that configures it resets it (`fakeAdapter.mockReset()`) in `beforeEach`.
 
 ### Provider tree: `src/test/renderAppTree.jsx`
 
-`renderAppTree({ route, ui })` renders the provider tree of `src/main.jsx` (`StrictMode`,
+`renderAppTree({ route, ui, authProps, loadingComponent })` renders the provider tree of `src/main.jsx` (`StrictMode`,
 `LoadingProvider`, `ConfigProvider`, `AlertProvider`, `AuthProvider`, `LoginFormProvider`,
 `ModalProvider`) around `ui` (default: the demo `<App />`), with `MemoryRouter` starting at `route`
-(default `/`) in place of `BrowserRouter`. Stub the network (S1) before calling it. It also adds
-what the host page provides and jsdom lacks: Tailwind's `.hidden { display: none }`, so
-`toBeVisible()` matches what a user sees, and the `link[rel='icon']` that `PackageRoutes` updates.
-Integration tests live in `src/test/` next to it (prior art: `src/test/configError.test.jsx`).
+(default `/`) in place of `BrowserRouter`; `authProps` are the props of `AuthProvider`,
+`loadingComponent` the `defaultComponent` of `LoadingProvider`. Stub the
+network (S1) before calling it. It also adds what the host page provides and jsdom lacks: Tailwind's
+`.hidden { display: none }`, so `toBeVisible()` matches what a user sees, and the `link[rel='icon']`
+that `PackageRoutes` updates. Integration tests live in `src/test/` next to it (prior art:
+`src/test/configError.test.jsx`).
 
 `src/test/hostPage.js` holds the host page pieces on their own (`ensureHostPageChrome`,
 `ensureTailwindHidden`, `ensureFavicon`, `stubResizeObserver`), for unit tests and for
@@ -118,7 +121,8 @@ Six pieces of state outlive a single test; reset them or tests leak into each ot
   `const { fetchAxiosConfig } = await import("../api/axiosInstance.js")`. Never add a test-only
   export to reset it.
 - **Once-per-page-load warnings.** `AuthProvider` warns about a deprecated `tokenLog` once per
-  module load (#377), and `fetchAxiosConfig` about a call without `options.config` (#474). A test of
+  module load (#377), `fetchAxiosConfig` about a call without `options.config` (#474), and
+  `usePasswordReveal` about an unknown `passwordReveal` (#517). A test of
   the `tokenLog` warning calls `vi.resetModules()` and re-imports
   `AuthContext` dynamically, as for the cached axios instance.
 - **sileo's toast store.** sileo keeps its toasts in module-level state, so a toast raised in one

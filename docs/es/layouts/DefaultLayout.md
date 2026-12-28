@@ -7,7 +7,7 @@
 `DefaultLayout` es el shell de layout renderizado alrededor de cada ruta en `PackageRoutes`. Incorpora la siguiente infraestructura de UI por encima y por debajo del outlet de ruta:
 
 - **Prompt de instalación PWA** — renderizado cuando `pwa.customPrompt` está habilitado en `ConfigContext`
-- **Overlay de carga** — spinner a pantalla completa gestionado por `LoadingContext`
+- **Overlay de carga** — gestionado por `LoadingContext`: dentro de `PackageRoutes` el [logo de la página de login](../routing/PackageRoutes.md#pantalla-de-carga), que desaparece con fade-out sobre la página, y con tus propias rutas un spinner
 - **Banner de alerta** — gestionado por `AlertContext`
 - **Sileo Toaster** — notificaciones toast configuradas mediante `sileoToastConfig` en `ConfigContext`, montado una vez cargada la librería de toasts (ver Notas)
 - **Modal** — gestionada por `ModalContext`

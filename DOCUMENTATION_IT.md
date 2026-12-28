@@ -100,11 +100,14 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
   "axiosErrors": {
     "unauthorized": "Sessione scaduta. Effettua nuovamente il login.",
     "notFound": "Risorsa non trovata.",
-    "defaultMessage": "Si è verificato un errore imprevisto."
+    "defaultMessage": "Si è verificato un errore imprevisto.",
+    "networkError": "Impossibile contattare il server. Verifica la connessione di rete e riprova."
   },
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -155,10 +158,12 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `trustedOrigins` | `string[]` | Origini, oltre a quella di `baseUri`, che ricevono il token di sessione e possono rinnovarlo. Quando presente (anche `[]`), le richieste verso qualsiasi altra origine partono senza il token e il loro header `Token` viene ignorato. Se assente: nessuna restrizione, come prima; **da 1.0.0 assente significa `[]`**. Le voci non valide vengono ignorate con un warning |
 | `renewTokenFromResponse` | `boolean` | Se `true`, ogni risposta riuscita (2xx) che porta un nuovo token di sessione nell'header `Token` sostituisce quello corrente, così la sessione dura finché l'utente continua a usare l'app. Se assente o `false` è disabilitato. Non sostituisce mai il backend token; una sessione di fallback con login da credenziali viene rinnovata |
 | `alertTimeout` | `number` | Durata (ms) della visualizzazione degli alert |
-| `axiosErrors` | `object` | Messaggi di errore personalizzati per 401, 404 ed errori generici |
+| `axiosErrors` | `object` | Messaggi di errore personalizzati per 401 (`unauthorized`), 404 (`notFound`) ed errori generici (`defaultMessage`, mostrato anche quando la risposta di un login non apre una sessione). `networkError`, opzionale: l'alert di un login che non riceve risposta dal server; senza di essa il testo è `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.` |
 | `clearLoginFormOnError` | `boolean` | Svuota entrambi i campi del form di login (email e password) dopo un login fallito. Un login riuscito svuota sempre la password |
 | `autoLogin` | `boolean` | Abilita il login automatico machine-to-machine |
 | `autoLoginCredentialFallback` | `boolean` | Con `autoLogin` attivo, un auto-login fallito mostra il form di login più un pulsante per ritentare l'auto-login al posto del fallback dell'auto-login (default `false`, ignorato quando `autoLogin` è disattivato) |
+| `accessibleLogin` | `boolean` | Attiva il login accessibile: `Login` con contrasto più marcato, controlli più grandi, un overlay più scuro dietro lo spinner e, se `passwordReveal` lo richiede, un controllo per mostrare la password (default `false`). Dalla 1.0.0 è sempre attivo e la chiave viene rimossa ([Aggiornamento alla 1.0.0](#aggiornamento-alla-100)). Una configurazione del dispositivo può impostarla per un singolo dispositivo. Le variabili CSS che imposti tu prevalgono comunque ([dettagli](docs/it/pages/Login.md#login-accessibile)) |
+| `passwordReveal` | `string` | Come il login accessibile mostra la password digitata; letta solo con `accessibleLogin: true`. `"never"` (default quando la chiave è assente): nessun controllo per mostrare la password, consigliato sui terminali condivisi. `"timed"`: la password torna nascosta dopo 10 secondi. `"toggle"`: resta visibile finché l'utente non la nasconde. Qualsiasi altro valore conta come `"never"` e registra un warning ([dettagli](docs/it/pages/Login.md#visualizzazione-della-password)) |
 | `backendToken` | `string` | Token usato per l'auto-login. **⚠️ Pubblico e senza scadenza:** chiunque riesca a caricare l'app può leggerlo da `config.json`. Lascialo vuoto a meno che tu non usi `autoLogin`, limita sul backend ciò che autorizza e ruotalo ([threat model](docs/it/security/threat-model.md#2-backend-token-pubblico-e-senza-scadenza)) |
 | `isDebug` | `boolean` | Abilita il logging di debug in console |
 | `sileoToastEnabled` | `boolean` | Abilita le notifiche toast Sileo per mobile |
@@ -174,7 +179,7 @@ Crea il file `public/config.json` nel tuo progetto. Questo file viene caricato a
 | `showHeaderButton` | `boolean` | **Deprecata, rimossa nella 1.0.0.** Mostra il pulsante indietro del `Header` deprecato lontano da `home/:id`. Quando la chiave è nella configurazione effettiva, un warning in console per caricamento di pagina chiede di gestirla nella tua app host (con `AppHeader`, passa `showBack`) |
 | `useCustomLoginTimeout` | `boolean` | Abilita un timeout personalizzato per la richiesta di login |
 | `customLoginTimeout` | `number` | Timeout (ms) per il login quando `useCustomLoginTimeout` è `true` |
-| `stopLoaderOnFinish` | `boolean` | Ferma il loader globale al termine dell'animazione di SmartLogin |
+| `stopLoaderOnFinish` | `boolean` | Nasconde il loader globale al termine di un login, a meno che `useCustomLoginTimeout` sia `true`. Un login fallito lo nasconde sempre |
 | `timerInfiniteSession` | `string` | Stringa cron per la pianificazione dell'heartbeat in sessione infinita |
 | `customDeviceType` | `string` | Sovrascrive il tipo di dispositivo rilevato (`'mobile'`, `'tablet'`, `'desktop'`) |
 | `pwa` | `object` | Config prompt installazione PWA: `enabled`, `promptOnLoad`, `customPrompt` |
@@ -345,6 +350,8 @@ function Header() {
 | `undefined` | Il testo di `config.json` (`axiosErrors.unauthorized` / `notFound` / `defaultMessage`) |
 | `null` o `''` | Nessun alert; `onUnauthorized` / `onNotFound` / `onGenericError` vengono comunque eseguiti |
 
+La funzione non viene chiamata per un login che non riceve risposta, perché non c'è uno status: quell'alert mostra `axiosErrors.networkError`.
+
 Senza la prop, gli alert non cambiano. Le istanze create direttamente con `fetchAxiosConfig` accettano la stessa funzione come `{ config: useConfig(), getErrorMessage }` nel quinto argomento.
 
 **Configurazione del dispositivo e richieste**: ogni istanza creata da `createAxiosInstances`, e le richieste di `AuthProvider` stesso (login, heartbeat), usano la configurazione effettiva, quindi una configurazione del dispositivo che imposta `baseUri`, `axiosErrors` o `trustedOrigins` si applica ad esse, e una configurazione del dispositivo da sola basta per fare login. Le istanze create direttamente con `fetchAxiosConfig` leggono solo il `/config.json` del bundle, a meno che tu non passi `{ config: useConfig() }` nel quinto argomento; **da 1.0.0 quella config è obbligatoria** ([riferimento](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/utils/fetchAxiosConfig.md)).
@@ -369,7 +376,7 @@ Senza la prop, l'alert non cambia. L'alert del token non valido (`Token non vali
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/contexts/LoadingProvider.md)
 
-Spinner di caricamento globale, visibile sull'intera applicazione.
+Schermata di caricamento globale sull'intera applicazione: con `PackageRoutes` il [logo della pagina di login](#loading--loadingcomponent--loader--logoloader), con le tue rotte uno spinner.
 
 ```jsx
 import { useLoading } from 'thecore-auth';
@@ -392,9 +399,9 @@ function BottoneSalva() {
 | Nome | Tipo | Descrizione |
 |------|------|-------------|
 | `isLoading` | `boolean` | Stato corrente del caricamento |
-| `setIsLoading(bool)` | `function` | Mostra o nasconde lo spinner |
-| `showLoadingFor(ms?, props?)` | `function` | Mostra lo spinner per una durata fissa |
-| `loadingProps` | `object` | Props passate al componente `Loading` |
+| `setIsLoading(bool)` | `function` | Mostra o nasconde la schermata di caricamento |
+| `showLoadingFor(ms?, props?)` | `function` | Mostra la schermata di caricamento per una durata fissa |
+| `loadingProps` | `object` | Props dello spinner, impostate anche dal secondo argomento di `showLoadingFor`; il loader predefinito di `PackageRoutes` le ignora |
 
 ---
 
@@ -514,7 +521,7 @@ import { LoginFormProvider } from 'thecore-auth';
 | `overrideStyle` | `object` | `{}` | Stringhe di classi per slot che sostituiscono quelle predefinite |
 | `customVersion` | `string` | `null` | Versione mostrata al posto di quella dell'app |
 
-Il logo si passa alla prop `Logo` della pagina. `Login` e `SmartLogin` vanno montati dentro `LoginFormProvider`.
+Il logo si passa alla prop `Logo` della pagina. `Login` va montato dentro `LoginFormProvider`.
 
 ---
 
@@ -567,6 +574,8 @@ Il componente di routing principale. Renderizza le rotte pubbliche, la pagina di
 | Prop | Tipo | Descrizione |
 |------|------|-------------|
 | `firstPrivateElement` | `ReactNode` | Componente della prima rotta privata |
+| `loginProps` | `object` | Props per la pagina di login: le sue [opzioni grafiche](#login) e `AutoLoginFallback` |
+| `loaderProps` | `object` | Colori e testo della [schermata di caricamento](#loading--loadingcomponent--loader--logoloader), che mostra `logoImg`: `gradients`, `spinnerColor`, `text` |
 | `globalLayout` | `ReactNode` | Layout wrapper personalizzato |
 | `headerComponent` | `ReactNode` | Componente header |
 | `footerComponent` | `ReactNode` | Componente footer |
@@ -586,44 +595,33 @@ Il componente di routing principale. Renderizza le rotte pubbliche, la pagina di
 
 Pagina di login pre-costruita. Usata automaticamente da `PackageRoutes` al percorso `/`.
 
+Delle props opzionali ne cambiano l'aspetto; senza di esse la pagina resta com'è. Passale a `Login`, oppure a `PackageRoutes` tramite `loginProps`:
+
+```jsx
+<PackageRoutes
+  logoImg={MyLogo}
+  loginProps={{ backgroundSrc: '/images/warehouse.jpg', cardVariant: 'glass', cardPosition: 'right' }}
+/>
+```
+
+| Prop | Tipo | Default | Descrizione |
+|------|------|---------|-------------|
+| `backgroundSrc` | `string` | la variabile CSS `--bg-image` | URL dell'immagine di sfondo |
+| `backgroundOpacity` | `number` | `0.5` | Opacità dell'intero livello di sfondo (da 0 a 1) |
+| `backgroundColor` | `string` | `#f1f1f1` | Colore CSS dietro l'immagine |
+| `cardVariant` | `'solid' \| 'glass'` | `'solid'` | Aspetto della card |
+| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | Posizione orizzontale della card |
+| `logoPosition` | `'left' \| 'top'` | `'left'` | Posizione del logo, solo su schermi larghi almeno 640px |
+| `showDivider` | `boolean` | `false` | Linea tra logo e form quando sono affiancati |
+| `animateEntrance` | `boolean` | `false` | Anima la card all'apertura della pagina; mai con il movimento ridotto |
+
 ---
 
 ### SmartLogin
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/pages/SmartLogin.md)
 
-Pagina di login PWA-ready con funzionalità avanzate. Sostituta diretta di `Login` con
-personalizzazione completa, miglioramenti all'accessibilità e miglior supporto mobile.
-
-```jsx
-import { SmartLogin } from 'thecore-auth';
-
-<SmartLogin
-  Logo={MioLogo}
-  backgroundSrc="/images/sfondo.jpg"
-  overlayOpacity={0.5}
-  overlayColor="#f1f1f1"
-  cardVariant="glass"
-  cardPosition="center"
-  logoPosition="left"
-  showPasswordToggle={true}
-  animateEntrance={true}
-/>
-```
-
-| Prop | Tipo | Default | Descrizione |
-|------|------|---------|-------------|
-| `Logo` | `ComponentType` | — | Componente SVG logo |
-| `backgroundSrc` | `string` | `undefined` | URL immagine sfondo personalizzata |
-| `overlayOpacity` | `number` | `0.5` | Opacità overlay sfondo (0.0–1.0) |
-| `overlayColor` | `string` | `'#f1f1f1'` | Colore base overlay sfondo |
-| `cardVariant` | `'solid' \| 'glass' \| 'minimal'` | `'solid'` | Variante stile card |
-| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | Posizione orizzontale della card |
-| `logoPosition` | `'left' \| 'top'` | `'left'` | Posizione logo su desktop |
-| `showPasswordToggle` | `boolean` | `true` | Mostra toggle visibilità password |
-| `animateEntrance` | `boolean` | `true` | Anima la card al mount |
-
-Tutti i valori `overrideStyle` di `LoginFormProvider` continuano a funzionare con `SmartLogin`.
+**`SmartLogin` è deprecato**: usa [`Login`](#login), che ha le stesse opzioni grafiche. Renderizza `Login` con le sue vecchie props tradotte, scrive un warning in console per caricamento di pagina e viene rimosso nella 1.0.0.
 
 ---
 
@@ -867,7 +865,7 @@ import { SingleSelect, MultiSelect } from 'thecore-auth';
 
 [→ Riferimento completo](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/Loading.md) | [LoadingComponent](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/LoadingComponent.md) | [Loader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/Loader.md) | [LogoLoader](https://github.com/SantiGalvan/thecore-auth/blob/main/docs/it/components/LogoLoader.md)
 
-Componenti per gli stati di caricamento.
+Componenti per gli stati di caricamento. `Loading` e `LoadingComponent` mostrano "Caricamento..." a meno che tu non imposti un altro testo, e gli screen reader li annunciano. `Loader` mostra un logo dentro un anello che gira: anche lui viene annunciato, resta visibile durante l'autologin, si adatta agli schermi stretti e bassi se non imposti `containerSize`, e con il movimento ridotto attivo l'anello sta fermo e il logo pulsa lentamente.
 
 ```jsx
 import { Loader } from 'thecore-auth';
@@ -875,7 +873,16 @@ import { Loader } from 'thecore-auth';
 <Loader
   Logo={MioLogo}
   spinnerColor="#3b82f6"
-  containerSize="100vh"
+  containerSize="h-80 w-80"
+/>
+```
+
+Con `PackageRoutes`, ogni caricamento a schermo intero (login e autologin compresi) mostra `Loader` con il logo della pagina di login, senza dover passare nulla. `loaderProps` cambia `gradients`, `spinnerColor` e `text` (nessuno di default): i colori predefiniti seguono l'icona del pacchetto. Le loading props configurano lo spinner e qui vengono ignorate. Un `defaultComponent` di `LoadingProvider` sostituisce il loader, ad esempio per [mantenere lo spinner](docs/it/routing/PackageRoutes.md#mantenere-lo-spinner). Con le tue rotte lo spinner resta.
+
+```jsx
+<PackageRoutes
+  logoImg={Logo}
+  loaderProps={{ spinnerColor: '#60A5FA', gradients: ['bg-gradient-to-br from-blue-500 via-blue-400 to-blue-200'] }}
 />
 ```
 
@@ -1262,7 +1269,7 @@ Incolla questo blocco nell'`AGENTS.md` / `CLAUDE.md` dell'app host:
 
 ## Aggiornamento alla 1.0.0
 
-La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-public-api-and-semver-contract.md)): dopo di essa, una minor o una patch non rompe mai la tua app host. Porta inoltre le breaking change qui sotto, annunciate ora così puoi prepararti sulla linea 0.0.x. Ogni voce dice cosa fare; ogni passo si può fare già oggi.
+La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-public-api-and-semver-contract.md)): dopo di essa, una minor o una patch non rompe mai la tua app host. Porta inoltre le breaking change qui sotto, annunciate ora così puoi prepararti sulla linea 0.0.x. Ogni voce dice cosa fare; ogni passo si può fare già oggi, tranne dove dice "dopo l'aggiornamento".
 
 | Cosa cambia nella 1.0.0 | Cosa fa la tua app host |
 |---|---|
@@ -1277,6 +1284,9 @@ La 1.0.0 è la prima versione che segue il semver ([ADR 0009](docs/it/adr/0009-p
 | **`CardInputTag` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`CardInputTag`](docs/it/components/CardInputTag.md) nella tua app insieme a `InputGroup`, che renderizza (per SPOT RFID, in `@dev/spot-rfid`), e importalo da lì. Fattibile già oggi. |
 | **`InputGroup` viene rimosso** ([ADR 0016](docs/it/adr/0016-product-components-leave-at-1-0-0.md)). Deprecato dalla 0.0.238, scrive un warning in console una volta per caricamento di pagina. thecore-auth non ha un sostituto. | Copia [`InputGroup`](docs/it/components/InputGroup.md) nella tua app (per SPOT RFID, in `@dev/spot-rfid`) e importalo da lì. Fattibile già oggi. |
 | **Le variabili CSS `--color-spot-rfid-input-border`, `--shadow-spot-rfid-input` e `--shadow-spot-rfid-error` vengono rimosse** insieme a `InputGroup`, il loro unico utilizzatore. Deprecate dalla 0.0.238 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Se le sovrascrivi, definiscile con gli stessi nomi accanto alla tua copia di `InputGroup`, così i tuoi override continuano a funzionare. Altrimenti non fare nulla. |
+| **Il login accessibile diventa l'unica pagina di login, sempre attivo** ([ADR 0018](docs/it/adr/0018-accessible-login-is-opt-in.md)): contrasto più forte e controlli più grandi per tutte le app host. `accessibleLogin` esce da `config.json`, e una chiave lasciata lì viene ignorata: `false` non ripristina il vecchio aspetto. `passwordReveal` resta. Annunciato solo nella documentazione, senza warning in console. | Imposta subito `accessibleLogin: true` per provare la nuova pagina di login. Se vuoi il controllo per mostrare la password, aggiungi `passwordReveal: "timed"` o `"toggle"`; sui terminali condivisi lascialo disattivato. Dopo l'aggiornamento, elimina `accessibleLogin` da `config.json`. Per mantenere il vecchio colore del bordo e le vecchie dimensioni, imposta le [variabili CSS](docs/it/css/css-variables.md#login-accessibile); il segnaposto più scuro non ha una variabile propria. |
+| **`SmartLogin` viene rimosso** ([ADR 0018](docs/it/adr/0018-accessible-login-is-opt-in.md)). Deprecato dalla 0.0.243, renderizza `Login` e scrive un warning in console una volta per caricamento di pagina. | Usa `Login`, oppure `loginProps` di `PackageRoutes` sulle rotte predefinite: `overlayOpacity` → `backgroundOpacity`, `overlayColor` → `backgroundColor`, e aggiungi `showDivider` e `animateEntrance` per mantenere la linea e l'animazione. Vedi [Passare a Login](docs/it/pages/SmartLogin.md#passare-a-login). Fattibile già oggi. |
+| **Le variabili CSS `--height-card-form-landscape`, `--login-logo-landscape-width` e `--login-logo-landscape-max-width` vengono rimosse.** Nessuna regola del pacchetto le legge, quindi già oggi non hanno alcun effetto. Deprecate dalla 0.0.243 solo nella documentazione: nessun warning può rilevare un override nel tuo CSS. | Eliminale dal tuo CSS: la pagina di login non cambia. Se le leggono regole tue, definiscile nel tuo CSS. Fattibile già oggi. |
 | **`backendToken` e l'autologin non cambiano.** | Nulla. Vengono deprecati in una successiva minor 1.x, una volta rilasciati i metodi di login sicuri che li sostituiscono: quella minor indica la sostituzione e registra un warning, e solo una major successiva li rimuove. |
 
 **Se non puoi aggiornare**: l'ultima versione 0.0.x avvia la linea di manutenzione 0.0.x, che riceve correzioni di sicurezza e di bug critici fino a cinque anni (vedi [`SECURITY.md`](docs/it/SECURITY.md) per il periodo esatto). Resta sull'ultima patch 0.0.x.
@@ -1488,6 +1498,8 @@ my-app/
   "clearLoginFormOnError": true,
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
+  "accessibleLogin": false,
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "environmentInfoLog": false,
@@ -1782,6 +1794,33 @@ memoria) sopravvive a **"Rebuild Container"**. Il plugin delle skill di Matt Poc
 `.claude/settings.json`, quindi Claude Code propone di installarlo la prima volta che apri il repo e
 lo segni come attendibile. Per ripartire da uno stato pulito di Claude Code, elimina quel volume da
 Docker e ricostruisci il container.
+
+### Strumenti di design
+
+Il plugin di design [impeccable](https://impeccable.style) è dichiarato in `.claude/settings.json`,
+quindi Claude Code propone di installarlo quando apri il repo e lo segni come attendibile. Per
+installarlo a mano, esegui `/plugin install impeccable@thecore-auth`.
+
+- **Versione fissata**: il progetto dichiara un proprio marketplace, `thecore-auth`, che fissa il
+  plugin a un tag di release (`ref`) e a un commit (`sha`) revisionati. Il plugin esegue codice a
+  ogni sessione e a ogni modifica, quindi una nuova versione arriva solo tramite una pull request
+  che cambia entrambi i valori. Se avevi già installato `impeccable@impeccable` per conto tuo,
+  disinstallalo: segue l'ultima versione.
+- **Telemetria**: disattivata per l'intero progetto in `.impeccable/config.json`. Le impostazioni
+  personali vanno in `.impeccable/config.local.json`, che git ignora insieme ai file di runtime del
+  plugin.
+
+Il dev container installa anche Chromium, per controllare a schermo le modifiche di layout. È solo uno
+strumento di sviluppo: non è in `package.json`, né nel pacchetto pubblicato, né nella CI. Con
+`npm run dev` in esecuzione, avvialo con:
+
+```bash
+chromium --headless --no-sandbox --remote-debugging-port=9222 http://localhost:5173/
+```
+
+Poi guidalo con il protocollo DevTools sulla porta 9222 e aspetta il form di login prima di fare uno
+screenshot: l'opzione `--screenshot` cattura la pagina prima che React la renderizzi. Il container non
+permette la sandbox di Chromium, da qui `--no-sandbox`: aprici solo l'app locale.
 
 ### Hook pre-commit di scansione dei segreti
 

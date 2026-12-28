@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CONFIG_NOT_FOUND, fakeAdapter, httpError, respond, stubFetch } from "./network.js";
 import { sessionToken } from "./session.js";
@@ -129,6 +129,42 @@ describe("authenticated requests follow the device config", () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    it("shows the accessible login that the device config turns on", async () => {
+        stubFetch({ config: BUNDLED_CONFIG });
+        const user = userEvent.setup();
+        renderAppTree({ ui: await hostAppWithDevicePicker({ accessibleLogin: true, passwordReveal: "timed" }) });
+        await screen.findByLabelText("Password");
+        expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Use the device config" }));
+
+        expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+    });
+
+    it("offers the password reveal only on the device whose config asks for it", async () => {
+        stubFetch({ config: { ...BUNDLED_CONFIG, accessibleLogin: true } });
+        const user = userEvent.setup();
+        renderAppTree({ ui: await hostAppWithDevicePicker({ passwordReveal: "timed" }) });
+        await screen.findByLabelText("Password");
+        expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Use the device config" }));
+
+        expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+    });
+
+    it("excludes the password reveal when the device config asks for it", async () => {
+        stubFetch({ config: { ...BUNDLED_CONFIG, accessibleLogin: true, passwordReveal: "timed" } });
+        const user = userEvent.setup();
+        renderAppTree({ ui: await hostAppWithDevicePicker({ passwordReveal: "never" }) });
+        expect(await screen.findByRole("button", { name: "Mostra password" })).toBeVisible();
+
+        await user.click(screen.getByRole("button", { name: "Use the device config" }));
+
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Mostra password" })).not.toBeInTheDocument());
+        expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
     });
 
     it("logs the user in on the backend of the device config", async () => {

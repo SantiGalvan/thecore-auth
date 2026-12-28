@@ -7,7 +7,28 @@
       "Edit(*)"
     ]
   },
+  "extraKnownMarketplaces": {
+    "thecore-auth": {
+      "source": {
+        "source": "settings",
+        "name": "thecore-auth",
+        "plugins": [
+          {
+            "name": "impeccable",
+            "source": {
+              "source": "git-subdir",
+              "url": "https://github.com/pbakaus/impeccable.git",
+              "path": "plugin",
+              "ref": "skill-v4.13.20",
+              "sha": "d2467a4db581015a38ace64c73ed188ce4e1fd00"
+            }
+          }
+        ]
+      }
+    }
+  },
   "enabledPlugins": {
-    "skills-for-real-engineers@anthropic-plugin-directory": true
+    "skills-for-real-engineers@anthropic-plugin-directory": true,
+    "impeccable@thecore-auth": true
   }
 }

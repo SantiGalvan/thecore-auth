@@ -64,12 +64,21 @@ Controlla le dimensioni e la forma della card di login che contiene il logo e il
 
 | Variabile | Valore predefinito | Descrizione |
 |-----------|-------------------|-------------|
-| `--height-card-form` | `70vh` | Altezza della card su desktop |
-| `--height-card-form-landscape` | `80vh` | Altezza della card in orientamento landscape |
+| `--height-card-form` | `70vh`, `55vh` da 640px di larghezza | Altezza della card; ignorata sugli schermi piccoli, vedi sotto |
+| `--height-card-form-landscape` | `80vh` | **Deprecata, rimossa nella 1.0.0.** Nessun effetto |
 | `--width-card-form` | `85vw` | Larghezza della card |
 | `--max-width-card-form` | `1136px` | Larghezza massima della card |
 | `--border-form-size` | `2px` | Spessore del bordo della card |
 | `--form-radius` | `2em` | Border radius della card |
+
+`--height-card-form` non si applica sugli schermi piccoli. Lì la card cresce insieme al form, a partire da un'altezza minima che non puoi impostare con una variabile:
+
+- in portrait, sotto i 640px di larghezza: almeno il 60% dell'altezza visibile;
+- in landscape, fino a 600px di altezza, a qualsiasi larghezza: almeno l'85% dell'altezza visibile.
+
+Sovrascrivila in `:root`, non in un `@theme` di Tailwind: da 640px di larghezza, il valore predefinito di `55vh` prevale su un valore impostato in `@theme`.
+
+`--height-card-form-landscape` è deprecata: nessuna regola del pacchetto la legge, quindi impostarla non cambia nulla. Viene rimossa nella 1.0.0 (vedi [Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100)).
 
 ---
 
@@ -102,6 +111,23 @@ Controlla l'aspetto degli input del form all'interno della card di login.
 
 ---
 
+### Login accessibile
+
+Con [`accessibleLogin: true`](../pages/Login.md#login-accessibile) nella config, questi valori predefiniti cambiano finché il form di login è nella pagina:
+
+| Variabile | Valore predefinito | Con `accessibleLogin` |
+|-----------|-------------------|------------------------|
+| `--color-input-border` | `#d1d5db` | `#6b7280` |
+| `--text-input-placeholder` | `14px` | `16px` |
+| `--padding-input` | `10px` (`7px` o `6px` sugli schermi piccoli) | `11px` |
+| `--padding-primary-button` | `8px 16px` | `12px 24px` |
+
+Cambia anche `--color-loading-bg`, da `#4B556366` a `#4B5563CC`, per tutto il tempo in cui la pagina `Login` è aperta, anche mentre è in esecuzione l'auto-login.
+
+I valori che imposti in `:root` o in un `@theme` di Tailwind, dopo aver importato il CSS del pacchetto, prevalgono su quelli accessibili. I nuovi valori predefiniti si applicano all'intera pagina, quindi li riceve anche un tuo componente mostrato insieme al form di login che usa queste variabili.
+
+---
+
 ### Layout del form
 
 Controlla le proporzioni interne della sezione form all'interno della card.
@@ -122,7 +148,7 @@ Controlla il testo del titolo visualizzato sopra i campi del form.
 |-----------|-------------------|-------------|
 | `--text-form-title-size` | `2.25rem` | Dimensione del font del titolo |
 | `--margin-form-title` | `32px 0` | Margine sopra e sotto il titolo |
-| `--title-display` | `none` | Visibilità del titolo: `block` lo mostra, `none` lo nasconde |
+| `--title-display` | `none` | Visibilità del titolo: `block` lo mostra, `none` lo nasconde (in `Login` resta disponibile agli screen reader) |
 | `--title-position` | `center` | Allineamento del testo del titolo (`left`, `center`, `right`) |
 
 ---
@@ -145,8 +171,10 @@ Controlla le dimensioni del logo visualizzato all'interno della card di login.
 |-----------|-------------------|-------------|
 | `--login-logo-width` | `40vw` | Larghezza del logo in portrait/desktop |
 | `--login-logo-max-width` | `300px` | Larghezza massima del logo in portrait/desktop |
-| `--login-logo-landscape-width` | `20vw` | Larghezza del logo in orientamento landscape |
-| `--login-logo-landscape-max-width` | `250px` | Larghezza massima del logo in orientamento landscape |
+| `--login-logo-landscape-width` | `20vw` | **Deprecata, rimossa nella 1.0.0.** Nessun effetto |
+| `--login-logo-landscape-max-width` | `250px` | **Deprecata, rimossa nella 1.0.0.** Nessun effetto |
+
+Le due variabili `--login-logo-landscape-*` sono deprecate: nessuna regola del pacchetto le legge, quindi impostarle non cambia nulla. Vengono rimosse nella 1.0.0 (vedi [Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100)).
 
 ---
 
@@ -178,11 +206,11 @@ Ogni tipo ha quattro varianti: sfondo, testo, sfondo al hover e barra di avanzam
 
 ### Componente di caricamento
 
-Controlla l'aspetto dell'overlay di caricamento a schermo intero.
+Controlla l'aspetto dell'overlay di caricamento a schermo intero con lo spinner. La [schermata di caricamento con il logo del login](../routing/PackageRoutes.md#schermata-di-caricamento), quella predefinita con `PackageRoutes`, non le legge: usa `loaderProps`.
 
 | Variabile | Valore predefinito | Descrizione |
 |-----------|-------------------|-------------|
-| `--color-loading-bg` | `#4B556366` | Colore di sfondo dell'overlay di caricamento (supporta trasparenza alpha) |
+| `--color-loading-bg` | `#4B556366` | Colore di sfondo dell'overlay di caricamento (supporta trasparenza alpha); più scuro con [`accessibleLogin`](#login-accessibile) mentre la pagina di login è aperta |
 | `--color-spinner` | `#fff` | Colore dell'icona dello spinner |
 
 ---

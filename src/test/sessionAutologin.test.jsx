@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { fakeAdapter, httpError, respond, stubFetch } from "./network.js";
+import { fakeAdapter, httpError, networkError, respond, stubFetch } from "./network.js";
 import { sessionToken, storeSession } from "./session.js";
 import { PROVIDER_TREE_TIMEOUTS, warmUpProviderTree } from "./coldStart.js";
 
@@ -41,6 +41,7 @@ const LANDING_PAGE_HEADING = `Email: ${USER.email}`;
 
 const isLogin = (config) => config.method === "post" && config.url === CONFIG.authenticatedEndpoint;
 const isHeartbeat = (config) => config.method === "get" && config.url === CONFIG.heartbeatEndpoint;
+const loginCalls = () => fakeAdapter.mock.calls.filter(([config]) => isLogin(config));
 const heartbeatCalls = () => fakeAdapter.mock.calls.filter(([config]) => isHeartbeat(config));
 
 // Il backend: il login con CREDENTIALS restituisce un session token nuovo nell'header `token`; l'heartbeat
@@ -88,7 +89,15 @@ describe("sessions and autologin with the real provider tree", () => {
     // Reimportato per ogni test: fetchAxiosConfig mette in cache la sua istanza, con l'alert dell'albero che
     // l'ha creata, nello stato del modulo (vedi "Isolation traps" in docs/agents/testing.md).
     let renderAppTree;
+    let Loader;
     let user;
+
+    const LoaderLogo = (props) => <svg data-testid="loader-logo" {...props} />;
+    const HostLoader = () => <Loader Logo={LoaderLogo} />;
+    const expectLogoLoader = () => {
+        expect(screen.getByRole("status")).toHaveTextContent("Caricamento...");
+        expect(screen.getByTestId("loader-logo")).toBeVisible();
+    };
 
     const renderWith = (config, options) => {
         stubFetch({ config: { ...CONFIG, ...config } });
@@ -104,6 +113,7 @@ describe("sessions and autologin with the real provider tree", () => {
         });
         vi.resetModules();
         ({ renderAppTree } = await import("./renderAppTree.jsx"));
+        ({ default: Loader } = await import("../components/loading/Loader.jsx"));
         localStorage.clear();
         sessionStorage.clear();
         fakeAdapter.mockReset();
@@ -216,6 +226,62 @@ describe("sessions and autologin with the real provider tree", () => {
         });
     });
 
+    // Il messaggio di server irraggiungibile vale solo per il login (#504).
+    describe("requests other than the login when the server is unreachable (#504)", () => {
+        // Più del ritardo con cui compare il banner.
+        const ALERT_DELAY = 1000;
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        it("logs the user out without an alert when the heartbeat gets no response", async () => {
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => { throw networkError(config); } });
+            renderWith({ infiniteSession: true });
+            await logInToLandingPage(user);
+
+            await advanceTime(SESSION_LENGTH - CONFIG.timeDeducted + 1000);
+            await expectLoginPage();
+            await advanceTime(ALERT_DELAY);
+
+            expect(heartbeatCalls()).toHaveLength(1);
+            expect(alertMessages()).toEqual([]);
+        });
+
+        it("shows no alert when autologin gets no response", async () => {
+            backendWithLoginAndHeartbeat({ heartbeat: (config) => { throw networkError(config); } });
+            renderWith({ autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN });
+
+            await expectLoginPage();
+            await advanceTime(ALERT_DELAY);
+
+            expect(alertMessages()).toEqual([]);
+        });
+
+        it("shows no alert when a request of the host app gets no response", async () => {
+            const failures = [];
+            const HostPage = () => {
+                const { createAxiosInstances } = useAuth();
+                const load = async () => {
+                    const axios = await createAxiosInstances();
+                    await axios.get("reservations").catch((err) => failures.push(err.message));
+                };
+                return <button onClick={load}>Load</button>;
+            };
+            const { useAuth } = await import("../contexts/auth/useAuth.js");
+            const { default: App } = await import("../App.jsx");
+            fakeAdapter.mockImplementation(async (config) => { throw networkError(config); });
+            // Accanto alla <App />: è il suo layout a mostrare gli alert.
+            renderWith({}, { ui: <><HostPage /><App /></> });
+
+            await user.click(await screen.findByRole("button", { name: "Load" }));
+            await waitFor(() => expect(failures).toEqual(["Network Error"]));
+            await advanceTime(ALERT_DELAY);
+
+            expect(alertMessages()).toEqual([]);
+        });
+    });
+
     describe("autologin", () => {
         it("authenticates with the backend token and reaches the landing page", async () => {
             backendWithLoginAndHeartbeat();
@@ -229,9 +295,6 @@ describe("sessions and autologin with the real provider tree", () => {
             }
             expect(fakeAdapter.mock.calls.some(([config]) => isLogin(config))).toBe(false);
         });
-
-        const networkError = (config) =>
-            Object.assign(new Error("Network Error"), { config, request: {}, code: "ERR_NETWORK" });
 
         it.each([
             ["the server is unreachable", networkError, "Impossibile raggiungere il server.", "Controlla la connessione di rete e riprova."],
@@ -277,7 +340,7 @@ describe("sessions and autologin with the real provider tree", () => {
 
             await user.click(await screen.findByRole("button", { name: "Riprova" }));
 
-            expect(await screen.findByText("Loading...")).toBeInTheDocument();
+            expect(await screen.findByText("Caricamento...")).toBeInTheDocument();
             expect(screen.queryByRole("button", { name: "Riprova" })).not.toBeInTheDocument();
             await waitFor(() => expect(answer).toBeDefined());
             answer();
@@ -305,14 +368,54 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(screen.getByRole("button", { name: "Riprova" })).toBeVisible();
             expect(heartbeatCalls()).toHaveLength(2);
         });
+
+        // L'autologin non accende isLoading: Loader restava vuoto per tutta la sua durata (#532).
+        // Il wrapper è quello di una host app che passa il suo loader a LoadingProvider. Funzioni e non elementi:
+        // Loader viene reimportato in beforeEach, dopo la lettura di questa tabella.
+        it.each([
+            ["given directly", () => <Loader Logo={LoaderLogo} />],
+            ["wrapped in a host-app component", () => <HostLoader />],
+        ])("shows Loader %s during autologin and during its retry (#532)", async (_case, createLoader) => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+            const answers = [];
+            backendWithLoginAndHeartbeat({
+                heartbeat: () => new Promise((resolve, reject) => { answers.push({ resolve, reject }); }),
+            });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN }, { loadingComponent: createLoader() });
+
+            await waitFor(() => expect(answers).toHaveLength(1));
+            expectLogoLoader();
+            answers[0].reject(networkError(heartbeatCalls()[0][0]));
+
+            await user.click(await screen.findByRole("button", { name: "Riprova" }));
+
+            await waitFor(() => expect(answers).toHaveLength(2));
+            expectLogoLoader();
+            answers[1].resolve(respond(heartbeatCalls()[1][0], USER));
+
+            await expectLandingPage();
+            expect(screen.queryByTestId("loader-logo")).not.toBeInTheDocument();
+        });
+
+        it("shows the logo of the login page during autologin, then the landing page (#533)", async () => {
+            let answer;
+            backendWithLoginAndHeartbeat({ heartbeat: () => new Promise((resolve) => { answer = resolve; }) });
+            renderWith({ autoLogin: true, backendToken: BACKEND_TOKEN });
+
+            await waitFor(() => expect(heartbeatCalls()).toHaveLength(1));
+            expect(screen.getAllByRole("status")).toHaveLength(1);
+            expect(screen.getByRole("status").querySelector("figure svg")).toBeVisible();
+            answer(respond(heartbeatCalls()[0][0], USER));
+
+            await expectLandingPage();
+            expect(screen.queryByRole("status")).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Accedi" })).not.toBeInTheDocument();
+        });
     });
 
     describe("credential login fallback (#213)", () => {
         const FALLBACK_CONFIG = { autoLogin: true, autoLoginCredentialFallback: true, backendToken: BACKEND_TOKEN };
         const RETRY_BUTTON = "Riprova accesso automatico";
-
-        const autologinError = (config) =>
-            Object.assign(new Error("Network Error"), { config, request: {}, code: "ERR_NETWORK" });
 
         const expectLoginPageWithRetry = async () => {
             await expectLoginPage();
@@ -326,7 +429,7 @@ describe("sessions and autologin with the real provider tree", () => {
             backendWithLoginAndHeartbeat({
                 heartbeat: (config) => {
                     const isAutologin = config.headers.Authorization === `Bearer ${BACKEND_TOKEN}`;
-                    if (isAutologin && !backendTokenWorks()) throw autologinError(config);
+                    if (isAutologin && !backendTokenWorks()) throw networkError(config);
                     return { ...respond(config, USER), headers: { token: sessionToken(SESSION_LENGTH) } };
                 },
             });
@@ -376,6 +479,33 @@ describe("sessions and autologin with the real provider tree", () => {
             expect(alertMessages()).toEqual([]);
         });
 
+        // Il form coperto dall'area del retry (#502) era un difetto di layout: jsdom non carica CSS, quindi qui si
+        // verifica solo che ogni pulsante avvii la propria richiesta. Il layout si controlla in Chromium.
+        it("sends the login, and no autologin, from the submit button (#502)", async () => {
+            backendRejectingBackendToken();
+            renderWith(FALLBACK_CONFIG);
+            await expectLoginPageWithRetry();
+
+            await logInToLandingPage(user);
+
+            expect(loginCalls()).toHaveLength(1);
+            expect(autologinCalls()).toHaveLength(1);
+        });
+
+        it("starts autologin, and sends no login, from the retry button with the form filled in (#502)", async () => {
+            backendRejectingBackendToken();
+            renderWith(FALLBACK_CONFIG);
+            await expectLoginPageWithRetry();
+            await user.type(screen.getByLabelText("Email"), CREDENTIALS.email);
+            await user.type(screen.getByLabelText("Password"), CREDENTIALS.password);
+
+            await user.click(screen.getByRole("button", { name: RETRY_BUTTON }));
+
+            await waitFor(() => expect(autologinCalls()).toHaveLength(2));
+            await expectLoginPageWithRetry();
+            expect(loginCalls()).toHaveLength(0);
+        });
+
         it("ends a credential session at expiry on the login form, without an automatic autologin", async () => {
             backendRejectingBackendToken();
             renderWith({ ...FALLBACK_CONFIG, infiniteSession: false });
@@ -394,7 +524,7 @@ describe("sessions and autologin with the real provider tree", () => {
             backendWithLoginAndHeartbeat({
                 heartbeat: (config) => {
                     attempts += 1;
-                    throw attempts === 1 ? autologinError(config) : httpError(config, 401);
+                    throw attempts === 1 ? networkError(config) : httpError(config, 401);
                 },
             });
             renderWith({ ...FALLBACK_CONFIG, infiniteSession: true });

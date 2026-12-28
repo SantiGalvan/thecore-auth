@@ -27,6 +27,11 @@ import { Input } from 'thecore-auth';
 | `inputStyle` | `string` | `''` | No | Classi Tailwind aggiuntive accodate alla stringa di classi predefinita. |
 | `overrideStyle` | `string` | — | No | Sostituisce l'intera stringa di classi predefinita quando specificata. |
 | `disabled` | `boolean` | — | No | Disabilita l'input. |
+| `autoComplete` | `string` | — | No | Indicazione nativa `autocomplete` per browser e password manager (es. `'username'`, `'current-password'`). |
+| `autoCapitalize` | `string` | — | No | Indicazione nativa `autocapitalize` per le tastiere su schermo (`'none'` disattiva le maiuscole automatiche). |
+| `autoCorrect` | `string` | — | No | Indicazione nativa `autocorrect` (`'off'` disattiva la correzione automatica). |
+| `spellCheck` | `boolean` | — | No | Indicazione nativa `spellcheck`; `false` tiene il testo lontano dal correttore ortografico del browser. |
+| `inputRef` | `React.Ref<HTMLInputElement>` | — | No | Ref all'`<input>` nativo, ad esempio per spostarvi il focus. |
 
 ## CSS Variables
 

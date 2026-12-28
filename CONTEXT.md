@@ -67,8 +67,16 @@ An origin the authenticated axios instance sends the current credential to, and 
 _Avoid_: allowed domain, whitelisted host
 
 **Smart login**:
-An experimental login page variant, exported but not mounted in the default routes.
+A deprecated adapter over the login page, kept for the host apps that import it. It leaves the package at 1.0.0.
 _Avoid_: new login, login v2
+
+**Accessible login**:
+The login page with stronger contrast, larger controls and, where the installation asks for it, the password reveal. Until 1.0.0 it is an installation option (config key `accessibleLogin`, off by default); from 1.0.0 it is the only look of the login page. It changes how the page looks and is operated, never how the user authenticates.
+_Avoid_: new login, high-contrast theme, touch mode
+
+**Password reveal**:
+Showing the typed password in clear on the accessible login, at the user's request. The installation chooses (config key `passwordReveal`) whether it is excluded (the default), ends by itself after a fixed time, or lasts until the user hides the password. It always ends at a submit and when the page goes to the background.
+_Avoid_: show password (as a concept), password toggle (that is one of its modes), unmasking
 
 ### Session
 
@@ -111,6 +119,10 @@ _Avoid_: first private path, home, dashboard
 **Host-app routes**:
 The routes a host app declares itself instead of mounting the package routes. With them, the package's alerts, loading screen, modal and toasts appear only inside the package's default layout.
 _Avoid_: custom routing, own router, manual routes
+
+**Loading screen**:
+The screen that covers the host app while something loads, login and autologin included. On the package routes it shows the logo of the login page, on host-app routes a spinner; a component of the host app replaces either.
+_Avoid_: splash screen, entry loader, overlay (unqualified)
 
 ### Notifications
 

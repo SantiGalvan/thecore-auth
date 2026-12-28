@@ -12,3 +12,73 @@
 .animate-spin-slow {
     animation: spin-slow 2.2s linear infinite;
 }
+
+/* Misura predefinita di Loader: 420px, meno sugli schermi stretti o bassi (#532).
+   La riga con vh serve alle WebView senza dvh; dvh toglie dal conto le barre del browser. */
+.loader-default-size {
+    width: min(420px, 90vw, 90vh);
+    width: min(420px, 90vw, 90dvh);
+    height: min(420px, 90vw, 90vh);
+    height: min(420px, 90vw, 90dvh);
+}
+
+/* Con un testo sotto il logo l'anello lascia spazio in altezza, anche sugli schermi bassi (#533). */
+.loader-with-text-size {
+    width: min(420px, 90vw, 65vh);
+    width: min(420px, 90vw, 65dvh);
+    height: min(420px, 90vw, 65vh);
+    height: min(420px, 90vw, 65dvh);
+}
+
+/* Sfondi predefiniti del loader con il logo della pagina di login (#533): gli arancioni dell'icona
+   MyWarehouse.svg, senza i suoi estremi rosso e giallo, in trasparenza sul bianco così l'icona a piena intensità resta in evidenza.
+   Qui e non come classi Tailwind: con valori arbitrari pesavano 11 KB nel CSS del package. */
+.default-loader-gradient-1 {
+    background: linear-gradient(to bottom right, #ff7a008c, #ff9b0173, #ffb52e4c), #fff;
+}
+
+.default-loader-gradient-2 {
+    background: linear-gradient(to bottom right, #ffb52e4c, #ff7a0080, #ff9b0166), #fff;
+}
+
+.default-loader-gradient-3 {
+    background: linear-gradient(to bottom right, #ff7a0073, #ffb52e66, #ff9b014c), #fff;
+}
+
+.default-loader-gradient-4 {
+    background: linear-gradient(to bottom right, #ff9b014c, #ffb52e66, #ff7a0059), #fff;
+}
+
+.default-loader-gradient-5 {
+    background: linear-gradient(to bottom right, #ff9b0180, #ff7a008c, #ff5a008c), #fff;
+}
+
+.default-loader-gradient-6 {
+    background: linear-gradient(to bottom right, #ff9b0166, #ffb52e73, #ff5a0073), #fff;
+}
+
+.default-loader-gradient-7 {
+    background: linear-gradient(to bottom right, #ffb52e59, #ff9b0173, #ff7a008c), #fff;
+}
+
+.default-loader-gradient-8 {
+    background: linear-gradient(to bottom right, #ff5a0073, #ff7a0073, #ffb52e73), #fff;
+}
+
+/* Con il movimento ridotto l'anello sta fermo e il logo pulsa piano in opacità (ADR 0018, punto 8).
+   Le classi sono del solo LogoLoader: animate-spin-slow usata dalla host app altrove non cambia. */
+@keyframes logo-loader-pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo-loader-ring {
+        animation: none;
+    }
+
+    .logo-loader-logo {
+        animation: logo-loader-pulse 3s ease-in-out infinite;
+    }
+}

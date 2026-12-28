@@ -4,6 +4,28 @@ Master index of every change tracked under `docs/en/changelog/` (see [AGENTS.md 
 for the process). Each entry links to the detailed English changelog file; an Italian translation
 of every entry lives under `docs/it/changelog/`.
 
+## 0.0.243
+
+- [feature-password-reveal-never-default](docs/en/changelog/2026-12-28-0.0.243-feature-password-reveal-never-default.md) — Password hidden by default, and one login page from 1.0.0
+- [feature-default-logo-loader](docs/en/changelog/2026-12-28-0.0.243-feature-default-logo-loader.md) — The loading screen shows the login logo by default
+- [fix-loader-autologin-visible](docs/en/changelog/2026-12-28-0.0.243-fix-loader-autologin-visible.md) — Loader visible during autologin, announced, still with reduced motion, fits phones
+- [docs-loading-screen-decisions](docs/en/changelog/2026-12-28-0.0.243-docs-loading-screen-decisions.md) — Loading screen decisions (glossary, ADR 0018)
+- [fix-login-flash-before-landing](docs/en/changelog/2026-12-28-0.0.243-fix-login-flash-before-landing.md) — Login page no longer flashes before the landing page
+- [feature-loader-italian-accessible](docs/en/changelog/2026-12-28-0.0.243-feature-loader-italian-accessible.md) — Loader in Italian, announced and readable on the accessible login
+- [refactor-smart-login-adapter](docs/en/changelog/2026-12-28-0.0.243-refactor-smart-login-adapter.md) — SmartLogin becomes a deprecated adapter over Login
+- [docs-deprecate-login-css-variables](docs/en/changelog/2026-12-28-0.0.243-docs-deprecate-login-css-variables.md) — Login CSS variables without effect deprecated
+- [feature-login-visual-options](docs/en/changelog/2026-12-28-0.0.243-feature-login-visual-options.md) — Visual options of Login, also from the default routes (loginProps)
+- [docs-unify-smart-login-decision](docs/en/changelog/2026-12-28-0.0.243-docs-unify-smart-login-decision.md) — Decision to merge Smart login into Login (ADR 0018)
+- [feature-password-reveal](docs/en/changelog/2026-12-28-0.0.243-feature-password-reveal.md) — Configurable password reveal on the accessible login (passwordReveal)
+- [fix-accessible-login-brand-button](docs/en/changelog/2026-12-28-0.0.243-fix-accessible-login-brand-button.md) — Brand colors kept in the accessible login
+- [fix-accessible-login-colors](docs/en/changelog/2026-12-28-0.0.243-fix-accessible-login-colors.md) — White button text in the accessible login
+- [feature-accessible-login](docs/en/changelog/2026-12-28-0.0.243-feature-accessible-login.md) — Opt-in accessible login (accessibleLogin)
+- [fix-login-single-submit-focus](docs/en/changelog/2026-12-28-0.0.243-fix-login-single-submit-focus.md) — One login at a time, focus after a failure and autofill hints
+- [fix-login-unanswered-alert](docs/en/changelog/2026-12-28-0.0.243-fix-login-unanswered-alert.md) — Alert when a login gets no response or no session
+- [fix-login-card-cut-off](docs/en/changelog/2026-12-28-0.0.243-fix-login-card-cut-off.md) — Login card never cuts off the form
+- [fix-login-form-covered-by-retry](docs/en/changelog/2026-12-28-0.0.243-fix-login-form-covered-by-retry.md) — Login form usable again next to the autologin retry button
+- [chore-impeccable-and-browser](docs/en/changelog/2026-12-28-0.0.243-chore-impeccable-and-browser.md) — Impeccable pinned for the team, a browser in the dev container, ADR 0018 on the opt-in accessible login
+
 ## 0.0.241
 
 - [chore-router-peer-floor](docs/en/changelog/2026-12-23-0.0.241-chore-router-peer-floor.md) — Raise the react-router-dom peer floor to ^7.18.5

@@ -61,7 +61,7 @@ Todas las props son opcionales y establecen solo el **valor inicial** del estado
 | `overrideStyle` | `object` | `{}` | Cadenas de clases por slot que reemplazan las predeterminadas |
 | `customVersion` | `string` | `null` | Versión mostrada en lugar de la versión de la app |
 
-El logo no es una prop del provider: pásalo a la página con su prop `Logo` (`Login`, `SmartLogin`).
+El logo no es una prop del provider: pásalo a `Login` con su prop `Logo`.
 
 ---
 
@@ -86,8 +86,8 @@ const loginForm = useLoginForm();
 | `formData` | `{ email: string, password: string }` | Valores controlados del formulario |
 | `setFormData` | `(data: object) => void` | Reemplaza el objeto formData completo |
 | `changeData` | `(key: string, value: string) => void` | Actualiza un único campo en `formData` |
-| `handleLogin` | `(e: FormEvent) => Promise<void>` | Llama a `login(e, formData)` y, al terminar, limpia el formulario según su resultado |
-| `LogoImg` | `any` | Solo valor almacenado (por defecto: `undefined`). Ni `Login` ni `SmartLogin` lo renderizan: pasa el logo con la prop `Logo` de la página |
+| `handleLogin` | `(e: FormEvent) => Promise<boolean>` | Llama a `login(e, formData)` y, al terminar, limpia el formulario según su resultado. Se resuelve con ese resultado: `true` cuando el usuario ha iniciado sesión |
+| `LogoImg` | `any` | Solo valor almacenado (por defecto: `undefined`). `Login` no lo renderiza: pasa el logo con su prop `Logo` |
 | `setLogoImg` | `(value: any) => void` | Establece `LogoImg` |
 | `styleCardForm` | `string \| undefined` | Clases añadidas a la card del formulario |
 | `setStyleCardForm` | `(classes: string) => void` | Establece las clases de la card del formulario |
@@ -95,7 +95,7 @@ const loginForm = useLoginForm();
 | `setStyleContainerLogo` | `(classes: string) => void` | Establece las clases del contenedor del logo |
 | `styleLogo` | `string \| undefined` | Clases añadidas al logo |
 | `setStyleLogo` | `(classes: string) => void` | Establece las clases del logo |
-| `overrideStyle` | `object` | Cadenas de clases por slot que reemplazan las clases predeterminadas (por defecto: `{}`); claves de slot en la documentación de `Login`, `SmartLogin` y `LoginForm` |
+| `overrideStyle` | `object` | Cadenas de clases por slot que reemplazan las clases predeterminadas (por defecto: `{}`); claves de slot en la documentación de `Login` y `LoginForm` |
 | `setOverrideStyle` | `(style: object) => void` | Establece las sobreescrituras de clases por slot |
 | `customVersion` | `string \| null` | Cadena de versión personalizada mostrada en la card (por defecto: `null`, muestra la versión del paquete) |
 | `setCustomVersion` | `(version: string \| null) => void` | Sobreescribe la cadena de versión mostrada |
@@ -150,6 +150,6 @@ function CustomLoginPage() {
 ## Notas
 
 - `formData` usa la clave `email` para el campo identificador incluso cuando `type` se establece a `'text'` — el nombre de la clave no cambia.
-- `handleLogin` espera a `login` y limpia el formulario solo cuando su resultado es conocido: mientras el login está pendiente, los campos conservan lo que el usuario escribió. Un login correcto siempre vacía la contraseña y conserva el email, diga lo que diga `clearLoginFormOnError`, de modo que ninguna contraseña queda en el formulario (el provider suele envolver toda la app y sobrevive a la página de login). Un login fallido vacía ambos campos cuando `clearLoginFormOnError` es `true`, y los conserva en caso contrario. `Login` y `SmartLogin` envían ambos mediante `handleLogin`.
+- `handleLogin` espera a `login` y limpia el formulario solo cuando su resultado es conocido: mientras el login está pendiente, los campos conservan lo que el usuario escribió. Un login correcto siempre vacía la contraseña y conserva el email, diga lo que diga `clearLoginFormOnError`, de modo que ninguna contraseña queda en el formulario (el provider suele envolver toda la app y sobrevive a la página de login). Un login fallido vacía ambos campos cuando `clearLoginFormOnError` es `true`, y los conserva en caso contrario. `Login` envía mediante `handleLogin`.
 - `LoginForm` (el componente UI) lee de este contexto automáticamente — montarlo dentro de `LoginFormProvider` es suficiente sin props adicionales.
-- `Login` y `SmartLogin` no envuelven `LoginFormProvider`: móntalos dentro de él, o `useLoginForm` lanza `Non puoi modificare La login`.
+- `Login` no envuelve `LoginFormProvider`: móntalo dentro del provider, o `useLoginForm` lanza `Non puoi modificare La login`.

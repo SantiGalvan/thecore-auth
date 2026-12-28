@@ -7,6 +7,9 @@ import Logo from './DefaultLogo';
 import { defaultFavicon } from './defaultFavicon.js';
 import React, { useEffect, useMemo } from "react";
 import { useRoutesInjection } from "../contexts/route/useRoutesInjection.js";
+import { DefaultLoaderContext } from "../contexts/loading/useDefaultLoader.js";
+import Loader from "../components/loading/Loader";
+import { DEFAULT_LOADER_GRADIENTS, DEFAULT_LOADER_RING_COLOR } from "./defaultLoaderLook.js";
 import { useConfig } from "../contexts/config/useConfig.js";
 import { UsePageTitle } from "../hooks/title/UsePageTitle";
 import ErrorPage from "../pages/error/ErrorPage";
@@ -19,6 +22,8 @@ const PackageRoutes = (props) => {
 
     const {
         logoImg = Logo,
+        loginProps,
+        loaderProps,
         pathImg = defaultFavicon,
         firstPrivateElement = <Dashboard />,
         globalLayout,
@@ -90,42 +95,46 @@ const PackageRoutes = (props) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Lo stesso logo della pagina di login: la host app cambia solo colori e testo.
+    const { gradients = DEFAULT_LOADER_GRADIENTS, spinnerColor = DEFAULT_LOADER_RING_COLOR, text } = loaderProps ?? {};
+
     return (
-        <Routes>
+        <DefaultLoaderContext.Provider value={<Loader Logo={logoImg} gradients={gradients} spinnerColor={spinnerColor} text={text} />}>
+            <Routes>
 
-            <Route element={layout}>
+                <Route element={layout}>
 
-                {/* Rotte pubbliche */}
-                <Route path="/">
+                    {/* Rotte pubbliche */}
+                    <Route path="/">
 
-                    <Route index element={<Login Logo={logoImg} />} />
-                    {/* <Route index element={<SmartLogin Logo={logoImg} />} /> */}
+                        <Route index element={<Login {...loginProps} Logo={logoImg} />} />
 
-                    {/* Nuove rotte da inserire con il Context */}
-                    {publicRoutes.map((route, i) => (
-                        <Route key={`public-${i}`} path={route.path} element={route.element} />
-                    ))}
+                        {/* Nuove rotte da inserire con il Context */}
+                        {publicRoutes.map((route, i) => (
+                            <Route key={`public-${i}`} path={route.path} element={route.element} />
+                        ))}
+
+                    </Route>
+
+                    {/* Rotte private */}
+                    <Route element={providerElement} >
+
+                        <Route path={`${firstPrivatePath ?? '/dashboard/'}:id`} element={firstPrivateElement} />
+
+                        {/* Nuove rotte da inserire con il Context */}
+                        {privateRoutes.map((route, i) => (
+                            <Route key={`private-${i}`} path={route.path} element={route.element} />
+                        ))}
+
+                    </Route>
+
+                    {/* Rotte sconosciute: dichiarate per ultime così la route "*" della host app ha comunque la precedenza */}
+                    <Route path="*" element={<ErrorPage errorShow errorMessage="Pagina non trovata" />} />
 
                 </Route>
 
-                {/* Rotte private */}
-                <Route element={providerElement} >
-
-                    <Route path={`${firstPrivatePath ?? '/dashboard/'}:id`} element={firstPrivateElement} />
-
-                    {/* Nuove rotte da inserire con il Context */}
-                    {privateRoutes.map((route, i) => (
-                        <Route key={`private-${i}`} path={route.path} element={route.element} />
-                    ))}
-
-                </Route>
-
-                {/* Rotte sconosciute: dichiarate per ultime così la route "*" della host app ha comunque la precedenza */}
-                <Route path="*" element={<ErrorPage errorShow errorMessage="Pagina non trovata" />} />
-
-            </Route>
-
-        </Routes>
+            </Routes>
+        </DefaultLoaderContext.Provider>
     )
 }
 

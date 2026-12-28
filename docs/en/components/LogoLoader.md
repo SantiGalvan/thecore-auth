@@ -28,6 +28,8 @@ import { LogoLoader } from 'thecore-auth';
 |---|---|
 | `animate-spin-slow` | 360° rotation, 2.2 s, linear, infinite |
 
+When the user asks for reduced motion (`prefers-reduced-motion: reduce`), the ring stands still and the logo pulses slowly in opacity. Without `Logo`, nothing moves.
+
 ## Usage
 
 ```jsx
@@ -64,6 +66,7 @@ function SplashScreen() {
 ## Notes
 
 - The SVG ring uses `strokeDasharray="280"` and `strokeDashoffset="210"` to render an arc rather than a full circle.
-- When given, the `Logo` component is rendered inside a `<figure>` with `rounded-full overflow-hidden`, so rectangular logos will be cropped to a circle. Without `Logo`, no `<figure>` is rendered and only the spinning ring is shown.
+- When given, the `Logo` component is rendered inside a `<figure>` with `rounded-full overflow-hidden`, so rectangular logos will be cropped to a circle. A PNG or JPG keeps its proportions. Without `Logo`, no `<figure>` is rendered and only the spinning ring is shown.
+- The ring is hidden from screen readers. `LogoLoader` has no role and no text of its own: when you use it alone, announce the loading yourself.
 - Import `loader.css` (or ensure the host app imports `thecore-auth`'s CSS bundle) for the `animate-spin-slow` class to take effect.
 - When used inside `Loader`, the `sizeContainer` is controlled by `Loader`'s `containerSize` prop.

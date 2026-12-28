@@ -82,6 +82,16 @@ describe('library build', () => {
     expect(css).toContain(`${prefix}:`);
   });
 
+  // Deprecate solo nella documentazione: restano definite fino alla 1.0.0, ma nessuna regola le legge.
+  it.each([
+    '--height-card-form-landscape',
+    '--login-logo-landscape-width',
+    '--login-logo-landscape-max-width',
+  ])('keeps the deprecated %s, which no rule reads (#524)', (variable) => {
+    expect(css).toContain(`${variable}:`);
+    expect(css).not.toContain(`var(${variable}`);
+  });
+
   it.each(['react/jsx-runtime', 'ua-parser-js', 'react-icons/fa', 'react-icons/fi'])(
     'imports %s instead of bundling it',
     (name) => {
@@ -153,6 +163,34 @@ describe('library build', () => {
   it('inlines the default login background as an SVG data URI, not as base64', () => {
     expect(css).not.toContain('data:image/svg+xml;base64');
     expect(css).toMatch(/--bg-image:\s*url\(["']?data:image\/svg\+xml,/);
+  });
+
+  it('ships the visual options of Login in a form old WebViews understand (#521)', () => {
+    // Senza il prefisso Safari 14 perde la sfocatura; con inset o color-mix i target più vecchi perdono lo sfondo.
+    expect(css).toMatch(/-webkit-backdrop-filter:\s*blur\(14px\)/);
+    expect(css).toMatch(/[;{]backdrop-filter:\s*blur\(14px\)/);
+    const rules = css.match(/[^{}]*\.login-(?:card-glass|background|divider)[^{}]*\{[^}]*\}/g).join('');
+    expect(rules).not.toMatch(/color-mix|[;{]inset:/);
+    // La velatura parte opaca e diventa trasparente solo dove la sfocatura è supportata.
+    expect(css).toMatch(/@supports[^{]*backdrop-filter[^{]*\{(?:[^{}]*\{[^}]*\})?\.login-card-glass:{1,2}before\{opacity:\s*\.82\}/);
+  });
+
+  it('runs the entrance animation of Login only without a reduced motion preference (#521)', () => {
+    const uses = css.match(/\.login-card-entrance/g);
+    expect(uses).toHaveLength(1);
+    expect(css).toMatch(/@media \(prefers-reduced-motion:\s*no-preference\)\s*\{\.login-card-entrance\{animation:/);
+  });
+
+  it('gives the accessible login defaults no precedence over the host app (ADR 0018)', () => {
+    // Stesso layer e stessa specificità di :root: un selettore più specifico vincerebbe sulla host app.
+    const themeLayer = css.slice(css.indexOf('@layer theme{'), css.indexOf('@layer base{'));
+    const [defaults, ...others] = css.match(/[^{}]*\[data-accessible-login\][^{]*\{[^}]*\}/g);
+    expect(defaults).toMatch(/^\[data-accessible-login\]\{--color-input-border:\s*#6b7280/);
+    // Il bottone resta nei colori di default, per scelta (ADR 0018).
+    expect(defaults).not.toContain('--color-primary');
+    expect(themeLayer).toContain(defaults);
+    // Gli altri usi annullano soltanto il --padding-input delle media query, che stanno fuori dal layer.
+    expect(others).toEqual(Array(2).fill('[data-accessible-login]{--padding-input:revert-layer}'));
   });
 
   it('re-exports the whole react-router-dom API from the external package, without bundling it (#241)', () => {
