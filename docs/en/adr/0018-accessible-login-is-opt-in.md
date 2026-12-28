@@ -28,8 +28,10 @@ screens and no message when the server is unreachable.
 2. **New optional `config.json` key `accessibleLogin`**, `false` by default. When `true`, `Login`
    uses stronger contrast and larger controls, and shows a control to reveal the password. Like any
    other key, a device config can set it for a single device (ADR 0006).
-3. **The brand color stays.** The button keeps `#f56907` and its text turns near-black (`#111827`,
-   5.83:1).
+3. **The button keeps white text, on a darker orange.** With the option on, the primary color is
+   `#c2410c` (5.18:1) and its hover `#9a3412`. The version text keeps the color it has without the
+   option, below 4.5:1: it is secondary information. Decided on 2026-12-28 after seeing the page; the
+   first version of this record kept `#f56907` with near-black text (`#111827`).
 4. **The host app's CSS variables win.** A value the host app sets for a variable of the login page
    applies with `accessibleLogin` on too.
 5. **The password starts hidden** and is hidden again at every submit. The control exists only with
@@ -47,8 +49,11 @@ Turning the option on by default is not decided here; it would be a separate dec
   and a single device could not turn it on.
 - **Documentation only**, with each host app setting the CSS variables: rejected. No host app
   sets the colors today, and variables cannot add the show-password control.
-- **White text on a darker orange (`#c85000`)**: rejected. At 4.56:1 it barely passes, and it
-  replaces the brand color.
+- **Near-black text on the brand orange (`#111827` on `#f56907`, 5.83:1)**: built first, then
+  rejected by the maintainer because it looks wrong with the brand.
+- **White text on `#c85000`**: rejected. At 4.56:1 it barely passes.
+- **White text at 20px bold on the brand orange**: rejected. At 3.04:1 it barely passes the threshold
+  for large text.
 - **Make `SmartLogin` the default page**: rejected. It has layout defects of its own and does not
   support autologin.
 
@@ -58,4 +63,6 @@ Turning the option on by default is not decided here; it would be a separate dec
 - `accessibleLogin` becomes public API: from 1.0.0 only a major can remove it.
 - A host app that sets `--padding-input` keeps its own input padding with the option on, so its
   inputs reach the larger size only if it drops that override.
+- With the option on, the button does not show the exact brand orange, unless the host app sets
+  `--color-primary`.
 - `Login` has two looks to test and document.
