@@ -109,10 +109,12 @@ Mentre un login è in corso il pulsante di invio è disabilitato e un secondo in
 
 Con `accessibleLogin: true` in `config.json`, o nella configurazione del dispositivo di un singolo dispositivo, `Login` è più facile da leggere e da usare. Se la chiave è assente o `false`, la pagina ha l'aspetto di sempre.
 
+> Dalla 1.0.0 il login accessibile è l'unico aspetto di `Login`, sempre attivo, e `accessibleLogin` viene rimossa: vedi [Aggiornamento alla 1.0.0](../../../DOCUMENTATION_IT.md#aggiornamento-alla-100). Attivalo subito per provarlo.
+
 - **Contrasto**: bordo e segnaposto degli input più scuri. Il pulsante di invio, la versione e il pulsante **Riprova accesso automatico** mantengono i colori che hanno senza l'opzione.
 - **Dimensioni**: campi e pulsante di invio alti 48px, testo dei campi a 16px.
 - **Loader**: un overlay più scuro dietro lo spinner, dove il loader è lo spinner (le tue rotte, o [un tuo spinner](../routing/PackageRoutes.md#mantenere-lo-spinner)), anche durante l'auto-login, così il suo testo bianco raggiunge 4.5:1 anche sopra una pagina bianca. Quando la pagina di login si chiude, l'overlay torna quello predefinito.
-- **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password, a meno che [`passwordReveal`](#visualizzazione-della-password) non lo escluda.
+- **Mostra password**: un pulsante **Mostra password** / **Nascondi password** dentro il campo password, solo se [`passwordReveal`](#visualizzazione-della-password) lo richiede.
 
 Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate in [Variabili CSS](../css/css-variables.md#login-accessibile), quindi i valori impostati dalla tua app prevalgono comunque:
 
@@ -127,14 +129,14 @@ Colori e dimensioni sono nuovi valori predefiniti delle variabili CSS elencate i
 
 | Valore | Comportamento |
 |--------|---------------|
-| `"timed"` (default, chiave assente) | La password torna nascosta 10 secondi dopo la pressione che l'ha mostrata. La durata è fissa, e la digitazione non la fa ripartire |
+| `"never"` (default, chiave assente) | Non c'è il pulsante per mostrare la password |
+| `"timed"` | La password torna nascosta 10 secondi dopo la pressione che l'ha mostrata. La durata è fissa, e la digitazione non la fa ripartire |
 | `"toggle"` | La password resta visibile finché l'utente non la nasconde |
-| `"never"` | Non c'è il pulsante per mostrare la password |
 | Qualsiasi altro valore, `""` e `null` inclusi | Come `"never"`, con un warning in console per caricamento di pagina |
 
 Con `"timed"` e `"toggle"` la password all'inizio è nascosta, e torna nascosta anche con una seconda pressione, a ogni invio e quando la pagina va in background (un'altra scheda, un dispositivo in standby).
 
-Sui terminali condivisi e sugli schermi esposti al pubblico imposta `"never"`: vedi [il threat model](../security/threat-model.md#6-password-mostrata-a-schermo).
+Sui terminali condivisi e sugli schermi esposti al pubblico mantieni `"never"`: vedi [il threat model](../security/threat-model.md#6-password-mostrata-a-schermo).
 
 ## Utilizzo
 

@@ -49,7 +49,7 @@ function App() {
   "autoLogin": false,
   "autoLoginCredentialFallback": false,
   "accessibleLogin": false,
-  "passwordReveal": "timed",
+  "passwordReveal": "never",
   "backendToken": "",
   "isDebug": false,
   "stopLoaderOnFinish": true
@@ -60,12 +60,13 @@ function App() {
 the server. Without it the alert says `Impossibile raggiungere il server. Controlla la connessione di rete e riprova.`
 
 `accessibleLogin` is optional, `false` by default: with `true`, `Login` has stronger contrast, larger
-controls and, unless `passwordReveal` excludes it, a show-password control
+controls and, if `passwordReveal` asks for it, a show-password control
 ([Accessible login](../pages/Login.md#accessible-login)). A device config can set it for a single device.
+From 1.0.0 the accessible login is always on and the key is removed ([Upgrading to 1.0.0](../../../README.md#upgrading-to-100)).
 
-`passwordReveal` is optional and read only with `accessibleLogin: true`: `"timed"` (default when the key
-is absent) hides the shown password again after 10 seconds, `"toggle"` leaves it shown until the user
-hides it, `"never"` removes the show-password control. Any other value counts as `"never"` and logs a
+`passwordReveal` is optional and read only with `accessibleLogin: true`: with `"never"` (default when the
+key is absent) there is no show-password control, `"timed"` hides the shown password again after 10
+seconds, `"toggle"` leaves it shown until the user hides it. Any other value counts as `"never"` and logs a
 warning ([Password reveal](../pages/Login.md#password-reveal)).
 
 ---

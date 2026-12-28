@@ -51,14 +51,14 @@ En las rutas por defecto, elimina tu propia ruta de login y pasa las opciones a 
 />
 ```
 
-En un árbol de rutas personalizado, renderiza `Login` con las mismas props. Si usabas `showPasswordToggle={false}`, define `passwordReveal: "never"` en `config.json` cuando `accessibleLogin` esté activo; sin el login accesible no hay ningún control que eliminar.
+En un árbol de rutas personalizado, renderiza `Login` con las mismas props. Si usabas `showPasswordToggle={false}`, no incluyas `passwordReveal` en `config.json`, o defínelo como `"never"`: por defecto no hay control para mostrar la contraseña.
 
 ## Qué cambió en la 0.0.243
 
 Hasta la 0.0.242 `SmartLogin` era una página independiente. Ahora se comporta como `Login`:
 
 - Ejecuta el auto-login y muestra su fallback, o el formulario con el fallback de login con credenciales.
-- El control para mostrar la contraseña existe solo con `accessibleLogin` activo, y sigue `passwordReveal`.
+- El control para mostrar la contraseña existe solo con `accessibleLogin` activo y `passwordReveal` definido como `"timed"` o `"toggle"`.
 - Cada clave de `overrideStyle` sustituye las clases por defecto de su slot, y `container` también se aplica.
 - `cardVariant="minimal"` tiene el aspecto de `"solid"`.
 - El navegador detiene un envío con campos vacíos o no válidos.

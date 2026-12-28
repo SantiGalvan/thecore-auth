@@ -1,4 +1,4 @@
-# 18. Il login accessibile è opt-in, tramite config.json
+# 18. Il login accessibile è opt-in fino alla 1.0.0, tramite config.json
 
 Data: 2026-12-22
 
@@ -42,10 +42,12 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
    sbirciando da sopra la spalla.
 6. **Nuova chiave opzionale di `config.json` `passwordReveal`**, letta solo con `accessibleLogin`
    attivo. Deciso dal maintainer il 2026-12-28.
-   - `"timed"`, il default quando la chiave è assente: la password viene nascosta di nuovo 10 secondi
-     dopo la pressione che l'ha mostrata. La durata è fissa e la digitazione non la fa ripartire.
+   - `"never"`, il default quando la chiave è assente: il controllo non esiste. Cambiato dal
+     maintainer lo stesso giorno, prima che la chiave fosse mai pubblicata: il default era `"timed"`,
+     ma con il punto 10 il controllo sarebbe comparso alla 1.0.0 su ogni installazione, terminali
+     condivisi compresi.
+   - `"timed"`: la password viene nascosta di nuovo 10 secondi dopo la pressione che l'ha mostrata. La durata è fissa e la digitazione non la fa ripartire.
    - `"toggle"`: la password resta visibile finché l'utente non la nasconde.
-   - `"never"`: il controllo non esiste.
    - Qualsiasi altro valore, `""` e `null` compresi, vale come `"never"` e registra un warning nel log,
      così un errore nella config porta al caso più sicuro.
    - Con `"timed"` e `"toggle"`, una seconda pressione nasconde subito la password, e lo stesso fa il
@@ -102,7 +104,18 @@ schermi piccoli e nessun messaggio quando il server non è raggiungibile.
      sempre.
    - Le rotte dell'app host mantengono lo spinner, perché lì il pacchetto non conosce il logo.
 
-L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decisione a parte.
+10. **Dalla 1.0.0 il login accessibile è l'unico aspetto della pagina di login, sempre attivo.** Deciso
+    dal maintainer il 2026-12-28.
+    - `accessibleLogin` esce da `config.json`. Una chiave lasciata lì viene ignorata in silenzio, come
+      qualsiasi chiave sconosciuta: `false` non ripristina il vecchio aspetto. Le variabili CSS
+      dell'app host prevalgono comunque (punto 4), quindi un'app che vuole i vecchi colori e le
+      vecchie dimensioni le imposta.
+    - `passwordReveal` resta, con gli stessi valori e lo stesso default: senza la chiave non c'è il
+      controllo per mostrare la password, prima e dopo la 1.0.0.
+    - Sulla linea 0.0.x non cambia nulla, e il cambiamento viene annunciato solo nella documentazione.
+      È un'eccezione all'ADR 0009, punto 3: un warning per `false` non raggiungerebbe le installazioni
+      senza la chiave, che vedono lo stesso cambiamento, e un warning per `true` disturberebbe quelle
+      che sono già pronte e non possono ancora rimuovere la chiave.
 
 ## Opzioni considerate
 
@@ -121,6 +134,12 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
   malapena la soglia per il testo grande.
 - **`passwordReveal` con `"toggle"` come default**: scartata. Una password lasciata visibile resta
   leggibile finché qualcuno non la nasconde.
+- **`passwordReveal` con `"timed"` come default**: decisa per prima, e sostituita lo stesso giorno da
+  `"never"` (punto 6).
+- **`"never"` come default solo dalla 1.0.0**: scartata. Pubblicherebbe un default che si sa già che
+  cambierà, e aggiungerebbe un'altra breaking change da annunciare.
+- **Mantenere il vecchio aspetto alla 1.0.0 dietro la chiave**: scartata dal maintainer, che vuole una
+  sola pagina di login.
 - **Una durata configurabile**: scartata. È una chiave in più da validare e supportare, e un valore
   alto è `"toggle"` sotto un altro nome.
 - **Far ripartire i 10 secondi a ogni tasto premuto**: scartata. La password resterebbe leggibile per
@@ -150,16 +169,16 @@ L'attivazione dell'opzione di default non viene decisa qui; sarebbe una decision
 ## Conseguenze
 
 - Le installazioni che non impostano la chiave mantengono il contrasto e le dimensioni dei controlli
-  di oggi.
-- `accessibleLogin` e `passwordReveal` diventano public API: dalla 1.0.0 solo una major può
-  rimuoverle.
+  di oggi fino alla 1.0.0, quando l'aspetto della loro pagina di login cambia senza un warning in
+  console: la sezione "Aggiornamento alla 1.0.0" del README e le release note sono l'unico annuncio.
+- `passwordReveal` diventa public API: dalla 1.0.0 solo una major può rimuoverla.
 - Un'app host che imposta `--padding-input` mantiene il proprio padding degli input anche con l'opzione
   attiva, quindi i suoi input raggiungono la dimensione maggiore solo se toglie quella sovrascrittura.
 - Con l'opzione attiva, `Login` non raggiunge pienamente il livello WCAG AA. Un'app host che lo
   richiede imposta `--color-primary` e `--color-primary-hover` più scuri.
 - Con `"timed"`, chi digita lentamente può vedere la password nascondersi mentre sta ancora
   digitando, e preme di nuovo il controllo.
-- `Login` ha due aspetti da testare e documentare, più le sue opzioni visive.
+- Fino alla 1.0.0 `Login` ha due aspetti da testare e documentare, più le sue opzioni visive.
 - SPOT-AUTH non usa `SmartLogin`, ma uno dei suoi test verifica che il CSS del bundle contenga
   `#smart-login-page`: dovrà cercare `#login-page` quando SPOT-AUTH si aggiornerà alla versione che
   rilascia l'unione.

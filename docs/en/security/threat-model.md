@@ -39,7 +39,7 @@ the published package. It cannot enforce anything on the server.
 | 3 | [Tokens written to the console](#3-tokens-written-to-the-console) | **Mitigated** (#377, #386) | — |
 | 4 | [Credential sent to, or renewed from, other origins](#4-credential-sent-to-or-renewed-from-other-origins) | **Mitigated, opt-in** until 1.0.0 (#376) | Default from 1.0.0 |
 | 5 | [Supply chain](#5-supply-chain) | **Mitigated** (ADRs 0007, 0008, 0011) | — |
-| 6 | [Password shown on screen](#6-password-shown-on-screen) | **Mitigated** by default, **accepted** with `passwordReveal: "toggle"` (#517) | — |
+| 6 | [Password shown on screen](#6-password-shown-on-screen) | **Mitigated** by default, **accepted** with `passwordReveal: "timed"` or `"toggle"` (#517, #537) | — |
 
 ## 1. Session token in `localStorage`
 
@@ -178,29 +178,31 @@ published after a release is caught by the next nightly run, not retroactively.
 
 ## 6. Password shown on screen
 
-**Threat.** The accessible login can show the typed password in clear. Whoever sees the screen reads
-it: a person behind the user, a camera, a screen share or recording. On a shared terminal, a password
-left shown can also be read by the next person who picks up the device.
+**Threat.** The accessible login can, if the installation asks for it, show the typed password in
+clear. Whoever sees the screen reads it: a person behind the user, a camera, a screen share or
+recording. On a shared terminal, a password left shown can also be read by the next person who picks
+up the device.
 
-**Status: mitigated by default, accepted with `passwordReveal: "toggle"` (#517,
+**Status: mitigated by default, accepted with `passwordReveal: "timed"` or `"toggle"` (#517, #537,
 [ADR 0018](../adr/0018-accessible-login-is-opt-in.md)).**
 
 - Without `accessibleLogin: true`, `Login` adds no control to show the password.
-- With it, the password starts hidden and only the user can show it. It is hidden again by a second
-  press, at every submit and when the page goes to the background, standby included.
-- **`"timed"`**, the default: it is also hidden 10 seconds after the press that showed it, and typing
+- **`"never"`**, the default: the control does not exist with it either. An unknown value counts as
+  `"never"`, so a mistake in the config does not expose the password.
+- With `"timed"` or `"toggle"`, the password starts hidden and only the user can show it. It is hidden
+  again by a second press, at every submit and when the page goes to the background, standby included.
+- **`"timed"`**: it is also hidden 10 seconds after the press that showed it, and typing
   does not prolong this.
 - **`"toggle"`**: no time limit. The installation that chooses it accepts that a password left shown
   stays readable while the page is in the foreground.
-- **`"never"`**: the control does not exist. An unknown value counts as `"never"`, so a mistake in the
-  config does not expose the password.
 
 **Residual risk.** With `"timed"` the password is readable for up to 10 seconds at every press.
 Microsoft Edge adds its own control to password fields: `Login` hides it only with
 `accessibleLogin: true`, whatever `passwordReveal` says.
 
-**What the host app must do.** Set `passwordReveal: "never"` on shared terminals and on screens in
-public view, together with `accessibleLogin: true`; a device config can do it for a single device.
+**What the host app must do.** Do not set `passwordReveal` to `"timed"` or `"toggle"` on shared
+terminals and on screens in public view; where the other devices use one of them, a device config can
+set `"never"` for a single device.
 Without the accessible login, hide Edge's control with the CSS rule
 `input::-ms-reveal { display: none; }`. Choose `"toggle"` only where the screen is
 seen by its user alone.

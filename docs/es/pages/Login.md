@@ -109,10 +109,12 @@ Mientras hay un login en curso, el botón de envío está deshabilitado y un seg
 
 Con `accessibleLogin: true` en `config.json`, o en la configuración del dispositivo de un solo dispositivo, `Login` es más fácil de leer y de manejar. Ausente o `false`, la página tiene el aspecto de siempre.
 
+> Desde la 1.0.0 el login accesible es el único aspecto de `Login`, siempre activo, y `accessibleLogin` se elimina: véase [Actualización a la 1.0.0](../../../DOCUMENTATION_ES.md#actualización-a-la-100). Actívalo ya para probarlo.
+
 - **Contraste**: borde del input y marcador de posición más oscuros. El botón de envío, la versión y el botón **Riprova accesso automatico** conservan los colores que tienen sin la opción.
 - **Tamaño**: campos y botón de envío de 48px de alto, texto de los campos a 16px.
 - **Loader**: un overlay más oscuro detrás del spinner, donde el loader es el spinner (tus propias rutas, o [un spinner tuyo](../routing/PackageRoutes.md#conservar-el-spinner)), también durante el auto-login, así que su texto blanco alcanza 4.5:1 incluso sobre una página blanca. Cuando la página de login se cierra, el overlay vuelve a ser el predeterminado.
-- **Mostrar contraseña**: un botón **Mostra password** / **Nascondi password** dentro del campo de contraseña, salvo que [`passwordReveal`](#mostrar-la-contraseña) lo excluya.
+- **Mostrar contraseña**: un botón **Mostra password** / **Nascondi password** dentro del campo de contraseña, solo si [`passwordReveal`](#mostrar-la-contraseña) lo pide.
 
 Los colores y los tamaños son nuevos valores por defecto de las variables CSS enumeradas en [Variables CSS](../css/css-variables.md#login-accesible), así que los valores que defina tu app siguen prevaleciendo:
 
@@ -127,14 +129,14 @@ Los colores y los tamaños son nuevos valores por defecto de las variables CSS e
 
 | Valor | Comportamiento |
 |-------|----------------|
-| `"timed"` (por defecto, clave ausente) | La contraseña vuelve a ocultarse 10 segundos después de la pulsación que la mostró. La duración es fija, y seguir escribiendo no la reinicia |
+| `"never"` (por defecto, clave ausente) | No hay botón para mostrar la contraseña |
+| `"timed"` | La contraseña vuelve a ocultarse 10 segundos después de la pulsación que la mostró. La duración es fija, y seguir escribiendo no la reinicia |
 | `"toggle"` | La contraseña permanece visible hasta que el usuario la oculta |
-| `"never"` | No hay botón para mostrar la contraseña |
 | Cualquier otro valor, incluidos `""` y `null` | Como `"never"`, con un warning en la consola por carga de página |
 
 Con `"timed"` y `"toggle"` la contraseña empieza oculta, y también se oculta con una segunda pulsación, en cada envío y cuando la página pasa a segundo plano (otra pestaña, un dispositivo en reposo).
 
-En terminales compartidos y en pantallas a la vista del público define `"never"`: véase [el threat model](../security/threat-model.md#6-contraseña-mostrada-en-pantalla).
+En terminales compartidos y en pantallas a la vista del público mantén `"never"`: véase [el threat model](../security/threat-model.md#6-contraseña-mostrada-en-pantalla).
 
 ## Uso
 
