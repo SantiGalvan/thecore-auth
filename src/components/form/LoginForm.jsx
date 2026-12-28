@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FiEye, FiEyeOff } from "react-icons/fi";
 import { useConfig } from "../../contexts/config/useConfig.js";
 import { useLoading } from "../../contexts/loading/useLoading.js";
 import { useLoginForm } from "../../contexts/login/useLoginForm.js";
 import Input from "../inputs/Input";
 import InputLabel from "../inputs/InputLabel";
+import { PasswordControlContext } from "./passwordControlContext.js";
 import { usePasswordReveal } from "./usePasswordReveal.js";
 
 const subscribeToResize = (onChange) => {
@@ -49,7 +50,8 @@ const LoginForm = () => {
     useAccessibleLook(isAccessible);
 
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const reveal = usePasswordReveal(isAccessible, passwordReveal);
+    const isPasswordControlAllowed = useContext(PasswordControlContext);
+    const reveal = usePasswordReveal(isAccessible && isPasswordControlAllowed, passwordReveal);
     const isSubmittingRef = useRef(false);
     const mustRestoreFocusRef = useRef(false);
     const titleRef = useRef(null);

@@ -420,11 +420,6 @@
     --login-card-min-height: calc(var(--vh, 1vh) * 85);
   }
 
-  /* Smart login con logoPosition="top": card in colonna, quota del form come lunghezza */
-  #smart-login-page[data-logo-pos="top"] .card-size {
-    --login-form-share: calc((var(--login-card-min-height) - 4px) * 0.7);
-  }
-
   /* Sezione logo: 30% della larghezza in flex-row */
   .login-logo-container {
     flex-basis: var(--login-logo-basis, 30%) !important;
