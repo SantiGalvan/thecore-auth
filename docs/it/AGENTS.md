@@ -332,11 +332,13 @@ dubbi terminologici. Riporta i dubbi all'utente.
 
 ## 5. VERSIONAMENTO
 
-La versione vive in `package.json` e si aggiorna **solo quando lo chiede l'utente**. A quel punto,
+La versione vive in `package.json` e si aggiorna **solo quando lo chiede l'utente**. L'agente propone
+quindi patch o minor con le sue motivazioni e lo decide insieme all'utente; una major è decisione
+del solo utente, su consiglio dell'agente (ADR 0009). A quella richiesta,
 **leggi `docs/agents/release-tracking.md` §"Version bump" e seguilo in ordine** (versione, note di
 rilascio, riconciliazione del container Odoo, sincronizzazione delle traduzioni di AGENTS.md, numeri
-di versione nella documentazione, docs pushati su `main`, poi `npm run increment-version` come
-ultimo commit, e l'approvazione da parte del maintainer della staged version su npm).
+di versione nella documentazione, docs pushati su `main`, poi lo script `npm run increment-version*`
+come ultimo commit, e l'approvazione da parte del maintainer della staged version su npm).
 
 ---
 

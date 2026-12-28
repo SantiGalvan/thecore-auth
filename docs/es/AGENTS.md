@@ -333,11 +333,13 @@ terminológicas. Transmite las dudas al usuario.
 
 ## 5. VERSIONADO
 
-La versión vive en `package.json` y se incrementa **solo cuando el usuario lo pide**. En ese
-momento, **lee `docs/agents/release-tracking.md` §"Version bump" y síguelo en orden** (versión,
-notas de release, conciliación del contenedor Odoo, sincronización de las traducciones de
-AGENTS.md, números de versión en la documentación, documentación enviada a `main`, luego
-`npm run increment-version` como último commit, y la aprobación por parte del maintainer de la
+La versión vive en `package.json` y se incrementa **solo cuando el usuario lo pide**. El agente
+propone entonces patch o minor con sus razones y lo acuerda con el usuario; una major es decisión
+exclusiva del usuario, con el consejo del agente (ADR 0009). Ante esa solicitud,
+**lee `docs/agents/release-tracking.md` §"Version bump" y síguelo en orden** (versión, notas de
+release, conciliación del contenedor Odoo, sincronización de las traducciones de AGENTS.md, números
+de versión en la documentación, documentación enviada a `main`, luego el script
+`npm run increment-version*` como último commit, y la aprobación por parte del maintainer de la
 staged version en npm).
 
 ---
