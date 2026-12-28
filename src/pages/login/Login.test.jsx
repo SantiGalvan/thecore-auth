@@ -169,17 +169,23 @@ describe("Login", () => {
     });
 
     describe("accessible login", () => {
+        // jsdom non carica CSS: la classe e la variabile sono l'unica traccia del colore della versione.
         const VERSION_COLOR = "--login-version-color";
+        let style;
 
-        afterEach(() => document.documentElement.removeAttribute("style"));
+        beforeEach(() => {
+            style = document.head.appendChild(document.createElement("style"));
+        });
+
+        afterEach(() => style.remove());
 
         it("keeps the version in the primary color it has without the key", () => {
-            // Il primario della pagina prima che il login accessibile ne scurisca il default.
-            document.documentElement.style.setProperty("--color-primary", "#123456");
+            // Come index.css: il login accessibile scurisce il default del primario.
+            style.textContent = ":root { --color-primary: #f56907; } [data-accessible-login] { --color-primary: #c2410c; }";
             fakes.config = { ...fakes.config, version: "1.2.3", accessibleLogin: true };
             const { unmount } = renderLogin();
 
-            expect(document.documentElement.style.getPropertyValue(VERSION_COLOR)).toBe("#123456");
+            expect(document.documentElement.style.getPropertyValue(VERSION_COLOR)).toBe("#f56907");
             expect(screen.getByText("1.2.3")).toHaveClass("text-(color:--login-version-color)");
 
             unmount();
