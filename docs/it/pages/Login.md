@@ -67,6 +67,8 @@ Un login che fallisce lascia l'utente sul form con un solo alert di tipo danger:
 
 `getAxiosErrorMessage` non viene chiamata nei primi due casi.
 
+Mentre un login è in corso il pulsante di invio è disabilitato e un secondo invio viene ignorato. Dopo un fallimento si può inviare subito un nuovo login, e il focus torna sul campo da correggere; vedi [LoginForm](../components/LoginForm.md#note).
+
 ## Utilizzo
 
 ### Via `PackageRoutes` (standard)

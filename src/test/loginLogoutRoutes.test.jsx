@@ -208,6 +208,66 @@ describe("login, logout and route access with the real provider tree", () => {
         });
     });
 
+    describe("one login at a time and focus after a failure (#505)", () => {
+        const WRONG_CREDENTIALS = { email: CREDENTIALS.email, password: "wrong-password" }; // secret-check: allow
+
+        beforeEach(() => {
+            vi.spyOn(console, "error").mockImplementation(() => {});
+        });
+
+        // Registra se il campo era visibile ogni volta che ha ricevuto il focus: un browser vero
+        // ignora il focus su un campo nascosto dal loader, jsdom no.
+        const recordFocus = (field) => {
+            const visibilities = [];
+            field.addEventListener("focus", () => visibilities.push(!field.closest(".hidden")));
+            return visibilities;
+        };
+
+        it("sends one request for two submits, and a new one after the failure", async () => {
+            // Il loader a tempo finisce prima della risposta: il form torna visibile a login in corso.
+            stubFetch({ config: { ...CONFIG, clearLoginFormOnError: false, useCustomLoginTimeout: true, customLoginTimeout: 20 } });
+            const user = userEvent.setup();
+            let answer;
+            fakeAdapter.mockImplementationOnce((config) => new Promise((_resolve, reject) => {
+                answer = () => reject(httpError(config, 401));
+            }));
+            renderAppTree();
+            await logIn(user);
+            await waitFor(() => expect(screen.getByLabelText("Password")).toBeVisible());
+
+            expect(screen.getByRole("button", { name: "Accedi" })).toBeDisabled();
+            await user.type(screen.getByLabelText("Password"), "{Enter}");
+            expect(fakeAdapter).toHaveBeenCalledOnce();
+
+            answer();
+            await expectAlert("Autenticazione negata");
+            backendAuthenticates();
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+            expect(await screen.findByRole("heading", { name: LANDING_PAGE_HEADING })).toBeVisible();
+            expect(fakeAdapter).toHaveBeenCalledTimes(2);
+        });
+
+        it.each([
+            ["the password field when the form keeps its values", false, "Password"],
+            ["the first field when clearLoginFormOnError empties the form", true, "Email"],
+        ])("moves the focus to %s, once the form is visible again", async (_case, clearLoginFormOnError, label) => {
+            stubFetch({ config: { ...CONFIG, clearLoginFormOnError } });
+            const user = userEvent.setup();
+            backendAuthenticates();
+            renderAppTree();
+            await user.type(await screen.findByLabelText("Email"), WRONG_CREDENTIALS.email);
+            await user.type(screen.getByLabelText("Password"), WRONG_CREDENTIALS.password);
+            const focusedWhileVisible = recordFocus(screen.getByLabelText(label));
+
+            await user.click(screen.getByRole("button", { name: "Accedi" }));
+
+            await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
+            expect(screen.getByLabelText(label)).toBeVisible();
+            expect(focusedWhileVisible).toEqual([true]);
+        });
+    });
+
     it("sends a user who logs out back to the login page and keeps the landing page closed", async () => {
         const user = userEvent.setup();
         backendAuthenticates();

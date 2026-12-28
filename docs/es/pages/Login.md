@@ -67,6 +67,8 @@ Un login que falla deja al usuario en el formulario con una sola alerta de tipo 
 
 `getAxiosErrorMessage` no se llama en los dos primeros casos.
 
+Mientras hay un login en curso, el botón de envío está deshabilitado y un segundo envío se ignora. Tras un fallo se puede enviar un nuevo login de inmediato, y el foco vuelve al campo que hay que corregir; véase [LoginForm](../components/LoginForm.md#notas).
+
 ## Uso
 
 ### Vía `PackageRoutes` (estándar)

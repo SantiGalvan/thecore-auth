@@ -67,6 +67,8 @@ A login that fails leaves the user on the form with one danger alert:
 
 `getAxiosErrorMessage` is not called in the first two cases.
 
+While a login is running the submit button is disabled and a second submit is ignored. After a failure a new login can be sent at once, and the focus goes back to the field to correct; see [LoginForm](../components/LoginForm.md#notes).
+
 ## Usage
 
 ### Via `PackageRoutes` (standard)
