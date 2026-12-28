@@ -108,8 +108,6 @@ With [`accessibleLogin: true`](../pages/Login.md#accessible-login) in the config
 
 | Variable | Default | With `accessibleLogin` |
 |----------|---------|------------------------|
-| `--color-primary` | `#f56907` | `#c2410c` |
-| `--color-primary-hover` | `#f88b29` | `#9a3412` |
 | `--color-input-border` | `#d1d5db` | `#6b7280` |
 | `--text-input-placeholder` | `14px` | `16px` |
 | `--padding-input` | `10px` (`7px` or `6px` on small screens) | `11px` |
