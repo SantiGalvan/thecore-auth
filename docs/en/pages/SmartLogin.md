@@ -26,7 +26,7 @@ import { SmartLogin } from 'thecore-auth';
 | `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | `cardPosition` |
 | `logoPosition` | `'left' \| 'top'` | `'left'` | `logoPosition` |
 | `animateEntrance` | `boolean` | `true` | `animateEntrance`, off by default there |
-| `showPasswordToggle` | `boolean` | `true` | No equivalent. `false` removes the show-password control, whatever `passwordReveal` says; with any other value [`accessibleLogin` and `passwordReveal`](Login.md#accessible-login) decide |
+| `showPasswordToggle` | `boolean` | `true` | No equivalent. `false`, or any falsy value, removes the show-password control, whatever `passwordReveal` says; otherwise [`accessibleLogin` and `passwordReveal`](Login.md#accessible-login) decide |
 
 `SmartLogin` always draws the line between logo and form: on `Login` it is `showDivider`, off by default. It has no `AutoLoginFallback` prop: to replace the default autologin fallback, use `Login`.
 
@@ -64,5 +64,8 @@ Until 0.0.242 `SmartLogin` was a page of its own. Now it behaves as `Login`:
 - The browser stops a submit with empty or invalid fields.
 - The submit button shows no spinner: the loader already covers the form.
 - The page id is `login-page`, and the field ids are `user-email` and `password`: update CSS rules and tests that use the old ones, or the `lp-*` classes.
-- With the logo above the form, the logo keeps its full opacity and has no line below it.
+- On a portrait screen at least 640px wide (a tablet), the logo is beside the form: the old page always put it on top. Pass `logoPosition="top"` to keep it there. Below 640px it is always on top, in landscape too.
+- With the logo above the form, the logo is no longer faded, has no line below it and can be larger: up to `--login-logo-max-width` and 20% of the height on wide screens, instead of 160×90px.
+- Without a `Logo`, its half of the card stays empty, instead of the form taking the center.
+- During a login the fields are no longer disabled: the loader covers them, and a second submit is ignored.
 - The page no longer adds `role` and `aria-label` to the page, the form, the version and the logo: give the logo a name in your component if you need it.

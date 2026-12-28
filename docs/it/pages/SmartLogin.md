@@ -1,20 +1,12 @@
 # SmartLogin
 
-> [English](../../pages/SmartLogin.md) | [Español](../../es/pages/SmartLogin.md)
+> [English](../../en/pages/SmartLogin.md) | [Español](../../es/pages/SmartLogin.md)
+
+> **Deprecato.** `SmartLogin` viene rimosso nella 1.0.0 ([ADR 0018](../adr/0018-accessible-login-is-opt-in.md), punto 7). Usa [`Login`](Login.md), che ha le stesse opzioni grafiche. Al primo render di ogni caricamento di pagina scrive un `console.warn` che nomina `Login` e la 1.0.0.
 
 ## Panoramica
 
-`SmartLogin` è la pagina di login ottimizzata per PWA. Fornisce lo stesso flusso di autenticazione di `Login` ma con un insieme più ricco di controlli visivi:
-
-- **Immagine di sfondo** con opacità e colore overlay configurabili
-- **Tre varianti card**: `solid` (default), `glass`, `minimal`
-- **Allineamento card**: `center`, `left`, o `right`
-- **Posizione logo**: `left` (fianco a fianco su desktop) o `top` (sovrapposto)
-- **Toggle password integrato** (mostra / nascondi)
-- **Animazione di ingresso** al mount
-- **Rilevamento orientamento responsive**: in modalità portrait il logo si sposta automaticamente sopra il form indipendentemente da `logoPosition`
-
-`SmartLogin` gestisce il proprio stato del form e la submission — non usa internamente il componente `LoginForm` — ma legge comunque label, testo placeholder e override di stile da `LoginFormContext`.
+`SmartLogin` renderizza `Login` e traduce le proprie props in quelle di `Login`. Tutto il resto, compresi l'autologin e i suoi fallback, è descritto in [Login](Login.md).
 
 ## Import
 
@@ -24,72 +16,56 @@ import { SmartLogin } from 'thecore-auth';
 
 ## Props
 
-| Nome | Tipo | Default | Richiesto | Descrizione |
-|------|------|---------|-----------|-------------|
-| `Logo` | `React.ComponentType` | `undefined` | No | Componente SVG/immagine renderizzato come logo del brand |
-| `backgroundSrc` | `string` | variabile CSS `--bg-image` | No | URL dell'immagine di sfondo. Se omesso, viene usata la variabile CSS `--bg-image` |
-| `overlayOpacity` | `number` | `0.5` | No | Opacità dell'overlay colorato sopra lo sfondo (0.0–1.0) |
-| `overlayColor` | `string` | `'#f1f1f1'` | No | Colore del layer overlay |
-| `cardVariant` | `'solid' \| 'glass' \| 'minimal'` | `'solid'` | No | Stile visivo della card di login |
-| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | No | Allineamento orizzontale della card nella viewport |
-| `logoPosition` | `'left' \| 'top'` | `'left'` | No | Posizione del logo rispetto al form su landscape/desktop |
-| `showPasswordToggle` | `boolean` | `true` | No | Mostra l'icona occhio per alternare la visibilità della password |
-| `animateEntrance` | `boolean` | `true` | No | Anima lo slide-in della card al mount |
+| Nome | Tipo | Default | Su `Login` |
+|------|------|---------|------------|
+| `Logo` | `React.ComponentType` | `undefined` | `Logo` |
+| `backgroundSrc` | `string` | la variabile CSS `--bg-image` | `backgroundSrc` |
+| `overlayOpacity` | `number` | `0.5` | `backgroundOpacity` |
+| `overlayColor` | `string` | `'#f1f1f1'` | `backgroundColor` |
+| `cardVariant` | `'solid' \| 'glass' \| 'minimal'` | `'solid'` | `cardVariant`; `'minimal'` ha l'aspetto di `'solid'` |
+| `cardPosition` | `'center' \| 'left' \| 'right'` | `'center'` | `cardPosition` |
+| `logoPosition` | `'left' \| 'top'` | `'left'` | `logoPosition` |
+| `animateEntrance` | `boolean` | `true` | `animateEntrance`, lì disattivato di default |
+| `showPasswordToggle` | `boolean` | `true` | Nessun equivalente. `false`, o un qualsiasi valore falsy, rimuove il controllo per mostrare la password, qualunque cosa dica `passwordReveal`; negli altri casi decidono [`accessibleLogin` e `passwordReveal`](Login.md#login-accessibile) |
 
-## Utilizzo
+`SmartLogin` disegna sempre la linea tra logo e form: su `Login` è `showDivider`, disattivata di default. Non ha la prop `AutoLoginFallback`: per sostituire il fallback di autologin predefinito, usa `Login`.
 
-### Minimale
+## Passare a Login
 
-```jsx
-import { SmartLogin } from 'thecore-auth';
-import Logo from './assets/logo.svg?react';
-
-function LoginPage() {
-  return <SmartLogin Logo={Logo} />;
-}
-```
-
-### Personalizzazione completa
+Sulle rotte predefinite, rimuovi la tua rotta di login e passa le opzioni a `PackageRoutes`:
 
 ```jsx
-import { SmartLogin } from 'thecore-auth';
-import Logo from './assets/logo.svg?react';
+// Before
+<SmartLogin Logo={Logo} backgroundSrc="/images/office.jpg" overlayOpacity={0.6} cardVariant="glass" />
 
-function LoginPage() {
-  return (
-    <SmartLogin
-      Logo={Logo}
-      backgroundSrc="/images/office-bg.jpg"
-      overlayOpacity={0.6}
-      overlayColor="#1a1a2e"
-      cardVariant="glass"
-      cardPosition="right"
-      logoPosition="top"
-      showPasswordToggle={true}
-      animateEntrance={true}
-    />
-  );
-}
+// After
+<PackageRoutes
+  logoImg={Logo}
+  loginProps={{
+    backgroundSrc: '/images/office.jpg',
+    backgroundOpacity: 0.6,
+    cardVariant: 'glass',
+    showDivider: true,
+    animateEntrance: true,
+  }}
+/>
 ```
 
-### In un albero di routing personalizzato
+In un albero di routing personalizzato, renderizza `Login` con le stesse props. Se usavi `showPasswordToggle={false}`, imposta `passwordReveal: "never"` in `config.json` quando `accessibleLogin` è attivo; senza il login accessibile non c'è alcun controllo da rimuovere.
 
-```jsx
-import { Routes, Route, SmartLogin } from 'thecore-auth';
-import Logo from './assets/logo.svg?react';
+## Cosa è cambiato nella 0.0.243
 
-<Routes>
-  <Route path="/" index element={<SmartLogin Logo={Logo} cardVariant="glass" />} />
-</Routes>
-```
+Fino alla 0.0.242 `SmartLogin` era una pagina a sé. Ora si comporta come `Login`:
 
-## Note
-
-- `SmartLogin` deve essere montato dentro `LoginFormProvider` (non ne avvolge uno da sé); fuori da esso la pagina lancia `Non puoi modificare La login`.
-- Il logo proviene solo dalla prop `Logo`: `LogoImg` di `LoginFormContext` non viene renderizzato.
-- `SmartLogin` chiama `useViewportHeight()` per gestire il problema `100vh` dei browser mobile.
-- In orientamento portrait (rilevato tramite `useOrientation`), `logoPosition` viene sovrascritto a `'top'` automaticamente.
-- `clearLoginFormOnError` in `ConfigContext`: quando `true`, entrambi i campi vengono svuotati dopo un tentativo di login fallito. Un login riuscito svuota sempre la password. Il form viene inviato tramite `useLoginForm().handleLogin`, quindi le regole sono le stesse di `Login`.
-- Gli override di stile (`overrideStyle` da `LoginFormContext`) si applicano a `cardForm`, `containerLogo`, `logo`, `form`, `title`, `containerEmail`, `containerPassword`, `containerButton` e `button`.
-- Lo sfondo overlay e `backgroundSrc` sono renderizzati in un `div` separato (`.lp-bg`) per evitare il re-render del form durante scroll o aggiornamenti parallax.
-- `SmartLogin` non supporta `autoLogin` né `AutoLoginFallback`. Usa `Login` quando è richiesto l'auto-login.
+- Esegue l'autologin e mostra il suo fallback, oppure il form con il fallback con login da credenziali.
+- Il controllo per mostrare la password esiste solo con `accessibleLogin` attivo, e segue `passwordReveal`.
+- Ogni chiave di `overrideStyle` sostituisce le classi predefinite del proprio slot, e vale anche `container`.
+- `cardVariant="minimal"` ha l'aspetto di `"solid"`.
+- Il browser blocca un invio con campi vuoti o non validi.
+- Il pulsante di invio non mostra lo spinner: il loader copre già il form.
+- L'id della pagina è `login-page`, e gli id dei campi sono `user-email` e `password`: aggiorna le regole CSS e i test che usano quelli vecchi, o le classi `lp-*`.
+- Su uno schermo verticale largo almeno 640px (un tablet) il logo sta di fianco al form: la vecchia pagina lo metteva sempre sopra. Passa `logoPosition="top"` per tenerlo lì. Sotto i 640px è sempre sopra, anche in orizzontale.
+- Con il logo sopra il form, il logo non è più sbiadito, non ha una linea sotto e può essere più grande: fino a `--login-logo-max-width` e al 20% dell'altezza sugli schermi larghi, invece di 160×90px.
+- Senza `Logo`, la sua metà della card resta vuota, invece di lasciare il form al centro.
+- Durante un login i campi non sono più disabilitati: il loader li copre, e un secondo invio viene ignorato.
+- La pagina non aggiunge più `role` e `aria-label` alla pagina, al form, alla versione e al logo: se ti serve, dai un nome al logo nel tuo componente.

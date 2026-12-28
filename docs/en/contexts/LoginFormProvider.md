@@ -151,6 +151,6 @@ function CustomLoginPage() {
 ## Notes
 
 - `formData` uses the key `email` for the identifier field even when `type` is set to `'text'` — the key name does not change.
-- `handleLogin` waits for `login` and clears the form only once its outcome is known: while the login is pending the fields keep what the user typed. A successful login always empties the password and keeps the email, whatever `clearLoginFormOnError` says, so no password stays in the form (the provider usually wraps the whole app and outlives the login page). A failed login empties both fields when `clearLoginFormOnError` is `true`, and keeps them otherwise. `Login` and `SmartLogin` both submit through `handleLogin`.
+- `handleLogin` waits for `login` and clears the form only once its outcome is known: while the login is pending the fields keep what the user typed. A successful login always empties the password and keeps the email, whatever `clearLoginFormOnError` says, so no password stays in the form (the provider usually wraps the whole app and outlives the login page). A failed login empties both fields when `clearLoginFormOnError` is `true`, and keeps them otherwise. `Login` submits through `handleLogin`.
 - `LoginForm` (the UI component) reads from this context automatically — mount it inside `LoginFormProvider` and it will be wired up with no extra props.
 - `Login` does not wrap `LoginFormProvider`: mount it inside the provider, or `useLoginForm` throws `Non puoi modificare La login`.
