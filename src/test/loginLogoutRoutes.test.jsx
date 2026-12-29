@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Link } from "react-router-dom";
 import { fakeAdapter, httpError, networkError, respond, stubFetch } from "./network.js";
@@ -80,6 +80,10 @@ const alertMessages = () => screen.queryAllByRole("alert").map((alert) => alert.
 
 // Attende finché l'alert a schermo mostra `message`.
 const expectAlert = (message) => waitFor(() => expect(alertMessages()).toEqual([message]));
+
+// Lascia il tempo di comparire a un alert già richiesto, che AlertProvider mostra in modo asincrono:
+// senza attesa, verificare che non ce ne siano passerebbe sempre.
+const settleAlerts = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 
 const expectLoginPage = async () => {
     expect(await screen.findByRole("button", { name: "Accedi" })).toBeVisible();
@@ -313,8 +317,10 @@ describe("login, logout and route access with the real provider tree", () => {
 
         await user.click(screen.getByRole("link", { name: `Go to ${LANDING_PAGE}` }));
 
-        await expectAlert("Non sei autorizzato");
+        // L'alert del logout resta l'unico: il passaggio al login non ne aggiunge altri (#543).
         await expectLoginPage();
+        await settleAlerts();
+        expect(alertMessages()).toEqual(["Hai effettuato il logout"]);
 
         // Riapre la landing page con un nuovo caricamento di pagina: la sessione è sparita anche dallo storage.
         unmount();
@@ -335,11 +341,12 @@ describe("login, logout and route access with the real provider tree", () => {
         expect(alertMessages()).toEqual(["Hai effettuato il logout"]);
     });
 
-    it("sends a user who is not authenticated from a private route to the login page", async () => {
+    it("sends a user without a stored session from a private route to the login page without an alert (#543)", async () => {
         renderAppTree({ route: LANDING_PAGE });
 
         await expectLoginPage();
-        await expectAlert("Non sei autorizzato");
+        await settleAlerts();
+        expect(alertMessages()).toEqual([]);
         expect(fakeAdapter).not.toHaveBeenCalled();
     });
 
