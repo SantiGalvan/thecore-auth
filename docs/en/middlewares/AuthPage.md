@@ -8,7 +8,7 @@
 
 - If the auth check is still pending (`isAuthenticated === null`), it renders nothing and waits.
 - If the user is authenticated, it renders its `children` when given, otherwise the nested outlet (`<Outlet />`).
-- If the user is not authenticated, it redirects to `"/"` (login page) and shows a `danger` alert — unless auto-login is configured.
+- If the user is not authenticated, it redirects to `"/"` (login page), without an alert.
 
 Use it either as a layout route (`<Route element={<AuthPage />}>`, rendering the matched child route through `<Outlet />`) or as a wrapper (`<AuthPage><Dashboard /></AuthPage>`, rendering `children`).
 
@@ -83,5 +83,5 @@ When `children` are given they take the place of any nested route: use one form 
 ## Notes
 
 - The `isAuthenticated === null` guard prevents a redirect flash while the token is being validated asynchronously on page load.
-- The `danger` alert on unauthorized access is suppressed when `autoLogin` is active in `ConfigContext`, because the auto-login flow handles its own error state. With the credential login fallback, once the user has logged in through the form (`isCredentialLogin` from `useAuth()`), the alert is shown as without auto-login.
+- `AuthPage` raises no alert when it redirects. A session that expired, or that the server rejected with a 401, has its own alert (for the 401, the text of `axiosErrors.unauthorized`): see [AuthProvider](../contexts/AuthProvider.md).
 - `AuthPage` does not check admin rights. Use `AuthAdmin` for role-based access control.

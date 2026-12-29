@@ -8,7 +8,7 @@
 
 - Se il controllo di autenticazione è ancora in corso (`isAuthenticated === null`), non renderizza nulla e attende.
 - Se l'utente è autenticato, renderizza i suoi `children` se presenti, altrimenti l'outlet annidato (`<Outlet />`).
-- Se l'utente non è autenticato, reindirizza a `"/"` (pagina di login) e mostra un alert `danger` — a meno che non sia configurato l'auto-login.
+- Se l'utente non è autenticato, reindirizza a `"/"` (pagina di login), senza alert.
 
 Usalo come rotta di layout (`<Route element={<AuthPage />}>`, che renderizza la rotta figlia corrispondente tramite `<Outlet />`) oppure come wrapper (`<AuthPage><Dashboard /></AuthPage>`, che renderizza i `children`).
 
@@ -83,5 +83,5 @@ Quando vengono passati i `children`, questi prendono il posto di qualsiasi rotta
 ## Note
 
 - La guardia `isAuthenticated === null` previene un flash di redirect mentre il token viene validato in modo asincrono al caricamento della pagina.
-- L'alert `danger` per accesso non autorizzato viene soppresso quando `autoLogin` è attivo in `ConfigContext`, perché il flusso di auto-login gestisce il proprio stato di errore. Con il fallback con login da credenziali, una volta che l'utente ha effettuato l'accesso tramite il form (`isCredentialLogin` da `useAuth()`), l'alert viene mostrato come senza auto-login.
+- `AuthPage` non mostra alcun alert quando reindirizza. Una sessione scaduta, o rifiutata dal server con un 401, ha già il suo alert (per il 401, il testo di `axiosErrors.unauthorized`): vedi [AuthProvider](../contexts/AuthProvider.md).
 - `AuthPage` non verifica i diritti di amministratore. Usa `AuthAdmin` per il controllo degli accessi basato su ruolo.

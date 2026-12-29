@@ -64,32 +64,21 @@ describe("AuthPage", () => {
         expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     });
 
-    it("sends a user who is not authenticated to the login page with a danger alert", () => {
-        renderPrivateRoute();
-
-        expect(screen.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
-        expect(screen.queryByRole("heading", { name: PRIVATE_HEADING })).not.toBeInTheDocument();
-        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
-    });
-
     it.each([
-        ["autologin is configured", () => { fakes.config.autoLogin = true; }],
+        ["no session token is stored", () => {}],
         ["a session token is stored", storeSessionToken],
-    ])("sends a user who is not authenticated to the login page without an alert when %s", (_case, arrange) => {
+        ["autologin is configured", () => { fakes.config.autoLogin = true; }],
+        ["a credential login ended with autologin configured (#213)", () => {
+            fakes.config.autoLogin = true;
+            fakes.auth.isCredentialLogin = true;
+        }],
+    ])("sends a user who is not authenticated to the login page without an alert when %s (#543)", (_case, arrange) => {
         arrange();
         renderPrivateRoute();
 
         expect(screen.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
+        expect(screen.queryByRole("heading", { name: PRIVATE_HEADING })).not.toBeInTheDocument();
         expect(fakes.activeAlert).not.toHaveBeenCalled();
-    });
-
-    it("sends a user whose credential login ended to the login page with a danger alert when autologin is configured (#213)", () => {
-        fakes.config.autoLogin = true;
-        fakes.auth.isCredentialLogin = true;
-        renderPrivateRoute();
-
-        expect(screen.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
-        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
     });
 
     it("shows its children, in place of the nested route, to an authenticated user (#119)", () => {
@@ -107,7 +96,7 @@ describe("AuthPage", () => {
 
         expect(screen.getByRole("heading", { name: LOGIN_HEADING })).toBeVisible();
         expect(screen.queryByRole("heading", { name: WRAPPED_HEADING })).not.toBeInTheDocument();
-        expect(fakes.activeAlert).toHaveBeenCalledWith("danger", "Non sei autorizzato");
+        expect(fakes.activeAlert).not.toHaveBeenCalled();
     });
 
     it("shows nothing, not even its children, while the authentication check is pending (#119)", () => {

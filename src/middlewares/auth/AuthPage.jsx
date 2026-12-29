@@ -1,34 +1,17 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useEffect } from 'react';
 import { useAuth } from '../../contexts/auth/useAuth.js';
-import { useAlert } from '../../contexts/alert/useAlert.js';
-import { useConfig } from '../../contexts/config/useConfig.js';
-import { useAuthStorage } from '../../hooks/auth/useAuthStorage';
 
 const AuthPage = ({ children }) => {
 
-  const { isAuthenticated, isCredentialLogin } = useAuth();
-  const { activeAlert } = useAlert();
-  const { autoLogin } = useConfig();
-  const { token } = useAuthStorage();
-
-  useEffect(() => {
-
-    // Un login con credenziali (#213) viene protetto come con autologin disattivato.
-    if (!isAuthenticated && !token && (!autoLogin || isCredentialLogin)) {
-
-      activeAlert('danger', 'Non sei autorizzato');
-
-    }
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { isAuthenticated } = useAuth();
 
   // Check per l'effettivo controllo del token
   if (isAuthenticated === null) {
     return null;
   }
 
+  // Senza sessione basta il passaggio al login, senza alert (#543): una sessione scaduta o rifiutata
+  // dal server (401) ha già il suo.
   // I children passati (es. <AuthPage><Dashboard /></AuthPage>) vincono sulla route annidata (#119).
   return isAuthenticated ? (children ?? <Outlet />) : <Navigate to="/" replace />
 
