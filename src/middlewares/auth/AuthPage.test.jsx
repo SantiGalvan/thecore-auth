@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import AuthPage from "./AuthPage";
 
-// Context collaboratori mockati tramite i loro hook (seam S3); useAuthStorage legge il vero
-// localStorage di jsdom (seam S4).
+// Context mockati tramite i loro hook (seam S3). AuthPage usa solo useAuth: config, alert e token salvato
+// restano a guardia dell'alert rimosso (#543), nelle situazioni che un tempo lo decidevano.
 const fakes = vi.hoisted(() => ({
     auth: {},
     config: {},

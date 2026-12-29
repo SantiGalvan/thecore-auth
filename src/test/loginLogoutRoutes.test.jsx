@@ -83,7 +83,7 @@ const expectAlert = (message) => waitFor(() => expect(alertMessages()).toEqual([
 
 // Lascia il tempo di comparire a un alert già richiesto, che AlertProvider mostra in modo asincrono:
 // senza attesa, verificare che non ce ne siano passerebbe sempre.
-const settleAlerts = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+const settleAlerts = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 
 const expectLoginPage = async () => {
     expect(await screen.findByRole("button", { name: "Accedi" })).toBeVisible();
