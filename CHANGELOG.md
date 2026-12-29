@@ -25,6 +25,7 @@ of every entry lives under `docs/it/changelog/`.
 - [fix-login-card-cut-off](docs/en/changelog/2026-12-28-0.1.0-fix-login-card-cut-off.md) — Login card never cuts off the form
 - [fix-login-form-covered-by-retry](docs/en/changelog/2026-12-28-0.1.0-fix-login-form-covered-by-retry.md) — Login form usable again next to the autologin retry button
 - [chore-impeccable-and-browser](docs/en/changelog/2026-12-28-0.1.0-chore-impeccable-and-browser.md) — Impeccable pinned for the team, a browser in the dev container, ADR 0018 on the opt-in accessible login
+- [fix-remove-unauthorized-alert](docs/en/changelog/2026-12-29-0.1.0-fix-remove-unauthorized-alert.md) — No "Non sei autorizzato" alert when a private page sends to the login
 
 ## 0.0.242
 
