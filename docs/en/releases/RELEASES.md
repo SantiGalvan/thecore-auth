@@ -1,5 +1,22 @@
 # Release Notes
 
+## [0.2.0] — 2026-12-29
+
+One change to a default behavior: a private page opened without a session now goes straight to the login
+page, with no alert. No change to the public API, to the runtime dependencies or to the peer dependencies.
+
+**To check in a host app:**
+- **Raise the version by hand**: set `"thecore-auth": "^0.2.0"` in `package.json`. The range `^0.1.0`
+  accepts only 0.1.x versions. No code change is needed.
+- **If your tests or manuals mention "Non sei autorizzato"** on the way to the login page, update them.
+
+### Changed
+- **The "Non sei autorizzato" alert no longer appears.** `AuthPage` showed it when a user without a session
+  opened a private page, for example from a bookmark or from a link after a logout. The user still arrives at
+  the login page. The alert for an expired session ("Sessione scaduta") and the `axiosErrors.unauthorized`
+  text for a 401 do not change.
+  ([details](../changelog/2026-12-29-0.1.0-fix-remove-unauthorized-alert.md))
+
 ## [0.1.0] — 2026-12-28
 
 A new look for the login page, on request, and several fixes to it for everyone. From this version

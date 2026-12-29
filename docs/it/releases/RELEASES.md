@@ -1,5 +1,23 @@
 # Note di rilascio
 
+## [0.2.0] — 2026-12-29
+
+Cambia un solo comportamento di default: una pagina privata aperta senza una sessione porta direttamente
+alla pagina di login, senza avvisi. Nessuna modifica all'API pubblica, alle dipendenze di runtime o alle
+peer dependencies.
+
+**Da controllare in un'app host:**
+- **Alzare la versione a mano**: impostare `"thecore-auth": "^0.2.0"` in `package.json`. Il range `^0.1.0`
+  accetta solo le versioni 0.1.x. Non serve modificare il codice.
+- **Se i tuoi test o manuali citano "Non sei autorizzato"** nel passaggio alla pagina di login, aggiornali.
+
+### Modificati
+- **L'avviso "Non sei autorizzato" non compare più.** `AuthPage` lo mostrava quando un utente senza una
+  sessione apriva una pagina privata, per esempio da un preferito o da un link dopo il logout. L'utente
+  arriva comunque alla pagina di login. L'avviso di sessione scaduta ("Sessione scaduta") e il testo di
+  `axiosErrors.unauthorized` per un 401 non cambiano.
+  ([dettagli](../changelog/2026-12-29-0.1.0-fix-remove-unauthorized-alert.md))
+
 ## [0.1.0] — 2026-12-28
 
 Un nuovo aspetto per la pagina di login, su richiesta, e diverse correzioni alla pagina per tutti. Da
